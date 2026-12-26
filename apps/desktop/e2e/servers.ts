@@ -7,10 +7,15 @@ import { networkInterfaces } from 'node:os'
 /** A loopback HTTP server that counts what reaches it. */
 export async function serve(listener: RequestListener = (_request, response) => response.end()) {
   const seen = { requests: 0, connections: 0 }
+  const tunnels: string[] = []
   const server = createServer((request, response) => {
     seen.requests++
     listener(request, response)
   })
+    .on('connect', (request, socket) => {
+      tunnels.push(request.url ?? '')
+      socket.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n')
+    })
     .on('connection', () => seen.connections++)
     .on('upgrade', (_request, socket) => {
       seen.requests++
@@ -21,6 +26,7 @@ export async function serve(listener: RequestListener = (_request, response) => 
   const { port } = server.address() as AddressInfo
   return {
     seen,
+    tunnels,
     port,
     url: `http://127.0.0.1:${port}/`,
     close: () => {

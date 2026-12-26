@@ -6,11 +6,17 @@ import { readConfig, type Config } from './config'
 import { handle } from './ipc'
 import { lock } from './network'
 import { handleProtocols, registerSchemes } from './protocols'
+import { fixedProxy } from './proxy'
 import { serverStatus } from './server-status'
 
+// Chromium may start proxy discovery before either session gets its settings.
+app.commandLine.appendSwitch('no-proxy-server')
+
+let proxy: string | undefined
 let config: Config
 try {
   config = readConfig(process.env)
+  proxy = fixedProxy(process.env)
 } catch (error) {
   console.error((error as Error).message)
   process.exit(1)
@@ -21,7 +27,7 @@ const pageOrigin = devUrl ? new URL(devUrl).origin : appOrigin
 
 registerSchemes()
 
-function lockSessions(): void {
+async function lockSessions(): Promise<void> {
   // The window's session reaches the app's own schemes and, in development, the dev server
   // and DevTools.
   const dev = devUrl ? new URL(devUrl).host : undefined
@@ -32,6 +38,7 @@ function lockSessions(): void {
 
   // Main's own session, held in memory, is the only way to a server.
   const server = session.fromPartition('server')
+  if (proxy) await server.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
   const origins = [config.orchestrator, config.identityProvider].map((url) => url?.origin)
   lock(server, ({ origin }) => origins.includes(origin))
   handle(
@@ -87,7 +94,7 @@ if (app.requestSingleInstanceLock()) {
     // The default menu links to external sites.
     Menu.setApplicationMenu(null)
     handleProtocols(join(import.meta.dirname, '../renderer'))
-    lockSessions()
+    await lockSessions()
     // Nothing listens there, so the window's session has no way out. Development needs one.
     if (!devUrl)
       await session.defaultSession.setProxy({

@@ -159,8 +159,53 @@ test('SP-02: refuses another origin, a payload and an unknown channel', async ({
   }
 })
 
+test('ignores an automatic proxy script at startup', async ({ userData, env }) => {
+  const pac = await serve()
+  try {
+    const app = await launch(userData, env, [`--proxy-pac-url=${pac.url}proxy.pac`])
+    try {
+      const page = await app.firstWindow()
+      await expect(page).toHaveTitle('Baseerah')
+      expect(await page.evaluate(() => window.baseerah.serverStatus())).toMatchObject({ state: 'ok' })
+    } finally {
+      await app.close()
+    }
+    expect(pac.seen.connections).toBe(0)
+  } finally {
+    pac.close()
+  }
+})
+
+test('a fixed proxy receives HTTPS only, with no direct retry', async ({ userData, env, identityProvider }) => {
+  const proxy = await serve()
+  const file = join(userData, 'proxy-log.json')
+  try {
+    const app = await launch(userData, {
+      ...env,
+      BASEERAH_ORCHESTRATOR_URL: 'https://server.invalid',
+      HTTPS_PROXY: proxy.url,
+    }, [`--log-net-log=${file}`])
+    try {
+      const page = await app.firstWindow()
+      await expect(page).toHaveTitle('Baseerah')
+      expect(await page.evaluate(() => window.baseerah.serverStatus())).toEqual({ state: 'unreachable' })
+      expect(await app.evaluate(({ session }, url) =>
+        session.fromPartition('server').resolveProxy(url), identityProvider.url)).toBe('DIRECT')
+    } finally {
+      await app.close()
+    }
+    expect(proxy.tunnels).toEqual(['server.invalid:443'])
+    const log = JSON.parse(await readFile(file, 'utf8')) as NetLog
+    const resolver = log.constants.logEventTypes['HOST_RESOLVER_MANAGER_REQUEST']
+    expect(log.events.filter(({ type, params }) =>
+      type === resolver && String(params?.['host']).includes('~NOTFOUND'))).toEqual([])
+  } finally {
+    proxy.close()
+  }
+})
+
 test.describe('an invalid address', () => {
-  for (const name of ['BASEERAH_ORCHESTRATOR_URL', 'BASEERAH_IDENTITY_PROVIDER_URL']) {
+  for (const name of ['BASEERAH_ORCHESTRATOR_URL', 'BASEERAH_IDENTITY_PROVIDER_URL', 'HTTPS_PROXY']) {
     test(`in ${name} stops the app before any window`, async ({ userData }) => {
       const electron = createRequire(import.meta.url)('electron') as unknown as string
       const result = await new Promise<{ code: unknown; stderr: string }>((resolve) => {

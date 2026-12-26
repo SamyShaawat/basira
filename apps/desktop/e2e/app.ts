@@ -10,9 +10,9 @@ export const appDir = join(import.meta.dirname, '..')
 /** The environment of a launch: nothing about servers is inherited from the shell. */
 export function appEnv(env: Record<string, string> = {}): Record<string, string> {
   const inherited = Object.entries(process.env).filter(
-    ([name]) => !name.startsWith('BASEERAH_') && name !== 'ELECTRON_RENDERER_URL',
+    ([name]) => !/^(https?|all|no)_proxy$/i.test(name) && !name.startsWith('BASEERAH_') && name !== 'ELECTRON_RENDERER_URL',
   ) as [string, string][]
-  return { ...Object.fromEntries(inherited), ...env }
+  return { ...Object.fromEntries(inherited), HTTPS_PROXY: '', ...env }
 }
 
 // No name resolves, so a broken guard or a stray download reaches nothing outside.
