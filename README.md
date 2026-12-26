@@ -19,7 +19,7 @@ pnpm install   # also downloads Electron
 pnpm dev
 ```
 
-`pnpm dev` reloads the window when the interface code changes.
+`pnpm dev` reloads the window when the interface code changes. On Linux it also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` (under `XDG_DATA_HOME` if set) so that the dock shows the logo; delete that file to remove it.
 
 ![Baseerah start page in the light theme: the menu bar, the top bar, a banner that invites you to open a DICOM study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar saying it is not for diagnostic use](docs/screenshots/M1-7/start-light.png)
 

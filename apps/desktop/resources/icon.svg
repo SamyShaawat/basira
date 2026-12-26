@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#13294b"/>
+      <stop offset="1" stop-color="#050b18"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="url(#bg)"/>
+  <!-- The eye: insight. -->
+  <path d="M28 128C58 80 92 60 128 60s70 20 100 68c-30 48-64 68-100 68S58 176 28 128Z" fill="#38bdf8"/>
+  <!-- The iris is an axial slice: body, two lungs, spine. -->
+  <circle cx="128" cy="128" r="56" fill="#071226"/>
+  <path d="M118 92c-20 2-34 20-34 40 0 16 9 25 19 25 11 0 15-9 15-22Z" fill="#5eead4"/>
+  <path d="M138 92c20 2 34 20 34 40 0 16-9 25-19 25-11 0-15-9-15-22Z" fill="#5eead4"/>
+  <circle cx="128" cy="165" r="9" fill="#38bdf8"/>
+</svg>
