@@ -77,6 +77,8 @@ The desktop reads two optional variables. Each is an `https` address, or `http` 
 | `BASEERAH_ORCHESTRATOR_URL` | The orchestrator |
 | `BASEERAH_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
 
+The desktop disables proxy discovery and scripts. For HTTPS, set `HTTPS_PROXY` (or `https_proxy`) to one HTTP or HTTPS proxy address without credentials. An empty value selects direct connections. When unset, Windows uses the current user's manual Internet Settings proxy for HTTPS. Linux uses direct connections. Loopback stays direct. System bypass lists and proxy authentication are unsupported. See [ADR 0016](docs/adr/0016-fixed-desktop-proxy.md).
+
 On Ubuntu, Electron can fail to start its sandbox; see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
 API contracts, from the project root:

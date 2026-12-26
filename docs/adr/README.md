@@ -19,6 +19,7 @@ One file per decision. The current design is in [system-architecture.md](../arch
 | [0013](0013-desktop-renders-model-images.md) | The desktop renders every image sent to a model; local studies can use AI | accepted, amended by [0015](0015-series-list-for-ai-series-choice.md) | 2026-12-26 |
 | [0014](0014-local-ollama-and-optional-cloud-providers.md) | Local Ollama and optional cloud providers behind one provider interface | accepted | 2026-12-26 |
 | [0015](0015-series-list-for-ai-series-choice.md) | The series list may be sent to the on-site model for the AI series choice | accepted | 2026-12-26 |
+| [0016](0016-fixed-desktop-proxy.md) | Fixed desktop proxy without automatic discovery | accepted | 2026-12-26 |
 
 ## How to add one
 

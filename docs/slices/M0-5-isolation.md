@@ -26,9 +26,20 @@ Out: instance registration (M1-4), sign-in, institute certificate authorities, p
 | `shared/` holds channel names and types only | Main, preload and renderer agree without importing each other |
 | The preload is CommonJS | A sandboxed preload must be |
 
+## Follow-up plan for proxy discovery
+
+NFR-PRIV-01 and SP-04 allow a fixed transport proxy selected by the administrator. Disable automatic proxy discovery and PAC scripts before Chromium starts. Use the system HTTPS_PROXY variable for main's HTTPS requests. Keep loopback direct and leave the renderer proxy unchanged. No API, IPC, database or MCP changes.
+
+Impact: main startup calls readConfig and lockSessions. Only serverStatus uses the server partition in production. The test launch helper must clear inherited proxy variables. Check invalid settings, a synthetic HTTPS tunnel request to a local refusing proxy, no fallback, a local PAC URL that must receive nothing, and the existing launch log and WebRTC controls.
+
+| Independent plan review by a fresh agent | Decision | Reason |
+|---|---|---|
+| HTTPS_PROXY alone misses Windows manual settings | Fixed in plan | Read the current user's manual Windows proxy when the variable is absent. Document the fixed transport exception in NFR-PRIV-01 |
+| A failed tunnel alone cannot exclude direct retry | Fixed in plan | Check CONNECT authority, network log and loopback bypass. Break the PAC guard and check the fixture receives a request |
+
 ## How to configure
 
-Both variables are optional.
+Both server variables are optional. For fixed proxy settings see the [README](../../README.md) and [ADR 0016](../adr/0016-fixed-desktop-proxy.md).
 
 | Variable | Server |
 |---|---|
@@ -64,8 +75,8 @@ Run on Linux (Ubuntu) on 2026-12-26. HTTP and TURN use loopback. STUN uses a loc
 |---|---|
 | `pnpm gate`, run as above | pass |
 | `pnpm dev` under `xvfb-run`: page loads, dev server connects, the bridge returns the version of a fake server | pass (run by hand) |
-| CI on Linux | pass (d014a5b) |
-| CI on Windows | 20 of 21 desktop e2e passed (3d5b608). Launch network check failed |
+| CI on Linux | pass (c61863b, 86 desktop unit, 24 end-to-end, 19 server) |
+| CI on Windows | pass (c61863b, 86 desktop unit, 24 end-to-end, 19 server) |
 
 | Plan row | Test |
 |---|---|
@@ -77,6 +88,9 @@ Each guard was removed or broken once, the tests were run, and the file was rest
 
 | Fault put in | Tests that failed |
 |---|---|
+| Startup discovery guard absent | Local PAC server saw a connection |
+| Fixed proxy ignored | Local proxy received no CONNECT |
+| Proxy validation absent | Invalid HTTPS_PROXY did not stop startup |
 | No CSP header | Page headers; CSP alone |
 | Window session allows everything | Filter alone |
 | Main's session allows everything | Configured origins only |
@@ -95,12 +109,13 @@ Each guard was removed or broken once, the tests were run, and the file was rest
 ## Findings
 
 - Windows tried proxy auto-discovery twice before the health call. The offline resolver masked both lookups as `~NOTFOUND:80` (fb64e88). Proxy events preceded each lookup (d014a5b). Mapping only `wpad` to loopback showed two requests for `http://wpad/wpad.dat` and connection attempts to the local marker (3d5b608). The log does not identify the owning sessions. The diagnostic mapping and logging were removed.
-- Windows received TCP but no UDP in the unrestricted WebRTC control on loopback (fb64e88). Binding the STUN socket to the runner’s own non-loopback IPv4 address made both halves pass (d014a5b). The OS-level reason for the difference is unconfirmed. On Linux the revised test failed with the UDP policy disabled and passed with it restored.
+- Windows received TCP but no UDP in the unrestricted WebRTC control on loopback (fb64e88). Binding the STUN socket to the runner’s own non-loopback IPv4 address made both halves pass (c61863b, 86 desktop unit, 24 end-to-end, 19 server). The OS-level reason for the difference is unconfirmed. On Linux the revised test failed with the UDP policy disabled and passed with it restored.
 - The first network log of this slice showed a dictionary download from `redirector.gvt1.com` at startup. The test made a real connection to Google that time, with no application data in it. Tests now resolve no names.
 - The WebRTC test failed in a run of several faults in a row and passed in every later run. Taking the network away reproduces a failure of its control half, so a short loss of network is the likely cause. It cannot pass wrongly this way.
 
 ## Not tested
 
+- Reading an actual Windows registry with a manual proxy enabled. Unit tests use synthetic registry output.
 - A packaged application.
 - DevTools has no committed test; it was seen to load once in development mode under `xvfb-run`.
 - An orchestrator over `https`.
@@ -111,6 +126,7 @@ Code review: done on 2026-12-26 by the main session, no findings that need a cha
 
 | Follow-up review by a fresh agent | Decision | Reason |
 |---|---|---|
+| Encoded separators could become proxy rules and an empty Windows HTTPS rule could select direct | Fixed | Both regression checks failed first. Validate the normalized host and reject an empty rule |
 | The network log compared only the end of each address | Fixed | Match the complete host and port, with or without the HTTP scheme |
 
 Plan review: not done; the approach was fixed before the work started.
