@@ -8,9 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The desktop window could stay hidden on a machine without a GPU.
 - A shortcut pressed just as the menu bar appeared could be lost.
+- With a proxy set, the application could ask it for a connection to a spelling dictionary server at startup.
 
 ### Changed
 
+- The start page headline is now "Start by opening a study".
 - The product is named Basira; it was named Baseerah before.
 - The page's internal address is now `app://basira`, so the theme choice is reset once.
 - The permanent notice uses the recorded reference application's words: "Non-Diagnostic Viewer — For Educational & Reference Use Only".
@@ -24,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Code that computes three synthetic sample studies (chest CT, chest X-ray, brain MR) in memory. The application cannot open them yet.
+- A folder, or files and folders dropped on the window, can be opened for the session: DICOM files are found by their content, studies and series are listed, skipped files are named with the reason, and reading shows progress and can be cancelled. Images are not shown yet. Close study and the start page with a way back work.
 - Logo in the Windows taskbar and the Linux dock.
 - The window has the menu bar, top bar, start page and status bar, with light and dark themes and Exit. Commands whose features do not exist yet are disabled.
 - Evidence from a recorded session of the original application: what each frame and export shows, corrections and what was not demonstrated.

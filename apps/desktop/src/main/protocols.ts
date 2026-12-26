@@ -1,6 +1,7 @@
 import { protocol } from 'electron'
-import { readFile } from 'node:fs/promises'
+import { lstat, readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
+import { MAX_FILE_BYTES } from '../core/limits'
 import { appOrigin, appPath } from './app-path'
 
 const csp = [
@@ -26,7 +27,7 @@ const types: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
-const instance = /^dicom:\/\/instance\/[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
+const instance = /^dicom:\/\/instance\/([\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12})$/i
 
 /** Must run before the app is ready. */
 export function registerSchemes(): void {
@@ -37,8 +38,18 @@ export function registerSchemes(): void {
   ])
 }
 
-/** Serves the built renderer from root. */
-export function handleProtocols(root: string): void {
+/** The bytes of a path that is still a regular file, not a link to one, else null. */
+async function bytesOf(path: string) {
+  try {
+    const stat = await lstat(path)
+    return stat.isFile() && stat.size <= MAX_FILE_BYTES ? await readFile(path) : null
+  } catch {
+    return null
+  }
+}
+
+/** Serves the built renderer from root, and the instances of the open study. */
+export function handleProtocols(root: string, pathOf: (id: string) => string | undefined): void {
   const reply = (status: number, body: BodyInit | null = null, type = 'text/plain') =>
     new Response(body, {
       status,
@@ -61,9 +72,13 @@ export function handleProtocols(root: string): void {
     }
   })
 
-  protocol.handle('dicom', (request) => {
-    // Nothing registers instances until M1-4, so every well-formed id is unknown.
-    const status = request.method === 'GET' && instance.test(request.url) ? 404 : 400
-    return new Response(null, { status, headers: { 'access-control-allow-origin': appOrigin } })
+  protocol.handle('dicom', async (request) => {
+    const headers = { 'access-control-allow-origin': appOrigin }
+    const id = request.method === 'GET' ? instance.exec(request.url)?.[1] : undefined
+    if (!id) return new Response(null, { status: 400, headers })
+    const path = pathOf(id)
+    const bytes = path ? await bytesOf(path) : null
+    if (!bytes) return new Response(null, { status: 404, headers })
+    return new Response(bytes, { headers: { ...headers, 'content-type': 'application/dicom' } })
   })
 }

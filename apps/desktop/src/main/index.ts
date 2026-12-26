@@ -1,13 +1,16 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, session } from 'electron'
-import { join } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, utilityProcess } from 'electron'
+import { isAbsolute, join } from 'node:path'
 import iconIco from '../../resources/icon.ico?asset'
 import iconPng from '../../resources/icon.png?asset'
+import { MAX_FILES } from '../core/limits'
+import indexerPath from '../indexer/index?modulePath'
 import { channels } from '../shared/ipc'
 import { appOrigin } from './app-path'
 import { readConfig, type Config } from './config'
 import { handle } from './ipc'
 import { appId, writeLauncher } from './launcher'
 import { lock } from './network'
+import { studySession } from './open'
 import { handleProtocols, registerSchemes } from './protocols'
 import { fixedProxy } from './proxy'
 import { serverStatus } from './server-status'
@@ -36,6 +39,52 @@ if (process.platform === 'linux' && devUrl && !process.env['CI'])
 
 registerSchemes()
 
+// Nothing of the helper reaches a log: its messages could hold names or paths.
+const study = studySession(() =>
+  utilityProcess.fork(indexerPath, [], { serviceName: 'basira-indexer', stdio: 'ignore' }),
+)
+
+function handleStudy(): void {
+  const none = (args: unknown[]) => args.length === 0
+  let sent = 0
+  const progress = (files: number) => {
+    // A few updates a second are enough for the eye.
+    if (Date.now() - sent < 50) return
+    sent = Date.now()
+    BrowserWindow.getAllWindows()[0]?.webContents.send(channels.progress, files)
+  }
+  let choosing = false
+  handle(ipcMain, channels.openFolder, pageOrigin, none, async () => {
+    if (choosing) return { state: 'cancelled' }
+    choosing = true
+    try {
+      const { canceled, filePaths } = await dialog.showOpenDialog(
+        BrowserWindow.getAllWindows()[0]!,
+        { title: 'Select DICOM folder', properties: ['openDirectory'] },
+      )
+      if (canceled || !filePaths.length) return { state: 'cancelled' }
+      return await study.open(filePaths, progress)
+    } finally {
+      choosing = false
+    }
+  })
+  // The preload made these from dropped File objects; the page cannot name a path.
+  handle(
+    ipcMain,
+    channels.openDropped,
+    pageOrigin,
+    ([paths, ...rest]) =>
+      !rest.length &&
+      Array.isArray(paths) &&
+      paths.length > 0 &&
+      paths.length <= MAX_FILES &&
+      paths.every((path) => typeof path === 'string' && isAbsolute(path)),
+    (paths) => study.open(paths as string[], progress),
+  )
+  handle(ipcMain, channels.cancelOpen, pageOrigin, none, () => study.cancel())
+  handle(ipcMain, channels.closeStudy, pageOrigin, none, () => study.close())
+}
+
 async function lockSessions(): Promise<void> {
   // The window's session reaches the app's own schemes and, in development, the dev server
   // and DevTools.
@@ -47,9 +96,10 @@ async function lockSessions(): Promise<void> {
 
   // Main's own session, held in memory, is the only way to a server.
   const server = session.fromPartition('server')
-  if (proxy) await server.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
+  // Locked before any await, or a spelling dictionary download can use the proxy first.
   const origins = [config.orchestrator, config.identityProvider].map((url) => url?.origin)
   lock(server, ({ origin }) => origins.includes(origin))
+  if (proxy) await server.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
   handle(
     ipcMain,
     channels.serverStatus,
@@ -106,7 +156,8 @@ if (app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     // The default menu links to external sites.
     Menu.setApplicationMenu(null)
-    handleProtocols(join(import.meta.dirname, '../renderer'))
+    handleProtocols(join(import.meta.dirname, '../renderer'), study.path)
+    handleStudy()
     await lockSessions()
     // Nothing listens there, so the window's session has no way out. Development needs one.
     if (!devUrl)

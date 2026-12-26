@@ -10,13 +10,15 @@ const cards = [
   ],
 ] as const
 
-export function StartPage() {
+type Props = { onOpenFolder: () => void; onReturn?: () => void }
+
+export function StartPage({ onOpenFolder, onReturn }: Props) {
   return (
     <main className="start">
       <div className="column">
         <section className="banner">
           <BannerArt />
-          <h2>Start by opening a DICOM study</h2>
+          <h2>Start by opening a study</h2>
           <p>
             Look at scans and measure them, then have an AI model describe them for learning. First
             time? A short guided tour walks you through with a synthetic sample study.
@@ -30,16 +32,28 @@ export function StartPage() {
             </button>
           </div>
         </section>
+        {onReturn && (
+          <button type="button" className="primary return" onClick={onReturn}>
+            Return to the open study
+          </button>
+        )}
         <h3>Start</h3>
         <div className="cards">
-          {cards.map(([title, text]) => (
-            <button key={title} type="button" className="card" disabled>
+          {cards.map(([title, text], index) => (
+            // Only the first card works yet.
+            <button
+              key={title}
+              type="button"
+              className="card"
+              disabled={index > 0}
+              onClick={onOpenFolder}
+            >
               <strong>{title}</strong>
               <span>{text}</span>
             </button>
           ))}
         </div>
-        <p className="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+        <p className="muted hint">Dropping a folder or files on this window works too.</p>
         <button type="button" className="link" disabled>
           Keyboard shortcuts
         </button>
