@@ -4,7 +4,7 @@ Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
 Additions from the recorded session approved by the owner on 2026-12-26.
 
-Date: 2026-12-26. Working title: "AI DICOM Reader". Another vendor uses that name, so a different product name is needed before any release.
+Date: 2026-12-26. Product name: Baseerah, chosen by the owner on 2026-12-26. A web search found no medical imaging product with that name; a trademark check is still needed before release.
 
 ## 1. Purpose
 
@@ -378,7 +378,7 @@ ORC-15, ORC-16 and ADR 0014 change the first and the last item. The pull request
 9. What is the first image AI task?
 10. Is there one master patient identifier, or a patient mapping service, across the source systems?
 11. May observations from a general vision model be shown to clinicians before a clinical evaluation?
-12. Owner: what is the product name?
+12. Owner: what is the product name? Answered 2026-12-26: Baseerah.
 13. Owner: which licence applies and who owns the code?
 
 Defaults until answered: DICOMweb and FHIR, OpenID Connect, Docker on Linux, Windows 11 and Ubuntu desktops; observations are shown with synthetic data only.

@@ -23,4 +23,4 @@ Use [Conventional Commits](https://www.conventionalcommits.org/): `feat(viewer):
 
 ## Tests
 
-A change comes with a test that fails without it. Use synthetic data from [tools/phantom](tools/phantom/README.md). Application test commands will be added with the first application code. CI currently checks Markdown, relative links, secrets, committed DICOM files and the phantom generator; the scripts are in `tools/ci`.
+A change comes with a test that fails without it. Use synthetic data from [tools/phantom](tools/phantom/README.md). Application test commands will be added with the first application code. CI currently checks Markdown, relative links, the README layout and scripts, secrets, committed DICOM files and the phantom generator; the scripts are in `tools/ci`.

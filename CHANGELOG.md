@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The product is named Baseerah; the README is rewritten and CI checks its layout table and commands.
 - Design: a desktop client with an AI orchestrator on servers in an institute's data centre (on-site models only, read-only connectors, sign-in, audit). Requirements, architecture, plan, test plan, UI inventory, reference analysis and workflow describe it.
 - Documents moved to `docs/` under lower-case names.
 - Corrected: the original application does have official pages, which an earlier search missed. Claims about it are limited to published behaviour.

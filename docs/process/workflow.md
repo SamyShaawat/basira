@@ -101,6 +101,7 @@ Written and complete before code:
 - Every change lands in `dev` through a pull request with a clear description: what changed, why, requirement IDs, how it was verified, what was not tested.
 - All gates and CI are green on the exact commit that lands. If `dev` moved, test the merged tree first.
 - Once gates and CI are green, merge the pull request without asking again (owner's rule). This does not cover releases (step 7).
+- Every pull request updates [README.md](../../README.md) when it changes what works, how to build or run, the layout, or a milestone's state; the reviewer checks it.
 - Fast-forward local `dev`.
 - Then delete the branch, local and remote, after checking it is fully merged and has no uncommitted work.
 - Never force, reset or discard work that is not yours. If a branch has diverged or has local changes, leave it and tell the owner.
@@ -111,7 +112,7 @@ Publishing a release, a tag, an installer or a bundle needs the owner's explicit
 
 Checklist:
 
-- [ ] Product name confirmed ("AI DICOM Reader" is a working title used by another vendor).
+- [ ] Trademark check of the product name "Baseerah" done.
 - [ ] Version number set.
 - [ ] Desktop installers (AppImage, deb, NSIS) and the signed offline server bundle built from the tested commit.
 - [ ] Checksums and signature published with them.
@@ -168,7 +169,7 @@ Flaky tests
 
 ## Gates (Definition of Done)
 
-CI today runs Markdown lint, relative links, a secret scan, a no-DICOM check and a phantom smoke test (`tools/ci`, `.github/workflows/ci.yml`). `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm e2e`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run pytest` and `pnpm contracts:check` exist and are run locally until M0-4 adds them to CI; `pnpm contracts:generate` rebuilds the files after an API change. `pnpm licenses:check` and `pnpm gate` do not exist yet.
+CI today runs Markdown lint, relative links, a README check, a secret scan, a no-DICOM check and a phantom smoke test (`tools/ci`, `.github/workflows/ci.yml`). `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm e2e`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run pytest` and `pnpm contracts:check` exist and are run locally until M0-4 adds them to CI; `pnpm contracts:generate` rebuilds the files after an API change. `pnpm licenses:check` and `pnpm gate` do not exist yet.
 
 | Gate | Desktop and contracts (pnpm) | Services (uv) |
 |---|---|---|
