@@ -37,7 +37,7 @@ Date: 2026-12-26. Product name: Basira.
 | M9 | Image AI models | M5 |
 | M10 | Hardening and pilot readiness | M0 to M9 |
 | I1 to I6 | Improvements | M10 |
-| I7 | Optional cloud providers | M5 and ADR 0014 accepted; after M10 unless the owner says otherwise |
+| I7 | Cloud providers | M5 and ADR 0017 accepted; after M10 unless the owner says otherwise |
 
 ```mermaid
 graph LR
@@ -454,7 +454,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement". I7 i
 | I4 | Write-back to source systems | MEAS-12 | M10, institute approval | Write confirmation | SR validates; drafts reach the report system only after approval | Wrong patient write: confirmation, audit, separate security review |
 | I5 | Arabic and right-to-left interface | SET-03 | M10 | Mirrored screens | No clipped text; images not mirrored | Layout breakage: logical CSS from the start |
 | I6 | Zip archives | IMP-09 | M10 | Open options | Opens with the same summary as folders | Zip traversal and bombs: limits |
-| I7 | Optional cloud providers | ORC-16 | M5, ADR 0014 accepted; after M10 unless the owner says otherwise | Provider settings, send confirmation | Off unless an administrator enables it; no send for institute studies; identifiers never sent; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request that delivers the provider | Burned-in names reach a provider: warn before sending, or keep it off |
+| I7 | Cloud providers | ORC-16 | M5, ADR 0017 accepted; after M10 unless the owner says otherwise | Provider settings, send confirmation | On by default until the owner turns them off, institute studies included; nothing sent without a key; destination and image count shown before each send; identifiers never sent; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request that delivers the provider | Burned-in names reach a provider: warn before sending, or turn it off |
 
 ## Merged rebuild brief
 
@@ -464,7 +464,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement". I7 i
 
 **Stays from the existing design:** Electron and React with Cornerstone3D, the on-site orchestrator and models, sign-in, read-only connectors, audit, synthetic data only until M10, and our own code, name, texts and design.
 
-**Differs by design:** cloud providers and API keys are not in the institute build; patient name, identifier and birth date are never sent; the recent list is kept for the session only; a presets entry for Liver is ours.
+**Differs by design:** patient name, identifier and birth date are never sent; the recent list is kept for the session only; a presets entry for Liver is ours.
 
 **Owner decisions (2026-12-26):**
 
@@ -472,6 +472,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement". I7 i
 2. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) is accepted.
 3. Select is the default left-button tool.
 4. "Let AI choose the series" is allowed for on-site models only, with modality, series description and image count (ORC-17).
+5. Cloud AI providers are on by default until the owner turns them off, studies from institute sources included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). This replaces the cloud part of item 2.
 
 AI auto-measurements (approximate) waits for a recording of its effect (issue #198).
 
@@ -554,7 +555,7 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | M3-S4 | As a clinician, I want cleared drawings really removed and a question before work is lost, so that my results are what I meant to keep | MEAS-14, APP-08 | M3-7 |
 | M4-S1 | As a clinician, I want three linked planes, so that I can locate structures | MPR-01, MPR-02, MPR-03, NFR-PERF-04 | M4-1, M4-2, M4-3, M4-4 |
 | M5-S1 | As a clinician, I want to ask about the open patient and see what the answer used, so that I can judge it | ORC-01, ORC-04, ORC-05, ORC-08, ORC-09 | M5-4, M5-5, M5-7 |
-| M5-S2 | As the institute, I want the assistant limited to on-site models, allowed tools and one patient, so that it cannot overreach | ORC-02, ORC-03, ORC-06, ORC-07, ORC-10 | M5-1, M5-2, M5-3, M5-6, M5-8 |
+| M5-S2 | As the institute, I want the assistant limited to allowed models, allowed tools and one patient, so that it cannot overreach | ORC-02, ORC-03, ORC-06, ORC-07, ORC-10 | M5-1, M5-2, M5-3, M5-6, M5-8 |
 | M5-S3 | As a clinician, I want to choose an on-site model and effort, so that I trade speed for depth | ORC-12 | M5-9 |
 | M5-S4 | As a clinician, I want a series analysed with observations per image, so that I know which images to check | ORC-11, ORC-13, ORC-17 | M5-10, M5-16 |
 | M5-S5 | As a clinician, I want to edit and export a summary, so that I can keep my notes | ORC-14 | M5-11 |
@@ -579,4 +580,4 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | I4-S1 | As a clinician, I want approved results stored in institute systems, so that others can see them | MEAS-12 | - |
 | I5-S1 | As an Arabic-speaking user, I want the interface in Arabic, so that I can work in my language | SET-03 | - |
 | I6-S1 | As a clinician, I want to open discs and archives, so that received media work | IMP-09 | - |
-| I7-S1 | As an administrator, I want to enable chosen cloud providers for local studies, so that users without a local model can use one | ORC-16 | - |
+| I7-S1 | As the owner, I want cloud providers on by default with a way to turn them off, so that users can use one with their own key | ORC-16 | - |
