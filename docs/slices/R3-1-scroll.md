@@ -20,6 +20,7 @@ No IPC, preload, API, database, MCP or dependency change. CSP, sandbox and the n
 - `Viewer.tsx` holds the image asked for, the image drawn and whether it plays, and handles the wheel and the keys.
 - `style.css`: the playback buttons are grey when they can do nothing; the image area shows no focus ring.
 - `App.tsx` gives the image area the focus after an open.
+- `Shortcuts.tsx` lists the wheel and Up, Down; Home, End; and Space. The screenshot of [R1-1](R1-1-shortcuts.md) was taken again.
 
 ## Impact
 
@@ -57,7 +58,7 @@ Cornerstone 5.29.0 keeps what it parsed from each file, pixel bytes included, in
 
 ## Test plan
 
-`e2e/viewer.spec.ts`: the focus after opening by menu, by keyboard and mouse, after the skipped files dialog and from the start page, and where it stays otherwise; `e2e/open.spec.ts` now expects the image area after that dialog. Every way of moving, with the pixels checked against the generated files; both ends; the slider by mouse and keyboard; fast moves; a slow older read; one image; Play and Pause, order, rate and every way it stops; an unreadable and a too short image in the middle; keys in a menu, a text field, a dialog and the series list; Ctrl+wheel; images of unequal shape; the bounds on memory and release at close.
+`e2e/viewer.spec.ts`: the focus after opening by menu, by keyboard and mouse, after the skipped files dialog and from the start page, and where it stays otherwise; `e2e/open.spec.ts` now expects the image area after that dialog, `e2e/dicomdir.spec.ts` after a DICOMDIR and `e2e/recent.spec.ts` after Open recent. `e2e/shell.spec.ts` has the three new lines of the shortcuts list. Every way of moving, with the pixels checked against the generated files; both ends; the slider by mouse and keyboard; fast moves; a slow older read; one image; Play and Pause, order, rate and every way it stops; an unreadable and a too short image in the middle; keys in a menu, a text field, a dialog and the series list; Ctrl+wheel; images of unequal shape; the bounds on memory and release at close.
 
 The play rate is accepted from 8 to 10.5 images a second: a step is due every 100 ms and never early, one is late by a whole step when its image is not drawn yet, so 8 allows one in four to be late on a slow machine.
 
@@ -76,17 +77,17 @@ The play rate is accepted from 8 to 10.5 images a second: a step is due every 10
 
 ## Results
 
-Linux, 2026-12-26, hidden under `xvfb-run`, Intel i7-10750H. The viewer rendered with WebGL on SwiftShader, so on the CPU, not a real GPU.
+Linux, 2026-12-26, after merging `dev` (with DICOMDIR, the shortcuts list and Open recent), hidden under `xvfb-run`, Intel i7-10750H. The viewer rendered with WebGL on SwiftShader, so on the CPU, not a real GPU.
 
 | Check | Result |
 |---|---|
 | `pnpm lint`, `pnpm typecheck` | pass |
-| `pnpm test` | pass, 148 tests |
-| `pnpm e2e` (build, then one run, 3 workers) | pass, 95 tests |
-| `e2e/viewer.spec.ts`, each test three times, 3 workers | pass, 78 runs |
-| `gives the image the keys after any open ...`, 60 times, 3 workers | pass |
+| `pnpm test` | pass, 169 tests, 1 skipped |
+| `pnpm e2e` (build, then one run, 4 workers) | pass, 114 tests |
+| `e2e/viewer.spec.ts`, each test three times, 3 workers, before the merge | pass, 78 runs |
+| `gives the image the keys after any open ...`, 60 times, 3 workers, before the merge | pass |
 | markdownlint, links, README, parity and no-DICOM checks, `git diff --check` | pass |
-| `pnpm licenses:check` | **fail**, the same four packages as in M2-1; the owner decides |
+| `pnpm licenses:check` | pass; the owner approved the four packages of M2-1 |
 
 `pnpm contracts:check` and `pnpm dev` were not run.
 
@@ -144,8 +145,8 @@ Screenshots, from the sample studies, both looked at, reduced to 256 colours:
 
 ## Plan review
 
-Pending.
+By the delegating session.
 
 ## Code review
 
-Pending.
+The code was read by the delegating session. Findings: the slider arrows and the focus after opening, both fixed.

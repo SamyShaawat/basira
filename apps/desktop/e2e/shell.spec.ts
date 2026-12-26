@@ -17,7 +17,7 @@ function entries(page: Page, name: string) {
 
 const open = [
   'Open folder...|Ctrl+O|on',
-  'Open DICOMDIR...|Ctrl+Shift+O|off',
+  'Open DICOMDIR...|Ctrl+Shift+O|on',
   'Open sample study||on',
 ]
 const menus = {
@@ -51,7 +51,7 @@ const menus = {
     'Welcome and tutorial...||off',
     "What's new||off",
     'Open sample study||on',
-    'Keyboard shortcuts|Ctrl+/|off',
+    'Keyboard shortcuts|Ctrl+/|on',
     '-',
     'About and terms||off',
   ],
@@ -80,7 +80,7 @@ test('every menu lists its entries, and only what works is enabled', async ({ pa
   }
 })
 
-test('the Open button lists the ways to open, DICOMDIR and recent disabled', async ({ page }) => {
+test('the Open button lists the ways to open, recent disabled', async ({ page }) => {
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   expect(await entries(page, 'Open')).toEqual([...open, '-', 'Open recent|▸|off'])
 })
@@ -95,11 +95,9 @@ test('shows the start page with what does not work yet disabled', async ({ page 
     'No AI model',
     'Tour',
     'Take the guided tour',
-    /^Open a DICOMDIR/,
-    'Keyboard shortcuts',
   ])
     await expect(page.getByRole('button', { name, exact: true })).toBeDisabled()
-  for (const name of [/^Open a folder/, 'Open the sample study', /^Try the sample studies/])
+  for (const name of [/^Open a folder/, /^Open a DICOMDIR/, 'Open the sample study', /^Try the sample studies/, 'Keyboard shortcuts'])
     await expect(page.getByRole('button', { name })).toBeEnabled()
 })
 
@@ -124,7 +122,8 @@ test('works the menus from the keyboard', async ({ page }) => {
   await expect(item('Open folder...')).toBeFocused()
 
   // A disabled entry does nothing and the menu stays.
-  await page.keyboard.press('ArrowDown')
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown')
+  await expect(item('Open recent')).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('menu', { name: 'File' })).toBeVisible()
   await page.keyboard.press('Escape')
@@ -188,7 +187,6 @@ test('the shortcuts of disabled commands do nothing', async ({ app, page }) => {
     'Control+Enter',
     'Control+Period',
     'Control+Shift+S',
-    'Control+Slash',
     'F1',
   ])
     await page.keyboard.press(keys)
@@ -444,5 +442,151 @@ test('text that is not greyed has a contrast of at least 4.5:1 in both themes', 
     expect(await page.evaluate(lowContrast), theme).toEqual([])
     await page.keyboard.press('Escape')
     await page.keyboard.press('Control+Shift+L')
+  }
+})
+
+const shortcuts = (page: Page) => page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+
+const listed = [
+  ['Ctrl+O', 'Open a folder'],
+  ['Ctrl+Shift+O', 'Open a DICOMDIR'],
+  ['Ctrl+W', 'Close the study'],
+  ['Mouse wheel, Up, Down', 'Previous or next image'],
+  ['Home, End', 'First or last image'],
+  ['Space', 'Play or pause the images'],
+  ['Ctrl+Shift+L', 'Switch light or dark mode'],
+  ['Ctrl+/', 'Keyboard shortcuts'],
+  ['Ctrl+Q', 'Exit the application'],
+]
+
+test('Keyboard shortcuts opens in three ways, closes in three, and gives the focus back', async ({
+  page,
+}) => {
+  await expect(title(page, 'File')).toBeVisible()
+  const dialog = shortcuts(page)
+  const link = page.getByRole('button', { name: 'Keyboard shortcuts', exact: true })
+  const elsewhere = page.getByRole('button', { name: 'Dark mode' })
+  const ways = [
+    {
+      back: elsewhere,
+      open: async () => {
+        await elsewhere.focus()
+        await page.keyboard.press('Control+Slash')
+      },
+    },
+    {
+      back: title(page, 'Help'),
+      open: async () => {
+        await title(page, 'Help').click()
+        await page.getByRole('menuitem', { name: 'Keyboard shortcuts' }).click()
+      },
+    },
+    { back: link, open: () => link.click() },
+  ]
+  const closers = [
+    () => page.keyboard.press('Escape'),
+    () => dialog.getByRole('button', { name: 'Close', exact: true }).click(),
+    () => dialog.getByRole('button', { name: 'Close dialog' }).click(),
+    // Also after a click on the list itself.
+    async () => {
+      await dialog.getByText('Open a folder').click()
+      await page.keyboard.press('Escape')
+    },
+  ]
+  for (const { back, open } of ways)
+    for (const close of closers) {
+      await open()
+      await expect(dialog).toBeVisible()
+      await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused()
+      await close()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(back).toBeFocused()
+    }
+})
+
+test('Keyboard shortcuts keeps the keyboard to itself and leaves the open study alone', async ({
+  app,
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Open the sample study' }).click()
+  await expect(page.getByText('Loaded 12 images')).toBeVisible()
+  // The image is drawn: until then the viewer still changes by itself.
+  await expect(page.getByRole('main').locator('.window')).toHaveText(/^W /)
+  const before = await page.locator('body').innerHTML()
+  await page.keyboard.press('Control+Slash')
+  await expect(shortcuts(page)).toBeVisible()
+  const open = await page.locator('body').innerHTML()
+  for (const keys of ['Control+Slash', 'Control+w', 'Control+Shift+L', 'Control+o', 'Control+q', 'ArrowDown', 'End'])
+    await page.keyboard.press(keys)
+  await page.keyboard.press('Alt+f')
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  expect(await page.locator('body').innerHTML()).toBe(open)
+  expect(app.windows()).toHaveLength(1)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(await page.locator('body').innerHTML()).toBe(before)
+})
+
+test('the shortcuts list names the keys that work, and no others', async ({ page }) => {
+  // With a study open, so that Close study is enabled.
+  await page.getByRole('button', { name: 'Open the sample study' }).click()
+  await expect(page.getByText('Loaded 12 images')).toBeVisible()
+  const inMenus: string[] = []
+  const enabled: string[] = []
+  for (const name of Object.keys(menus)) {
+    await title(page, name).click()
+    for (const entry of await entries(page, name)) {
+      const [, keys, state] = entry.split('|')
+      if (!keys || keys === '▸') continue
+      inMenus.push(keys)
+      if (state === 'on') enabled.push(keys)
+    }
+    await page.keyboard.press('Escape')
+    await title(page, name).press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  }
+  await page.keyboard.press('Control+Slash')
+  const rows = await shortcuts(page)
+    .getByRole('row')
+    .evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => cell.textContent)))
+  expect(rows).toEqual(listed)
+  await expect(shortcuts(page).locator('kbd')).toHaveText(listed.map(([keys]) => keys!))
+  const keys = rows.map(([keys]) => keys!)
+  expect(keys.filter((key) => inMenus.includes(key)).sort()).toEqual([...new Set(enabled)].sort())
+})
+
+test('the shortcuts list is readable in both themes and scrolls when it is long', async ({
+  app,
+  page,
+}) => {
+  await expect(title(page, 'File')).toBeVisible()
+  const dialog = shortcuts(page)
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 700],
+  ] as const) {
+    await resize(app, page, width, height)
+    for (const theme of ['first', 'second']) {
+      await page.keyboard.press('Control+Slash')
+      await expect(dialog).toBeVisible()
+      expect(await page.evaluate(lowContrast), `${width}, ${theme} theme`).toEqual([])
+      // As later versions will have it: many more lines.
+      const list = dialog.locator('.shortcuts')
+      await list.locator('tbody').evaluate((body) => {
+        for (let i = 0; i < 40; i++) body.append(body.firstElementChild!.cloneNode(true))
+      })
+      expect(await list.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true)
+      const close = dialog.getByRole('button', { name: 'Close', exact: true })
+      for (const part of [dialog, close]) {
+        const box = (await part.boundingBox())!
+        expect(box.y).toBeGreaterThanOrEqual(0)
+        expect(box.y + box.height).toBeLessThanOrEqual(height)
+      }
+      await list.focus()
+      await page.keyboard.press('End')
+      await expect(dialog.getByRole('row').last()).toBeInViewport()
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('Control+Shift+L')
+    }
   }
 })

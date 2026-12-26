@@ -4,9 +4,13 @@ export const channels = {
   exit: 'app:exit',
   openFolder: 'study:open-folder',
   openDropped: 'study:open-dropped',
+  openDicomdir: 'study:open-dicomdir',
   openSamples: 'study:open-samples',
   cancelOpen: 'study:cancel',
   closeStudy: 'study:close',
+  recent: 'study:recent',
+  openRecent: 'study:open-recent',
+  clearRecent: 'study:clear-recent',
   progress: 'study:progress',
 } as const
 
@@ -36,13 +40,19 @@ export type SkipReason =
   | 'too-deep'
   | 'link'
   | 'special'
+  /** A DICOMDIR reference that leaves the media folder, or names no file that is there. */
+  | 'outside'
+  | 'missing'
 /** A file name without its folder, and why it was not opened. */
 export type Skip = { name: string; reason: SkipReason }
+
+/** A folder or media set opened in this session. The path stays in main. */
+export type RecentEntry = { id: string; name: string; kind: 'folder' | 'disc' }
 
 export type OpenResult =
   | { state: 'cancelled' }
   /** 'unreadable': the chosen folder cannot be read. 'stopped': the reading process ended. */
-  | { state: 'failed'; reason: 'unreadable' | 'stopped' }
+  | { state: 'failed'; reason: 'unreadable' | 'stopped' | 'not-dicomdir' }
   /** With `opened` 0 there are no studies, and the study that was open stays. */
   | {
       state: 'done'
@@ -60,9 +70,14 @@ export type Bridge = {
   exit(): Promise<void>
   openFolder(): Promise<OpenResult>
   openDropped(files: File[]): Promise<OpenResult>
+  openDicomdir(): Promise<OpenResult>
   openSamples(): Promise<OpenResult>
   cancelOpen(): Promise<void>
   closeStudy(): Promise<void>
+  /** Newest first. */
+  recent(): Promise<RecentEntry[]>
+  openRecent(id: string): Promise<OpenResult>
+  clearRecent(): Promise<void>
   /** Calls back with the number of files read; returns the unsubscribe function. */
   onProgress(listener: (files: number) => void): () => void
 }

@@ -1,7 +1,26 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
-/** An entry without `run` is shown but disabled; '-' is a separator. */
-export type Entry = '-' | { label: string; keys?: string; run?: () => void; submenu?: boolean }
+/**
+ * An entry without `run` or `sub` entries is shown but disabled; '-' is a separator. `id` tells
+ * apart entries with one label.
+ */
+export type Entry =
+  | '-'
+  | { label: string; id?: string; keys?: string; run?: () => void; sub?: Entry[] }
+
+/** The direct entries of a menu, not those of its submenu. */
+const buttons = (menu: HTMLElement | null) => [
+  ...(menu?.querySelectorAll<HTMLButtonElement>(':scope > button') ?? []),
+]
+
+/** Arrows, Home and End within one menu; false for any other key. */
+function walk(key: string, all: HTMLButtonElement[]) {
+  const at = all.indexOf(document.activeElement as HTMLButtonElement)
+  const to = { ArrowDown: at + 1, ArrowUp: at < 0 ? -1 : at - 1, Home: 0, End: -1 }[key]
+  if (to === undefined) return false
+  all[(to + all.length) % all.length]?.focus()
+  return true
+}
 
 export type Open = { name: string; focus?: 'first' | 'last' } | null
 
@@ -23,11 +42,29 @@ export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex
   const list = useRef<HTMLDivElement>(null)
   const isOpen = open?.name === name
   const focus = isOpen ? open.focus : undefined
-  const items = () => [...(list.current?.querySelectorAll('button') ?? [])]
+  // The open submenu, if any: its entry, where that entry is, and whether it takes the focus.
+  const [sub, setSub] = useState<{ label: string; top: number; focus: boolean } | null>(null)
+  const submenu = useRef<HTMLDivElement>(null)
+  // A menu opened again starts with its submenu closed.
+  if (!isOpen && sub) setSub(null)
 
   useEffect(() => {
-    if (focus) items().at(focus === 'first' ? 0 : -1)?.focus()
+    if (focus) buttons(list.current).at(focus === 'first' ? 0 : -1)?.focus()
   }, [focus])
+
+  useEffect(() => {
+    if (sub?.focus) buttons(submenu.current)[0]?.focus()
+  }, [sub])
+
+  const openSub = (entry: Entry & object, button: HTMLElement, focus: boolean) =>
+    setSub({ label: entry.label, top: button.offsetTop, focus })
+
+  function closeSub() {
+    buttons(list.current)
+      .find((button) => button.getAttribute('aria-expanded') === 'true')
+      ?.focus()
+    setSub(null)
+  }
 
   function close() {
     setOpen(null)
@@ -35,26 +72,68 @@ export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    const all = items()
-    const at = all.indexOf(document.activeElement as HTMLButtonElement)
-    const move = (to: number) => all[(to + all.length) % all.length]?.focus()
-    if (event.key === 'Escape' && isOpen) close()
+    const inSub = !!submenu.current?.contains(document.activeElement)
+    if (sub && (event.key === 'Escape' || (inSub && event.key === 'ArrowLeft'))) closeSub()
+    else if (event.key === 'Escape' && isOpen) close()
     else if (event.key === 'Tab') return setOpen(null)
-    else if (onSide && event.key === 'ArrowLeft') onSide(-1)
+    // Nothing is further right, and the menu bar does not move from a submenu.
+    else if (inSub) {
+      if (event.key !== 'ArrowRight' && !walk(event.key, buttons(submenu.current))) return
+    } else if (onSide && event.key === 'ArrowLeft') onSide(-1)
     else if (onSide && event.key === 'ArrowRight') onSide(1)
-    else if (event.key === 'ArrowDown') {
-      if (at < 0 && isOpen) move(0)
-      else if (at < 0) setOpen({ name, focus: 'first' })
-      else move(at + 1)
-    } else if (event.key === 'ArrowUp') {
-      if (at < 0 && isOpen) move(-1)
-      else if (at < 0) setOpen({ name, focus: 'last' })
-      else move(at - 1)
-    } else if (isOpen && event.key === 'Home') move(0)
-    else if (isOpen && event.key === 'End') move(-1)
+    else if (isOpen) {
+      if (!walk(event.key, buttons(list.current))) return
+      setSub(null)
+    } else if (event.key === 'ArrowDown') setOpen({ name, focus: 'first' })
+    else if (event.key === 'ArrowUp') setOpen({ name, focus: 'last' })
     else return
     event.preventDefault()
   }
+
+  function item(entry: Entry, index: number, nested: boolean) {
+    if (entry === '-') return <div key={index} role="separator" />
+    const opens = !!entry.sub?.length
+    const expanded = sub?.label === entry.label
+    return (
+      <button
+        key={entry.id ?? entry.label}
+        type="button"
+        role="menuitem"
+        tabIndex={-1}
+        aria-disabled={!entry.run && !opens}
+        aria-haspopup={entry.sub ? 'menu' : undefined}
+        aria-expanded={entry.sub ? expanded : undefined}
+        aria-keyshortcuts={entry.keys?.replace('Ctrl', 'Control')}
+        // ponytail: no delay, so a slanted path to the submenu that crosses another entry closes it.
+        onPointerEnter={(event) => {
+          if (nested || expanded) return
+          if (opens) openSub(entry, event.currentTarget, false)
+          // The focused entry would go away with the submenu.
+          else if (submenu.current?.contains(document.activeElement)) closeSub()
+          else setSub(null)
+        }}
+        onKeyDown={(event) => {
+          if (!opens || event.key !== 'ArrowRight') return
+          event.preventDefault()
+          event.stopPropagation()
+          openSub(entry, event.currentTarget, true)
+        }}
+        onClick={(event) => {
+          // Enter and Space have no detail: then the first entry takes the focus.
+          if (opens) return openSub(entry, event.currentTarget, !event.detail)
+          if (!entry.run) return
+          close()
+          entry.run()
+        }}
+      >
+        <span>{entry.label}</span>
+        <span className="keys" aria-hidden="true">
+          {entry.keys ?? (entry.sub ? '▸' : '')}
+        </span>
+      </button>
+    )
+  }
+  const expanded = entries.find((e) => e !== '-' && e.label === sub?.label)
 
   return (
     <div className="menu-anchor" role="none" onKeyDown={onKeyDown}>
@@ -83,30 +162,17 @@ export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex
           // A click on a separator or the padding must not take the focus from the menu.
           onMouseDown={(event) => event.preventDefault()}
         >
-          {entries.map((entry, index) =>
-            entry === '-' ? (
-              <div key={index} role="separator" />
-            ) : (
-              <button
-                key={entry.label}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                aria-disabled={!entry.run}
-                aria-haspopup={entry.submenu ? 'menu' : undefined}
-                aria-keyshortcuts={entry.keys?.replace('Ctrl', 'Control')}
-                onClick={() => {
-                  if (!entry.run) return
-                  close()
-                  entry.run()
-                }}
-              >
-                <span>{entry.label}</span>
-                <span className="keys" aria-hidden="true">
-                  {entry.keys ?? (entry.submenu ? '▸' : '')}
-                </span>
-              </button>
-            ),
+          {entries.map((entry, index) => item(entry, index, false))}
+          {sub && expanded && expanded !== '-' && expanded.sub && (
+            <div
+              ref={submenu}
+              className="menu submenu"
+              role="menu"
+              aria-label={expanded.label}
+              style={{ top: sub.top - 7 }}
+            >
+              {expanded.sub.map((entry, index) => item(entry, index, true))}
+            </div>
           )}
         </div>
       )}

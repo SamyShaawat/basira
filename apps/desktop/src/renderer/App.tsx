@@ -1,15 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { OpenResult, Study } from '../shared/ipc'
+import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { Message, Progress, type Notice } from './Dialog'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { SeriesPanel } from './SeriesPanel'
+import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
 import { dropImages, Viewer } from './Viewer'
-
-const recent: Entry = { label: 'Open recent', submenu: true }
 
 export function App() {
   const [theme, toggleTheme] = useTheme()
@@ -24,6 +23,8 @@ export function App() {
   // The open study is the bundled samples.
   const [sample, setSample] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [showKeys, setShowKeys] = useState(false)
+  const [recents, setRecents] = useState<RecentEntry[]>([])
   const busy = useRef(false)
   // A study was just opened: the image area takes the focus, once no dialog is in the way.
   // State, not a ref: a late effect of the progress dialog's render must not see it.
@@ -38,6 +39,10 @@ export function App() {
     [],
   )
 
+  // The list is main's: asked for on load and after each open.
+  const listRecent = () => void window.basira.recent().then(setRecents)
+  useEffect(listRecent, [])
+
   async function load(call: () => Promise<OpenResult>, waiting: 'samples' | null = null) {
     if (busy.current) return
     busy.current = true
@@ -51,6 +56,7 @@ export function App() {
     }
     busy.current = false
     setReading(null)
+    listRecent()
     if (result.state === 'cancelled') return
     if (result.state === 'failed') return setNotice(result)
     if (result.opened) {
@@ -67,6 +73,7 @@ export function App() {
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
   }
   const openFolder = () => void load(() => window.basira.openFolder())
+  const openDicomdir = () => void load(() => window.basira.openDicomdir())
   const openSamples = () => void load(() => window.basira.openSamples(), 'samples')
 
   function closeStudy() {
@@ -75,6 +82,11 @@ export function App() {
     setStudies([])
     setSelected('')
     setOnStart(false)
+  }
+
+  function clearRecent() {
+    void window.basira.clearRecent()
+    setRecents([])
   }
 
   // After the dialogs have given the focus back to where it was.
@@ -102,10 +114,25 @@ export function App() {
 
   const openEntries: Entry[] = [
     { label: 'Open folder...', keys: 'Ctrl+O', run: openFolder },
-    { label: 'Open DICOMDIR...', keys: 'Ctrl+Shift+O' },
+    { label: 'Open DICOMDIR...', keys: 'Ctrl+Shift+O', run: openDicomdir },
     { label: 'Open sample study', run: openSamples },
   ]
+  const recent: Entry = {
+    label: 'Open recent',
+    sub: recents.length
+      ? [
+          ...recents.map(({ id, name }) => ({
+            id,
+            label: name,
+            run: () => void load(() => window.basira.openRecent(id)),
+          })),
+          '-',
+          { label: 'Clear list', run: clearRecent },
+        ]
+      : [],
+  }
   const openList: Entry[] = [...openEntries, '-', recent]
+  const openShortcuts = () => setShowKeys(true)
   const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'
 
   const menus: Record<string, Entry[]> = {
@@ -142,7 +169,7 @@ export function App() {
       { label: 'Welcome and tutorial...' },
       { label: "What's new" },
       { label: 'Open sample study', run: openSamples },
-      { label: 'Keyboard shortcuts', keys: 'Ctrl+/' },
+      { label: 'Keyboard shortcuts', keys: 'Ctrl+/', run: openShortcuts },
       '-',
       { label: 'About and terms' },
     ],
@@ -251,7 +278,9 @@ export function App() {
       ) : (
         <StartPage
           onOpenFolder={openFolder}
+          onOpenDicomdir={openDicomdir}
           onOpenSamples={openSamples}
+          onShortcuts={openShortcuts}
           onReturn={
             series &&
             (() => {
@@ -265,6 +294,7 @@ export function App() {
         <Progress files={reading} onCancel={() => void window.basira.cancelOpen()} />
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
+      {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
       <footer className="statusbar">
         <span role="status">
           {reading !== null

@@ -1,0 +1,45 @@
+import { Dialog } from './Dialog'
+
+// The keys that work now, in the order of the recorded list. A slice that makes a key
+// work adds its line here, in that order; our own keys come last.
+const shortcuts = [
+  ['Ctrl+O', 'Open a folder'],
+  ['Ctrl+Shift+O', 'Open a DICOMDIR'],
+  ['Ctrl+W', 'Close the study'],
+  ['Mouse wheel, Up, Down', 'Previous or next image'],
+  ['Home, End', 'First or last image'],
+  ['Space', 'Play or pause the images'],
+  ['Ctrl+Shift+L', 'Switch light or dark mode'],
+  ['Ctrl+/', 'Keyboard shortcuts'],
+  ['Ctrl+Q', 'Exit the application'],
+] as const
+
+export function Shortcuts({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog
+      title="Keyboard shortcuts"
+      onClose={onClose}
+      actions={
+        <button type="button" className="button primary" onClick={onClose}>
+          Close
+        </button>
+      }
+    >
+      {/* Focusable so that the keyboard can scroll it. */}
+      <div className="shortcuts" tabIndex={0}>
+        <table aria-label="Keyboard shortcuts">
+          <tbody>
+            {shortcuts.map(([keys, text]) => (
+              <tr key={keys}>
+                <th scope="row">
+                  <kbd>{keys}</kbd>
+                </th>
+                <td>{text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Dialog>
+  )
+}

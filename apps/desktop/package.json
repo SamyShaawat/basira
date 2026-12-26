@@ -8,7 +8,7 @@
   "main": "out/main/index.js",
   "scripts": {
     "postinstall": "install-electron",
-    "dev": "electron-vite dev",
+    "dev": "electron-vite dev --watch",
     "icons": "electron resources/make-icons.mjs",
     "build": "electron-vite build",
     "lint": "eslint --max-warnings 0 .",

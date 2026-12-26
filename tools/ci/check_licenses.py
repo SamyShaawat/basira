@@ -19,6 +19,13 @@ ALLOWED = {
     # h11 states its licence only this way.
     "License :: OSI Approved :: MIT License",
 }
+# Approved by the owner on 2026-12-26 for these packages only.
+ALLOWED_FOR = {
+    "argparse": "Python-2.0",
+    "caniuse-lite": "CC-BY-4.0",
+    "pako": "(MIT AND Zlib)",
+    "spark-md5": "(WTFPL OR MIT)",
+}
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -46,7 +53,8 @@ electron = ROOT / "apps/desktop/node_modules/electron/package.json"
 shipped = npm + [("electron", [json.loads(electron.read_text(encoding="utf-8")).get("license", "unknown")])]
 
 bad = [f"{name}: licence not allowed: {licence[:60]!r}"
-       for name, licences in python + shipped for licence in licences if licence not in ALLOWED]
+       for name, licences in python + shipped for licence in licences
+       if licence not in ALLOWED and ALLOWED_FOR.get(name) != licence]
 if not python:
     bad.append("no Python packages found")
 if not npm:

@@ -1066,6 +1066,15 @@ test('leaves the keys to a menu, a text field and the series list', async ({ app
   // The menu lies over the image.
   await page.getByRole('menuitem', { name: 'Help', exact: true }).click()
   await expectSlice(app, page, 1, 5)
+  // So with a submenu open.
+  await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Open recent' }).click()
+  await expect(page.getByRole('menu', { name: 'Open recent' })).toBeVisible()
+  // Not Space: it would press the focused entry.
+  for (const key of ['ArrowDown', 'End']) await page.keyboard.press(key)
+  await settle(page)
+  await expect(playback(page)).toContainText('Image 2 of 5')
+  await expect(button(page, 'Play')).toBeVisible()
   await page.locator('.image').click()
 
   await page.evaluate(() => {

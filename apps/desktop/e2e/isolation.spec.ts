@@ -94,9 +94,13 @@ test('SP-01: the page has no Node and reaches no server', async ({ page }) => {
     'exit',
     'openFolder',
     'openDropped',
+    'openDicomdir',
     'openSamples',
     'cancelOpen',
     'closeStudy',
+    'recent',
+    'openRecent',
+    'clearRecent',
     'onProgress',
   ])
 

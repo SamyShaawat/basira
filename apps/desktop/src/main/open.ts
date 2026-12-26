@@ -4,6 +4,7 @@ import { FILE_TIMEOUT_MS } from '../core/limits'
 import { publish } from '../core/study'
 import type { IndexRequest, IndexResult } from '../indexer/read'
 import type { OpenResult } from '../shared/ipc'
+import { recentList } from './recent'
 
 /** The part of an Electron UtilityProcess that is used. */
 export type Helper = {
@@ -17,6 +18,7 @@ export function studySession(fork: () => Helper) {
   // A file's path, or the bytes of a sample, which is on no disk.
   let sources = new Map<string, string | Uint8Array>()
   let cancel: (() => void) | undefined
+  const recent = recentList()
 
   /** Runs one helper to its end: a result, a cancel, a crash or a hang. */
   function index(request: IndexRequest, progress: (files: number) => void) {
@@ -53,6 +55,7 @@ export function studySession(fork: () => Helper) {
   return {
     source: (id: string) => sources.get(id),
     cancel: () => cancel?.(),
+    recent,
     close() {
       cancel?.()
       sources = new Map()
@@ -62,11 +65,15 @@ export function studySession(fork: () => Helper) {
       const result = await index(request, progress)
       if (result === 'cancelled') return { state: 'cancelled' }
       if (result === 'stopped') return { state: 'failed', reason: 'stopped' }
+      if (result.notDicomdir) return { state: 'failed', reason: 'not-dicomdir' }
       if (result.unreadable) return { state: 'failed', reason: 'unreadable' }
       const { studies, paths: found } = publish(result.studies, randomUUID)
-      // Only a successful open replaces the study.
-      if (found.size)
+      // Only a successful open replaces the study, and is listed as recent.
+      if (found.size) {
         sources = new Map([...found].map(([id, path]) => [id, result.files?.get(path) ?? path]))
+        if (result.source && request !== 'samples')
+          recent.add(Array.isArray(request) ? request[0]! : request.dicomdir, result.source)
+      }
       const { skipped, skippedTotal, truncated } = result
       return {
         state: 'done',
