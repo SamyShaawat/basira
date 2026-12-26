@@ -168,7 +168,7 @@ Flaky tests
 
 ## Gates (Definition of Done)
 
-CI today runs Markdown lint, relative links, a secret scan, a no-DICOM check and a phantom smoke test (`tools/ci`, `.github/workflows/ci.yml`). `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm e2e`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` and `uv run pytest` exist and are run locally until M0-4 adds them to CI. `pnpm contracts:check`, `pnpm licenses:check` and `pnpm gate` do not exist yet.
+CI today runs Markdown lint, relative links, a secret scan, a no-DICOM check and a phantom smoke test (`tools/ci`, `.github/workflows/ci.yml`). `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm e2e`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run pytest` and `pnpm contracts:check` exist and are run locally until M0-4 adds them to CI; `pnpm contracts:generate` rebuilds the files after an API change. `pnpm licenses:check` and `pnpm gate` do not exist yet.
 
 | Gate | Desktop and contracts (pnpm) | Services (uv) |
 |---|---|---|

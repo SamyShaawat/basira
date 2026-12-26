@@ -11,6 +11,8 @@
     "test": "pnpm -r test",
     "build": "pnpm -r build",
     "dev": "pnpm --filter desktop dev",
-    "e2e": "pnpm -r e2e"
+    "e2e": "pnpm -r e2e",
+    "contracts:generate": "pnpm --filter contracts generate",
+    "contracts:check": "pnpm --filter contracts check"
   }
 }
