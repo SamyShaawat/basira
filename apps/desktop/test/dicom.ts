@@ -23,6 +23,21 @@ export type Fields = Partial<{
   syntax: string
   /** Bytes of a private element before the pixel data, to make the header long. */
   padding: number
+  /** Columns; rows is above. */
+  columns: number
+  /** Stored values, 16 bits each, row after row. Zeros without them. */
+  values: number[]
+  /** One compressed frame, encapsulated, instead of the values. */
+  frame: Uint8Array
+  signed: boolean
+  photometric: string
+  /** Between rows, then between columns, in mm. */
+  spacing: number[]
+  /** Window Center and Width; several pairs are allowed. */
+  center: number[]
+  width: number[]
+  intercept: number
+  slope: number
 }>
 
 const long = new Set(['OB', 'OW', 'UN'])
@@ -50,7 +65,7 @@ function element(tag: number, vr: string, value: Value, implicit: boolean): Buff
 let next = 0
 export const uid = () => `1.2.826.0.1.3680043.10.999.${Date.now()}.${++next}`
 
-/** A Part 10 file with one 2 by 2 image. `undefined` in a field leaves its element out. */
+/** A Part 10 file with one image, 2 by 2 unless said otherwise. `undefined` in a field leaves its element out. */
 export function dicom(fields: Fields = {}): Buffer {
   const f = {
     studyUid: '1.2.3.1',
@@ -58,6 +73,7 @@ export function dicom(fields: Fields = {}): Buffer {
     sopUid: uid(),
     modality: 'CT',
     rows: 2,
+    columns: 2,
     pixels: true,
     syntax: EXPLICIT,
     ...fields,
@@ -65,7 +81,11 @@ export function dicom(fields: Fields = {}): Buffer {
   const implicit = f.syntax === IMPLICIT
   const e = (tag: number, vr: string, value: Value) => element(tag, vr, value, implicit)
   const join = (values?: number[]) => values?.join('\\')
-  const meta = element(0x00020010, 'UI', f.syntax, false)
+  const syntax = element(0x00020010, 'UI', f.syntax, false)
+  // The length of the meta group is required (PS3.10), and the image reader insists on it.
+  const length = Buffer.alloc(4)
+  length.writeUInt32LE(syntax.length)
+  const meta = Buffer.concat([element(0x00020000, 'UL', length, false), syntax])
   return Buffer.concat([
     Buffer.alloc(128),
     Buffer.from('DICM'),
@@ -83,9 +103,48 @@ export function dicom(fields: Fields = {}): Buffer {
     e(0x00200013, 'IS', f.instanceNumber?.toString()),
     e(0x00200032, 'DS', join(f.position)),
     e(0x00200037, 'DS', join(f.orientation)),
+    e(0x00280002, 'US', 1),
+    e(0x00280004, 'CS', f.photometric ?? 'MONOCHROME2'),
     e(0x00280010, 'US', f.rows),
-    e(0x00280011, 'US', 2),
+    e(0x00280011, 'US', f.columns),
+    e(0x00280030, 'DS', join(f.spacing)),
+    e(0x00280100, 'US', 16),
+    e(0x00280101, 'US', 16),
+    e(0x00280102, 'US', 15),
+    e(0x00280103, 'US', f.signed ? 1 : 0),
+    e(0x00281050, 'DS', join(f.center)),
+    e(0x00281051, 'DS', join(f.width)),
+    e(0x00281052, 'DS', f.intercept?.toString()),
+    e(0x00281053, 'DS', f.slope?.toString()),
     e(0x00291000, 'OB', f.padding ? new Uint8Array(f.padding) : undefined),
-    e(0x7fe00010, 'OW', f.pixels ? new Uint8Array(8) : undefined),
+    !f.pixels ? Buffer.alloc(0) : f.frame ? encapsulated(f.frame) : e(0x7fe00010, 'OW', raw(f)),
+  ])
+}
+
+function raw({ rows = 0, columns = 0, values }: Fields): Buffer {
+  if (!values) return Buffer.alloc(rows * columns * 2)
+  const bytes = Buffer.alloc(values.length * 2)
+  // Two's complement covers signed and unsigned values alike.
+  values.forEach((value, i) => bytes.writeUInt16LE(value & 0xffff, i * 2))
+  return bytes
+}
+
+/** Pixel data of undefined length: an empty offset table, one fragment, the delimiter. */
+function encapsulated(frame: Uint8Array): Buffer {
+  const even = Buffer.concat([frame, Buffer.alloc(frame.length % 2)])
+  const tag = (group: number, element: number, length: number) => {
+    const head = Buffer.alloc(8)
+    head.writeUInt16LE(group, 0)
+    head.writeUInt16LE(element, 2)
+    head.writeUInt32LE(length, 4)
+    return head
+  }
+  const start = Buffer.from([0xe0, 0x7f, 0x10, 0, 0x4f, 0x42, 0, 0, 0xff, 0xff, 0xff, 0xff])
+  return Buffer.concat([
+    start,
+    tag(0xfffe, 0xe000, 0),
+    tag(0xfffe, 0xe000, even.length),
+    even,
+    tag(0xfffe, 0xe0dd, 0),
   ])
 }

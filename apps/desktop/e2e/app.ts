@@ -1,9 +1,9 @@
-import { _electron, test as base, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { _electron, expect, test as base, type ElectronApplication, type Page } from '@playwright/test'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export { expect } from '@playwright/test'
+export { expect }
 
 export const appDir = join(import.meta.dirname, '..')
 
@@ -33,6 +33,7 @@ export function launch(userData: string, env?: Record<string, string>, args: str
 export const test = base.extend<{
   env: Record<string, string>
   userData: string
+  data: string
   app: ElectronApplication
   page: Page
 }>({
@@ -47,6 +48,13 @@ export const test = base.extend<{
     // Windows holds files for a moment after the app exits.
     await rm(userData, { recursive: true, force: true, maxRetries: 10 })
   },
+  // A folder for the files a test opens.
+  // eslint-disable-next-line no-empty-pattern
+  data: async ({}, use) => {
+    const data = await mkdtemp(join(tmpdir(), 'desktop-e2e-data-'))
+    await use(data)
+    await rm(data, { recursive: true, force: true, maxRetries: 10 })
+  },
   app: async ({ userData, env }, use) => {
     const app = await launch(userData, env)
     await use(app)
@@ -56,6 +64,30 @@ export const test = base.extend<{
     await use(await app.firstWindow())
   },
 })
+
+export async function write(root: string, files: Record<string, Buffer | string>): Promise<string> {
+  for (const [name, content] of Object.entries(files)) {
+    const path = join(root, name)
+    await mkdir(join(path, '..'), { recursive: true })
+    await writeFile(path, content)
+  }
+  return root
+}
+
+/** The native dialog cannot be driven: main's call to it is answered here. */
+export const choose = (app: ElectronApplication, path: string | null) =>
+  app.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = (async (_window: unknown, options: unknown) => {
+      Object.assign(globalThis, { asked: options })
+      return { canceled: !path, filePaths: path ? [path] : [] }
+    }) as typeof dialog.showOpenDialog
+  }, path)
+
+export async function openFolder(app: ElectronApplication, page: Page, path: string | null) {
+  await choose(app, path)
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await page.keyboard.press('Control+o')
+}
 
 /** Texts of elements that are not greyed and are below 4.5:1 against the nearest painted background. */
 export function lowContrast(): string[] {

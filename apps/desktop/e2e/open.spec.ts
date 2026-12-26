@@ -1,30 +1,10 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
-import { appDir, expect, launch, lowContrast, test as base } from './app'
+import { appDir, choose, expect, launch, lowContrast, openFolder, test, write } from './app'
 import { serve } from './servers'
-
-const test = base.extend<{ data: string }>({
-  // Playwright requires a destructuring pattern, even an empty one.
-  // eslint-disable-next-line no-empty-pattern
-  data: async ({}, use) => {
-    const data = await mkdtemp(join(tmpdir(), 'desktop-e2e-data-'))
-    await use(data)
-    await rm(data, { recursive: true, force: true, maxRetries: 10 })
-  },
-})
-
-async function write(root: string, files: Record<string, Buffer | string>): Promise<string> {
-  for (const [name, content] of Object.entries(files)) {
-    const path = join(root, name)
-    await mkdir(join(path, '..'), { recursive: true })
-    await writeFile(path, content)
-  }
-  return root
-}
 
 /** Three images in one series and one in another, three folders deep, under any names. */
 const chest = (root: string) => {
@@ -42,21 +22,6 @@ const chest = (root: string) => {
     'a/three.dcm': dicom({ ...axial, instanceNumber: 3 }),
     'four.dcm': dicom({ ...axial, ...series }),
   })
-}
-
-/** The native dialog cannot be driven: main's call to it is answered here. */
-const choose = (app: ElectronApplication, path: string | null) =>
-  app.evaluate(({ dialog }, path) => {
-    dialog.showOpenDialog = (async (_window: unknown, options: unknown) => {
-      Object.assign(globalThis, { asked: options })
-      return { canceled: !path, filePaths: path ? [path] : [] }
-    }) as typeof dialog.showOpenDialog
-  }, path)
-
-async function openFolder(app: ElectronApplication, page: Page, path: string | null) {
-  await choose(app, path)
-  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
-  await page.keyboard.press('Control+o')
 }
 
 async function drop(page: Page, files: string[]) {
@@ -115,7 +80,7 @@ test('opens a nested folder by content and lists its series', async ({ app, page
   await expect(page.locator('summary')).toHaveText('CT chest (synthetic)SAMPLE SYNTHETIC · 2026-01-12')
   await expect(rows(page)).toHaveText(['ScoutCT · 1 image', 'Axial 5 mmCT · 3 images'])
   await expect(rows(page).first()).toHaveAttribute('aria-current', 'true')
-  await expect(page.getByRole('main')).toHaveText('Images are shown in a later version.')
+  await expect(page.getByRole('main')).toContainText('Image 1 of 1')
 
   await rows(page).nth(1).click()
   await expect(status(page)).toHaveText('Loaded 3 images')

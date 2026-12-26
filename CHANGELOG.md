@@ -25,7 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- A folder, or files and folders dropped on the window, can be opened for the session: DICOM files are found by their content, studies and series are listed, skipped files are named with the reason, and reading shows progress and can be cancelled. Images are not shown yet. Close study and the start page with a way back work.
+- The first image of the selected series is shown, fitted to the viewport with the aspect ratio of its pixel spacing and with the file's own window. A viewport that cannot show an image says why. The tool bar and playback bar of the recorded screen are drawn with every control disabled. Scrolling and tools come later.
+- A folder, or files and folders dropped on the window, can be opened for the session: DICOM files are found by their content, studies and series are listed, skipped files are named with the reason, and reading shows progress and can be cancelled. Close study and the start page with a way back work.
 - Logo in the Windows taskbar and the Linux dock.
 - The window has the menu bar, top bar, start page and status bar, with light and dark themes and Exit. Commands whose features do not exist yet are disabled.
 - Evidence from a recorded session of the original application: what each frame and export shows, corrections and what was not demonstrated.
