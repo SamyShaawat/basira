@@ -143,6 +143,7 @@ Types and tests
 - A test that depends on today's date pins `Date`. Fixtures with fixed calendar dates use past dates.
 - Never guard an assertion with `if`. Assert on something that is always there.
 - A fixture value that equals the default proves nothing. Make it differ.
+- Keep a boundary fixture valid in every other respect. In M0-6, malformed JSON hid a missing size check. Test valid JSON at the limit and one byte above it.
 - Take thresholds in test data from the domain constants, not from a guess. A tie or boundary case must really cross the rule.
 - Values shown rounded are compared as shown: round each side first, then subtract.
 - Measure boxes, not classes (`boundingBox`), when size or position matters.
