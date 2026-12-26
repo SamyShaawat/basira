@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, truncate, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, symlink, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
@@ -25,7 +25,8 @@ vi.mock('node:fs/promises', async (original) => {
 let dir: string
 let media: string
 beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'dicomdir-test-'))
+  // The reader gives real paths; the temporary folder can be a link or a short Windows name.
+  dir = await realpath(await mkdtemp(join(tmpdir(), 'dicomdir-test-')))
   media = join(dir, 'media')
   await mkdir(media)
   opened.length = 0
@@ -100,8 +101,10 @@ test('finds files whose names differ in case only', async () => {
   await image('dicom/st1/img1')
   await image('dicom/st1/Img2')
   const result = await read(await set(['DICOM\\ST1\\IMG1', 'DICOM\\ST1\\IMG2']))
-  expect(instances(result).sort()).toEqual(
-    ['Img2', 'img1'].map((name) => join(media, 'dicom/st1', name)),
+  // Windows opens either spelling, so only there the case of a returned path is not compared.
+  const spelled = (path: string) => (process.platform === 'win32' ? path.toLowerCase() : path)
+  expect(instances(result).map(spelled).sort()).toEqual(
+    ['Img2', 'img1'].map((name) => spelled(join(media, 'dicom/st1', name))).sort(),
   )
 })
 

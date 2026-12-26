@@ -103,6 +103,8 @@ The `DICM` check before the whole file is read has no test of its own: without i
 
 ![A media set opened, with three studies in the series panel and the Skipped files dialog naming one file not found and one reference outside the media folder](../screenshots/M1-12/skipped.png)
 
+The first Windows CI run failed 6 unit tests that compared short temporary paths (`RUNNER~1`) with real ones; the tests now start from the real path. The review of them found that Windows would read a file twice under two spellings, so the real name of each referenced file is now kept (not yet run on Windows).
+
 Not tested: Windows, CI, a packaged application, a DICOMDIR written by other software or on a real disc. The native file dialog is answered by the test and was not seen on a screen.
 
 ## Plan review
