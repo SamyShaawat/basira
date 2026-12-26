@@ -6,6 +6,7 @@ import { NOTICE } from './notice'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { SeriesPanel } from './SeriesPanel'
+import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
 
 const recent: Entry = { label: 'Open recent', submenu: true }
@@ -23,6 +24,7 @@ export function App() {
   // The open study is the bundled samples.
   const [sample, setSample] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const [showKeys, setShowKeys] = useState(false)
   const busy = useRef(false)
 
   const study = studies.find((s) => s.series.some((x) => x.id === selected))
@@ -93,6 +95,7 @@ export function App() {
     { label: 'Open sample study', run: openSamples },
   ]
   const openList: Entry[] = [...openEntries, '-', recent]
+  const openShortcuts = () => setShowKeys(true)
   const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'
 
   const menus: Record<string, Entry[]> = {
@@ -129,7 +132,7 @@ export function App() {
       { label: 'Welcome and tutorial...' },
       { label: "What's new" },
       { label: 'Open sample study', run: openSamples },
-      { label: 'Keyboard shortcuts', keys: 'Ctrl+/' },
+      { label: 'Keyboard shortcuts', keys: 'Ctrl+/', run: openShortcuts },
       '-',
       { label: 'About and terms' },
     ],
@@ -242,6 +245,7 @@ export function App() {
           onOpenFolder={openFolder}
           onOpenDicomdir={openDicomdir}
           onOpenSamples={openSamples}
+          onShortcuts={openShortcuts}
           onReturn={series && (() => setOnStart(false))}
         />
       )}
@@ -249,6 +253,7 @@ export function App() {
         <Progress files={reading} onCancel={() => void window.basira.cancelOpen()} />
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
+      {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
       <footer className="statusbar">
         <span role="status">
           {reading !== null

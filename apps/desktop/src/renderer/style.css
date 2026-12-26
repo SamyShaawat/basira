@@ -585,3 +585,38 @@ dialog {
   min-width: 46px;
   background: var(--surface);
 }
+
+.dialog-actions .primary {
+  min-width: 60px;
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.shortcuts {
+  /* Room for the title bar and the Close button. */
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 16px 22px 0;
+  user-select: text;
+}
+
+.shortcuts table {
+  width: 416px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.shortcuts th,
+.shortcuts td {
+  padding: 6px 0;
+}
+
+.shortcuts th {
+  width: 168px;
+}
+
+.shortcuts kbd {
+  font: inherit;
+  font-weight: 700;
+}

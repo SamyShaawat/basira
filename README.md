@@ -21,7 +21,7 @@ pnpm dev
 
 ![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/M1-12/start.png)
 
-Today the application can open a folder (File > Open folder, Ctrl+O), a media set through its DICOMDIR (Ctrl+Shift+O) or files and folders dropped on the window, and the built-in synthetic sample studies, and list their studies and series; images are not shown yet. It has the menus, the start page, the status bar and light and dark themes. Nothing opened is saved or sent. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
+Today the application can open a folder (File > Open folder, Ctrl+O), a media set through its DICOMDIR (Ctrl+Shift+O) or files and folders dropped on the window, and the built-in synthetic sample studies, and list their studies and series; images are not shown yet. It has the menus, the start page, the status bar, light and dark themes and a list of the keyboard shortcuts that work (Ctrl+/). Nothing opened is saved or sent. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
 ## Status
 
@@ -32,7 +32,7 @@ The first goal is every screen and feature of a recorded reference application, 
 | Step | State | What works |
 |---|---|---|
 | M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. The performance baseline waits until after R1 to R8 |
-| R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes and Exit. Commands whose features do not exist yet are disabled |
+| R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes, the keyboard shortcuts list and Exit. Commands whose features do not exist yet are disabled |
 | R2 Open studies from this computer | In progress | Open a folder, a DICOMDIR or the synthetic sample studies, or drop files, progress with Cancel, the list of skipped files, and the series list without thumbnails. Recent is not done |
 | R3 Viewer | Planned | |
 | R4 Measurements on the image | Planned | |
