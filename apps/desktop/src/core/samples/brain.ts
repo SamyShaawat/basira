@@ -26,7 +26,7 @@ function outline(a: number, b: number, inset: number, seed: number, wobble = 0.0
 }
 
 /** Lowers `dist` to the distance in mm from the curve, up to 8 mm. */
-function distanceTo(g: Grid, dist: Float32Array, curve: Point[], width = 0): void {
+function distanceTo(g: Grid, dist: Float32Array, curve: Point[]): void {
   const reach = 8
   for (let s = 0; s + 1 < curve.length; s++) {
     const [ax, ay] = curve[s]
@@ -42,7 +42,7 @@ function distanceTo(g: Grid, dist: Float32Array, curve: Point[], width = 0): voi
       for (let i = x1; i <= x2; i++) {
         const px = g.x0 + i * g.step - ax
         const t = Math.min(1, Math.max(0, (px * dx + py * dy) / length2))
-        const d = Math.hypot(px - t * dx, py - t * dy) - width
+        const d = Math.hypot(px - t * dx, py - t * dy)
         if (d < dist[j * g.width + i]) dist[j * g.width + i] = d
       }
     }
@@ -152,7 +152,7 @@ function level(index: number): Image {
   const origin = -((MR_SIZE - 1) * MR_PIXEL) / 2
   const g = new Grid(MR_SIZE, MR_SIZE, origin, origin, MR_PIXEL)
   const [a, b] = HEAD[index]
-  const ring = (inset: number, value: number, seed = index + 2, wobble?: number) => g.poly(outline(a, b, inset, seed, wobble), value)
+  const ring = (inset: number, value: number) => g.poly(outline(a, b, inset, index + 2), value)
   ring(0, 1150) // skin
   ring(1.8, 2050) // fat
   ring(6.5, 750)

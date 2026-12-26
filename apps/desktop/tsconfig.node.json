@@ -2,7 +2,7 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["es2023", "dom"],
-    "types": ["node"]
+    "types": ["node", "electron-vite/node"]
   },
   "include": ["src/main", "src/preload", "src/shared", "src/renderer/env.d.ts", "src/core", "test", "e2e", "*.config.ts"]
 }

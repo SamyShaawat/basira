@@ -1,13 +1,13 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { appDir, appEnv, expect, test } from './app'
+import { NOTICE, appDir, appEnv, expect, test } from './app'
 
 test('opens a locked-down window with the title and notice', async ({ app, page, userData }) => {
   expect(await app.evaluate(({ app }) => app.getPath('userData'))).toBe(userData)
   expect(await app.evaluate(() => process.argv)).not.toContain('--no-sandbox')
 
   await expect(page).toHaveTitle('Basira')
-  await expect(page.getByText('Not for diagnostic use')).toBeVisible()
+  await expect(page.getByText(NOTICE, { exact: true })).toBeVisible()
   expect(await page.evaluate(() => [typeof require, typeof process])).toEqual([
     'undefined',
     'undefined',

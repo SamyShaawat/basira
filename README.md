@@ -2,13 +2,11 @@
 
 Basira (Arabic for "insight") is a DICOM imaging product in development.
 
+Non-Diagnostic Viewer — For Educational & Reference Use Only
+
 ## What it is
 
 A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run only there. The institute's data stays in those systems and the developers have no access to it.
-
-## Not for diagnostic use
-
-This is not a medical device. Do not use it to diagnose or treat.
 
 ## Run it
 
@@ -19,9 +17,11 @@ pnpm install   # also downloads Electron
 pnpm dev
 ```
 
-`pnpm dev` reloads the window when the interface code changes.
+`pnpm dev` reloads the window when the interface code changes. On Linux it also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` (under `XDG_DATA_HOME` if set) so that the dock shows the logo; delete that file to remove it.
 
-Today this opens a window with the product name and the notice "Not for diagnostic use", nothing more. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
+![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a DICOM study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/PLAN-22/start-light.png)
+
+Today the window shows the menus, the top bar, the start page and the status bar, in a light or a dark theme. Opening studies does not work yet. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
 ## Status
 
@@ -32,7 +32,7 @@ The first goal is every screen and feature of a recorded reference application, 
 | Step | State | What works |
 |---|---|---|
 | M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. The performance baseline waits until after R1 to R8 |
-| R1 Window and start page | In progress | |
+| R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes and Exit. Other commands are disabled |
 | R2 Open studies from this computer | Planned | |
 | R3 Viewer | Planned | |
 | R4 Measurements on the image | Planned | |

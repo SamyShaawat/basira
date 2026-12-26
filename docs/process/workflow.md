@@ -90,7 +90,7 @@ Written and complete before code:
 ## 5. Verify in the running app
 
 - Run the Playwright suite against the Electron app and the local test stack, on Linux in CI, and the desktop suite on Windows.
-- Capture a screenshot of every screen touched and compare it with the approved design. Linux and Windows keep separate visual baselines.
+- While the slice is being built, compare each live screen it touches side by side with the recorded screen, or the approved wireframe, and list the differences that remain in the slice doc. Linux and Windows keep separate visual baselines.
 - Look at the screenshots, not only at the test results. Passing assertions can still hide a wrong screen.
 - Check correctness against the synthetic phantom: geometry, ROI statistics, window presets and orientation letters.
 - Check viewport pixels apart from the UI chrome.
@@ -100,9 +100,10 @@ Written and complete before code:
 ## 6. Merge
 
 - A pull request that changes the architecture adds an [ADR](../adr/README.md) or supersedes one.
-- Every change lands in `dev` through a pull request with a clear description: what changed, why, requirement IDs, how it was verified, what was not tested.
-- All gates and CI are green on the exact commit that lands. If `dev` moved, test the merged tree first.
-- Once gates and CI are green, merge the pull request without asking again (owner's rule). This does not cover releases (step 7).
+- Every change lands in `dev` through a pull request with a clear description that a reader without context understands: what changed for the user, why, requirement IDs, how it was checked with real numbers, what was not tested, and `Closes #N`.
+- A visible change adds screenshots of our own application to the description: light theme, plus the dark theme and the small window (1024x700) when they matter, before and after when something changed. They are PNG files of at most about 300 KB each in `docs/screenshots/<slice id>/`, with synthetic data only, linked by commit SHA so the links stay valid. A recorded screen of the reference application, or a side-by-side with one, never goes there or into the repository.
+- The `gate` check, which includes the end-to-end tests on Linux and Windows, is green on the exact commit that lands. If `dev` moved, test the merged tree first.
+- When it is, merge into `dev` at once, without waiting for the owner (owner's rule). A pull request that is not green is fixed, never bypassed. This does not cover releases: step 7 needs the owner's OK each time.
 - Every pull request updates [README.md](../../README.md) when it changes what works, how to build or run, the layout, or a milestone's state; the reviewer checks it.
 - Fast-forward local `dev`.
 - Then delete the branch, local and remote, after checking it is fully merged and has no uncommitted work.
@@ -122,7 +123,7 @@ Checklist:
 - [ ] For a deployment with patient data: the institute has approved it, including its clinical evaluation.
 - [ ] Licence notices for shipped dependencies included.
 - [ ] Smoke test of each installer: install, sign in to the test stack, open the phantom, view, measure.
-- [ ] "Not for diagnostic use" text present in the app and the release notes.
+- [ ] "Non-Diagnostic Viewer — For Educational & Reference Use Only" text present in the app and the release notes.
 
 ## 8. Lessons: keep this file current
 

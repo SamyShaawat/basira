@@ -1,6 +1,7 @@
 {
   "name": "desktop",
   "productName": "Basira",
+  "desktopName": "io.github.samyshaawat.Basira.desktop",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -8,6 +9,7 @@
   "scripts": {
     "postinstall": "install-electron",
     "dev": "electron-vite dev",
+    "icons": "electron resources/make-icons.mjs",
     "build": "electron-vite build",
     "lint": "eslint --max-warnings 0 .",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
