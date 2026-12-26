@@ -7,11 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - The desktop window could stay hidden on a machine without a GPU.
+- A shortcut pressed just as the menu bar appeared could be lost.
 
 ### Changed
 
+- The product is named Basira; it was named Baseerah before.
+- The page's internal address is now `app://basira`, so the theme choice is reset once.
+- The permanent notice uses the recorded reference application's words: "Non-Diagnostic Viewer — For Educational & Reference Use Only".
+- Pull requests with a visible change show screenshots of the application, and the README shows the start page.
 - Plan: parity with the recorded reference application, plus sign-in, comes first (epics R1 to R8); the right panel has four tabs.
-- The product is named Basira; the README is rewritten and CI checks its layout table and commands.
+- The README is rewritten and CI checks its layout table and commands.
 - Design: a desktop client with an AI orchestrator on servers in an institute's data centre (on-site models only, read-only connectors, sign-in, audit). Requirements, architecture, plan, test plan, UI inventory, reference analysis and workflow describe it.
 - Documents moved to `docs/` under lower-case names.
 - Corrected: the original application does have official pages, which an earlier search missed. Claims about it are limited to published behaviour.
@@ -19,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - A folder, or files and folders dropped on the window, can be opened for the session: DICOM files are found by their content, studies and series are listed, skipped files are named with the reason, and reading shows progress and can be cancelled. Images are not shown yet. Close study and the start page with a way back work.
+- Logo in the Windows taskbar and the Linux dock.
 - The window has the menu bar, top bar, start page and status bar, with light and dark themes and Exit. Commands whose features do not exist yet are disabled.
 - Evidence from a recorded session of the original application: what each frame and export shows, corrections and what was not demonstrated.
 - Approved by the owner on 2026-12-26: recorded behaviour of the original and fixes to its weak points merged into the requirements, plan, stories and tests; ADR 0014 for local Ollama and optional cloud providers, which amends ADR 0008; ADR 0015 for the series list sent for the AI series choice, which amends ADR 0013.

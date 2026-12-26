@@ -7,6 +7,9 @@ export { expect } from '@playwright/test'
 
 export const appDir = join(import.meta.dirname, '..')
 
+// Written out, not imported from the app, so a changed text there fails here.
+export const NOTICE = 'Non-Diagnostic Viewer — For Educational & Reference Use Only'
+
 /** The environment of a launch: nothing about servers is inherited from the shell. */
 export function appEnv(env: Record<string, string> = {}): Record<string, string> {
   const inherited = Object.entries(process.env).filter(
@@ -85,4 +88,3 @@ export function lowContrast(): string[] {
     return ratio < 4.5 ? [`${text}: ${ratio.toFixed(2)}`] : []
   })
 }
-

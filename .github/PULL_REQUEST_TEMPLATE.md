@@ -1,5 +1,9 @@
 <!-- markdownlint-disable MD041 -->
+<!-- Write for a reader without context. -->
+
 ## What
+
+<!-- What changed for the user. -->
 
 ## Why
 
@@ -10,6 +14,12 @@
 Closes #
 
 ## How checked
+
+<!-- Commands and real numbers. -->
+
+## Screenshots
+
+<!-- Our application only, synthetic data: PNG, about 300 KB at most, in docs/screenshots/<slice id>/, linked by commit SHA. Light theme; dark theme and the small window when they matter; before and after for a change. Never a screen of the reference application. Or write: none, no visible change. -->
 
 ## Not tested
 

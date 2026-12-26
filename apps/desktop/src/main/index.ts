@@ -1,12 +1,14 @@
-/// <reference types="electron-vite/node" />
-import { app, BrowserWindow, dialog, ipcMain, Menu, session, utilityProcess } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, utilityProcess } from 'electron'
 import { isAbsolute, join } from 'node:path'
+import iconIco from '../../resources/icon.ico?asset'
+import iconPng from '../../resources/icon.png?asset'
 import { MAX_FILES } from '../core/limits'
 import indexerPath from '../indexer/index?modulePath'
 import { channels } from '../shared/ipc'
 import { appOrigin } from './app-path'
 import { readConfig, type Config } from './config'
 import { handle } from './ipc'
+import { appId, writeLauncher } from './launcher'
 import { lock } from './network'
 import { studySession } from './open'
 import { handleProtocols, registerSchemes } from './protocols'
@@ -28,6 +30,12 @@ try {
 
 const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
 const pageOrigin = devUrl ? new URL(devUrl).origin : appOrigin
+
+// The taskbar groups windows and picks their icon by this id (Windows only).
+app.setAppUserModelId(appId)
+// `pnpm dev` only: not tests, which run the built files, nor CI.
+if (process.platform === 'linux' && devUrl && !process.env['CI'])
+  writeLauncher(process.env, iconPng, [process.execPath, app.getAppPath()])
 
 registerSchemes()
 
@@ -108,6 +116,10 @@ function createWindow(): void {
     height: 900,
     minWidth: 1024,
     minHeight: 700,
+    // Windows and X11. Wayland ignores it and reads the .desktop file.
+    // On X11, 256 pixels and more arrived as an empty icon, so 128.
+    icon:
+      process.platform === 'win32' ? iconIco : nativeImage.createFromPath(iconPng).resize({ width: 128 }),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,

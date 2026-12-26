@@ -286,3 +286,16 @@ test('stops a helper that goes silent, not one that keeps reporting', async () =
   expect(last.helper.kill).toHaveBeenCalled()
   expect(counts).toEqual([1, 2, 3])
 })
+
+test('a late exit of a cancelled helper leaves the next open alone', async () => {
+  const made: ReturnType<typeof fake>[] = []
+  const session = studySession(() => made[made.push(fake()) - 1]!.helper)
+  const first = session.open(['/x'], () => {})
+  session.cancel()
+  expect(await first).toEqual({ state: 'cancelled' })
+  const second = session.open(['/y'], () => {})
+  // A killed process reports its end only after the next one has started.
+  made[0]!.exit()
+  made[1]!.send(found('/new'))
+  expect(await second).toMatchObject({ state: 'done', opened: 1 })
+})

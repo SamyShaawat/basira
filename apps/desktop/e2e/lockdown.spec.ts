@@ -1,7 +1,7 @@
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { expect, test } from './app'
+import { NOTICE, expect, test } from './app'
 
 type Attempt = { url: string; prevented: boolean }
 
@@ -45,7 +45,7 @@ test('allows a reload of the current page', async ({ page }) => {
     location.reload()
   })
   await page.waitForFunction(() => !('marker' in window), undefined, { timeout: 10_000 })
-  await expect(page.getByText('Not for diagnostic use')).toBeVisible()
+  await expect(page.getByText(NOTICE, { exact: true })).toBeVisible()
 })
 
 test('denies permissions', async ({ page }) => {

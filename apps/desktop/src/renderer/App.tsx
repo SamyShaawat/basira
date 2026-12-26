@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { OpenResult, Study } from '../shared/ipc'
 import { Message, Progress, type Notice } from './Dialog'
 import { Menu, type Entry, type Open } from './Menu'
+import { NOTICE } from './notice'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { SeriesPanel } from './SeriesPanel'
@@ -239,7 +240,7 @@ export function App() {
               : 'Ready'}
         </span>
         <span className="count">Observations: 0</span>
-        <strong>Not for diagnostic use. For education and reference only.</strong>
+        <strong>{NOTICE}</strong>
       </footer>
     </>
   )

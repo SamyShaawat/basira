@@ -1,4 +1,5 @@
 import { BannerArt } from './BannerArt'
+import { NOTICE } from './notice'
 
 const cards = [
   ['Open a folder', 'Reads the folder and its subfolders.'],
@@ -57,8 +58,7 @@ export function StartPage({ onOpenFolder, onReturn }: Props) {
           Keyboard shortcuts
         </button>
         <p className="muted">
-          Non-diagnostic viewer for learning and reference. It is not a medical device, and nothing
-          an AI model says is a diagnosis.
+          {NOTICE}. This app is not a medical device and AI output is not a diagnosis.
         </p>
       </div>
     </main>

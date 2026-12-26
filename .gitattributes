@@ -3,3 +3,4 @@
 *.jpg binary
 *.dcm binary
 *.dicom binary
+*.ico binary

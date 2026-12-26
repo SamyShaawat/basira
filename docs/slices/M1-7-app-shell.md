@@ -32,6 +32,7 @@ Out: the viewer and its panels, opening files, sample studies, settings, dialogs
 
 - IPC contract: new channel `app:exit`; the bridge gains `exit()`. The one test that lists the bridge (`e2e/isolation.spec.ts`) is updated.
 - Tests that look for "Not for diagnostic use" (`launch`, `isolation`, `lockdown`) are unchanged: the phrase is on the page once.
+- R1-2 later changed the notice text; see [R1-2](R1-2-notice.md).
 - No API, database or MCP change, no new dependency. CSP, sandbox and the network lock are unchanged.
 
 ## Test plan and results

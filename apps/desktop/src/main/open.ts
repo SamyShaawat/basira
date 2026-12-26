@@ -22,8 +22,11 @@ export function studySession(fork: () => Helper) {
     return new Promise<IndexResult | 'cancelled' | 'stopped'>((resolve) => {
       const helper = fork()
       let timer: ReturnType<typeof setTimeout>
+      // Per run: a killed helper can still report after the next open has started.
+      let done = false
       const end = (outcome: IndexResult | 'cancelled' | 'stopped') => {
-        if (!cancel) return
+        if (done) return
+        done = true
         cancel = undefined
         clearTimeout(timer)
         helper.kill()
@@ -35,7 +38,7 @@ export function studySession(fork: () => Helper) {
       }
       cancel = () => end('cancelled')
       helper.on('message', ({ files, result }) => {
-        if (!cancel) return
+        if (done) return
         if (result) return end(result)
         watch()
         progress(files!)
