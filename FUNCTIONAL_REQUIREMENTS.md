@@ -1,12 +1,12 @@
 # Functional requirements
 
-Status: draft, waiting for owner approval. No application code exists.
+Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
 Date: 2026-12-26. Working title: "AI DICOM Reader". Another vendor uses that name, so a different product name is needed before any release.
 
 ## 1. Purpose
 
-A desktop application for Ubuntu and Windows that opens local DICOM files, keeps a study library, shows images in 2D and in three planes, takes measurements, and offers an optional AI assistant that the user consents to before each send.
+A desktop application for Ubuntu and Windows that opens local DICOM files, keeps a study library, shows images in 2D and in three planes, takes measurements, and offers an optional AI assistant that the user consents to before each send. After v1.0, the assistant can use passages from the user's own medical reference documents (retrieval-augmented generation, RAG), and a local MCP server can give another application read-only access to studies and documents the user shares.
 
 Evidence labels used in these documents:
 
@@ -50,14 +50,17 @@ The application is **not a medical device** and is **not for diagnostic use**. I
 | M4 | MPR |
 | M5 | AI assistant |
 | M6 | Hardening, accessibility, packaging, parity report. This is "baseline v1.0" |
+| M7 | Reference documents (RAG), after v1.0, release v1.1 |
+| M8 | MCP server, release v1.2 |
 | I1 | 3D volume, reference lines, sync |
 | I2 | Segmentation |
 | I3 | Local AI endpoint |
 | I4 | DICOMweb and PACS |
 | I5 | SR, DICOMDIR, zip |
 | I6 | Arabic and right-to-left |
+| I7 | MCP client |
 
-M3 and M4 both depend on M2 and can swap. M5 needs M2, plus measurement data from M3 for report drafts. M6 needs all. Items in I1 to I6 are improvements, each on its own branch, never mixed into baseline work.
+M3 and M4 both depend on M2 and can swap. M5 needs M2, plus measurement data from M3 for report drafts. M6 needs M0 to M5. M7 depends on M5 and M6. M8 depends on M3, M6 and M7. I7 depends on M5 and M8. The baseline contains no RAG or MCP code, tables or settings. Items in M7, M8 and I1 to I7 come after the baseline, each on its own branch, never mixed into baseline work.
 
 "Basis" says where a requirement comes from: **OHIF-observed** (the behaviour was seen in OHIF), **own decision**, or **DICOM standard**. "OHIF-observed" means the behaviour exists there, not that our version must look or work the same in every detail.
 
@@ -68,7 +71,7 @@ The test data is the synthetic CT phantom (2 series of 80 slices, 256x256, pixel
 | ID | Requirement | Acceptance criteria | Priority | Milestone | Basis |
 |---|---|---|---|---|---|
 | APP-01 | Every screen shows a persistent "Not for diagnostic use" statement. | The statement is visible and not dismissable on the empty library, study list, viewer, MPR, settings and every dialog, at 1440x900 and 1024x700. | P0 | M1 | own decision |
-| APP-02 | The user can delete all application data. | After a confirmation that names what goes, the library, measurements, AI history, reports, request log, API key, preferences, application logs and database backups are gone. Cancelling changes nothing. Source files keep their checksums and paths. | P1 | M6 | own decision |
+| APP-02 | The user can delete all application data. | After a confirmation that names what goes, the library, measurements, AI history, reports, request log, API key, preferences, application logs and database backups are gone. From v1.1 and v1.2 this also covers the reference document index, MCP access log and sharing flags. Cancelling changes nothing. Source files keep their checksums and paths. | P1 | M6 | own decision |
 
 ## 6. Import
 
@@ -160,7 +163,35 @@ The test data is the synthetic CT phantom (2 series of 80 slices, 256x256, pixel
 | AI-12 | AI is off by default. | On a new install the assistant is inactive and no network request happens until the user enables it. | P0 | M5 | own decision |
 | AI-13 | The user can use a local OpenAI-compatible model endpoint. | With a local test endpoint, a question is answered with no traffic leaving the machine. | P2 | I3 | own decision |
 
-## 12. Settings, segmentation and network
+## 12. Reference documents (RAG, after v1.0)
+
+| ID | Requirement | Acceptance criteria | Priority | Milestone | Basis |
+|---|---|---|---|---|---|
+| RAG-01 | The user can add PDF, TXT and Markdown reference files, which are indexed in place and processed on the machine. | Adding one file of each type makes its text searchable, with page numbers for PDF. No copy of the file is made and no network request occurs. A broken PDF, an encrypted PDF, a scanned PDF without text and an oversized file are each listed with the reason, and the other files are still indexed. | P2 | M7 | own decision |
+| RAG-02 | The user can list and remove reference documents. | The list shows id, name, type, pages and state. Removing a document makes its text unsearchable and leaves the file unchanged. A moved file is marked missing and a modified one changed; neither appears in results until added again. | P2 | M7 | own decision |
+| RAG-03 | The user can search the reference documents locally. | A query returns ranked results with document, page and passage. A network capture during add and search shows zero requests. Input containing search syntax characters is treated as plain words and causes no error. | P2 | M7 | own decision |
+| RAG-04 | The assistant can use retrieved passages, switched on by the user for each question. | With the switch off, no passage is sent. With it on, the request log also records the number of passages and the document ids, every passage to be sent appears in the consent preview with document and page, any can be removed there, and a fake provider receives exactly the remaining ones. | P2 | M7 | own decision |
+| RAG-05 | Answers cite document and page, and citations are checked. | A citation opens the passage that was sent. A citation that matches no sent passage is flagged as unknown. When no passage passes the relevance rule, the app says so before sending and in the answer view. | P2 | M7 | own decision |
+| RAG-06 | Adding documents shows that the feature is for reference material, not patient documents, and document text is treated as data. | The notice appears in the add dialog. A test document containing instructions causes no file, network or setting change, and its text is sent only inside a marked passage block shown in the preview. | P2 | M7 | own decision |
+| RAG-07 | Retrieval quality is measured on a fixed question set with known passages. | A repeatable script reports recall@5 over the question set and its documents, which contain no patient data and are licensed for this use. The target is at least 0.8 (Assumption until measured). The result and the decision on embeddings are recorded. | P2 | M7 | own decision |
+
+Search is keyword ranking. It is weak for synonyms and for an Arabic question over English documents. Report drafts (AI-08) do not use passages. A checked citation shows that the passage was sent, not that it supports the answer.
+
+## 13. MCP server (after v1.0)
+
+| ID | Requirement | Acceptance criteria | Priority | Milestone | Basis |
+|---|---|---|---|---|---|
+| MCP-01 | The application provides a local MCP server that is off by default. | On a new install a client gets a refusal and no data. The settings screen shows the state, a notice that the client application may forward what it reads to its own AI provider, and the client configuration to copy. Turning the server off refuses the next call. | P2 | M8 | own decision |
+| MCP-02 | The server offers only read-only tools: list shared studies, study details, measurements and search reference documents. | A real MCP client lists exactly these four tools. No tool writes, deletes, opens a file by path or returns an image. A document search result holds only an opaque document id (the same one the document list shows), page and passage text. Calling the tools leaves study data and source files unchanged. | P2 | M8 | own decision |
+| MCP-03 | Only studies and reference documents the user marked as shared are visible. | No study or document is shared by default, and each has its own switch. An unshared or unknown study gives the same "not found" answer. Search returns passages of shared documents only. Sharing a document shows a notice that its full text can reach the client and must not contain patient information. After revoking, the next call no longer returns the study, its measurements or the document. | P2 | M8 | own decision |
+| MCP-04 | Identifiers of study data are never returned, and documents are not named. | With marker strings in names, IDs, dates, UIDs, accession number, descriptions, institution, study file paths, measurement labels and document file names, titles and paths, no tool result or error contains any marker. Results hold only opaque ids, allowlisted fields and, for search, page and passage text. Passage text of a shared document is returned as written (residual risk). | P2 | M8 | own decision |
+| MCP-05 | A local access log records every MCP call. | Each call records time, client name as declared by the client, tool, study ids and result, including refused calls. It holds no content and is readable in the app. | P2 | M8 | own decision |
+| MCP-06 | The server cannot be reached from the network, by other local users or by web pages. | With the standard stdio transport no port is opened. If the HTTP fallback is used it listens on 127.0.0.1 only while the app runs, and requests without the token or with a foreign Origin or Host are refused. Access from another machine and from another local user account is refused; a check that needs a second machine or account is reported as "Not tested" when not run. | P2 | M8 | own decision |
+| MCP-07 | The user can configure external MCP servers as a client and approve each tool call. | Before each call the dialog shows server, tool and exact arguments, and nothing runs without approval. Results are shown as untrusted data. Text in a tool description or result cannot grant permission or trigger another call. | P2 | I7 | own decision |
+
+Data read over MCP does not pass the consent preview of AI-02. The share switch per study and per document (MCP-03), the identifier rules (MCP-04) and the notices are its controls. Residual risk: passage text of a shared document is returned as written and is not de-identified.
+
+## 14. Settings, segmentation and network
 
 | ID | Requirement | Acceptance criteria | Priority | Milestone | Basis |
 |---|---|---|---|---|---|
@@ -170,13 +201,13 @@ The test data is the synthetic CT phantom (2 series of 80 slices, 256x256, pixel
 | SEG-01 | The user can segment structures with a label map. | A brush and eraser create a labelled region whose volume matches a reference within 2%, and it persists. | P2 | I2 | OHIF-observed |
 | NET-01 | The application can query and retrieve from DICOMweb or PACS servers. | Against a local test server, a study is found, retrieved and opened. No connection is made to an unconfigured server. | P2 | I4 | DICOM standard |
 
-## 13. Non-functional requirements
+## 15. Non-functional requirements
 
 | ID | Requirement | Acceptance criteria | Priority | Milestone | Basis |
 |---|---|---|---|---|---|
 | NFR-SEC-01 | The renderer is isolated from the system and every message to the main process is checked. | Automated checks show sandbox and context isolation on, Node integration off, strict CSP, navigation and new windows blocked. IPC rejects an unknown sender, a bad payload and an unknown ID. | P0 | M0 | own decision |
 | NFR-SEC-02 | A malformed file cannot crash the application or freeze the interface. | Truncated and fuzzed files produce skip reasons or viewport errors. The window stays responsive and recovers if the renderer or indexer process dies. | P0 | M1 | own decision |
-| NFR-PRIV-01 | No network request is made except to the configured AI provider after a user action, and there is no telemetry. | A network capture over a full test run shows zero requests with AI off, and no study data before consent. The only request without a consent dialog is the key test of AI-09. | P0 | M0 | own decision |
+| NFR-PRIV-01 | The application sends nothing except to the configured AI provider after a user action, and there is no telemetry. The MCP server (after v1.0) only answers a local client after the user enables it and shares a study or document. | A network capture over a full test run shows zero requests with AI off, and no study data before consent. The only request without a consent dialog is the key test of AI-09. | P0 | M0 | own decision |
 | NFR-PERF-01 | Indexing is fast. | 1,000 local files are indexed in under 10 s (Assumption until measured). | P0 | M1 | own decision |
 | NFR-PERF-02 | An indexed series opens quickly. | The first image appears in under 1 s (Assumption until measured). | P0 | M2 | own decision |
 | NFR-PERF-03 | Scrolling is smooth. | A cached slice change takes under 50 ms at the 95th percentile (Assumption until measured). | P0 | M2 | own decision |
@@ -188,9 +219,9 @@ The test data is the synthetic CT phantom (2 series of 80 slices, 256x256, pixel
 
 Performance targets apply to the owner's machine (12 threads, 22 GB RAM, GTX 1650 Ti). GitHub Actions Windows runners can cover automated tests but not real GPU checks. A real Windows machine is not available locally yet.
 
-## 14. Main workflows
+## 16. Main workflows
 
-### 14.1 Import
+### 16.1 Import
 
 1. The user chooses Open files or Open folder, or drops items on the window.
 2. The application lists the files and reads their headers, showing progress and a Cancel button.
@@ -206,7 +237,7 @@ Error paths:
 - Indexer process dies: the file it was reading is marked skipped, the indexer restarts, and the import continues.
 - Database write fails (for example disk full): the import stops with a message, and committed batches remain.
 
-### 14.2 Read a study
+### 16.2 Read a study
 
 1. The user opens a study from the library.
 2. Thumbnails appear and the first series is shown in the active viewport with default window values.
@@ -219,7 +250,7 @@ Error paths:
 - Series not suitable for a volume: MPR shows the cause and stays in the stack view.
 - WebGL unavailable or context lost: a message explains it and offers to reload the viewer.
 
-### 14.3 Measure
+### 16.3 Measure
 
 1. The user picks a tool and draws on the image.
 2. The value appears on the image and in the Measurements tab, and is saved automatically.
@@ -232,7 +263,7 @@ Error paths:
 - Save fails: a visible message says the measurement is not saved, and it stays on screen.
 - CSV export cannot write: the reason is shown.
 
-### 14.4 Ask AI
+### 16.4 Ask AI
 
 1. The user enables AI in settings and enters a key (first time only).
 2. In the Assistant tab the user types a question about the current view.
@@ -248,7 +279,7 @@ Error paths:
 - Cancel during streaming: the partial answer is marked cancelled.
 - Provider declines to answer or stops at the output limit: the message says so.
 
-### 14.5 Draft a report
+### 16.5 Draft a report
 
 1. The user writes notes and picks which measurements to include.
 2. The consent dialog shows the exact text to be sent.
@@ -263,16 +294,47 @@ Error paths:
 - A report already exists: the user confirms before it is replaced.
 - Export before review: disabled. Export cannot write: the reason is shown.
 
-## 15. Non-goals
+### 16.6 Use reference documents (after v1.0)
 
-The owner decided on 2026-12-26 that the orchestrator items of the original prompt are out of scope. The owner can reopen them:
+1. The user adds PDF, TXT or Markdown files after reading the notice.
+2. The application extracts and indexes the text, with progress.
+3. The user searches, or switches on "use references" for a question.
+4. The consent dialog shows each passage. The user removes any and confirms.
+5. The answer cites document and page, and a citation opens the passage.
 
-- Multi-agent delegation.
-- MCP server integrations.
-- Tool approval workflows.
+Error paths:
+
+- Broken, encrypted, scanned or oversized file: listed with the reason, others continue.
+- Extraction process dies or exceeds its limits: the file is marked failed and the process restarts.
+- Nothing relevant found: the app says so, and the user can send without passages or cancel.
+- All passages removed: the preview shows that none will be sent.
+- Cited document later removed or changed: the citation shows name and page and says the text is no longer available.
+
+### 16.7 Share over MCP (after v1.0)
+
+1. The user turns the server on and reads the forwarding notice.
+2. The user marks studies and documents as shared, reading the notice for documents. The app shows the opaque id of each.
+3. The user copies the client configuration into an MCP client.
+4. The client calls the read-only tools, and each call is logged.
+5. The user revokes a share or turns the server off.
+
+Error paths:
+
+- Server off: the client gets a clear refusal.
+- Unshared or unknown study: "not found". No shared document: search returns nothing.
+- Database missing, newer or older than the program: the server refuses and asks to start the application.
+- Access log cannot be written: the call is refused.
+
+## 17. Non-goals
+
+Multi-agent delegation is out of scope (owner, 2026-12-26). The owner can reopen it.
 
 Also not planned:
 
+- Patient reports or other patient documents in retrieval (v1).
+- Image similarity search.
+- OCR of scanned PDFs.
+- MCP tools that write, images over MCP, and remote MCP access.
 - Diagnosis, detection or any clinical decision support.
 - Medical device certification.
 - Editing, anonymising in place or deleting source files.
@@ -282,7 +344,12 @@ Also not planned:
 - A light theme in v1.
 - Claims of parity with the original product.
 
-## 16. Open questions
+Decided defaults, which the owner can change:
+
+- MCP direction: the server comes first (M7), the client later (I7).
+- Documents for retrieval: medical reference material only, not patient reports.
+
+## 18. Open questions
 
 1. AI in the baseline: Claude API first (own API key, requests cost money), a local model first, or no AI?
 2. Product name.

@@ -1,8 +1,8 @@
 # Delivery workflow (per slice)
 
-Status: draft, waiting for owner approval. No application code exists. Date: 2026-12-26.
+Status: approved by the owner on 2026-12-26. Milestone M0 may start. Date: 2026-12-26.
 
-Every slice goes through the same pipeline. A slice is not done until every gate is green. Milestones run from M0 (skeleton and spikes) to M6 (baseline v1.0).
+Every slice goes through the same pipeline. A slice is not done until every gate is green. Milestones run from M0 (skeleton and spikes) to M6 (baseline v1.0); M7 (reference documents) and M8 (MCP server) follow it.
 
 ## 0. Wireframe first (any visible change)
 

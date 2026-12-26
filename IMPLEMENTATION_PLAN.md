@@ -1,6 +1,6 @@
 # Implementation plan
 
-Status: draft, waiting for owner approval. No application code exists.
+Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
 Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses that name.
 
@@ -11,7 +11,8 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses
 - Slices are small, ordered and independently mergeable. An unfinished screen is not reachable from the UI.
 - Risky technical questions are answered first, in M0.
 - Source files are never changed. No patient data in the repository.
-- Improvements (I1-I6) are never mixed into baseline slices.
+- Improvements (I1-I7) are never mixed into baseline slices.
+- RAG (M7) and MCP (M8) come after v1.0. The baseline contains no RAG or MCP code, tables or settings; their tables arrive with their own migrations.
 - Stack, structure and process boundaries are those of `SYSTEM_ARCHITECTURE.md`. Compatibility of the chosen package versions is an **Assumption** until M0.
 
 ## Milestone overview
@@ -25,7 +26,9 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses
 | M4 | MPR | M2 |
 | M5 | AI assistant | M2, M3 (measurement data for report drafts) |
 | M6 | Hardening, accessibility, packaging, parity report: baseline v1.0 | M0-M5 |
-| I1-I6 | Improvements | M6 |
+| M7 | Reference documents (RAG): v1.1 | M5, M6 |
+| M8 | MCP server: v1.2 | M3, M6, M7 |
+| I1-I7 | Improvements | M6 (I7: M5, M8) |
 
 M3 and M4 do not depend on each other and can swap.
 
@@ -39,18 +42,25 @@ graph LR
   M3 --> M6
   M4 --> M6
   M5 --> M6
+  M5 --> M7
+  M6 --> M7
+  M3 --> M8
+  M6 --> M8
+  M7 --> M8
   M6 --> I1
   M6 --> I2
   M6 --> I3
   M6 --> I4
   M6 --> I5
   M6 --> I6
+  M8 --> I7
+  M5 --> I7
 ```
 
 Priorities, as in `FUNCTIONAL_REQUIREMENTS.md`:
 
 - **P1:** APP-02, LIB-04, VIEW-10, VIEW-13, VIEW-15, MPR-02, MEAS-06, MEAS-09, MEAS-10, AI-07, AI-08, SET-02.
-- **P2:** IMP-08, IMP-09, VIEW-14, MPR-04, MEAS-12, AI-13, SET-03, SEG-01, NET-01.
+- **P2:** IMP-08, IMP-09, VIEW-14, MPR-04, MEAS-12, AI-13, SET-03, SEG-01, NET-01, RAG-01, RAG-02, RAG-03, RAG-04, RAG-05, RAG-06, RAG-07, MCP-01, MCP-02, MCP-03, MCP-04, MCP-05, MCP-06, MCP-07.
 - **P0:** every other ID listed in M0-M6.
 
 ## M0: Skeleton and spikes
@@ -65,7 +75,7 @@ Requirements: NFR-SEC-01, NFR-PRIV-01
 | M0-2 | CI on Linux and Windows: build, unit tests, one Playwright Electron launch test, phantom generation (S1, S7) |
 | M0-3 | Process isolation: sandbox, contextIsolation, CSP, custom protocol, IPC sender and payload validation, blocked navigation and windows, no renderer network |
 | M0-4 | Spike: Cornerstone3D loading through the custom protocol with web workers and WASM codecs under the CSP, one file per required transfer syntax (S2, S3). The implementer of this slice extends `tools/phantom` to generate those compressed test files; the encoders are an **Assumption** to settle here (S7) |
-| M0-5 | Spike: SQLite (`node:sqlite` in the Electron runtime, else better-sqlite3); schema versioning (S4) |
+| M0-5 | Spike: SQLite (`node:sqlite` in the Electron runtime, else better-sqlite3); schema versioning, FTS5 available in the packaged runtime (S4) |
 | M0-6 | Spike: hardware WebGL on the owner's Linux machine (NVIDIA, Wayland) and on Windows; first performance measurements (S5, S6) |
 
 **Depends on:** owner approval of the documents. **Wireframes:** none (blank window).
@@ -74,6 +84,7 @@ Requirements: NFR-SEC-01, NFR-PRIV-01
 - CI green on Linux and Windows for the same commit.
 - Security tests for isolation and IPC rejection pass; network capture of a launch shows zero requests.
 - Each VIEW-01 transfer syntax decodes in the spike, or has a written fallback decision.
+- FTS5 with `bm25` works in the chosen SQLite inside the packaged app.
 - SQLite choice, package versions and GPU results are written down; performance targets confirmed or revised with the owner.
 
 **Risks and fallback**
@@ -248,12 +259,66 @@ Requirements: APP-02, NFR-A11Y-01, NFR-PLAT-01
 **Depends on:** M0-M5. **Wireframes:** about dialog, first-run notice, delete-all-data confirmation, any screen changed by the accessibility pass.
 
 **Exit criteria**
-- The pass criteria for baseline v1.0 in `PARITY_TEST_PLAN.md` are met.
+- The pass criteria for baseline v1.0 in `PARITY_TEST_PLAN.md` are met. RAG and MCP rows are not part of them.
 - Packages install and run on Ubuntu 24.04+ x64 and Windows 11 x64.
 
 **Risks and fallback**
 - No Windows machine: automated CI results only; real GPU and install checks recorded as "Not tested" and the release is labelled accordingly.
 - Unsigned packages raise operating system warnings: document it; signing is an owner decision.
+
+## M7: Reference documents (RAG)
+
+**Goal:** search the user's medical reference documents locally and let the assistant cite them.
+
+Requirements: RAG-01, RAG-02, RAG-03, RAG-04, RAG-05, RAG-06, RAG-07
+
+| Slice | Content |
+|---|---|
+| M7-1 | Add documents and extraction process: utility process with size, page and time limits, reasons for failures, reference-material notice |
+| M7-2 | Search index and document list: FTS5 keyword ranking, list, remove, missing and changed marks; delete all data (APP-02) also clears the index |
+| M7-3 | Passages in consent preview: per-question switch, remove a passage, payload rebuilt in main |
+| M7-4 | Citations and "nothing found": citation check, open passage, relevance rule, request log fields |
+| M7-5 | Retrieval quality measurement: fixed question set, recall@5, recorded decision on embeddings |
+
+**Depends on:** M5 and M6. **Wireframes:** document list, add dialog with notice, failed files, search results, consent dialog with passages, answer with citations, passage view.
+
+**Exit criteria**
+- Network capture during add and search shows zero requests.
+- The payload received by the fake provider equals the preview, including passages; a removed passage is absent.
+- Unknown citations are flagged; broken, encrypted and scanned PDFs are listed with the reason.
+- recall@5 is measured and recorded against the 0.8 target (Assumption).
+- The RAG pass criteria in `PARITY_TEST_PLAN.md` are met; release v1.1.
+
+**Risks and fallback**
+- Keyword search misses synonyms or Arabic questions over English documents: state it on screen; add local embeddings only if RAG-07 misses its target.
+- Malicious or huge PDF: separate process, limits, restart.
+
+## M8: MCP server
+
+**Goal:** an MCP client on the same machine can read shared studies and documents, without study identifiers.
+
+Requirements: MCP-01, MCP-02, MCP-03, MCP-04, MCP-05, MCP-06
+
+| Slice | Content |
+|---|---|
+| M8-1 | Transport spike: stdio from the packaged app with `--mcp` on Linux and Windows, else the HTTP fallback (S8) |
+| M8-2 | Server with read-only tools and identifier allowlist |
+| M8-3 | MCP settings, share switches per study and per document with notice, access log; delete all data (APP-02) also clears the log and share flags |
+| M8-4 | Security tests with a real MCP client |
+
+**Depends on:** M3, M6 and M7. **Wireframes:** MCP settings with notice and client configuration, share controls in the library and document list, document share notice, access log.
+
+**Exit criteria**
+- A real MCP client sees exactly the four tools and only shared studies and documents; revoking works on the next call.
+- The marker-string test leaks no study identifier, file name or path through any result or error.
+- Checks needing a second user account or machine are recorded as "Not tested" when not run.
+- The MCP pass criteria in `PARITY_TEST_PLAN.md` are met; release v1.2.
+- The transport decision is recorded with evidence from both platforms, or Windows is marked "Not tested".
+
+**Risks and fallback**
+- stdio from a packaged app fails (Windows, second process, single-instance lock, RunAsNode fuse are Assumptions): Streamable HTTP on 127.0.0.1 with a random token and Origin check, only while the app runs.
+- The client forwards data to its own provider: notice when enabling, sharing off by default.
+- A shared document holds patient information, returned as written: notice when sharing; residual risk.
 
 ## Improvement milestones (after the baseline)
 
@@ -267,6 +332,7 @@ Each has its own branch, its own wireframes and tests, and is marked "improvemen
 | I4 | DICOMweb/PACS | NET-01 | M1 | Server settings, remote study list | Query and retrieve against a local test server; network rule updated and tested | Credentials and TLS: separate security review |
 | I5 | SR export, DICOMDIR, zip | MEAS-12, IMP-08, IMP-09 | M1, M3 | Export and import options | SR passes a validator; DICOMDIR and zip import with the same summary | Zip path traversal and size bombs: extract with limits |
 | I6 | UI languages including right-to-left Arabic | SET-03 | M6 | Mirrored versions of main screens | No clipped text; image orientation and overlay letters unchanged by mirroring | Layout breakage: logical CSS properties from the start |
+| I7 | MCP client | MCP-07 | M5, M8 | Server settings, tool approval dialog | Every call approved with exact arguments; hostile server test has no effect without approval | Malicious server: approval per call, results as untrusted data; local servers run with user rights, so say so |
 
 ## Risk register
 
@@ -284,6 +350,11 @@ Each has its own branch, its own wireframes and tests, and is marked "improvemen
 | R10 | Licence conflict (GPL code, assets) | Cannot distribute | Licence check per dependency and test file; no GPL code | Replace | All |
 | R11 | Original behaviour stays unknown | Expectations mismatch | Say so in every report | Re-scope if a legitimate copy appears | M6 |
 | R12 | No Windows hardware | Windows defects unseen | CI | Label as not tested | M6 |
+| R13 | Instructions hidden in reference documents | Misleading answers | Passages previewed and marked as data; model has no tools | Switch references off | M7 |
+| R14 | Malicious PDF | Crash or code execution in extraction | Separate process, limits, patched library | Accept TXT and Markdown only | M7 |
+| R15 | Over-sharing through MCP, including patient text inside a shared document | Data reaches another provider | Off by default, per-study and per-document sharing, allowlist, notices, access log | Disable MCP | M8 |
+| R16 | Another local process uses the MCP server | Unwanted reading | No port with stdio; token for HTTP | Disable MCP | M8 |
+| R17 | Malicious MCP server | Data theft or harmful actions | Approval per call, untrusted results | Do not ship I7 | I7 |
 
 ## What needs the owner
 
@@ -300,11 +371,16 @@ Open questions (the same list as in `FUNCTIONAL_REQUIREMENTS.md` and `SYSTEM_ARC
 | 7 | Should measurements appear on the image sent to the AI? As designed, only image pixels are sent, as windowed, zoomed, panned, rotated and inverted on screen. | M5 |
 | 8 | Should Windows packages be code signed? This needs a certificate. Unsigned packages raise operating system warnings. | M6 |
 
+Decided defaults, which the owner can change:
+
+- MCP direction: the server comes first (M7), the client later (I7).
+- Documents for retrieval: medical reference material only, not patient reports.
+
 Owner actions:
 
 | Action | Needed before |
 |---|---|
-| Approval of the six documents | M0 |
+| Approval of the six documents | M0: done 2026-12-26 |
 | Wireframe approval per milestone | Each milestone |
 | Own API key, entered by the owner in the application (never in chat, files or the repository) | M5 real-provider test |
 

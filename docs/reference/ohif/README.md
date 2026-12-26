@@ -1,6 +1,6 @@
 # OHIF reference screenshots
 
-Status: draft, waiting for owner approval. No application code exists.
+Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 Date: 2026-12-26
 
 These are screenshots of **OHIF Viewer v3.14.0** (MIT licence, https://github.com/OHIF/Viewers), used for internal analysis only. They are not product assets: nothing from them (logo, name, icons, artwork) goes into our application.
