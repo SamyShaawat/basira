@@ -19,7 +19,7 @@ pnpm dev
 
 `pnpm dev` reloads the window when the interface code changes. On Linux it also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` (under `XDG_DATA_HOME` if set) so that the dock shows the logo; delete that file to remove it.
 
-![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a DICOM study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/PLAN-22/start-light.png)
+![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/R1-5/start-light.png)
 
 Today the window shows the menus, the top bar, the start page and the status bar, in a light or a dark theme. Opening studies does not work yet. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 

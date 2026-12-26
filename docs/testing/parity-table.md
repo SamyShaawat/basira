@@ -11,7 +11,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Main window: menu bar, top bar, series, viewer, tabs, status bar | 1 | APP-06, APP-07 | M1, M2 | partly | same | PT-104, PT-105; `apps/desktop/e2e/shell.spec.ts` (menu, top and status bar; no panels yet) |
 | Menus File, View, Analyze and Help | 2-5 | APP-06 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts` (all entries; only theme and Exit work yet) |
 | Open button with its list | 83 | APP-06, IMP-01 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts` (the list opens; entries disabled) |
-| Start page: folder, DICOMDIR, samples, drop hint, shortcuts, notice | 84, 129, 130 | APP-03 | M1 | partly | same | PT-92; `apps/desktop/e2e/shell.spec.ts` (layout and notice; nothing opens yet) |
+| Start page: folder, DICOMDIR, samples, drop hint, shortcuts, notice | 84, 129, 130 | APP-03 | M1 | partly | different by design | PT-92; `apps/desktop/e2e/shell.spec.ts` (layout, headline and notice; nothing opens yet; the headline is "Start by opening a study", without the recorded "DICOM", owner 2026-12-26) |
 | Start page while a study is open, with a way back | 84 | APP-03 | M1 | not done | same | PT-109 |
 | Recent list | 2, 83 | IMP-11 | M1 | not done | our design | PT-108 |
 | Sample studies | 1, 127 | APP-04 | M1 | not done | same | PT-93 |
