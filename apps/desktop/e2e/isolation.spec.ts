@@ -170,11 +170,11 @@ test('the session filter alone refuses other servers', async ({ app, page }) => 
 })
 
 /** Gathers ICE candidates, which contacts the STUN and TURN servers. */
-function gather(udp: number, tcp: number): string {
+function gather(host: string, udp: number, tcp: number): string {
   return `(async () => {
     try {
       const peer = new RTCPeerConnection({ iceServers: [
-        { urls: 'stun:127.0.0.1:${udp}' },
+        { urls: 'stun:${host}:${udp}' },
         { urls: 'turn:127.0.0.1:${tcp}?transport=tcp', username: 'u', credential: 'p' },
       ] })
       peer.createDataChannel('x')
@@ -189,7 +189,7 @@ async function probe(run: (script: string) => Promise<unknown>) {
   const udp = await listenUdp()
   const tcp = await serve()
   try {
-    await run(gather(udp.port, tcp.port))
+    await run(gather(udp.host, udp.port, tcp.port))
     return { datagrams: udp.seen.datagrams > 0, connections: tcp.seen.connections > 0 }
   } finally {
     udp.close()

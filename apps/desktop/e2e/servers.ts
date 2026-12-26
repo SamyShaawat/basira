@@ -2,6 +2,7 @@ import { createSocket } from 'node:dgram'
 import { once } from 'node:events'
 import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { networkInterfaces } from 'node:os'
 
 /** A loopback HTTP server that counts what reaches it. */
 export async function serve(listener: RequestListener = (_request, response) => response.end()) {
@@ -29,11 +30,19 @@ export async function serve(listener: RequestListener = (_request, response) => 
   }
 }
 
-/** A loopback UDP socket that counts datagrams, for STUN. */
+/** Bind STUN to a local interface WebRTC can use on Windows. */
 export async function listenUdp() {
   const seen = { datagrams: 0 }
-  const socket = createSocket('udp4').on('message', () => seen.datagrams++)
-  socket.bind(0, '127.0.0.1')
+  const local = Object.values(networkInterfaces())
+    .flat()
+    .filter((entry) => entry?.family === 'IPv4' && !entry.internal)
+    .map((entry) => entry!.address)
+  const host = local[0]
+  if (!host) throw new Error('WebRTC control needs a non-loopback IPv4 interface')
+  const socket = createSocket('udp4').on('message', (_, sender) => {
+    if (local.includes(sender.address)) seen.datagrams++
+  })
+  socket.bind(0, host)
   await once(socket, 'listening')
-  return { seen, port: socket.address().port, close: () => socket.close() }
+  return { seen, host, port: socket.address().port, close: () => socket.close() }
 }
