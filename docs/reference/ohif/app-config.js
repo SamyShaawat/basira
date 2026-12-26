@@ -1,0 +1,2 @@
+window.config = { name:'local-only', routerBasename:null, extensions:[], modes:[], customizationService:{}, showStudyList:true, maxNumberOfWebWorkers:3, showCPUFallbackMessage:true, showLoadingIndicator:true, strictZSpacingForVolumeViewport:true, groupEnabledModesFirst:true, showErrorDetails:'always', defaultDataSourceName:'dicomlocal',
+ dataSources:[{namespace:'@ohif/extension-default.dataSourcesModule.dicomlocal',sourceName:'dicomlocal',configuration:{friendlyName:'dicom local'}}] };
