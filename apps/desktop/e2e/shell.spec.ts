@@ -87,6 +87,7 @@ test('the Open button lists the ways to open, only the folder enabled', async ({
 
 test('shows the start page with what does not work yet disabled', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Basira')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Start by opening a study')
   await expect(page.getByText('No study open')).toBeVisible()
   await expect(page.getByText('Observations: 0')).toBeVisible()
   await expect(page.getByText('Ready', { exact: true })).toBeVisible()

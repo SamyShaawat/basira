@@ -19,7 +19,7 @@ pnpm dev
 
 `pnpm dev` reloads the window when the interface code changes. On Linux it also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` (under `XDG_DATA_HOME` if set) so that the dock shows the logo; delete that file to remove it.
 
-![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a DICOM study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/M1-6/start-light.png)
+![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/M1-6/start-light.png)
 
 Today the application can open a folder (File > Open folder, Ctrl+O) or files and folders dropped on the window, and list their studies and series; images are not shown yet. It has the menus, the start page, the status bar and light and dark themes. Nothing opened is saved or sent. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 

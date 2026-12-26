@@ -380,7 +380,7 @@ test('closes the study, and shows the start page and back', async ({ app, page, 
 
   await page.getByRole('menuitem', { name: 'View', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Start page' }).click()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Start by opening a DICOM study')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Start by opening a study')
   await expect(status(page)).toHaveText('Loaded 3 images')
   await page.getByRole('button', { name: 'Return to the open study' }).click()
   await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true')

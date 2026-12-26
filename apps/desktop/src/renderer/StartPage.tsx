@@ -18,7 +18,7 @@ export function StartPage({ onOpenFolder, onReturn }: Props) {
       <div className="column">
         <section className="banner">
           <BannerArt />
-          <h2>Start by opening a DICOM study</h2>
+          <h2>Start by opening a study</h2>
           <p>
             Look at scans and measure them, then have an AI model describe them for learning. First
             time? A short guided tour walks you through with a synthetic sample study.
