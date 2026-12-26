@@ -124,7 +124,8 @@ test('lists skipped files by name, and keeps the dialog in hand', async ({ app, 
   await expect(rows(page)).toHaveCount(2)
   await page.keyboard.press('Escape')
   await expect(box).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Open', exact: true })).toBeFocused()
+  // The study is open: the image has the keys.
+  await expect(page.getByRole('group', { name: 'Image area' })).toBeFocused()
 })
 
 test('says when there is nothing to open', async ({ app, page, data }) => {

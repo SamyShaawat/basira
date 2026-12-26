@@ -5,7 +5,17 @@ import { readdir, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sampleStudies } from '../src/core/samples'
 import { dicom, type Fields } from '../test/dicom'
-import { appDir, connections, expect, launch, lowContrast, openFolder, test, write } from './app'
+import {
+  appDir,
+  choose,
+  connections,
+  expect,
+  launch,
+  lowContrast,
+  openFolder,
+  test,
+  write,
+} from './app'
 
 const SIZE = 64
 /** Which of the 16 squares of the pattern stands where: no flip or turn leaves it alike. */
@@ -42,6 +52,9 @@ const viewer = (page: Page) => page.getByRole('main')
 const windowText = (page: Page) => viewer(page).locator('.window')
 const alert = (page: Page) => viewer(page).getByRole('alert')
 const loading = (page: Page) => viewer(page).getByText('Loading image...')
+const playback = (page: Page) => page.getByRole('group', { name: 'Playback' })
+const slider = (page: Page) => playback(page).getByRole('slider', { name: 'Image' })
+const button = (page: Page, name: string) => playback(page).getByRole('button', { name })
 
 type Shot = { width: number; height: number; at: (x: number, y: number) => number[] }
 
@@ -159,17 +172,33 @@ const asked = (page: Page) =>
 const release = (page: Page, index: number) =>
   page.evaluate((index) => (window as unknown as Held).requests[index]!.go(), index)
 
-/** What the viewer module still holds, asked of the very module the page uses. */
-async function held(page: Page, ids: string[]) {
-  const chunk = (await readdir(join(appDir, 'out/renderer/assets'))).find((name) =>
+/** The address of the viewer module of the built page. */
+async function chunk() {
+  const name = (await readdir(join(appDir, 'out/renderer/assets'))).find((name) =>
     /^viewport-.*\.js$/.test(name),
   )!
+  return `app://basira/assets/${name}`
+}
+
+/** What the viewer module still holds, asked of the very module the page uses. */
+async function held(page: Page, ids: string[]) {
   return page.evaluate(
     async ([url, ids]) => {
       const module = (await import(url as string)) as typeof import('../src/renderer/viewport')
       return module.held(ids as string[])
     },
-    [`app://basira/assets/${chunk}`, ids] as const,
+    [await chunk(), ids] as const,
+  )
+}
+
+/** Asked of the very module the page uses: how small its cache is from now on. */
+async function setLimit(page: Page, bytes: number) {
+  await page.evaluate(
+    async ([url, bytes]) => {
+      const module = (await import(url as string)) as typeof import('../src/renderer/viewport')
+      module.setLimit(bytes as number)
+    },
+    [await chunk(), bytes] as const,
   )
 }
 
@@ -261,7 +290,7 @@ test('keeps the aspect ratio of the pixel spacing, and fits again after a resize
   await expectImage(app, page, plainGrey, 3)
 })
 
-test('shows the bars of the recorded screen with every control disabled', async ({
+test('shows the bars of the recorded screen, with the tools disabled', async ({
   app,
   page,
   data,
@@ -279,12 +308,14 @@ test('shows the bars of the recorded screen with every control disabled', async 
   ])
   await expect(tools.getByRole('button', { pressed: true })).toHaveText('Select')
   await expect(tools.getByRole('combobox')).toHaveText('Image default')
-  const playback = page.getByRole('group', { name: 'Playback' })
-  await expect(playback.getByRole('button')).toHaveText(['Play', 'Previous', 'Next'])
-  await expect(playback).toContainText('W 511 · L 1000Image 1 of 3')
-  await expect(playback.getByRole('slider', { name: 'Image' })).toHaveAttribute('max', '3')
-  for (const control of await viewer(page).locator('button, select, input').all())
+  for (const control of await tools.locator('button, select').all())
     await expect(control).toBeDisabled()
+  await expect(playback(page).getByRole('button')).toHaveText(['Play', 'Previous', 'Next'])
+  await expect(playback(page)).toContainText('W 511 · L 1000Image 1 of 3')
+  await expect(slider(page)).toHaveAttribute('max', '3')
+  await expect(button(page, 'Play')).toBeEnabled()
+  await expect(button(page, 'Previous')).toBeDisabled()
+  await expect(button(page, 'Next')).toBeEnabled()
 })
 
 test('never shows a series that a later one has overtaken', async ({ app, page, data }) => {
@@ -385,10 +416,11 @@ test('drops the images when the study is closed or replaced', async ({ app, page
       limit: 1024 ** 3,
       images: 2,
       files: 2,
+      fileBytes: 0,
     })
     return both
   }
-  const nothing = { bytes: 0, limit: 1024 ** 3, images: 0, files: 0 }
+  const nothing = { bytes: 0, limit: 1024 ** 3, images: 0, files: 0, fileBytes: 0 }
 
   const closed = await viewBoth()
   await page.keyboard.press('Control+w')
@@ -555,4 +587,695 @@ test('shows every series of the sample study, the axial chest first', async ({ a
       expect(Math.min(width, height)).toBeGreaterThan(200)
     }).toPass({ timeout: 5000 })
   }
+})
+
+/** Image `n` of a series: its squares are shifted by `n`, and so are its values and window. */
+const slice = (n: number, more: Fields = {}) =>
+  dicom({
+    ...plain,
+    seriesNumber: 1,
+    instanceNumber: n + 1,
+    values: Array.from({ length: SIZE * SIZE }, (_, i) => {
+      const k = cell(Math.floor((i % SIZE) / 16), Math.floor(i / SIZE / 16))
+      return Math.ceil(744.5 + 2 * grey((k + n) % 16)) + 10 * n
+    }),
+    center: [1000 + 10 * n],
+    ...more,
+  })
+const slices = (count: number) =>
+  Object.fromEntries(Array.from({ length: count }, (_, n) => [`s${n}`, slice(n)]))
+
+/** The number, the slider, the window and the pixels are all those of image `n`, from 0. */
+async function expectSlice(app: ElectronApplication, page: Page, n: number, count: number) {
+  await expect(playback(page)).toContainText(
+    `W 511 · L ${1000 + 10 * n}Image ${n + 1} of ${count}`,
+  )
+  await expect(slider(page)).toHaveValue(`${n + 1}`)
+  await expectImage(app, page, (k) => plainGrey((k + n) % 16))
+}
+
+/** Waits long enough for a move or a step of the playback to have shown. */
+const settle = (page: Page) => page.waitForTimeout(400)
+
+/** The pointer over the image, where the wheel moves. */
+const overImage = (page: Page) => page.locator('.image').hover()
+
+test('moves by wheel, keys, buttons and slider, and stops at both ends', async ({
+  app,
+  page,
+  data,
+}) => {
+  await write(data, slices(5))
+  await openFolder(app, page, data)
+  const at = (n: number) => expectSlice(app, page, n, 5)
+  await at(0)
+  await expect(button(page, 'Previous')).toBeDisabled()
+  await expect(button(page, 'Next')).toBeEnabled()
+
+  await overImage(page)
+  await page.mouse.wheel(0, -100)
+  await settle(page)
+  await at(0)
+  await page.mouse.wheel(0, 100)
+  await at(1)
+  // A notch as Linux may send it, and two notches in one event.
+  await page.mouse.wheel(0, 53)
+  await at(2)
+  await page.mouse.wheel(0, -240)
+  await at(0)
+  // A trackpad: small movements are added up, and a turn back starts again.
+  for (let i = 0; i < 3; i++) await page.mouse.wheel(0, 12)
+  await page.mouse.wheel(0, -12)
+  for (let i = 0; i < 3; i++) await page.mouse.wheel(0, 12)
+  await settle(page)
+  await at(0)
+  await page.mouse.wheel(0, 12)
+  await at(1)
+
+  await page.keyboard.press('ArrowDown')
+  await at(2)
+  await page.keyboard.press('ArrowUp')
+  await at(1)
+  await page.keyboard.press('End')
+  await at(4)
+  await expect(button(page, 'Next')).toBeDisabled()
+  await expect(button(page, 'Previous')).toBeEnabled()
+  await page.keyboard.press('ArrowDown')
+  await overImage(page)
+  await page.mouse.wheel(0, 100)
+  await settle(page)
+  await at(4)
+  await page.keyboard.press('Home')
+  await at(0)
+  await page.keyboard.press('ArrowUp')
+  for (const key of ['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Shift+End', 'Control+End'])
+    await page.keyboard.press(key)
+  await settle(page)
+  await at(0)
+
+  await button(page, 'Next').click()
+  await at(1)
+  await button(page, 'Next').click()
+  await at(2)
+  await button(page, 'Previous').click()
+  await at(1)
+  // At an end the button keeps the focus, and pressing it does nothing.
+  await button(page, 'Previous').focus()
+  await page.keyboard.press('Enter')
+  await at(0)
+  await expect(button(page, 'Previous')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await settle(page)
+  await at(0)
+
+  // The slider, by mouse: a click near an end, and a drag to the middle.
+  const box = (await slider(page).boundingBox())!
+  const [left, middle] = [box.x + 2, box.y + box.height / 2]
+  await page.mouse.click(box.x + box.width - 2, middle)
+  await at(4)
+  await page.mouse.move(box.x + box.width - 8, middle)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, middle, { steps: 5 })
+  await page.mouse.up()
+  await at(2)
+  await page.mouse.click(left, middle)
+  await at(0)
+  // The slider has the focus, after the mouse too: Down and Up are still next and previous.
+  await expect(slider(page)).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await at(1)
+  await page.keyboard.press('ArrowDown')
+  await at(2)
+  await page.keyboard.press('ArrowUp')
+  await at(1)
+  // Its other keys stay its own.
+  await page.keyboard.press('ArrowRight')
+  await at(2)
+  await page.keyboard.press('ArrowLeft')
+  await at(1)
+  await page.keyboard.press('PageUp')
+  await at(2)
+  await page.keyboard.press('PageDown')
+  await at(1)
+  await page.keyboard.press('End')
+  await at(4)
+  await page.keyboard.press('Home')
+  await at(0)
+})
+
+test('moves through the sample CT, whose images all differ', async ({ app, page }) => {
+  await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Open sample study' }).click()
+  const at = async (n: number) => {
+    await expect(playback(page)).toContainText(`W 1700 · L -200Image ${n} of 12`)
+    const file = (n: number) => `ct-1-2-${String(n).padStart(2, '0')}.dcm`
+    await expect(async () => {
+      const taken = await shot(app, page)
+      expect(alike(taken, sampled(file(n), taken))).toBeGreaterThan(0.99)
+      expect(alike(taken, sampled(file(n === 1 ? 2 : n - 1), taken))).toBeLessThan(0.97)
+    }).toPass({ timeout: 10_000 })
+  }
+  await at(1)
+  await page.keyboard.press('End')
+  await at(12)
+  await page.keyboard.press('ArrowUp')
+  await at(11)
+  await overImage(page)
+  await page.mouse.wheel(0, -100)
+  await at(10)
+  await button(page, 'Previous').click()
+  await at(9)
+})
+
+test('reads no image that was passed over, and ends on the last one asked for', async ({
+  app,
+  page,
+  data,
+}) => {
+  await write(data, slices(20))
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await hold(page)
+  await openFolder(app, page, data)
+  await expect.poll(() => asked(page)).toHaveLength(1)
+  await release(page, 0)
+  await expectSlice(app, page, 0, 20)
+  // The rest is read ahead, one file at a time: the second is being read.
+  await expect.poll(() => asked(page)).toHaveLength(2)
+
+  for (let i = 0; i < 9; i++) await page.keyboard.press('ArrowDown')
+  await settle(page)
+  expect(await asked(page)).toHaveLength(2)
+  // The number stays with the image on the screen until the one asked for is drawn.
+  await expectSlice(app, page, 0, 20)
+
+  await release(page, 1)
+  await expect.poll(() => asked(page)).toHaveLength(3)
+  await settle(page)
+  await expectSlice(app, page, 0, 20)
+  await release(page, 2)
+  await expectSlice(app, page, 9, 20)
+  // Nearest first: one forward, one back, two forward.
+  const ids = await asked(page)
+  for (let i = 3; i < 6; i++) {
+    await expect.poll(() => asked(page)).toHaveLength(i + 1)
+    await release(page, i)
+  }
+  await page.keyboard.press('ArrowDown')
+  await expectSlice(app, page, 10, 20)
+  expect((await asked(page)).slice(0, 3)).toEqual(ids.slice(0, 3))
+})
+
+test('never draws a slow older image over a newer one', async ({ app, page, data }) => {
+  await write(data, slices(5))
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await hold(page)
+  await openFolder(app, page, data)
+  await expect.poll(() => asked(page)).toHaveLength(1)
+  await release(page, 0)
+  await expectSlice(app, page, 0, 5)
+  await expect.poll(() => asked(page)).toHaveLength(2)
+  await release(page, 1)
+  await expect.poll(() => asked(page)).toHaveLength(3)
+
+  await page.keyboard.press('End')
+  await expect.poll(() => asked(page)).toHaveLength(4)
+  await settle(page)
+  await expectSlice(app, page, 0, 5)
+  // Back to an image that is held: drawn at once, though the other is still being read.
+  await page.keyboard.press('Home')
+  await expectSlice(app, page, 0, 5)
+  await page.keyboard.press('ArrowDown')
+  await expectSlice(app, page, 1, 5)
+  const ids = await asked(page)
+  const before = (await held(page, ids)).bytes
+  await release(page, 3)
+  await expect.poll(async () => (await held(page, ids)).bytes).toBeGreaterThan(before)
+  await settle(page)
+  await expectSlice(app, page, 1, 5)
+})
+
+test('has nothing to move or play in a series of one image', async ({ app, page, data }) => {
+  await write(data, slices(1))
+  await openFolder(app, page, data)
+  await expectSlice(app, page, 0, 1)
+  for (const name of ['Play', 'Previous', 'Next']) await expect(button(page, name)).toBeDisabled()
+  await expect(slider(page)).toBeDisabled()
+  await overImage(page)
+  await page.mouse.wheel(0, 100)
+  for (const key of ['ArrowDown', 'End', 'Space']) await page.keyboard.press(key)
+  await settle(page)
+  await expectSlice(app, page, 0, 1)
+  await expect(button(page, 'Play')).toHaveText('Play')
+})
+
+type Step = { n: number; time: number; previous: boolean; next: boolean }
+
+/** Notes each image number the page shows, with the state of the two buttons. */
+const record = (page: Page) =>
+  page.evaluate(() => {
+    const steps: unknown[] = []
+    const bar = document.querySelector('[aria-label="Playback"]')!
+    const grey = (name: string) =>
+      [...bar.querySelectorAll('button')]
+        .find((b) => b.textContent === name)!
+        .getAttribute('aria-disabled') === 'true'
+    let last = Number(/Image (\d+) of/.exec(bar.textContent!)![1])
+    new MutationObserver(() => {
+      const n = Number(/Image (\d+) of/.exec(bar.textContent!)![1])
+      if (n === last) return
+      last = n
+      steps.push({ n, time: performance.now(), previous: grey('Previous'), next: grey('Next') })
+    }).observe(bar, { subtree: true, childList: true, characterData: true, attributes: true })
+    Object.assign(window, { steps })
+  })
+const steps = (page: Page) => page.evaluate(() => (window as unknown as { steps: Step[] }).steps)
+
+test('plays at ten images a second, looping, and pauses by button and Space', async ({
+  app,
+  page,
+  data,
+}) => {
+  await write(data, slices(5))
+  await openFolder(app, page, data)
+  await expectSlice(app, page, 0, 5)
+  await record(page)
+  await button(page, 'Play').click()
+  await expect(button(page, 'Pause')).toBeVisible()
+  await page.waitForTimeout(3000)
+  // Space on the focused button presses it, once.
+  await expect(button(page, 'Pause')).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(button(page, 'Play')).toBeVisible()
+
+  const seen = await steps(page)
+  expect(seen.length).toBeGreaterThan(20)
+  for (const [i, step] of seen.entries()) {
+    // In order, and from the last to the first again. The first noted is the second image.
+    expect(step.n).toBe(((i + 1) % 5) + 1)
+    expect([step.previous, step.next]).toEqual([step.n === 1, step.n === 5])
+  }
+  // A step is due every 100 ms and never early; one is late by a whole step when its image is
+  // not drawn yet. 8 allows one in four to be late on a slow machine, 10.5 the clock's jitter.
+  const rate = ((seen.length - 1) * 1000) / (seen.at(-1)!.time - seen[0]!.time)
+  expect(rate).toBeGreaterThan(8)
+  expect(rate).toBeLessThan(10.5)
+
+  // Paused: it stays, and what is drawn is the image of the number.
+  const paused = (await steps(page)).at(-1)!.n - 1
+  await settle(page)
+  await expectSlice(app, page, paused, 5)
+  expect(await steps(page)).toHaveLength(seen.length)
+
+  // Space starts and pauses from the page itself, and from the slider.
+  for (const focus of [() => page.locator('.image').click(), () => slider(page).focus()]) {
+    await focus()
+    await page.keyboard.press('Space')
+    await expect(button(page, 'Pause')).toBeVisible()
+    await page.keyboard.press('Space')
+    await expect(button(page, 'Play')).toBeVisible()
+  }
+  // A button that has the focus is pressed by Space, and nothing plays.
+  await button(page, 'Next').focus()
+  await page.keyboard.press('Space')
+  await settle(page)
+  await expect(button(page, 'Play')).toBeVisible()
+})
+
+test('waits for an image that is not read yet', async ({ app, page, data }) => {
+  await write(data, slices(3))
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await hold(page)
+  await openFolder(app, page, data)
+  await expect.poll(() => asked(page)).toHaveLength(1)
+  await release(page, 0)
+  await expectSlice(app, page, 0, 3)
+  await button(page, 'Play').click()
+  await settle(page)
+  await expectSlice(app, page, 0, 3)
+  await record(page)
+  await release(page, 1)
+  await expect.poll(async () => (await steps(page))[0]?.n).toBe(2)
+  await settle(page)
+  await expectSlice(app, page, 1, 3)
+  await expect(button(page, 'Pause')).toBeVisible()
+  await expect.poll(() => asked(page)).toHaveLength(3)
+  await release(page, 2)
+  await expect.poll(async () => (await steps(page)).length).toBeGreaterThan(3)
+  expect((await steps(page)).slice(0, 4).map((step) => step.n)).toEqual([2, 3, 1, 2])
+})
+
+test('stops at a move by hand, a dialog, another series, the start page and a close', async ({
+  app,
+  page,
+  data,
+}) => {
+  await write(join(data, 'study'), {
+    ...slices(5),
+    other: series(2, 'Other', plain),
+    more: series(2, 'Other', plain),
+  })
+  await write(join(data, 'junk'), { junk: 'not DICOM' })
+  await openFolder(app, page, join(data, 'study'))
+  await expectSlice(app, page, 0, 5)
+  const play = async () => {
+    await button(page, 'Play').click()
+    await expect(button(page, 'Pause')).toBeVisible()
+  }
+  /** Not playing, and still on the same image a while later. */
+  const stopped = async () => {
+    await expect(button(page, 'Play')).toBeVisible()
+    const position = await slider(page).inputValue()
+    await settle(page)
+    await expect(slider(page)).toHaveValue(position)
+  }
+
+  for (const move of [
+    () => page.keyboard.press('ArrowDown'),
+    async () => {
+      await overImage(page)
+      await page.mouse.wheel(0, 100)
+    },
+    () => button(page, 'Next').click(),
+    () => slider(page).press('Home'),
+  ]) {
+    await play()
+    await move()
+    await stopped()
+  }
+
+  await play()
+  await openFolder(app, page, join(data, 'junk'))
+  await expect(page.getByRole('dialog')).toContainText('No DICOM Files')
+  await stopped()
+  // The dialog has the keys to itself.
+  const position = await slider(page).inputValue()
+  for (const key of ['Home', 'End', 'ArrowDown', 'ArrowUp']) await page.keyboard.press(key)
+  await settle(page)
+  await expect(slider(page)).toHaveValue(position)
+  await page.keyboard.press('Escape')
+
+  await play()
+  await rows(page).nth(1).click()
+  await expect(playback(page)).toContainText('of 2')
+  await stopped()
+  await expect(slider(page)).toHaveValue('1')
+  await rows(page).first().click()
+  await expectSlice(app, page, 0, 5)
+
+  await play()
+  await page.getByRole('menuitem', { name: 'View', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Start page' }).click()
+  await settle(page)
+  await page.getByRole('button', { name: 'Return to the open study' }).click()
+  await stopped()
+  await expectSlice(app, page, 0, 5)
+
+  await play()
+  await page.keyboard.press('Control+w')
+  await expect(page.getByText('No study open')).toBeVisible()
+  await openFolder(app, page, join(data, 'study'))
+  await expectSlice(app, page, 0, 5)
+  await stopped()
+})
+
+test('goes past an image that cannot be shown, and stops playing at it', async ({
+  app,
+  page,
+  data,
+}) => {
+  const junk = new Uint8Array(64).fill(7)
+  await write(data, {
+    ...slices(5),
+    s2: slice(2, { syntax: '1.2.840.10008.1.2.4.100', frame: junk }),
+    s3: slice(3, { values: [1, 2, 3, 4] }),
+  })
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  const ids = requested(page)
+  await openFolder(app, page, data)
+  await expectSlice(app, page, 0, 5)
+  const broken = async (n: number, text: string) => {
+    await expect(alert(page)).toHaveText(text)
+    await expect(playback(page)).toContainText(`Image ${n + 1} of 5`)
+    await expect(slider(page)).toHaveValue(`${n + 1}`)
+    await expect(windowText(page)).toHaveText('')
+    await expectNoImage(app, page)
+  }
+  const unsupported =
+    'This image uses a transfer syntax that is not supported: 1.2.840.10008.1.2.4.100'
+
+  await button(page, 'Play').click()
+  await broken(2, unsupported)
+  await expect(button(page, 'Play')).toBeVisible()
+  await settle(page)
+  await broken(2, unsupported)
+
+  await page.keyboard.press('ArrowDown')
+  await broken(3, 'This image cannot be shown.')
+  await page.keyboard.press('ArrowDown')
+  await expectSlice(app, page, 4, 5)
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await broken(2, unsupported)
+  await page.keyboard.press('ArrowUp')
+  await expectSlice(app, page, 1, 5)
+  // Nothing of any file is held but the descriptions, not even of the one that failed.
+  await expect.poll(async () => (await held(page, [...new Set(ids)])).fileBytes).toBe(0)
+})
+
+test('leaves the keys to a menu, a text field and the series list', async ({ app, page, data }) => {
+  await write(data, { ...slices(5), other: series(2, 'Other', plain) })
+  await openFolder(app, page, data)
+  await expectSlice(app, page, 0, 5)
+  await page.keyboard.press('ArrowDown')
+  await expectSlice(app, page, 1, 5)
+  const press = async () => {
+    for (const key of ['ArrowDown', 'End', 'ArrowUp', 'Home', 'End', 'Space'])
+      await page.keyboard.press(key)
+    await settle(page)
+    await expectSlice(app, page, 1, 5)
+    await expect(button(page, 'Play')).toBeVisible()
+  }
+
+  // A menu opened by the mouse has no entry focused yet.
+  await page.getByRole('menuitem', { name: 'Help', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Help', exact: true }).evaluate((e) => e.blur())
+  for (const key of ['End', 'Home', 'Space']) await page.keyboard.press(key)
+  await settle(page)
+  await expect(playback(page)).toContainText('Image 2 of 5')
+  await expect(button(page, 'Play')).toBeVisible()
+  // The menu lies over the image.
+  await page.getByRole('menuitem', { name: 'Help', exact: true }).click()
+  await expectSlice(app, page, 1, 5)
+  await page.locator('.image').click()
+
+  await page.evaluate(() => {
+    const field = document.createElement('input')
+    field.setAttribute('aria-label', 'Field')
+    document.querySelector('.topbar')!.append(field)
+    field.focus()
+  })
+  await press()
+  await page.getByRole('textbox', { name: 'Field' }).evaluate((e) => e.remove())
+
+  // Up and Down in the series list pick a series; Home and End still move through the images.
+  await rows(page).first().focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true')
+  await expect(playback(page)).toContainText('Image 1 of 1')
+  await page.keyboard.press('ArrowUp')
+  await expectSlice(app, page, 0, 5)
+  await page.keyboard.press('End')
+  await expectSlice(app, page, 4, 5)
+  await expect(rows(page).first()).toHaveAttribute('aria-current', 'true')
+  // There is no series above the first: the key is the list's all the same.
+  await page.keyboard.press('ArrowUp')
+  await settle(page)
+  await expectSlice(app, page, 4, 5)
+})
+
+test('fits each image of a series whose images differ in shape', async ({ app, page, data }) => {
+  await write(data, { a: slice(0), b: slice(1, { spacing: [2, 1] }) })
+  await openFolder(app, page, data)
+  await expectSlice(app, page, 0, 2)
+  await page.keyboard.press('ArrowDown')
+  await expect(playback(page)).toContainText('Image 2 of 2')
+  await expectImage(app, page, (k) => plainGrey((k + 1) % 16), 0.5)
+  await page.keyboard.press('ArrowUp')
+  await expectSlice(app, page, 0, 2)
+})
+
+test('does nothing at Ctrl+wheel, and never scrolls or zooms the page', async ({
+  app,
+  page,
+  data,
+}) => {
+  await write(data, slices(5))
+  await openFolder(app, page, data)
+  await expectSlice(app, page, 0, 5)
+  const size = () => page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio, scrollY])
+  const before = await size()
+  await page.evaluate(() => {
+    const prevented: boolean[] = []
+    addEventListener('wheel', (event) => prevented.push(event.defaultPrevented))
+    Object.assign(window, { prevented })
+  })
+  await overImage(page)
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -100)
+  await page.mouse.wheel(0, 300)
+  await page.keyboard.up('Control')
+  await settle(page)
+  await expectSlice(app, page, 0, 5)
+  expect(await size()).toEqual(before)
+  expect(await page.evaluate(() => (window as unknown as { prevented: boolean[] }).prevented))
+    .toEqual([true, true])
+})
+
+test('holds no more than the cache allows, and nothing after a close', async ({
+  app,
+  page,
+  data,
+}) => {
+  // Each decoded image is 8 KiB; the private element makes each file's description large.
+  const bytes = SIZE * SIZE * 2
+  await write(
+    data,
+    Object.fromEntries(
+      Array.from({ length: 12 }, (_, n) => [`s${n}`, slice(n, { padding: 50_000 })]),
+    ),
+  )
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await setLimit(page, 4.5 * bytes)
+  const ids = requested(page)
+  await openFolder(app, page, data)
+  await expectSlice(app, page, 0, 12)
+  const all = () => [...new Set(ids)]
+  // Four fit: the image shown and the three nearest to it.
+  await expect.poll(async () => (await held(page, all())).images).toBe(4)
+  await settle(page)
+  expect(all()).toHaveLength(4)
+
+  /** The ids of the images, by their place in the series: each place as it is first asked for. */
+  const byPlace: string[] = []
+  const place = (places: number[]) => places.forEach((n, i) => (byPlace[n] = all()[i]!))
+  const check = async (near: number[]) => {
+    await expect
+      .poll(async () => (await held(page, near.map((n) => byPlace[n]!))).images)
+      .toBe(near.length)
+    const now = await held(page, all())
+    expect(now.images).toBeLessThanOrEqual(4)
+    expect(now.bytes).toBeLessThanOrEqual(4.5 * bytes)
+    expect(now.files).toBeLessThanOrEqual(4)
+    // Of each file only what describes the image is left, here mostly the private element.
+    expect(now.fileBytes).toBeLessThan(4 * (50_000 + bytes / 2))
+  }
+  await page.keyboard.press('End')
+  await expectSlice(app, page, 11, 12)
+  await expect.poll(() => all().length).toBe(8)
+  // The order of the requests: the first four, the last one, then backwards from it.
+  place([0, 1, 2, 3, 11, 10, 9, 8])
+  await check([8, 9, 10, 11])
+
+  // An image that was dropped is read again.
+  await page.keyboard.press('Home')
+  await expectSlice(app, page, 0, 12)
+  await check([0, 1, 2, 3])
+
+  const everything = all()
+  await page.keyboard.press('Control+w')
+  await expect(page.getByText('No study open')).toBeVisible()
+  await expect
+    .poll(() => held(page, everything))
+    .toEqual({ bytes: 0, limit: 4.5 * bytes, images: 0, files: 0, fileBytes: 0 })
+})
+
+const imageArea = (page: Page) => page.getByRole('group', { name: 'Image area' })
+
+test('gives the image the keys when the sample study is opened from a menu', async ({
+  app,
+  page,
+}) => {
+  const file = page.getByRole('menuitem', { name: 'File', exact: true })
+  const entry = page.getByRole('menuitem', { name: 'Open sample study' })
+  const byKeyboard = async () => {
+    await page.keyboard.press('Alt+f')
+    await entry.focus()
+    await page.keyboard.press('Enter')
+  }
+  const byMouse = async () => {
+    await file.click()
+    await entry.click()
+  }
+  // The second open finds the viewer already there.
+  for (const open of [byKeyboard, byMouse]) {
+    await expect(file).toBeVisible()
+    await open()
+    await expect(playback(page)).toContainText('Image 1 of 12')
+    await expect(imageArea(page)).toBeFocused()
+    await expect(imageArea(page)).toHaveCSS('outline-style', 'none')
+    await page.keyboard.press('ArrowDown')
+    await expect(playback(page)).toContainText('Image 2 of 12')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(async () => {
+      const taken = await shot(app, page)
+      expect(alike(taken, sampled('ct-1-2-02.dcm', taken))).toBeGreaterThan(0.99)
+    }).toPass({ timeout: 10_000 })
+  }
+})
+
+test('gives the image the keys after any open, and after its dialog', async ({
+  app,
+  page,
+  data,
+}) => {
+  await write(join(data, 'clean'), slices(3))
+  await write(join(data, 'skipped'), { ...slices(3), junk: 'not DICOM' })
+  const down = async () => {
+    await expect(imageArea(page)).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expectSlice(app, page, 1, 3)
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  }
+  const fromMenu = async (folder: string) => {
+    await choose(app, join(data, folder))
+    await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Open folder...' }).click()
+  }
+  // The first time the viewer appears with the dialog, the second time it is already there.
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  for (let i = 0; i < 2; i++) {
+    await fromMenu('skipped')
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }))
+      .toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await down()
+  }
+  await fromMenu('clean')
+  await expectSlice(app, page, 0, 3)
+  await down()
+
+  // Another menu choice leaves the focus on the menu's button.
+  const view = page.getByRole('menuitem', { name: 'View', exact: true })
+  await view.click()
+  await page.getByRole('menuitem', { name: 'Dark mode' }).click()
+  await expect(view).toBeFocused()
+
+  // Coming back from the start page is an opening too.
+  await view.click()
+  await page.getByRole('menuitem', { name: 'Start page' }).click()
+  await page.getByRole('button', { name: 'Return to the open study' }).click()
+  await expectSlice(app, page, 0, 3)
+  await down()
+})
+
+test('leaves the focus in the series list when a series is picked', async ({ app, page, data }) => {
+  await write(data, { ...slices(3), other: series(2, 'Other', plain) })
+  await openFolder(app, page, data)
+  await expectSlice(app, page, 0, 3)
+  await rows(page).nth(1).click()
+  await expect(playback(page)).toContainText('of 1')
+  await expect(rows(page).nth(1)).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(rows(page).first()).toBeFocused()
 })
