@@ -30,7 +30,6 @@ The only claim made about the original product is that a feature of ours matches
 | Fact | Value | Evidence |
 |---|---|---|
 | File | `AI DICOM Reader.exe` | Verified (header) |
-| Version | 1.1.0 | Verified (header) |
 | Vendor string | "bytesweavers tech" | Verified (header) |
 | Type | 32-bit Windows installer | Verified (header) |
 | Digital signature | None | Verified (header) |
@@ -62,6 +61,8 @@ The only copy on disk appears to be an unofficial, pre-activated copy; its origi
 - malware risk of an unsigned file of unknown origin.
 
 Only its headers were read. It was not run or unpacked, and the file was not changed.
+
+Later on 2026-12-26 a session with the application was recorded on a Windows PC; see [original-app-analysis.md](original-app-analysis.md).
 
 ### 2.4 What would unlock real parity work
 
@@ -186,4 +187,4 @@ The benchmark informs the viewer's behaviour. The original's published behaviour
 | Show what each answer used, require approval before actions, and make no diagnostic claim | Project decision; no AI features were observed | ORC-04, ORC-07, ORC-08 |
 | Offer the features of the original first | [original-app-analysis.md](original-app-analysis.md) | APP-03 to APP-05, SET-04, ORC-11 to ORC-14, IMP-08 |
 | Keep a persistent "Not for diagnostic use" statement | The benchmark shows an "investigational use only" banner and marks exported images | APP-01, VIEW-13 |
-| Keep improvements apart | Project constraint | Improvements I1 to I6 after M10 |
+| Keep improvements apart | Project constraint | Improvements I1 to I7 after M10 |

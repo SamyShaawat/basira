@@ -1,7 +1,7 @@
 # 0008. On-site models only, behind an OpenAI-compatible endpoint
 
 - Date: 2026-12-26
-- Status: accepted
+- Status: accepted, amended by [0014](0014-local-ollama-and-optional-cloud-providers.md)
 - Deciders: project owner
 
 ## Context

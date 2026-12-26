@@ -2,6 +2,8 @@
 
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
+Additions from the recorded session approved by the owner on 2026-12-26.
+
 Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses that name.
 
 ## Principles
@@ -14,7 +16,7 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses
 - Development and tests use only synthetic data and a local test stack. No patient data or secrets in the repository.
 - Risky technical questions are answered early.
 - Source systems are never modified in v1.
-- Improvements (I1 to I6) are never mixed into M0 to M10.
+- Improvements (I1 to I7) are never mixed into M0 to M10. I7 may start after M5 if the owner says so.
 - Design and boundaries are those of `docs/architecture/system-architecture.md`.
 
 ## Milestone overview
@@ -33,6 +35,7 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses
 | M9 | Image AI models | M5 |
 | M10 | Hardening and pilot readiness | M0 to M9 |
 | I1 to I6 | Improvements | M10 |
+| I7 | Optional cloud providers | M5 and ADR 0014 accepted; after M10 unless the owner says otherwise |
 
 ```mermaid
 graph LR
@@ -50,13 +53,14 @@ graph LR
   M4 --> M10
   M8 --> M10
   M9 --> M10
-  M10 --> I["I1 to I6"]
+  M10 --> I["I1 to I7"]
+  M5 -. owner's OK .-> I
 ```
 
 Priorities, as in `docs/requirements/functional-requirements.md`:
 
-- **P1:** APP-03, APP-04, APP-05, APP-06, APP-07, VIEW-17, STU-05, IMP-08, VIEW-10, VIEW-13, VIEW-15, MPR-02, MEAS-06, MEAS-09, MEAS-10, SET-02, SET-04, ORC-09, ORC-12, ORC-13, RAG-07, FND-04, DRF-05, AUD-03, OPS-03, OPS-05.
-- **P2:** SRC-05, IMP-09, VIEW-14, MPR-04, MEAS-12, SET-03, SEG-01.
+- **P1:** APP-03, APP-04, APP-05, APP-06, APP-07, VIEW-17, STU-05, IMP-08, VIEW-10, VIEW-13, VIEW-15, MPR-02, MEAS-06, MEAS-09, MEAS-10, SET-02, SET-04, ORC-09, ORC-12, ORC-13, RAG-07, FND-04, DRF-05, AUD-03, OPS-03, OPS-05, IMP-11, SET-05, SET-06, APP-09, ORC-15, ORC-17.
+- **P2:** SRC-05, IMP-09, VIEW-14, MPR-04, MEAS-12, SET-03, SEG-01, ORC-16.
 - **P0:** every other ID listed in M0 to M10.
 
 ## M0: Foundations
@@ -95,7 +99,7 @@ Requirements: OPS-04, NFR-SEC-01, NFR-PRIV-01
 
 **Goal:** a signed-in clinician finds and opens a study from the institute source, or local files for the session.
 
-Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03, STU-04, STU-05, SRC-01, SRC-02, SRC-03, IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, NFR-SEC-02, NFR-DATA-01, NFR-PERF-05, AUD-01, AUD-02, APP-03, APP-04, IMP-08, APP-06
+Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03, STU-04, STU-05, SRC-01, SRC-02, SRC-03, IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, NFR-SEC-02, NFR-DATA-01, NFR-PERF-05, AUD-01, AUD-02, APP-03, APP-04, IMP-08, APP-06, IMP-10, IMP-11
 
 | Slice | Content |
 |---|---|
@@ -112,8 +116,9 @@ Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03
 | M1-11 | Sample studies: generate synthetic CT, MR and X-ray with our tools, bundle and open them |
 | M1-12 | DICOMDIR: open a media set, list absent files, keep references inside the media folder |
 | M1-13 | Menu bar: File, View, Analyze and Help with keyboard access to the main commands |
+| M1-14 | Failed opens keep the open study and give the reason; recent list for the session |
 
-**Depends on:** M0. **Wireframes:** sign-in, start page, study search and list, series preview, loading and source errors, locked screen, local file summary, sample studies, menu bar.
+**Depends on:** M0. **Wireframes:** sign-in, start page, study search and list, series preview, loading and source errors, locked screen, local file summary, sample studies, menu bar, failed open message, open recent list.
 
 **Exit criteria**
 
@@ -132,7 +137,7 @@ Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03
 
 **Goal:** read a series with the standard 2D tools.
 
-Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIEW-08, VIEW-09, VIEW-10, VIEW-11, VIEW-12, VIEW-13, VIEW-15, VIEW-16, SET-01, SET-02, NFR-PERF-02, NFR-PERF-03, SET-04, APP-07, VIEW-17
+Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIEW-08, VIEW-09, VIEW-10, VIEW-11, VIEW-12, VIEW-13, VIEW-15, VIEW-16, SET-01, SET-02, NFR-PERF-02, NFR-PERF-03, SET-04, APP-07, VIEW-17, VIEW-18, SET-05
 
 | Slice | Content |
 |---|---|
@@ -149,8 +154,10 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 | M2-11 | Light and dark themes with contrast checks |
 | M2-12 | Status bar with the loaded image count and a place for the observation count (shown from M5) |
 | M2-13 | Pointer line under the image: position, pixel value and unit |
+| M2-14 | Tool bar with one active tool and keyboard shortcuts that work from any focus except text fields |
+| M2-15 | Viewer settings: default window, overlay on or off, playback speed |
 
-**Depends on:** M1; M0 codec spike. **Wireframes:** viewer at 1440x900 and 1024x700, layout and preset menus, tag browser, preferences, export, decode error, light and dark themes, status bar, pointer line.
+**Depends on:** M1; M0 codec spike. **Wireframes:** viewer at 1440x900 and 1024x700, layout and preset menus, tag browser, preferences, export, decode error, light and dark themes, status bar, pointer line, tool bar, viewer settings.
 
 **Exit criteria**
 
@@ -168,7 +175,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 
 **Goal:** measure, list and keep annotations on the server.
 
-Requirements: MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-06, MEAS-07, MEAS-08, MEAS-09, MEAS-10, MEAS-11, MEAS-13
+Requirements: MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-06, MEAS-07, MEAS-08, MEAS-09, MEAS-10, MEAS-11, MEAS-13, MEAS-14, APP-08
 
 | Slice | Content |
 |---|---|
@@ -178,8 +185,9 @@ Requirements: MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-06, MEAS-07, MEA
 | M3-4 | Measurement list: jump, rename, hide, delete, restore on reopen |
 | M3-5 | Bidirectional, arrow note, undo and redo |
 | M3-6 | CSV export |
+| M3-7 | Clear on the current image with undo, and the question before unsaved work of a local study is lost |
 
-**Depends on:** M2. **Wireframes:** tool menu, measurements tab, on-image labels, export dialog.
+**Depends on:** M2. **Wireframes:** tool menu, measurements tab, on-image labels, export dialog, Clear, unsaved work question.
 
 **Exit criteria**
 
@@ -222,7 +230,7 @@ Requirements: MPR-01, MPR-02, MPR-03, NFR-PERF-04
 
 **Goal:** an assistant for the open patient that uses on-site models and MCP tools within enforced scope. Release v1.0 is M0 to M5, for synthetic data only; real data needs M10 and the institute's approval.
 
-Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, ORC-09, ORC-10, APP-05, ORC-11, ORC-12, ORC-13, ORC-14
+Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, ORC-09, ORC-10, APP-05, ORC-11, ORC-12, ORC-13, ORC-14, SET-06, ORC-15, APP-09, ORC-17
 
 | Slice | Content |
 |---|---|
@@ -238,15 +246,19 @@ Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, OR
 | M5-10 | Series analysis: desktop rendering, image selection, count and destination before sending, burned-in text warning, optional context, observations linked to images, local studies and samples with nothing kept |
 | M5-11 | Summary: editor, preview, print preview, PDF, DOCX, HTML and text export with notice and audit, administrator setting for approval before export |
 | M5-12 | Guided tour: highlighted controls, skip and replay from Help |
+| M5-13 | Analysis and summary settings with administrator limits |
+| M5-14 | Local Ollama provider and models dialog, only after ADR 0014 is accepted; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request |
+| M5-15 | Welcome dialog, What's new and About |
+| M5-16 | Let the AI choose the series: on-site models only, the sent list shown first and the choice confirmed by the user |
 
-**Depends on:** M2, M3. **Wireframes:** assistant panel states, context panel, approval card, history, right panel tabs (Measurements, Analyze, Observations, Chat, Summary), summary and print preview, send confirmation with burned-in text warning, summary approval, guided tour.
+**Depends on:** M2, M3; M5-14 also on ADR 0014 accepted. **Wireframes:** assistant panel states, context panel, approval card, history, right panel tabs (Measurements, Analyze, Observations, Chat, Summary), summary and print preview, send confirmation with burned-in text warning, summary approval, guided tour, analysis and summary settings, local models dialog, welcome, What's new, About, AI series choice.
 
 **Exit criteria**
 
 - Scope tests pass: no other patient, user or tool is reachable.
 - Every AI and tool action has an audit entry.
 - Analysis sends only the shown number of images; every export page carries the notice.
-- A request for a local study carries rendered images and no DICOM data or identifiers, and leaves only its audit entry on the server.
+- A request for a local study carries rendered images and no DICOM data or identifiers (apart from the series list of ORC-17), and leaves only its audit entry on the server.
 - With approval required, export and print of an unapproved summary are refused.
 - A capture shows no connection outside the configured network.
 - The context panel matches what the fake model received.
@@ -396,7 +408,7 @@ Requirements: AUD-03, OPS-01, OPS-02, OPS-03, OPS-05, NFR-A11Y-01, NFR-PLAT-01, 
 
 ## Improvement milestones (after M10)
 
-Each has its own branch, wireframes and tests, and is marked "improvement".
+Each has its own branch, wireframes and tests, and is marked "improvement". I7 is the one exception. It may start after M5 if the owner says so; otherwise after M10.
 
 | Milestone | Goal | Requirements | Depends on | Wireframes | Exit criteria | Main risk and fallback |
 |---|---|---|---|---|---|---|
@@ -406,6 +418,26 @@ Each has its own branch, wireframes and tests, and is marked "improvement".
 | I4 | Write-back to source systems | MEAS-12 | M10, institute approval | Write confirmation | SR validates; drafts reach the report system only after approval | Wrong patient write: confirmation, audit, separate security review |
 | I5 | Arabic and right-to-left interface | SET-03 | M10 | Mirrored screens | No clipped text; images not mirrored | Layout breakage: logical CSS from the start |
 | I6 | Zip archives | IMP-09 | M10 | Open options | Opens with the same summary as folders | Zip traversal and bombs: limits |
+| I7 | Optional cloud providers | ORC-16 | M5, ADR 0014 accepted; after M10 unless the owner says otherwise | Provider settings, send confirmation | Off unless an administrator enables it; no send for institute studies; identifiers never sent; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request that delivers the provider | Burned-in names reach a provider: warn before sending, or keep it off |
+
+## Merged rebuild brief
+
+**Taken from the recorded session:** the tool bar and its keys, the preset values, playback at 10 images/s, the start page while a study is open, the recent list, viewer, analysis and summary settings, the analysis choices, letting the AI choose the series, adding a model, the local models dialog, welcome, What's new and About, and cloud providers (I7).
+
+**Fixes to weak points of the original:** a failed open keeps the open study, unsaved work is not lost without a question, cleared drawings leave the summary, every generation can be stopped, keys work from any focus, CT presets are offered for CT only.
+
+**Stays from the existing design:** Electron and React with Cornerstone3D, the on-site orchestrator and models, sign-in, read-only connectors, audit, synthetic data only until M10, and our own code, name, texts and design.
+
+**Differs by design:** cloud providers and API keys are not in the institute build; patient name, identifier and birth date are never sent; the recent list is kept for the session only; a presets entry for Liver is ours.
+
+**Owner decisions (2026-12-26):**
+
+1. The added and changed requirements are approved.
+2. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) is accepted.
+3. Select is the default left-button tool.
+4. "Let AI choose the series" is allowed for on-site models only, with modality, series description and image count (ORC-17).
+
+AI auto-measurements (approximate) waits for a recording of its effect (issue #198).
 
 ## Risk register
 
@@ -470,26 +502,29 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | M1-S1 | As a clinician, I want to sign in with my institute identity, so that I see only what I am allowed to | AUTH-01, AUTH-02, AUTH-04 | M1-1 |
 | M1-S2 | As a clinician, I want to search and open studies, so that I can review them | STU-01, STU-02, STU-03, STU-04, STU-05, SRC-01, SRC-03 | M1-2, M1-3, M1-4 |
 | M1-S3 | As the institute, I want patient data cleared from staff PCs, so that shared or lost machines expose nothing | AUTH-03, SRC-02, NFR-DATA-01 | M1-5 |
-| M1-S4 | As a clinician, I want to open local files for the session, so that I can view media I was given | IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, IMP-08 | M1-6, M1-12 |
+| M1-S4 | As a clinician, I want to open local files for the session, so that I can view media I was given | IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, IMP-08, IMP-10, IMP-11 | M1-6, M1-12, M1-14 |
 | M1-S5 | As a user, I want a safe and responsive application, so that bad input never misleads or blocks me | APP-01, NFR-SEC-02, NFR-PERF-05 | M1-7, M1-8 |
 | M1-S6 | As an auditor, I want every access to patient data recorded, so that use can be reviewed | AUD-01, AUD-02 | M1-9 |
 | M1-S7 | As a new user, I want a start page and sample studies, so that I can try the viewer without institute data | APP-03, APP-04 | M1-10, M1-11 |
 | M1-S8 | As a keyboard user, I want a menu bar with the main commands, so that I can reach them without the mouse | APP-06 | M1-13 |
-| M2-S1 | As a clinician, I want to window, zoom and scroll images, so that I can read a series | VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIEW-08, VIEW-16, NFR-PERF-02, NFR-PERF-03 | M2-1, M2-2, M2-3, M2-4 |
+| M2-S1 | As a clinician, I want to window, zoom and scroll images, so that I can read a series | VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIEW-08, VIEW-16, NFR-PERF-02, NFR-PERF-03, VIEW-18 | M2-1, M2-2, M2-3, M2-4, M2-14 |
 | M2-S2 | As a clinician, I want several series side by side and any common encoding, so that I can compare | VIEW-01, VIEW-09, VIEW-11 | M2-5, M2-6 |
-| M2-S3 | As a clinician, I want preferences, tags, cine and export, so that the viewer fits my work | SET-01, SET-02, VIEW-10, VIEW-12, VIEW-13, VIEW-15 | M2-7, M2-8, M2-9, M2-10 |
+| M2-S3 | As a clinician, I want preferences, tags, cine and export, so that the viewer fits my work | SET-01, SET-02, VIEW-10, VIEW-12, VIEW-13, VIEW-15, SET-05 | M2-7, M2-8, M2-9, M2-10, M2-15 |
 | M2-S4 | As a user, I want a light or dark theme, so that the screen suits my room | SET-04 | M2-11 |
 | M2-S5 | As a clinician, I want image counts and the value under the pointer, so that I know what is loaded and what I am looking at | APP-07, VIEW-17 | M2-12, M2-13 |
 | M3-S1 | As a clinician, I want to measure images correctly, so that I can quantify findings | MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-11, MEAS-13 | M3-1, M3-2 |
 | M3-S2 | As a clinician, I want measurements saved and managed, so that I and colleagues can return to them | MEAS-06, MEAS-07, MEAS-08, MEAS-10 | M3-3, M3-4, M3-5 |
 | M3-S3 | As a clinician, I want to export measurements, so that I can use them elsewhere | MEAS-09 | M3-6 |
+| M3-S4 | As a clinician, I want cleared drawings really removed and a question before work is lost, so that my results are what I meant to keep | MEAS-14, APP-08 | M3-7 |
 | M4-S1 | As a clinician, I want three linked planes, so that I can locate structures | MPR-01, MPR-02, MPR-03, NFR-PERF-04 | M4-1, M4-2, M4-3, M4-4 |
 | M5-S1 | As a clinician, I want to ask about the open patient and see what the answer used, so that I can judge it | ORC-01, ORC-04, ORC-05, ORC-08, ORC-09 | M5-4, M5-5, M5-7 |
 | M5-S2 | As the institute, I want the assistant limited to on-site models, allowed tools and one patient, so that it cannot overreach | ORC-02, ORC-03, ORC-06, ORC-07, ORC-10 | M5-1, M5-2, M5-3, M5-6, M5-8 |
 | M5-S3 | As a clinician, I want to choose an on-site model and effort, so that I trade speed for depth | ORC-12 | M5-9 |
-| M5-S4 | As a clinician, I want a series analysed with observations per image, so that I know which images to check | ORC-11, ORC-13 | M5-10 |
+| M5-S4 | As a clinician, I want a series analysed with observations per image, so that I know which images to check | ORC-11, ORC-13, ORC-17 | M5-10, M5-16 |
 | M5-S5 | As a clinician, I want to edit and export a summary, so that I can keep my notes | ORC-14 | M5-11 |
-| M5-S6 | As a new user, I want a guided tour, so that I learn the controls quickly | APP-05 | M5-12 |
+| M5-S6 | As a new user, I want a guided tour, so that I learn the controls quickly | APP-05, APP-09 | M5-12, M5-15 |
+| M5-S7 | As a clinician, I want to set how analysis and summaries behave, so that I do not repeat the choices each time | SET-06 | M5-13 |
+| M5-S8 | As a user, I want to run a model on my own PC when allowed, so that images stay on it | ORC-15 | M5-14 |
 | M6-S1 | As an administrator, I want to publish and withdraw guidelines, so that answers use current documents | RAG-01, RAG-02 | M6-1, M6-2 |
 | M6-S2 | As a clinician, I want cited guideline answers in Arabic or English, so that I can check the source | RAG-03, RAG-04, RAG-05, RAG-06, RAG-07 | M6-3, M6-4, M6-5 |
 | M7-S1 | As a clinician, I want the patient's earlier studies and reports found and quoted, so that I have the history | SRC-04, FND-01, FND-02, FND-04 | M7-1, M7-2, M7-3, M7-4 |
@@ -508,3 +543,4 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | I4-S1 | As a clinician, I want approved results stored in institute systems, so that others can see them | MEAS-12 | - |
 | I5-S1 | As an Arabic-speaking user, I want the interface in Arabic, so that I can work in my language | SET-03 | - |
 | I6-S1 | As a clinician, I want to open discs and archives, so that received media work | IMP-09 | - |
+| I7-S1 | As an administrator, I want to enable chosen cloud providers for local studies, so that users without a local model can use one | ORC-16 | - |

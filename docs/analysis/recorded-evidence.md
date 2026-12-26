@@ -2,12 +2,9 @@
 
 Date: 2026-12-26
 
-This document lists what 133 screenshots and four exports of the original application 1.1.0 show.
+This document lists what 133 screenshots and four exports of the original application show.
 They were recorded on Windows 11 on 2026-12-26, with the application's built-in synthetic samples only.
 The screenshots, the exports and the recorded spec stay outside this repository. Nothing was decompiled.
-
-The application was installed on the PC as a desktop program. Which copy it came from (Microsoft Store
-or the local installer) is **Unknown** and must be confirmed by the owner.
 
 Frames 100-111 and 128 and the exports hold simulated AI text from a local stand-in server. They show
 layout and flow only and are no evidence of AI quality.
@@ -77,7 +74,7 @@ In the Kind column:
 | 43 | Axial T2, preset list | Same six presets on MR | visible | 4 |
 | 44 | About and terms, Terms tab | Tabs Terms, Disclaimer, Privacy, Report an issue, About; Close button; scrollable terms with an effective date of 2026-11-25 covering non-diagnostic use, AI limits and user responsibility (wording refers to an "I Agree" click; no such button here). Behind: CT axial W 1700, L -200, 12 images, 6 to be sent | visible | 9 |
 | 45 | Keyboard shortcuts dialog | Ctrl+O = Open a folder; Ctrl+Shift+O = Open a DICOMDIR; Ctrl+W = Close the study; Mouse wheel, Up, Down = Previous or next image; Home, End = First or last image; Ctrl + mouse wheel = Zoom in or out; F = Fit the image to the window; Esc = Select tool; P = Pan the image; R = Measure an oval region (ROI); Space = Play or pause the images; M = Measure a distance; A = Measure an angle; C = Drag to adjust contrast; Ctrl+Enter = Start the analysis; Ctrl+. = Stop the analysis; Ctrl+Shift+S = Create a summary; Ctrl+, = Settings; Ctrl+Shift+L = Switch light or dark mode; F1 = Interactive tour; Ctrl+/ = Keyboard shortcuts. Close button | visible | 2, 4, 9 |
-| 46 | What's new in 1.1.0 | Bulleted release notes (menus, start page, recent studies, drag and drop; one Analyze panel; newer models; streaming with Stop; in-app local model download and Test model; viewer features; keys in Windows Credential Manager, patient names/IDs not sent, chat sends image only on request; synthetic samples and tour). Close button | visible | 9 |
+| 46 | What's new | Bulleted release notes (menus, start page, recent studies, drag and drop; one Analyze panel; newer models; streaming with Stop; in-app local model download and Test model; viewer features; keys in Windows Credential Manager, patient names/IDs not sent, chat sends image only on request; synthetic samples and tour). Close button | visible | 9 |
 | 47 | Welcome dialog | Picture of three scans; offer of a guided tour of about two minutes, replay via Help or F1; "Don't show this again" unchecked; Not now, Open the sample study, Start the tour | visible | 9 |
 | 48 | Study context dialog | Prompt for optional context/notes for the AI; empty multiline box; Cancel, Save | visible | 5 |
 | 49 | Study context, typed | Box holds "Sample context note" | demonstrated | 5 |

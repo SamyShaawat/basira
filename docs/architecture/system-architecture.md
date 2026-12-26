@@ -502,15 +502,15 @@ Withdrawal filters results in the same query, so it takes effect at once.
 
 ## 17. Series analysis, summary and models
 
-**Models.** An administrator enables on-site chat models. Users pick one of them and an effort level (Fast, Balanced, Deep) and can test the connection. An effort level maps to model settings and image count (**Assumption**). There are no cloud providers and no user API keys.
+**Models.** An administrator enables on-site chat models. Users pick one of them and an effort level (Fast, Balanced, Deep) and can test the connection. An effort level maps to model settings and image count (**Assumption**; not the Quick sample count, see below). On-site models need no user API key. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) adds a local Ollama provider and optional cloud providers; cloud providers are never used for institute studies.
 
 **Images sent to a model.** The desktop renders them, for source studies, local folders, DICOMDIR media and samples alike: PNG, long edge at most 1024 px (**Assumption**), from pixel data with the user's window, without overlays, annotations or file metadata. The orchestrator checks type, size and count and passes the bytes to the model unchanged. So the context-used panel shows the very images sent, and the server needs no image decoders for this path. The image AI worker (section 16) is separate and reads source instances itself.
 
 **Series analysis (ORC-11).**
 
-1. The user chooses the images. The default is an evenly spaced sample including first, middle and last: 8 images, at most 32 (**Assumptions**).
+1. The user chooses the images. The default, Quick sample, is 10 % of the series, at least 6 and at most 30 images, evenly spaced and always including the first, middle and last image; a series with fewer than 6 images sends all. A sampled run has a hard server limit of 32 images. Every image and every series runs are bounded by a separate administrator limit. The minimum of 6 matches recorded frames 1 and 42; applying the 10 % and 30 of frame 67 to Quick sample is an **Assumption**.
 2. The desktop shows the count and the destination before sending.
-3. Only the rendered images are sent from the study: no DICOM files, file names, paths, patient names or identifiers. For a source study each image carries its study, series and instance ids, which the orchestrator authorizes and does not put in the model request.
+3. Only the rendered images are sent from the study: no DICOM files, file names, paths, patient names or identifiers. For a source study each image carries its study, series and instance ids, which the orchestrator authorizes and does not put in the model request. One exception: when the user lets the AI choose the series (ORC-17, on-site models only), the modality, series description and image count of each series are shown and then sent; no image follows without the user's yes.
 4. Each image gives an observation marked unverified. The run has its own time and token limits and can be stopped.
 5. Text burned into pixels stays in the image; it does not leave the data centre.
 
@@ -523,9 +523,11 @@ In chat, the image on screen is sent only when the user ticks the box, after the
 - The orchestrator keeps nothing after the answer. Conversation, observations and summary live in desktop memory and end with the session; earlier turns are sent again with each chat request.
 - The audit entry holds user, time, "local study", image count, model and outcome.
 
-**Summary export (ORC-14).** The orchestrator generates PDF, DOCX, HTML and text itself, so the notice on every page and the audit entry do not depend on the client. For a source study it stores the edited summary; for a local study it receives the text with the export request and keeps nothing. The desktop saves the file through a native dialog and shows the print preview from the generated HTML in a sandboxed view. The export libraries are chosen in M5-11. A summary is not an approved report: report drafts with approval come in M8.
+**Summary export (ORC-14).** The orchestrator generates PDF, DOCX, HTML and text itself, so the notice on every page and the audit entry do not depend on the client. For a source study it stores the edited summary; for a local study it receives the text with the export request and keeps nothing. The desktop saves the file through a native dialog and shows the print preview from the generated HTML in a sandboxed view. When key images are on (SET-06), the request for a local study also carries those rendered images, and the server keeps nothing. The export libraries are chosen in M5-11. A summary is not an approved report: report drafts with approval come in M8.
 
 **Approval before export.** An administrator setting requires a clinician to approve the current text before export or print. The approval is bound to a hash of the text. It is on by default; a server set to synthetic-data mode (off unless configured) has it off by default.
+
+Additions from the recorded session approved by the owner on 2026-12-26. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) puts model calls behind one provider interface. The on-site server is the default. A local Ollama provider is available when an administrator allows it. Cloud providers are optional and never used for studies from institute sources.
 
 ## 18. Viewer rendering
 
