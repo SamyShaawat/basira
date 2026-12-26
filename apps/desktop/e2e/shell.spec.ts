@@ -507,6 +507,8 @@ test('Keyboard shortcuts keeps the keyboard to itself and leaves the open study 
 }) => {
   await page.getByRole('button', { name: 'Open the sample study' }).click()
   await expect(page.getByText('Loaded 12 images')).toBeVisible()
+  // The image is drawn: until then the viewer still changes by itself.
+  await expect(page.getByRole('main').locator('.window')).toHaveText(/^W /)
   const before = await page.locator('body').innerHTML()
   await page.keyboard.press('Control+Slash')
   await expect(shortcuts(page)).toBeVisible()

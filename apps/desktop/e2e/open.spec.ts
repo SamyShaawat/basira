@@ -37,7 +37,6 @@ const chest = (root: string) => {
   })
 }
 
-
 const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
 const status = (page: Page) => page.getByRole('status')
 const dialog = (page: Page) => page.getByRole('dialog')
