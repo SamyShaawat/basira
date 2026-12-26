@@ -29,7 +29,7 @@ export function App() {
       '-',
       { label: 'Settings...', keys: 'Ctrl+,' },
       '-',
-      { label: 'Exit', keys: 'Ctrl+Q', run: () => void window.baseerah.exit() },
+      { label: 'Exit', keys: 'Ctrl+Q', run: () => void window.basira.exit() },
     ],
     View: [
       { label: themeLabel, keys: 'Ctrl+Shift+L', run: toggleTheme },
@@ -132,7 +132,7 @@ export function App() {
         ))}
       </nav>
       <header className="topbar">
-        <h1>Baseerah</h1>
+        <h1>Basira</h1>
         <Menu name="Open" entries={openList} open={open} setOpen={setOpen} className="button open">
           Open
         </Menu>

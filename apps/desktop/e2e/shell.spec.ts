@@ -86,7 +86,7 @@ test('the Open button lists the ways to open, all disabled for now', async ({ pa
 })
 
 test('shows the start page with what does not work yet disabled', async ({ page }) => {
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Baseerah')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Basira')
   await expect(page.getByText('No study open')).toBeVisible()
   await expect(page.getByText('Observations: 0')).toBeVisible()
   await expect(page.getByText('Ready', { exact: true })).toBeVisible()
@@ -350,9 +350,9 @@ test('exit refuses another origin and a payload', async ({ app, page }) => {
           show: false,
           webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
         })
-        await raw.loadURL('app://baseerah/')
+        await raw.loadURL('app://basira/')
         const results = [
-          await attempt(other, 'window.baseerah.exit()'),
+          await attempt(other, 'window.basira.exit()'),
           await attempt(raw, `require('electron').ipcRenderer.invoke('app:exit', 'payload')`),
         ]
         other.destroy()

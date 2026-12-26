@@ -16,7 +16,7 @@ function server(env: NodeJS.ProcessEnv, name: string): URL | undefined {
 
 export function readConfig(env: NodeJS.ProcessEnv): Config {
   return {
-    orchestrator: server(env, 'BASEERAH_ORCHESTRATOR_URL'),
-    identityProvider: server(env, 'BASEERAH_IDENTITY_PROVIDER_URL'),
+    orchestrator: server(env, 'BASIRA_ORCHESTRATOR_URL'),
+    identityProvider: server(env, 'BASIRA_IDENTITY_PROVIDER_URL'),
   }
 }

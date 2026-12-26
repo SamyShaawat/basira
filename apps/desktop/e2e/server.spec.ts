@@ -32,8 +32,8 @@ const test = base.extend<{
   },
   env: async ({ orchestrator, identityProvider }, use) =>
     use({
-      BASEERAH_ORCHESTRATOR_URL: orchestrator.url,
-      BASEERAH_IDENTITY_PROVIDER_URL: identityProvider.url,
+      BASIRA_ORCHESTRATOR_URL: orchestrator.url,
+      BASIRA_IDENTITY_PROVIDER_URL: identityProvider.url,
     }),
 })
 
@@ -42,8 +42,8 @@ test('reports the orchestrator, following no redirect', async ({
   orchestrator,
   identityProvider,
 }) => {
-  const status = () => page.evaluate(() => window.baseerah.serverStatus())
-  await expect(page).toHaveTitle('Baseerah')
+  const status = () => page.evaluate(() => window.basira.serverStatus())
+  await expect(page).toHaveTitle('Basira')
   expect(await status()).toEqual({ state: 'ok', version: '1.2.3' })
   expect(orchestrator.seen.requests).toBe(1)
 
@@ -69,8 +69,8 @@ test.describe('without a configured server', () => {
   test.use({ env: async ({}, use) => use({}) })
 
   test('says so', async ({ page }) => {
-    await expect(page).toHaveTitle('Baseerah')
-    expect(await page.evaluate(() => window.baseerah.serverStatus())).toEqual({
+    await expect(page).toHaveTitle('Basira')
+    expect(await page.evaluate(() => window.basira.serverStatus())).toEqual({
       state: 'not-configured',
     })
   })
@@ -81,7 +81,7 @@ test("main's session reaches the configured origins only", async ({
   page,
   identityProvider,
 }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const other = await serve(health)
   try {
     const results = await app.evaluate(
@@ -111,7 +111,7 @@ test('SP-02: refuses another origin, a payload and an unknown channel', async ({
   page,
   orchestrator,
 }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const elsewhere = await serve((_request, response) => response.end('<title>x</title>'))
   try {
     const results = await app.evaluate(
@@ -131,11 +131,11 @@ test('SP-02: refuses another origin, a payload and an unknown channel', async ({
           show: false,
           webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
         })
-        await raw.loadURL('app://baseerah/')
+        await raw.loadURL('app://basira/')
         const invoke = (...args: string[]) =>
           attempt(raw, `require('electron').ipcRenderer.invoke(${args.map((a) => `'${a}'`)})`)
         const results = [
-          await attempt(other, 'window.baseerah.serverStatus()'),
+          await attempt(other, 'window.basira.serverStatus()'),
           await invoke('server:status', 'payload'),
           await invoke('server:other'),
           await invoke('server:status'),
@@ -165,8 +165,8 @@ test('ignores an automatic proxy script at startup', async ({ userData, env }) =
     const app = await launch(userData, env, [`--proxy-pac-url=${pac.url}proxy.pac`])
     try {
       const page = await app.firstWindow()
-      await expect(page).toHaveTitle('Baseerah')
-      expect(await page.evaluate(() => window.baseerah.serverStatus())).toMatchObject({ state: 'ok' })
+      await expect(page).toHaveTitle('Basira')
+      expect(await page.evaluate(() => window.basira.serverStatus())).toMatchObject({ state: 'ok' })
     } finally {
       await app.close()
     }
@@ -182,13 +182,13 @@ test('a fixed proxy receives HTTPS only, with no direct retry', async ({ userDat
   try {
     const app = await launch(userData, {
       ...env,
-      BASEERAH_ORCHESTRATOR_URL: 'https://server.invalid',
+      BASIRA_ORCHESTRATOR_URL: 'https://server.invalid',
       HTTPS_PROXY: proxy.url,
     }, [`--log-net-log=${file}`])
     try {
       const page = await app.firstWindow()
-      await expect(page).toHaveTitle('Baseerah')
-      expect(await page.evaluate(() => window.baseerah.serverStatus())).toEqual({ state: 'unreachable' })
+      await expect(page).toHaveTitle('Basira')
+      expect(await page.evaluate(() => window.basira.serverStatus())).toEqual({ state: 'unreachable' })
       expect(await app.evaluate(({ session }, url) =>
         session.fromPartition('server').resolveProxy(url), identityProvider.url)).toBe('DIRECT')
     } finally {
@@ -205,7 +205,7 @@ test('a fixed proxy receives HTTPS only, with no direct retry', async ({ userDat
 })
 
 test.describe('an invalid address', () => {
-  for (const name of ['BASEERAH_ORCHESTRATOR_URL', 'BASEERAH_IDENTITY_PROVIDER_URL', 'HTTPS_PROXY']) {
+  for (const name of ['BASIRA_ORCHESTRATOR_URL', 'BASIRA_IDENTITY_PROVIDER_URL', 'HTTPS_PROXY']) {
     test(`in ${name} stops the app before any window`, async ({ userData }) => {
       const electron = createRequire(import.meta.url)('electron') as unknown as string
       const result = await new Promise<{ code: unknown; stderr: string }>((resolve) => {
@@ -241,8 +241,8 @@ test('a whole launch connects to the orchestrator only', async ({
   const app = await launch(userData, env, [`--log-net-log=${file}`])
   try {
     const page = await app.firstWindow()
-    await expect(page).toHaveTitle('Baseerah')
-    expect(await page.evaluate(() => window.baseerah.serverStatus())).toMatchObject({
+    await expect(page).toHaveTitle('Basira')
+    expect(await page.evaluate(() => window.basira.serverStatus())).toMatchObject({
       state: 'ok',
     })
   } finally {
