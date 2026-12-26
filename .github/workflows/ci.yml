@@ -41,6 +41,10 @@ jobs:
         run: |
           python -m pip install -r tools/ci/requirements.txt
           python tools/ci/phantom_smoke.py
+      - name: Prepare local test images
+        run: docker compose -f deploy/test-stack/compose.yaml pull
+      - name: Offline test stack
+        run: python deploy/test-stack/smoke.py
 
   desktop:
     strategy:

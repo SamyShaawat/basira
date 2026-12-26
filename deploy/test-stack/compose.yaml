@@ -1,0 +1,28 @@
+services:
+  orthanc:
+    image: orthancteam/orthanc:26.1.0
+    environment:
+      DICOM_WEB_PLUGIN_ENABLED: "true"
+      ORTHANC__REMOTE_ACCESS_ALLOWED: "true"
+      ORTHANC__AUTHENTICATION_ENABLED: "false"
+      ORTHANC__DICOM_SERVER_ENABLED: "false"
+  identity:
+    image: quay.io/keycloak/keycloak:26.5.5
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./synthetic-realm.json:/opt/keycloak/data/import/synthetic-realm.json:ro
+  database:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/vector.sql:ro
+  model:
+    image: python:3.13-slim
+    command: ["python", "-B", "/stack/model.py"]
+    volumes:
+      - .:/stack:ro
+
+networks:
+  default:
+    internal: true

@@ -33,3 +33,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - API contracts: the OpenAPI description and TypeScript types generated from the server, with a drift check.
 - Process isolation and network lock in the desktop: the page is served by an `app:` protocol with a strict content security policy, its session reaches no server, main reaches only the two configured addresses, WebRTC and dictionary downloads are stopped, and IPC checks the sender and the payload. HTTPS supports a fixed proxy. Automatic discovery and proxy scripts are disabled.
 - A server status call from the page through a typed preload, and the `BASEERAH_ORCHESTRATOR_URL` and `BASEERAH_IDENTITY_PROVIDER_URL` variables.
+- A disposable, isolated Docker Compose stack for synthetic CT studies, OIDC discovery, vector queries and deterministic model responses. Linux CI runs its offline smoke test.
