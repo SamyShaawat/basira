@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - The desktop window could stay hidden on a machine without a GPU.
+- A shortcut pressed just as the menu bar appeared could be lost.
 
 ### Changed
 

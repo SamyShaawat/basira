@@ -34,6 +34,14 @@ Run on Linux on 2026-12-26, hidden under `xvfb-run`.
 
 With the status bar text removed, 4 tests failed (the four specs above) and 39 passed; the file was restored.
 
+## CI failure on the pull request
+
+PR #249 failed on Linux CI: `a held shortcut acts once` expected the dark theme and got light for 5 s. The failure was not reproduced: 60 local repeats passed.
+
+A likely cause was found: the key listener was attached in `useEffect`, which can run after the menu bar is already on screen. The new test `a shortcut works from the moment the menu bar shows` presses Ctrl+Shift+L once, as soon as the bar is in the document. It failed 20 of 20 runs before the change and passed 40 of 40 with `useLayoutEffect`. This proves that such a press was lost. It does not prove that this caused the CI failure.
+
+Earlier, one local full run had a launch failure in another test (`The platform failed to initialize`). That test passed twice alone and the next full run passed. The cause is not confirmed.
+
 ## Not tested
 
 - Windows and CI, a packaged application, and `pnpm dev`.

@@ -234,6 +234,22 @@ test('a held shortcut acts once', async ({ page }) => {
   await page.keyboard.up('Control')
 })
 
+test('a shortcut works from the moment the menu bar shows', async ({ page }) => {
+  await expect(html(page)).toHaveAttribute('data-theme', 'light')
+  // Pressed once, in the first microtask after the menu bar is in the document.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.menubar')) return
+      observer.disconnect()
+      const init = { key: 'L', code: 'KeyL', ctrlKey: true, shiftKey: true, bubbles: true }
+      window.dispatchEvent(new KeyboardEvent('keydown', init))
+    })
+    observer.observe(document, { childList: true, subtree: true })
+  })
+  await page.reload()
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark')
+})
+
 test('a shortcut used in an open menu leaves the focus on its button', async ({ page }) => {
   await expect(title(page, 'File')).toBeVisible()
   await page.keyboard.press('Alt+f')
