@@ -496,9 +496,35 @@ button:focus-visible {
 }
 
 .row {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
-  padding-left: 48px;
+  padding-left: 37px;
+  gap: 6px;
+}
+
+/* The dark of the image area, in both themes. As wide as the image, at most a square. */
+.thumb {
+  flex: none;
+  height: 36px;
+  max-width: 36px;
+  background: #05080f;
+  object-fit: contain;
+}
+
+span.thumb {
+  width: 36px;
+}
+
+.row span.broken {
+  display: grid;
+  place-content: center;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.broken::before {
+  content: '!';
 }
 
 .row[aria-current='true'] {
@@ -560,7 +586,7 @@ button:focus-visible {
   min-width: 70px;
 }
 
-/* The playback buttons are grey when they can do nothing; the tools not yet built are not. */
+/* The playback buttons and the tools not yet built are grey when they can do nothing. */
 .bar .button[aria-disabled='true'] {
   color: var(--off);
 }
@@ -597,6 +623,22 @@ button:focus-visible {
   font-size: 16px;
   /* Focused by script only, after an open: no ring. */
   outline: none;
+}
+
+.image[data-tool='Pan'] {
+  cursor: grab;
+}
+
+.image[data-tool='Pan']:active {
+  cursor: grabbing;
+}
+
+.image[data-tool='Contrast'] {
+  cursor: crosshair;
+}
+
+.image[data-tool='Select'] {
+  cursor: default;
 }
 
 .canvas {

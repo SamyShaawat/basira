@@ -453,7 +453,13 @@ const listed = [
   ['Ctrl+W', 'Close the study'],
   ['Mouse wheel, Up, Down', 'Previous or next image'],
   ['Home, End', 'First or last image'],
+  ['Ctrl + mouse wheel', 'Zoom in or out'],
+  ['F', 'Fit the image to the window'],
+  ['Esc', 'Select tool'],
+  ['P', 'Pan the image'],
   ['Space', 'Play or pause the images'],
+  ['C', 'Drag to adjust contrast'],
+  ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
   ['Ctrl+/', 'Keyboard shortcuts'],
   ['Ctrl+Q', 'Exit the application'],
@@ -512,6 +518,8 @@ test('Keyboard shortcuts keeps the keyboard to itself and leaves the open study 
   await expect(page.getByText('Loaded 12 images')).toBeVisible()
   // The image is drawn: until then the viewer still changes by itself.
   await expect(page.getByRole('main').locator('.window')).toHaveText(/^W /)
+  // And so are the thumbnails.
+  await expect(page.locator('img.thumb')).toHaveCount(5)
   const before = await page.locator('body').innerHTML()
   await page.keyboard.press('Control+Slash')
   await expect(shortcuts(page)).toBeVisible()

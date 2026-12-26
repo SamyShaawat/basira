@@ -1,6 +1,6 @@
 # Basira
 
-Basira (Arabic for "insight") is a desktop viewer for medical scans (CT, MR and X-ray) on Windows and Linux. Today it opens studies from this computer and shows their images, with scrolling and playback; contrast, measuring and AI analysis come next.
+Basira (Arabic for "insight") is a desktop viewer for medical scans (CT, MR and X-ray) on Windows and Linux. Today it opens studies from this computer and shows their images, with scrolling, playback, contrast presets, zoom and pan; measuring and AI analysis come next.
 
 Non-Diagnostic Viewer — For Educational & Reference Use Only
 
@@ -21,9 +21,9 @@ nx serve basira
 
 On Linux the app started this way also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` and a copy of the logo in `~/.local/share/io.github.samyshaawat.Basira/` (both under `XDG_DATA_HOME` if set) so that the dock and the overview show the logo; delete that file and that folder to remove them.
 
-![Basira in the light theme with the synthetic sample studies open: the series of a chest CT, a chest X-ray and a brain MR on the left, the fifth of the twelve axial CT images of the chest in the middle with window 1700 and level -200, a tool bar whose controls do not work yet, a playback bar with Play, Previous, the slider near the middle, Next and Image 5 of 12, and a status bar with the non-diagnostic notice](docs/screenshots/R3-1/viewer.png)
+![Basira in the light theme with the synthetic sample studies open: the series of a chest CT, a chest X-ray and a brain MR on the left, each with a small picture of its middle image, the fifth of the twelve axial CT images of the chest in the middle with window 1700 and level -200, a tool bar, a playback bar with Play, Previous, the slider near the middle, Next and Image 5 of 12, and a status bar with the non-diagnostic notice](docs/screenshots/R2-1/thumbnails.png)
 
-Today the application can open a folder (File > Open folder, Ctrl+O), a media set through its DICOMDIR (Ctrl+Shift+O) or files and folders dropped on the window, and the built-in synthetic sample studies, list their studies and series and show the images of the selected series, each with its file's own window. The wheel, the Up, Down, Home and End keys, Previous, Next and the slider move through them, and Play or Space plays them in a loop at 10 images a second. A folder or disc of this session can be opened again (Open recent). The image tools do not work yet. It has the menus, the start page, the status bar, light and dark themes and a list of the keyboard shortcuts that work (Ctrl+/). Nothing opened is saved or sent. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
+Today the application can open a folder (File > Open folder, Ctrl+O), a media set through its DICOMDIR (Ctrl+Shift+O) or files and folders dropped on the window, and the built-in synthetic sample studies, list their studies and series, each series with a thumbnail of its middle image, and show the images of the selected series, each with its file's own window. The wheel, the Up, Down, Home and End keys, Previous, Next and the slider move through them, and Play or Space plays them in a loop at 10 images a second. The Contrast tool changes window and level by dragging; CT has the presets Soft tissue, Lung, Bone, Brain and Liver (keys 1 to 5), and every image has Auto from image. Pan moves the image, Ctrl+wheel zooms around the pointer and Fit puts window, zoom and position back. A folder or disc of this session can be opened again (Open recent). The measuring tools do not work yet. It has the menus, the start page, the status bar, light and dark themes and a list of the keyboard shortcuts that work (Ctrl+/). Nothing opened is saved or sent. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
 ## Status
 
@@ -35,8 +35,8 @@ The first goal is every screen and feature of a recorded reference application, 
 |---|---|---|
 | M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. The performance baseline waits until after R1 to R8 |
 | R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes, the keyboard shortcuts list and Exit. Commands whose features do not exist yet are disabled |
-| R2 Open studies from this computer | In progress | Open a folder, a DICOMDIR or the synthetic sample studies, or drop files, progress with Cancel, the list of skipped files, the series list without thumbnails, and the folders and discs of the session under Open recent |
-| R3 Viewer | In progress | The images of a series, fitted, with the file's window, scrolling by wheel, keys, buttons and slider, and playback at 10 images a second. The tool bar is drawn but disabled |
+| R2 Open studies from this computer | In progress | Open a folder, a DICOMDIR or the synthetic sample studies, or drop files, progress with Cancel, the list of skipped files, the series list with thumbnails, and the folders and discs of the session under Open recent |
+| R3 Viewer | In progress | The images of a series, fitted, with the file's window, scrolling by wheel, keys, buttons and slider, and playback at 10 images a second, the Select, Pan and Contrast tools, window presets, zoom and Fit. Measure, Angle, ROI and Clear are disabled |
 | R4 Measurements on the image | Planned | |
 | R5 Settings | Planned | |
 | R6 AI analysis | Planned | |
