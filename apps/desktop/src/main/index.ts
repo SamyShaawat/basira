@@ -101,6 +101,14 @@ if (app.requestSingleInstanceLock()) {
         proxyRules: 'http://127.0.0.1:9',
         proxyBypassRules: '<-loopback>',
       })
+    // Closing the windows takes the normal quit path.
+    handle(
+      ipcMain,
+      channels.exit,
+      pageOrigin,
+      (args) => args.length === 0,
+      () => BrowserWindow.getAllWindows().forEach((window) => window.close()),
+    )
     createWindow()
   })
 } else {
