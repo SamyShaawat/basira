@@ -47,9 +47,10 @@ async function lockSessions(): Promise<void> {
 
   // Main's own session, held in memory, is the only way to a server.
   const server = session.fromPartition('server')
-  if (proxy) await server.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
+  // Locked before any await, or a spelling dictionary download can use the proxy first.
   const origins = [config.orchestrator, config.identityProvider].map((url) => url?.origin)
   lock(server, ({ origin }) => origins.includes(origin))
+  if (proxy) await server.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
   handle(
     ipcMain,
     channels.serverStatus,
