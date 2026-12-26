@@ -16,7 +16,7 @@ No clinical features yet.
 
 | Milestone | State | What works |
 |---|---|---|
-| M0 Foundations | In progress | Desktop window, server health call, API contracts and CI for both applications. Process isolation, the local test stack, and the codec and performance work are to come |
+| M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The local test stack, and the codec and performance work are to come |
 | M1 Sign-in and study access | Planned | |
 | M2 2D viewer | Planned | |
 | M3 Measurements | Planned | |
@@ -69,6 +69,15 @@ pnpm test        # unit tests
 pnpm build
 pnpm e2e         # builds, then runs the end-to-end tests in the app
 ```
+
+The desktop reads two optional variables. Each is an `https` address, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password; anything else stops the app.
+
+| Variable | Server |
+|---|---|
+| `BASEERAH_ORCHESTRATOR_URL` | The orchestrator |
+| `BASEERAH_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
+
+The desktop disables proxy discovery and scripts. For HTTPS, set `HTTPS_PROXY` (or `https_proxy`) to one HTTP or HTTPS proxy address without credentials. An empty value selects direct connections. When unset, Windows uses the current user's manual Internet Settings proxy for HTTPS. Linux uses direct connections. Loopback stays direct. System bypass lists and proxy authentication are unsupported. See [ADR 0016](docs/adr/0016-fixed-desktop-proxy.md).
 
 On Ubuntu, Electron can fail to start its sandbox; see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 

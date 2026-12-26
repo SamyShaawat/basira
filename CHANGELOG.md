@@ -31,3 +31,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pnpm gate`, `pnpm services:check` and `pnpm licenses:check`; a licence allow list for shipped dependencies; a check of the parity table's test evidence.
 - End-to-end tests of the desktop window, navigation and permission refusals, the second launch and quitting.
 - API contracts: the OpenAPI description and TypeScript types generated from the server, with a drift check.
+- Process isolation and network lock in the desktop: the page is served by an `app:` protocol with a strict content security policy, its session reaches no server, main reaches only the two configured addresses, WebRTC and dictionary downloads are stopped, and IPC checks the sender and the payload. HTTPS supports a fixed proxy. Automatic discovery and proxy scripts are disabled.
+- A server status call from the page through a typed preload, and the `BASEERAH_ORCHESTRATOR_URL` and `BASEERAH_IDENTITY_PROVIDER_URL` variables.

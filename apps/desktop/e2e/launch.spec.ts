@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { appDir, expect, test } from './app'
+import { appDir, appEnv, expect, test } from './app'
 
 test('opens a locked-down window with the title and notice', async ({ app, page, userData }) => {
   expect(await app.evaluate(({ app }) => app.getPath('userData'))).toBe(userData)
@@ -47,6 +47,7 @@ test('a second launch exits and brings the first window back', async ({ app, pag
   // Rejects unless the second process exits with code 0 in time.
   const execPath = await app.evaluate(() => process.execPath)
   await promisify(execFile)(execPath, [appDir, `--user-data-dir=${userData}`], {
+    env: appEnv(),
     timeout: 15_000,
     // Electron exits with code 0 on SIGTERM, which would pass for a normal exit.
     killSignal: 'SIGKILL',
