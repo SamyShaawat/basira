@@ -6,7 +6,7 @@ Additions from the recorded session approved by the owner on 2026-12-26.
 
 Build order changed by the owner on 2026-12-26: [reference parity](#reference-parity-first) comes first.
 
-Date: 2026-12-26. Product name: Baseerah.
+Date: 2026-12-26. Product name: Basira.
 
 ## Principles
 
@@ -69,7 +69,7 @@ Priorities, as in `docs/requirements/functional-requirements.md`:
 
 Owner decisions (2026-12-26):
 
-1. The first goal is that Baseerah has every screen and feature of the recorded reference application, looking and working the same, plus sign-in. This work comes before the institute features and before M0-8 (performance baseline).
+1. The first goal is that Basira has every screen and feature of the recorded reference application, looking and working the same, plus sign-in. This work comes before the institute features and before M0-8 (performance baseline).
 2. The recorded screens are the approved design for what they show. Wireframes are still needed for screens that are not in the recording (for example sign-in) and for anything that differs.
 3. The right panel has the reference's four tabs: Analyze, Observations, Chat and Summary. The separate Measurements tab is left out for now.
 4. Our own name, code, icons, pictures, help and legal texts, and sample data stay, as in the clean-room rules. The already approved fixes to weak points also stay.
@@ -509,7 +509,7 @@ Open questions (the same list as in the requirements and the architecture):
 | 9 | What is the first image AI task? | M9 |
 | 10 | Is there one master patient identifier, or a patient mapping service, across the source systems? | M7 |
 | 11 | May observations from a general vision model be shown to clinicians before a clinical evaluation? | any real data is shown to clinicians (M10) |
-| 12 | Owner: what is the product name? Answered 2026-12-26: Baseerah | M10: answered |
+| 12 | Owner: what is the product name? Answered 2026-12-26: Basira | M10: answered |
 | 13 | Owner: which licence applies and who owns the code? | the first release (M5) |
 
 Defaults until answered: DICOMweb and FHIR, OpenID Connect, Docker on Linux, Windows 11 and Ubuntu desktops; observations are shown with synthetic data only.

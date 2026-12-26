@@ -54,11 +54,11 @@ test('PT-11: render synthetic instances through dicom: under the app policy', as
       protocol.handle('dicom', ({ method, url }) => {
         if (method !== 'GET' || !Object.hasOwn(files, url)) return new Response(null, { status: 404 })
         return new Response(Buffer.from(files[url], 'base64'), {
-          headers: { 'access-control-allow-origin': 'app://baseerah', 'content-type': 'application/dicom' },
+          headers: { 'access-control-allow-origin': 'app://basira', 'content-type': 'application/dicom' },
         })
       })
     }, files)
-    await expect(page).toHaveTitle('Baseerah')
+    await expect(page).toHaveTitle('Basira')
     const workers: string[] = []
     page.on('worker', (worker) => workers.push(worker.url()))
     const instances = new Set<string>()
@@ -69,7 +69,7 @@ test('PT-11: render synthetic instances through dicom: under the app policy', as
     })
     // A document keeps its original protocol handlers until the next navigation.
     await page.reload()
-    await page.addScriptTag({ type: 'module', url: `app://baseerah/${folder}/codec.js` })
+    await page.addScriptTag({ type: 'module', url: `app://basira/${folder}/codec.js` })
     const decode = (uid: string) => page.evaluate((url) => window.decode(url), urls[uid])
     expect((await decode(unsupported)).error).toContain(unsupported)
     expect((await decode('corrupt')).error).toContain('RangeError')

@@ -1,6 +1,6 @@
-# Baseerah
+# Basira
 
-Baseerah (Arabic for "insight") is a DICOM imaging product in development.
+Basira (Arabic for "insight") is a DICOM imaging product in development.
 
 Non-Diagnostic Viewer — For Educational & Reference Use Only
 
@@ -19,7 +19,7 @@ pnpm dev
 
 `pnpm dev` reloads the window when the interface code changes.
 
-![Baseerah start page in the light theme: the menu bar, the top bar, a banner that invites you to open a DICOM study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/R1-2/start-light.png)
+![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a DICOM study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/PLAN-22/start-light.png)
 
 Today the window shows the menus, the top bar, the start page and the status bar, in a light or a dark theme. Opening studies does not work yet. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
@@ -105,8 +105,8 @@ The desktop reads two optional variables. Each is an `https` address, or `http` 
 
 | Variable | Server |
 |---|---|
-| `BASEERAH_ORCHESTRATOR_URL` | The orchestrator |
-| `BASEERAH_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
+| `BASIRA_ORCHESTRATOR_URL` | The orchestrator |
+| `BASIRA_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
 
 The desktop disables proxy discovery and scripts. For HTTPS, set `HTTPS_PROXY` (or `https_proxy`) to one HTTP or HTTPS proxy address without credentials. An empty value selects direct connections. When unset, Windows uses the current user's manual Internet Settings proxy for HTTPS. Linux uses direct connections. Loopback stays direct. System bypass lists and proxy authentication are unsupported. See [ADR 0016](docs/adr/0016-fixed-desktop-proxy.md).
 
