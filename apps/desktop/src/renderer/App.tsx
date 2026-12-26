@@ -26,6 +26,9 @@ export function App() {
   const [showKeys, setShowKeys] = useState(false)
   const [recents, setRecents] = useState<RecentEntry[]>([])
   const busy = useRef(false)
+  // A study was just opened: the image area takes the focus, once no dialog is in the way.
+  // State, not a ref: a late effect of the progress dialog's render must not see it.
+  const [toImage, setToImage] = useState(false)
 
   const study = studies.find((s) => s.series.some((x) => x.id === selected))
   const series = study?.series.find((x) => x.id === selected)
@@ -65,6 +68,7 @@ export function App() {
       const longest = rest.reduce((a, b) => (b.instances.length > a.instances.length ? b : a), first!)
       setSelected(result.sample ? longest.id : first!.id)
       setOnStart(false)
+      setToImage(true)
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
   }
@@ -84,6 +88,13 @@ export function App() {
     void window.basira.clearRecent()
     setRecents([])
   }
+
+  // After the dialogs have given the focus back to where it was.
+  useEffect(() => {
+    if (!toImage || notice) return
+    setToImage(false)
+    document.querySelector<HTMLElement>('.image')?.focus()
+  })
 
   // A drop opens the files; it must never load them in place of the page.
   useEffect(() => {
@@ -270,7 +281,13 @@ export function App() {
           onOpenDicomdir={openDicomdir}
           onOpenSamples={openSamples}
           onShortcuts={openShortcuts}
-          onReturn={series && (() => setOnStart(false))}
+          onReturn={
+            series &&
+            (() => {
+              setToImage(true)
+              setOnStart(false)
+            })
+          }
         />
       )}
       {reading !== null && (

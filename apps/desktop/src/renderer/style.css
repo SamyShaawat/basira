@@ -556,7 +556,12 @@ button:focus-visible {
   margin-left: auto !important;
 }
 
-.previous {
+.play {
+  min-width: 70px;
+}
+
+/* The playback buttons are grey when they can do nothing; the tools not yet built are not. */
+.bar .button[aria-disabled='true'] {
   color: var(--off);
 }
 
@@ -590,6 +595,8 @@ button:focus-visible {
   background: #05080f;
   color: #94a3b8;
   font-size: 16px;
+  /* Focused by script only, after an open: no ring. */
+  outline: none;
 }
 
 .canvas {

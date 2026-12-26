@@ -10,6 +10,7 @@ const dialog = (page: Page) => page.getByRole('dialog')
 const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true })
 const submenu = (page: Page) => page.getByRole('menu', { name: 'Open recent' })
 const ready = (page: Page) => expect(item(page, 'File')).toBeVisible()
+const imageArea = (page: Page) => page.getByRole('group', { name: 'Image area' })
 
 /** A folder of one image, its study named after `name`. */
 const folder = async (path: string, name = basename(path)) => {
@@ -85,6 +86,7 @@ test('lists folders and discs newest first by name, and opens one again', async 
   await (await recent(page)).getByRole('menuitem', { name: 'alpha' }).click()
   await expect(top(page)).toHaveText('alpha')
   await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(imageArea(page)).toBeFocused()
   await expectList(page, ['alpha', 'beta', 'CD1'])
 
   // By keyboard, from the Open button: a disc.
@@ -97,7 +99,7 @@ test('lists folders and discs newest first by name, and opens one again', async 
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(top(page)).toHaveText('CD1')
-  await expect(page.getByRole('button', { name: 'Open', exact: true })).toBeFocused()
+  await expect(imageArea(page)).toBeFocused()
   await expectList(page, ['CD1', 'alpha', 'beta'])
 
   // Closing the study keeps the list.

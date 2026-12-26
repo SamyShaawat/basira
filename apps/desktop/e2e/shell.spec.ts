@@ -451,6 +451,9 @@ const listed = [
   ['Ctrl+O', 'Open a folder'],
   ['Ctrl+Shift+O', 'Open a DICOMDIR'],
   ['Ctrl+W', 'Close the study'],
+  ['Mouse wheel, Up, Down', 'Previous or next image'],
+  ['Home, End', 'First or last image'],
+  ['Space', 'Play or pause the images'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
   ['Ctrl+/', 'Keyboard shortcuts'],
   ['Ctrl+Q', 'Exit the application'],
@@ -513,7 +516,7 @@ test('Keyboard shortcuts keeps the keyboard to itself and leaves the open study 
   await page.keyboard.press('Control+Slash')
   await expect(shortcuts(page)).toBeVisible()
   const open = await page.locator('body').innerHTML()
-  for (const keys of ['Control+Slash', 'Control+w', 'Control+Shift+L', 'Control+o', 'Control+q'])
+  for (const keys of ['Control+Slash', 'Control+w', 'Control+Shift+L', 'Control+o', 'Control+q', 'ArrowDown', 'End'])
     await page.keyboard.press(keys)
   await page.keyboard.press('Alt+f')
   await expect(page.getByRole('dialog')).toHaveCount(1)

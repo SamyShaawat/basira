@@ -79,6 +79,7 @@ test('every entry point opens the media set, and changes no file', async ({ app,
       await open()
       await opened(page)
       await expect(dialog(page)).toHaveCount(0)
+      await expect(page.getByRole('group', { name: 'Image area' })).toBeFocused()
       await page.keyboard.press('Control+w')
     })
   expect(await app.evaluate(() => (globalThis as unknown as { asked: unknown }).asked)).toEqual({
