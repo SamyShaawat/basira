@@ -265,6 +265,8 @@ button:focus-visible {
   right: 0;
   width: 53%;
   height: 100%;
+  /* No hard edge next to the text, at any width. */
+  mask-image: linear-gradient(90deg, transparent, #000 35%);
 }
 
 /* Narrow windows: keep the drawings clear of the text. */

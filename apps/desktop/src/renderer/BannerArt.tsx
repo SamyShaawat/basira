@@ -3,29 +3,17 @@ export function BannerArt() {
   const ribs = [62, 84, 106, 128, 150, 172, 194]
   return (
     <svg className="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden>
-      <defs>
-        <linearGradient id="fade" x1="0" x2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.7" stopColor="#fff" />
-        </linearGradient>
-        <mask id="fade-in" maskContentUnits="objectBoundingBox">
-          <rect width="1" height="1" fill="url(#fade)" />
-        </mask>
-      </defs>
-
-      <g mask="url(#fade-in)">
-        <g transform="rotate(-8 645 155)">
-          <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
-          <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
-          <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
-          <path d="M647 45V260" stroke="#8b929c" strokeWidth="20" strokeDasharray="13 4" />
-          <g fill="none" stroke="#7b828c" strokeWidth="5" opacity="0.55">
-            {ribs.map((y) => (
-              <path key={y} d={`M640 ${y}q-55-16-80 30M654 ${y}q55-16 80 30`} />
-            ))}
-          </g>
-          <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" strokeWidth="20" strokeDasharray="13 4" />
+        <g fill="none" stroke="#7b828c" strokeWidth="5" opacity="0.55">
+          {ribs.map((y) => (
+            <path key={y} d={`M640 ${y}q-55-16-80 30M654 ${y}q55-16 80 30`} />
+          ))}
         </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
       </g>
 
       <g transform="rotate(6 1015 140)">

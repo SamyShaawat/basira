@@ -75,7 +75,14 @@ export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex
         {children}
       </button>
       {isOpen && (
-        <div ref={list} className={`menu menu-${name}`} role="menu" aria-label={name}>
+        <div
+          ref={list}
+          className={`menu menu-${name}`}
+          role="menu"
+          aria-label={name}
+          // A click on a separator or the padding must not take the focus from the menu.
+          onMouseDown={(event) => event.preventDefault()}
+        >
           {entries.map((entry, index) =>
             entry === '-' ? (
               <div key={index} role="separator" />

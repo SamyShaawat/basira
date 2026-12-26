@@ -196,6 +196,73 @@ test('the shortcuts of disabled commands do nothing', async ({ app, page }) => {
   expect(app.windows()).toHaveLength(1)
 })
 
+test('the banner drawing fades out where it meets the text', async ({ app, page }) => {
+  await expect(title(page, 'File')).toBeVisible()
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 700],
+  ] as const) {
+    await resize(app, page, width, height)
+    const art = page.locator('.art')
+    await expect(art).toHaveCSS('mask-image', /linear-gradient/)
+    const drawing = (await art.boundingBox())!
+    const text = (await page.locator('.banner p').boundingBox())!
+    // The first 35% of the drawing is the fade: the text never reaches past it.
+    expect(text.x + text.width).toBeLessThanOrEqual(drawing.x + drawing.width * 0.35)
+  }
+})
+
+test('a press with Alt never runs a shortcut', async ({ app, page }) => {
+  await expect(title(page, 'File')).toBeVisible()
+  await page.keyboard.press('Control+Alt+q')
+  await page.keyboard.press('Control+Alt+Shift+L')
+  await expect(html(page)).toHaveAttribute('data-theme', 'light')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  expect(app.windows()).toHaveLength(1)
+})
+
+test('a held shortcut acts once', async ({ page }) => {
+  await expect(title(page, 'File')).toBeVisible()
+  await page.keyboard.down('Control')
+  await page.keyboard.down('Shift')
+  await page.keyboard.down('L')
+  // Down again without up is a repeat.
+  await page.keyboard.down('L')
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark')
+  await page.keyboard.up('L')
+  await page.keyboard.up('Shift')
+  await page.keyboard.up('Control')
+})
+
+test('a shortcut used in an open menu leaves the focus on its button', async ({ page }) => {
+  await expect(title(page, 'File')).toBeVisible()
+  await page.keyboard.press('Alt+f')
+  await expect(page.getByRole('menuitem', { name: 'Open folder...' })).toBeFocused()
+  await page.keyboard.press('Control+Shift+L')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(title(page, 'File')).toBeFocused()
+})
+
+test('a click on a separator or the padding keeps the menu working', async ({ page }) => {
+  await title(page, 'File').click()
+  const menu = page.getByRole('menu', { name: 'File' })
+  for (const target of [menu.getByRole('separator').first(), menu]) {
+    await target.click({ position: { x: 2, y: 0 } })
+    await page.keyboard.press('ArrowDown')
+    await expect(menu.locator('button:focus')).toHaveCount(1)
+  }
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+})
+
+test('closes the open menu when the window loses focus', async ({ page }) => {
+  await title(page, 'File').click()
+  await expect(page.getByRole('menu')).toHaveCount(1)
+  // Dispatched: without a window manager there is no real loss of focus.
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await expect(page.getByRole('menu')).toHaveCount(0)
+})
+
 test('changes the theme and keeps it after a restart', async ({ userData }) => {
   const run = async (body: (page: Page) => Promise<void>) => {
     const app = await launch(userData)
@@ -341,7 +408,7 @@ test('keeps the notice in view and nothing cut off at both sizes and themes', as
   }
 })
 
-/** Texts of enabled elements below 4.5:1 against the nearest painted background. */
+/** Texts of elements that are not greyed and are below 4.5:1 against the nearest painted background. */
 function lowContrast(): string[] {
   const rgb = (color: string) => color.match(/[\d.]+/g)!.map(Number)
   const luminance = (color: number[]) => {
@@ -362,7 +429,8 @@ function lowContrast(): string[] {
       .map((node) => node.textContent)
       .join('')
       .trim()
-    if (!text || element.closest(':disabled, [aria-disabled="true"]')) return []
+    // Only the greyed menu entries: the disabled controls of the page look enabled.
+    if (!text || element.closest('[aria-disabled="true"]')) return []
     const [light, dark] = [
       luminance(rgb(getComputedStyle(element).color)),
       luminance(background(element)),
@@ -372,7 +440,7 @@ function lowContrast(): string[] {
   })
 }
 
-test('enabled text has a contrast of at least 4.5:1 in both themes', async ({ page }) => {
+test('text that is not greyed has a contrast of at least 4.5:1 in both themes', async ({ page }) => {
   await expect(title(page, 'File')).toBeVisible()
   for (const theme of ['light', 'dark']) {
     await expect(html(page)).toHaveAttribute('data-theme', theme)

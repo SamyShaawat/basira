@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Menu, type Entry, type Open } from './Menu'
+import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { useTheme } from './theme'
 
@@ -67,21 +68,21 @@ export function App() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      // By physical key, so the shortcuts work with any keyboard layout.
-      const key = event.code.replace(/^Key/, '')
-      if (event.altKey && !event.ctrlKey) {
-        const index = names.findIndex((name) => name[0] === key)
+      if (event.repeat) return
+      const letter = menuLetter(event)
+      if (letter) {
+        const index = names.findIndex((name) => name[0] === letter)
         if (index < 0) return
         event.preventDefault()
         show(index, true)
         return
       }
-      const combo = [event.ctrlKey && 'Ctrl', event.shiftKey && 'Shift', key]
-        .filter(Boolean)
-        .join('+')
+      const pressed = shortcut(event)
       for (const entry of Object.values(menus).flat()) {
-        if (entry === '-' || entry.keys !== combo || !entry.run) continue
+        if (entry === '-' || !pressed || entry.keys !== pressed || !entry.run) continue
         event.preventDefault()
+        // The focused entry goes away with its menu: the focus goes to the menu's button.
+        document.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus()
         setOpen(null)
         entry.run()
       }
@@ -89,11 +90,14 @@ export function App() {
     function onPointerDown(event: PointerEvent) {
       if (!(event.target as Element).closest('.menu-anchor')) setOpen(null)
     }
+    const onBlur = () => setOpen(null)
     addEventListener('keydown', onKeyDown)
     addEventListener('pointerdown', onPointerDown)
+    addEventListener('blur', onBlur)
     return () => {
       removeEventListener('keydown', onKeyDown)
       removeEventListener('pointerdown', onPointerDown)
+      removeEventListener('blur', onBlur)
     }
   })
 

@@ -19,7 +19,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Message for a failed or empty open; the open study stays | 122, 124-126 | IMP-10 | M1 | not done | different by design | PT-107 |
 | Series tree with thumbnail, modality and count | 1, 36, 42 | VIEW-11 | M2 | not done | same | PT-19 |
 | Image count and observation count in the status bar | 1, 103 | APP-07 | M2 | not done | same | PT-105 |
-| Persistent non-diagnostic notice | 1, 84 | APP-01 | M1 | done | same | PT-38; `apps/desktop/e2e/shell.spec.ts` |
+| Persistent non-diagnostic notice | 1, 84 | APP-01 | M1 | partly | same | PT-38; `apps/desktop/e2e/shell.spec.ts` (on the start page; later screens and dialogs do not exist yet) |
 | Tool bar with one active tool | 1, 20-24 | VIEW-18 | M2 | not done | same | PT-110 |
 | Pointer position and value line | 1, 23, 25, 29 | VIEW-17 | M2 | not done | same | PT-106 |
 | Contrast drag | 23 | VIEW-02 | M2 | not done | same | PT-111 |
@@ -36,7 +36,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Oval region with mean, SD and area | 22 | MEAS-03 | M3 | not done | same | PT-28 |
 | Clear removes drawings, also from later summaries | 27, 111 | MEAS-14 | M3 | not done | different by design | PT-115 |
 | Question before unsaved work is lost | 121, 128, 129 | APP-08 | M3 | not done | different by design | PT-116 |
-| Light and dark themes | 82, 131 | SET-04 | M2 | done | same | PT-95; `apps/desktop/e2e/shell.spec.ts` |
+| Light and dark themes | 82, 131 | SET-04 | M2 | partly | same | PT-95; `apps/desktop/e2e/shell.spec.ts` (on the start page; later screens and dialogs do not exist yet) |
 | Provider and model choice | 16, 17, 74-80 | ORC-12, ORC-16 | M5, I7 | not done | different by design | PT-97, PT-123 |
 | Depth: Fast, Balanced, Deep | 18 | ORC-12 | M5 | not done | same | PT-97 |
 | Destination and image count before start | 1, 74, 80 | ORC-11 | M5 | not done | same | PT-96 |
