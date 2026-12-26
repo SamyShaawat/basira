@@ -16,7 +16,7 @@ No clinical features yet.
 
 | Milestone | State | What works |
 |---|---|---|
-| M0 Foundations | In progress | Desktop window, server health call and API contracts. CI for both applications, process isolation, the local test stack, and the codec and performance work are to come |
+| M0 Foundations | In progress | Desktop window, server health call, API contracts and CI for both applications. Process isolation, the local test stack, and the codec and performance work are to come |
 | M1 Sign-in and study access | Planned | |
 | M2 2D viewer | Planned | |
 | M3 Measurements | Planned | |
@@ -67,7 +67,7 @@ pnpm lint
 pnpm typecheck
 pnpm test        # unit tests
 pnpm build
-pnpm e2e         # builds, then opens the app for a launch test
+pnpm e2e         # builds, then runs the end-to-end tests in the app
 ```
 
 On Ubuntu, Electron can fail to start its sandbox; see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
@@ -88,6 +88,16 @@ uv run ruff format --check
 uv run mypy
 uv run pytest
 ```
+
+All gates of both applications, from the project root:
+
+```bash
+pnpm gate            # everything below and the tests above
+pnpm services:check  # server lint, format, types and tests
+pnpm licenses:check  # licences of shipped dependencies
+```
+
+CI runs on pull requests into `dev` only.
 
 ## Synthetic test data
 

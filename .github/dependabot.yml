@@ -4,3 +4,24 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint and openapi-typescript limit the TypeScript version.
+      - dependency-name: typescript
+        update-types: [version-update:semver-minor, version-update:semver-major]
+      # The Node types follow the Node line in use.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+  - package-ecosystem: uv
+    directory: /services/orchestrator
+    schedule:
+      interval: weekly
+    groups:
+      uv-minor-and-patch:
+        update-types: [minor, patch]

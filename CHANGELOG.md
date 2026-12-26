@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The desktop window could stay hidden on a machine without a GPU.
+
 ### Changed
 
 - The product is named Baseerah; the README is rewritten and CI checks its layout table and commands.
@@ -23,4 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Reference analysis, UI inventory, requirements, architecture, implementation plan, test plan and delivery workflow.
 - Synthetic CT phantom generator.
 - Repository foundation: README, contributing and security guides, issue forms, pull request template and CI checks.
+- CI for both applications on pull requests into `dev`, on Linux and Windows, with one `gate` check, and Dependabot updates for npm and uv.
+- `pnpm gate`, `pnpm services:check` and `pnpm licenses:check`; a licence allow list for shipped dependencies; a check of the parity table's test evidence.
+- End-to-end tests of the desktop window, navigation and permission refusals, the second launch and quitting.
 - API contracts: the OpenAPI description and TypeScript types generated from the server, with a drift check.
