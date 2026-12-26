@@ -2,12 +2,12 @@ import { app, BrowserWindow, Menu, session } from 'electron'
 import { join } from 'node:path'
 
 function createWindow(): void {
+  // Shown at once: without a GPU, ready-to-show may never fire.
   const window = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 1024,
     minHeight: 700,
-    show: false,
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
@@ -16,7 +16,6 @@ function createWindow(): void {
       spellcheck: false,
     },
   })
-  window.once('ready-to-show', () => window.show())
 
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   if (!app.isPackaged && devUrl) {

@@ -6,7 +6,7 @@ No functional requirement is covered; this is a foundation slice.
 
 In: CI for the desktop, the server, the contracts and the licences; a licence check; a parity table check; Dependabot for npm and uv; end-to-end tests of what the desktop does today; root commands that run the same gates locally.
 
-Out: fake services, container tests, installers, uploaded test artifacts and any change to the application code.
+Out: fake services, container tests, installers, uploaded test artifacts and new application features. One bug found by CI is fixed: the window could stay hidden.
 
 ## Decisions
 
@@ -25,6 +25,7 @@ Out: fake services, container tests, installers, uploaded test artifacts and any
 | The second launch records `restore` and `focus` through stand-ins | A window manager may refuse real focus, and CI has none |
 | Dependabot skips TypeScript minor and major, and Node types major | typescript-eslint and openapi-typescript limit TypeScript; the Node types follow Node |
 | No test retries | A flaky test is fixed, not repeated |
+| The window is shown at once, not on `ready-to-show` | Without a GPU and under load the event often never fires. Probe run by hand on Linux, `--disable-gpu`, 8 launches at once on 2 CPUs: it did not fire in 25 of 40, although the page had loaded. Shown at once, the window was visible and painted in 40 of 40 |
 
 ## How to run
 
@@ -53,7 +54,7 @@ End-to-end tests. Each new one was seen to fail with its line of `src/main/index
 | Test | Fault put in | Result |
 |---|---|---|
 | No application menu | Menu not removed | fails |
-| Window size, minimum size, shown | Other width; other minimum width; never shown | fails for each |
+| Window size, minimum size, shown | Other width; other minimum width; `show: false` | fails for each |
 | Leaving the page refused | Navigation not prevented | fails |
 | Reload allowed | Every navigation prevented | fails |
 | Permissions denied | No request handler; no check handler | fails for each |
@@ -70,5 +71,5 @@ Removing the `window-all-closed` listener altogether changes nothing, because El
 
 ## Reviews
 
-Code review: done on 2026-12-26 by the main session, which did not write the code; no findings that need a change.
+Code review: done on 2026-12-26 by the main session, which did not write the code; one finding, fixed: the window could stay hidden without a GPU, found by the second CI run.
 Plan review: not done; the approach was fixed before the work started.
