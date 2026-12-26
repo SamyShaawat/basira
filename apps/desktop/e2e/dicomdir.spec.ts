@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { dicom, dicomdir } from '../test/dicom'
 import { appDir, choose, drop, expect, fetchInstance, test as base, write } from './app'
 import { serve } from './servers'
@@ -115,7 +115,8 @@ test('names absent and outside references, and never serves a file outside', asy
   await ready(page)
 
   const result = await page.evaluate(() => window.basira.openDicomdir())
-  expect(JSON.stringify(result)).not.toContain(data)
+  // The folder's own name: a whole Windows path is escaped in JSON and would never match.
+  expect(JSON.stringify(result)).not.toContain(basename(data))
   expect(JSON.stringify(result)).not.toContain('CANARY"')
   if (result.state !== 'done') throw new Error(result.state)
   expect(result.opened).toBe(2)

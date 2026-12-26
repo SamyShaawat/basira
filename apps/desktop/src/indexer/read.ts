@@ -177,7 +177,8 @@ async function locate(
     }
     if (at === parts.length - 1) {
       if (stat.isSymbolicLink()) return 'link'
-      return stat.isFile() ? { path: next } : 'special'
+      // Its real name: Windows also opens another spelling, which would count as a second file.
+      return stat.isFile() ? { path: await realpath(next) } : 'special'
     }
     const real = await realpath(next).catch(absent)
     if (!real) return 'missing'
