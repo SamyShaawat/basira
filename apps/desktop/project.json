@@ -1,0 +1,11 @@
+{
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "name": "basira",
+  "targets": {
+    "serve": {
+      "command": "pnpm run dev",
+      "continuous": true,
+      "options": { "cwd": "{projectRoot}" }
+    }
+  }
+}

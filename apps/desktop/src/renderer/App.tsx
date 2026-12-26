@@ -8,6 +8,7 @@ import { StartPage } from './StartPage'
 import { SeriesPanel } from './SeriesPanel'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
+import { dropImages, Viewer } from './Viewer'
 
 export function App() {
   const [theme, toggleTheme] = useTheme()
@@ -56,6 +57,7 @@ export function App() {
     if (result.state === 'cancelled') return
     if (result.state === 'failed') return setNotice(result)
     if (result.opened) {
+      dropImages()
       setStudies(result.studies)
       setSample(!!result.sample)
       // The samples open on the series with the most images, files on the first one.
@@ -72,6 +74,7 @@ export function App() {
 
   function closeStudy() {
     void window.basira.closeStudy()
+    dropImages()
     setStudies([])
     setSelected('')
     setOnStart(false)
@@ -259,9 +262,7 @@ export function App() {
       {series && !onStart ? (
         <div className="workspace">
           <SeriesPanel studies={studies} selected={selected} onSelect={setSelected} />
-          <main className="viewer">
-            <p>Images are shown in a later version.</p>
-          </main>
+          <Viewer series={series} />
         </div>
       ) : (
         <StartPage

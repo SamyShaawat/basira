@@ -1,29 +1,9 @@
 import type { ElectronApplication, Page } from '@playwright/test'
-import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { dicom, dicomdir } from '../test/dicom'
-import {
-  appDir,
-  choose,
-  drop,
-  expect,
-  launch,
-  lowContrast,
-  test as base,
-  write,
-} from './app'
+import { appDir, choose, drop, expect, launch, lowContrast, test, write } from './app'
 import { serve } from './servers'
-
-const test = base.extend<{ data: string }>({
-  // Playwright requires a destructuring pattern, even an empty one.
-  // eslint-disable-next-line no-empty-pattern
-  data: async ({}, use) => {
-    const data = await mkdtemp(join(tmpdir(), 'desktop-e2e-data-'))
-    await use(data)
-    await rm(data, { recursive: true, force: true, maxRetries: 10 })
-  },
-})
 
 const top = (page: Page) => page.locator('.study')
 const dialog = (page: Page) => page.getByRole('dialog')

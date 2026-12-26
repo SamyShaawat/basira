@@ -81,3 +81,5 @@ The ten end-to-end tests of the first version failed before the code was written
 ![The File menu with Open recent open: two made-up folders and a disc by name, and Clear list](../screenshots/M1-14/recent.png)
 
 Not tested: Windows, CI, a packaged application, a real disc. The native file dialog is answered by the test.
+
+After the merge with the viewer ([M2-1](M2-1-viewport.md)): lint, typecheck, unit tests (169 passed, 1 skipped) and `pnpm e2e` with 4 workers (98 passed) on Linux. The screenshot was taken before that merge, so it still shows the old placeholder in place of the image.

@@ -1,21 +1,10 @@
 import type { Page } from '@playwright/test'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, symlink } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { dicom, dicomdir } from '../test/dicom'
-import { appDir, choose, drop, expect, fetchInstance, test as base, write } from './app'
+import { appDir, choose, drop, expect, fetchInstance, test, write } from './app'
 import { serve } from './servers'
-
-const test = base.extend<{ data: string }>({
-  // Playwright requires a destructuring pattern, even an empty one.
-  // eslint-disable-next-line no-empty-pattern
-  data: async ({}, use) => {
-    const data = await mkdtemp(join(tmpdir(), 'desktop-e2e-data-'))
-    await use(data)
-    await rm(data, { recursive: true, force: true, maxRetries: 10 })
-  },
-})
 
 const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
 const status = (page: Page) => page.getByRole('status')
@@ -40,6 +29,8 @@ async function opened(page: Page) {
   await expect(rows(page)).toHaveText(['AxialCT · 2 images'])
   await expect(top(page)).toHaveText('Disc study (synthetic)')
   await expect(status(page)).toHaveText('Loaded 2 images')
+  // The window numbers appear only once the first image is drawn.
+  await expect(page.getByRole('main').locator('.window')).toHaveText(/^W /)
 }
 
 /** Every file below a folder with the hash of its bytes; links are not followed. */
