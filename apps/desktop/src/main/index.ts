@@ -96,8 +96,8 @@ async function lockSessions(): Promise<void> {
 
   // Main's own session, held in memory, is the only way to a server.
   const server = session.fromPartition('server')
+  // Locked before any await, or a spelling dictionary download can use the proxy first.
   const origins = [config.orchestrator, config.identityProvider].map((url) => url?.origin)
-  // Locked before any await: a dictionary download can start while the proxy is being set.
   lock(server, ({ origin }) => origins.includes(origin))
   if (proxy) await server.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
   handle(
