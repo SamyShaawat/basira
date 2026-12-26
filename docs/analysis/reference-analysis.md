@@ -7,13 +7,13 @@ Date: 2026-12-26
 
 ## 1. Scope and evidence levels
 
-This document records what is known about the original product, which open-source viewer was used as a benchmark instead, and what that means for the design. Screen-by-screen detail is in [UI_INVENTORY.md](UI_INVENTORY.md).
+This document records what is known about the original product, which open-source viewer was used as a benchmark instead, and what that means for the design. Screen-by-screen detail is in [ui-inventory.md](ui-inventory.md).
 
 | Label | Meaning |
 |---|---|
 | **Verified (header)** | Read from the file headers of the original installer |
 | **Verified (file)**, **Verified (search)** | Computed from or seen on the file on disk; result of a web search |
-| **Verified (screenshot)** | Visible in [docs/reference/ohif/](docs/reference/ohif/README.md) |
+| **Verified (screenshot)** | Visible in [docs/reference/ohif/](../reference/ohif/README.md) |
 | **Verified (session)** | Observed or measured during the scripted OHIF sessions, not necessarily visible in a screenshot |
 | **Verified (config)** | Read from the `app-config.js` served by the benchmark container |
 | **Verified (source)** | Read in a primary source, named beside the claim |
@@ -95,7 +95,7 @@ The owner later approved adding reference-document search (RAG) and MCP after v1
 
 | Item | Value | Evidence |
 |---|---|---|
-| Product | OHIF Viewer v3.14.0, MIT, https://github.com/OHIF/Viewers | Verified (source: project repository) |
+| Product | OHIF Viewer v3.14.0, MIT, <https://github.com/OHIF/Viewers> | Verified (source: project repository) |
 | Run as | Official image `ohif/app:v3.14.0` in Docker, bound to 127.0.0.1:3005 | Verified (session) |
 | Configuration | Only the `dicomlocal` data source | Verified (config) |
 | Driver | Playwright 1.66.1, headless Chrome, 1440x900, software WebGL (SwiftShader), Linux | Verified (session) |
@@ -177,7 +177,7 @@ These are proposals for approval.
 
 | Conclusion | Basis | Requirements |
 |---|---|---|
-| Use the familiar zones (header toolbar, series list left, viewport grid, side panel right) with our own tokens and icons, and no OHIF logo or name | Verified layout; design choice | Zone sizes in [UI_INVENTORY.md](UI_INVENTORY.md) |
+| Use the familiar zones (header toolbar, series list left, viewport grid, side panel right) with our own tokens and icons, and no OHIF logo or name | Verified layout; design choice | Zone sizes in [ui-inventory.md](ui-inventory.md) |
 | Report every skipped file and its reason | Weakness 4.4 | IMP-05 |
 | Keep a persistent local library instead of loading files again each session | The benchmark ran with local files only; persistence across sessions was not tested (**Assumption** that it has none) | IMP-07, LIB-01 to LIB-05, MEAS-08 |
 | Treat the observed tools, presets and hotkeys as the functional benchmark | Screenshots 06, 07, 18, 20 | VIEW-*, MEAS-*, SET-02 |

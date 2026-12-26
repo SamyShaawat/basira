@@ -1,0 +1,31 @@
+name: User story
+description: A need, from a user's point of view
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never include patient data** (names, identifiers, DICOM files, screenshots of real studies), institute hostnames, addresses or credentials. Use synthetic data only. Report security and data problems privately, as described in SECURITY.md.
+  - type: textarea
+    id: story
+    attributes:
+      label: As a ..., I want ..., so that ...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
+  - type: textarea
+    id: ids
+    attributes:
+      label: Requirement IDs
+    validations:
+      required: false
+  - type: checkboxes
+    attributes:
+      label: Data check
+      options:
+        - label: This issue contains no patient data or institute details.
+          required: true

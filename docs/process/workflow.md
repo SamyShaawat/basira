@@ -17,7 +17,7 @@ Every slice goes through the same pipeline. A slice is not done until every gate
 Written and complete before code:
 
 - Scope, in and out, from the approved wireframes.
-- Requirement IDs from [FUNCTIONAL_REQUIREMENTS.md](FUNCTIONAL_REQUIREMENTS.md).
+- Requirement IDs from [functional-requirements.md](../requirements/functional-requirements.md).
 - Affected parts: `src/core`, `src/shared`, `src/main`, `src/indexer`, `src/preload`, `src/renderer`.
 - IPC contract changes and database schema changes (with the `PRAGMA user_version` step).
 - What already exists, and what the slice changes.

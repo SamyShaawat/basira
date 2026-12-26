@@ -3,7 +3,7 @@
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 Date: 2026-12-26
 
-This inventory describes the benchmark, **OHIF Viewer v3.14.0** (MIT), not the original "AI DICOM Reader", whose UI is **Unknown** (see [REFERENCE_ANALYSIS.md](REFERENCE_ANALYSIS.md)). Capture setup: [docs/reference/ohif/README.md](docs/reference/ohif/README.md). All data shown is synthetic.
+This inventory describes the benchmark, **OHIF Viewer v3.14.0** (MIT), not the original "AI DICOM Reader", whose UI is **Unknown** (see [reference-analysis.md](reference-analysis.md)). Capture setup: [docs/reference/ohif/README.md](../reference/ohif/README.md). All data shown is synthetic.
 
 ## Evidence levels
 
@@ -21,7 +21,7 @@ Viewport is 1440x900 unless stated.
 
 ### 01 Local load
 
-![Local load](docs/reference/ohif/01-local-load.png)
+![Local load](../reference/ohif/01-local-load.png)
 
 | Item | Description |
 |---|---|
@@ -35,7 +35,7 @@ Viewport is 1440x900 unless stated.
 
 ### 02 After file selection
 
-![400 ms after selection](docs/reference/ohif/02-loading.png)
+![400 ms after selection](../reference/ohif/02-loading.png)
 
 | Item | Description |
 |---|---|
@@ -46,7 +46,7 @@ Viewport is 1440x900 unless stated.
 
 ### 03 Study list, nothing selected
 
-![Study list](docs/reference/ohif/03-after-load.png)
+![Study list](../reference/ohif/03-after-load.png)
 
 | Item | Description |
 |---|---|
@@ -60,7 +60,7 @@ Viewport is 1440x900 unless stated.
 
 ### 04 Study selected
 
-![Study selected](docs/reference/ohif/04-study-expanded.png)
+![Study selected](../reference/ohif/04-study-expanded.png)
 
 | Item | Description |
 |---|---|
@@ -73,7 +73,7 @@ Viewport is 1440x900 unless stated.
 
 ### 05 Viewer
 
-![Viewer](docs/reference/ohif/05-viewer.png)
+![Viewer](../reference/ohif/05-viewer.png)
 
 | Item | Description |
 |---|---|
@@ -87,7 +87,7 @@ Viewport is 1440x900 unless stated.
 
 ### 06 Measure menu
 
-![Measure menu](docs/reference/ohif/06-measure-menu.png)
+![Measure menu](../reference/ohif/06-measure-menu.png)
 
 | Item | Description |
 |---|---|
@@ -99,7 +99,7 @@ Viewport is 1440x900 unless stated.
 
 ### 07 More tools menu
 
-![More tools](docs/reference/ohif/07-more-tools.png)
+![More tools](../reference/ohif/07-more-tools.png)
 
 | Item | Description |
 |---|---|
@@ -111,7 +111,7 @@ Viewport is 1440x900 unless stated.
 
 ### 08 Layout menu
 
-![Layout menu](docs/reference/ohif/08-layout-menu.png)
+![Layout menu](../reference/ohif/08-layout-menu.png)
 
 | Item | Description |
 |---|---|
@@ -123,7 +123,7 @@ Viewport is 1440x900 unless stated.
 
 ### 09 Orientation menu
 
-![Orientation menu](docs/reference/ohif/09-orientation.png)
+![Orientation menu](../reference/ohif/09-orientation.png)
 
 | Item | Description |
 |---|---|
@@ -136,7 +136,7 @@ Viewport is 1440x900 unless stated.
 
 ### 10 Data overlay menu
 
-![Data overlay](docs/reference/ohif/10-data-overlay.png)
+![Data overlay](../reference/ohif/10-data-overlay.png)
 
 | Item | Description |
 |---|---|
@@ -148,7 +148,7 @@ Viewport is 1440x900 unless stated.
 
 ### 11 Window/level menu
 
-![Window level menu](docs/reference/ohif/11-wl-menu.png)
+![Window level menu](../reference/ohif/11-wl-menu.png)
 
 | Item | Description |
 |---|---|
@@ -160,7 +160,7 @@ Viewport is 1440x900 unless stated.
 
 ### 12 Settings menu
 
-![Settings menu](docs/reference/ohif/12-settings-menu.png)
+![Settings menu](../reference/ohif/12-settings-menu.png)
 
 | Item | Description |
 |---|---|
@@ -172,7 +172,7 @@ Viewport is 1440x900 unless stated.
 
 ### 13 Right panel, no measurements
 
-![Right panel](docs/reference/ohif/13-right-panel.png)
+![Right panel](../reference/ohif/13-right-panel.png)
 
 | Item | Description |
 |---|---|
@@ -185,7 +185,7 @@ Viewport is 1440x900 unless stated.
 
 ### 14 Length measurement
 
-![Length](docs/reference/ohif/14-length.png)
+![Length](../reference/ohif/14-length.png)
 
 | Item | Description |
 |---|---|
@@ -199,7 +199,7 @@ Viewport is 1440x900 unless stated.
 
 ### 15 MPR
 
-![MPR](docs/reference/ohif/15-mpr.png)
+![MPR](../reference/ohif/15-mpr.png)
 
 | Item | Description |
 |---|---|
@@ -213,7 +213,7 @@ Viewport is 1440x900 unless stated.
 
 ### 16 Crosshairs
 
-![Crosshairs](docs/reference/ohif/16-crosshairs.png)
+![Crosshairs](../reference/ohif/16-crosshairs.png)
 
 | Item | Description |
 |---|---|
@@ -226,7 +226,7 @@ Viewport is 1440x900 unless stated.
 
 ### 17 3D four up
 
-![3D four up](docs/reference/ohif/17-3d-four-up.png)
+![3D four up](../reference/ohif/17-3d-four-up.png)
 
 | Item | Description |
 |---|---|
@@ -239,7 +239,7 @@ Viewport is 1440x900 unless stated.
 
 ### 18 Window/level presets
 
-![Presets](docs/reference/ohif/18-wl-presets.png)
+![Presets](../reference/ohif/18-wl-presets.png)
 
 | Item | Description |
 |---|---|
@@ -252,7 +252,7 @@ Viewport is 1440x900 unless stated.
 
 ### 19 DICOM tag browser
 
-![Tag browser](docs/reference/ohif/19-tag-browser.png)
+![Tag browser](../reference/ohif/19-tag-browser.png)
 
 | Item | Description |
 |---|---|
@@ -266,7 +266,7 @@ Viewport is 1440x900 unless stated.
 
 ### 20 Preferences
 
-![Preferences](docs/reference/ohif/20-preferences.png)
+![Preferences](../reference/ohif/20-preferences.png)
 
 | Item | Description |
 |---|---|
@@ -279,7 +279,7 @@ Viewport is 1440x900 unless stated.
 
 ### 21 Capture dialog
 
-![Capture](docs/reference/ohif/21-capture.png)
+![Capture](../reference/ohif/21-capture.png)
 
 | Item | Description |
 |---|---|
@@ -293,7 +293,7 @@ Viewport is 1440x900 unless stated.
 
 ### 22 Segmentation mode
 
-![Segmentation](docs/reference/ohif/22-segmentation.png)
+![Segmentation](../reference/ohif/22-segmentation.png)
 
 | Item | Description |
 |---|---|
@@ -307,7 +307,7 @@ Viewport is 1440x900 unless stated.
 
 ### 23 Small window, 1024x700
 
-![Small window](docs/reference/ohif/23-small-window.png)
+![Small window](../reference/ohif/23-small-window.png)
 
 | Item | Description |
 |---|---|
@@ -318,7 +318,7 @@ Viewport is 1440x900 unless stated.
 
 ### 24 Only an invalid file
 
-![Invalid file only](docs/reference/ohif/24-only-invalid-file.png)
+![Invalid file only](../reference/ohif/24-only-invalid-file.png)
 
 | Item | Description |
 |---|---|
@@ -431,7 +431,7 @@ Proposal, subject to wireframe approval: below 1200 px window width only one sid
 
 ### Mapping
 
-Class: **Same** (same function, even if it looks different), **Different** (behaviour intentionally differs, "Different by design"), **-** (not observed in the benchmark, nothing to compare), **After** (after the baseline). Classes match [PARITY_TEST_PLAN.md](PARITY_TEST_PLAN.md).
+Class: **Same** (same function, even if it looks different), **Different** (behaviour intentionally differs, "Different by design"), **-** (not observed in the benchmark, nothing to compare), **After** (after the baseline). Classes match [parity-test-plan.md](../testing/parity-test-plan.md).
 
 | Benchmark zone | Ours | Class | Requirements |
 |---|---|---|---|
@@ -476,4 +476,3 @@ All are **proposals**, subject to wireframe approval. Nothing like them was obse
 | MCP settings | Off by default; server state; client configuration to copy; access log; sharing notice saying that the client application may forward what it reads to its own AI provider | MCP-01, MCP-05 | After (M8) |
 | Per-study share switch | Off by default for every study; turning it off takes effect on the next call | MCP-03 | After (M8) |
 | Per-document share switch | Off by default for every document; MCP search covers shared documents only; turning it on shows a notice that the full text can reach the client and must not contain patient information; turning it off takes effect on the next call | MCP-03 | After (M8) |
-

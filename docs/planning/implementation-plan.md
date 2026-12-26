@@ -13,7 +13,7 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses
 - Source files are never changed. No patient data in the repository.
 - Improvements (I1-I7) are never mixed into baseline slices.
 - RAG (M7) and MCP (M8) come after v1.0. The baseline contains no RAG or MCP code, tables or settings; their tables arrive with their own migrations.
-- Stack, structure and process boundaries are those of `SYSTEM_ARCHITECTURE.md`. Compatibility of the chosen package versions is an **Assumption** until M0.
+- Stack, structure and process boundaries are those of `system-architecture.md`. Compatibility of the chosen package versions is an **Assumption** until M0.
 
 ## Milestone overview
 
@@ -57,7 +57,7 @@ graph LR
   M5 --> I7
 ```
 
-Priorities, as in `FUNCTIONAL_REQUIREMENTS.md`:
+Priorities, as in `functional-requirements.md`:
 
 - **P1:** APP-02, LIB-04, VIEW-10, VIEW-13, VIEW-15, MPR-02, MEAS-06, MEAS-09, MEAS-10, AI-07, AI-08, SET-02.
 - **P2:** IMP-08, IMP-09, VIEW-14, MPR-04, MEAS-12, AI-13, SET-03, SEG-01, NET-01, RAG-01, RAG-02, RAG-03, RAG-04, RAG-05, RAG-06, RAG-07, MCP-01, MCP-02, MCP-03, MCP-04, MCP-05, MCP-06, MCP-07.
@@ -81,6 +81,7 @@ Requirements: NFR-SEC-01, NFR-PRIV-01
 **Depends on:** owner approval of the documents. **Wireframes:** none (blank window).
 
 **Exit criteria**
+
 - CI green on Linux and Windows for the same commit.
 - Security tests for isolation and IPC rejection pass; network capture of a launch shows zero requests.
 - Each VIEW-01 transfer syntax decodes in the spike, or has a written fallback decision.
@@ -88,6 +89,7 @@ Requirements: NFR-SEC-01, NFR-PRIV-01
 - SQLite choice, package versions and GPU results are written down; performance targets confirmed or revised with the owner.
 
 **Risks and fallback**
+
 - Codecs or workers fail under the CSP or custom protocol: first fetch the bytes through `dicom:` and pass them to Cornerstone's `wadouri.fileManager.add`; if that also fails, register a small own image loader. Image bytes do not go over IPC. The CSP is not loosened beyond `wasm-unsafe-eval` without an owner decision.
 - Package versions incompatible: pin older releases.
 - No hardware WebGL on Wayland: run under XWayland and record it.
@@ -113,12 +115,14 @@ Requirements: APP-01, IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, IMP-07, LI
 **Depends on:** M0. **Wireframes:** empty library, import progress, import summary, study list with preview, missing files and relocate, remove confirmation.
 
 **Exit criteria**
+
 - The phantom plus one invalid file imports as 160 instances and the summary names the invalid file and reason.
 - 1,000 local files index under 10 s; no main-thread block over 200 ms during import.
 - Checksums of source files are identical before and after every import and remove test.
 - The fuzz suite causes no crash and no UI freeze.
 
 **Risks and fallback**
+
 - Unusual headers or character sets: skip with a reason, add the case to the tests.
 - Parser too slow or unsafe: restart the utility process per batch, or replace the parser behind the `src/core` mapping.
 - Database holds identifiable data in clear text: user-only permissions; encryption depends on the owner's decision.
@@ -147,6 +151,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 **Depends on:** M1; M0 codec spike. **Wireframes:** viewer at 1440x900 and 1024x700 (one side panel at a time below 1200 px, proposal), layout menu, preset menu, tag browser, preferences and shortcuts, export dialog, decode error state.
 
 **Exit criteria**
+
 - One test file per VIEW-01 transfer syntax renders with pixel values matching the reference decode (exact for lossless, within a stated tolerance for lossy).
 - Grayscale test files (VIEW-16) show the expected values.
 - Presets equal their defined values; orientation letters correct for flipped and rotated cases.
@@ -154,6 +159,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 - P0 requirements done; a P1 (VIEW-10, 13, 15, SET-02) left out has a recorded blocker.
 
 **Risks and fallback**
+
 - A codec gives wrong values: show a clear unsupported message rather than a doubtful image, and treat the syntax as a blocker to fix.
 - Large multi-frame files exhaust memory: bounded cache, load frames on demand.
 
@@ -177,12 +183,14 @@ Requirements: MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-06, MEAS-07, MEA
 **Depends on:** M2. **Wireframes:** tool menu, right panel Measurements tab (empty and filled), on-image labels, export dialog.
 
 **Exit criteria**
+
 - Against the phantom: length error at most 1 pixel (1.4 mm), angle at most 0.5 degree, ROI mean within 1 HU of a NumPy reference on the same mask, area within 2%.
 - A file with only Imager Pixel Spacing shows every length marked "at detector".
 - Restart restores every annotation with the same values.
 - CSV export neutralises spreadsheet formulas in user text.
 
 **Risks and fallback**
+
 - Library statistics differ from the reference definition (edge pixels, SD form): compute statistics in `src/core` from the mask.
 - Saved format tied to the library version: store own `data_json` schema and convert on load.
 
@@ -202,11 +210,13 @@ Requirements: MPR-01, MPR-02, MPR-03, NFR-PERF-04
 **Depends on:** M2. **Wireframes:** MPR layout, loading state, "cannot build a volume" message, crosshairs.
 
 **Exit criteria**
+
 - Phantom landmarks within 1 voxel in all planes; orientation letters correct.
 - Uneven spacing, mixed orientation and missing position each give the message, not a distorted volume.
 - A 512x512x300 series is usable under 5 s.
 
 **Risks and fallback**
+
 - GPU memory limits (4 GB on the owner's machine): reduce volume resolution and say so on screen.
 
 ## M5: AI assistant
@@ -230,6 +240,7 @@ Requirements: AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-
 **Depends on:** M2; M3 for report drafts; owner decision on the provider. **Wireframes:** AI settings, consent dialog (normal and strong warning), blackout editor, assistant panel (empty, streaming, error), report editor, request log.
 
 **Exit criteria**
+
 - Network capture: zero requests with AI off; no study data before consent. The only request without a consent dialog is the user-started key test (AI-09).
 - The payload received by the fake provider equals the preview byte for byte.
 - No free-text DICOM field, name, date or UID appears in any automatic payload.
@@ -237,6 +248,7 @@ Requirements: AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, AI-09, AI-
 - Every answer is labelled; an unreviewed report cannot be exported.
 
 **Risks and fallback**
+
 - Model answers read as diagnosis: fixed labels, system prompt limits, no detection wording in the UI.
 - Burned-in text missed (no OCR): stronger warning and extra confirmation by rule; the user blacks out areas.
 - No key or no approval: ship v1.0 with the assistant off and mark AI requirements "Not tested" against a real provider, or move M5 after the baseline if the owner decides so.
@@ -254,15 +266,17 @@ Requirements: APP-02, NFR-A11Y-01, NFR-PLAT-01
 | M6-3 | Visual baselines for Linux and Windows |
 | M6-4 | AppImage, deb and NSIS packages; install, upgrade and uninstall checks |
 | M6-5 | Licence notices, final product name, delete all application data (APP-02) |
-| M6-6 | Full run of `PARITY_TEST_PLAN.md`, performance measurements and report |
+| M6-6 | Full run of `parity-test-plan.md`, performance measurements and report |
 
 **Depends on:** M0-M5. **Wireframes:** about dialog, first-run notice, delete-all-data confirmation, any screen changed by the accessibility pass.
 
 **Exit criteria**
-- The pass criteria for baseline v1.0 in `PARITY_TEST_PLAN.md` are met. RAG and MCP rows are not part of them.
+
+- The pass criteria for baseline v1.0 in `parity-test-plan.md` are met. RAG and MCP rows are not part of them.
 - Packages install and run on Ubuntu 24.04+ x64 and Windows 11 x64.
 
 **Risks and fallback**
+
 - No Windows machine: automated CI results only; real GPU and install checks recorded as "Not tested" and the release is labelled accordingly.
 - Unsigned packages raise operating system warnings: document it; signing is an owner decision.
 
@@ -283,13 +297,15 @@ Requirements: RAG-01, RAG-02, RAG-03, RAG-04, RAG-05, RAG-06, RAG-07
 **Depends on:** M5 and M6. **Wireframes:** document list, add dialog with notice, failed files, search results, consent dialog with passages, answer with citations, passage view.
 
 **Exit criteria**
+
 - Network capture during add and search shows zero requests.
 - The payload received by the fake provider equals the preview, including passages; a removed passage is absent.
 - Unknown citations are flagged; broken, encrypted and scanned PDFs are listed with the reason.
 - recall@5 is measured and recorded against the 0.8 target (Assumption).
-- The RAG pass criteria in `PARITY_TEST_PLAN.md` are met; release v1.1.
+- The RAG pass criteria in `parity-test-plan.md` are met; release v1.1.
 
 **Risks and fallback**
+
 - Keyword search misses synonyms or Arabic questions over English documents: state it on screen; add local embeddings only if RAG-07 misses its target.
 - Malicious or huge PDF: separate process, limits, restart.
 
@@ -309,13 +325,15 @@ Requirements: MCP-01, MCP-02, MCP-03, MCP-04, MCP-05, MCP-06
 **Depends on:** M3, M6 and M7. **Wireframes:** MCP settings with notice and client configuration, share controls in the library and document list, document share notice, access log.
 
 **Exit criteria**
+
 - A real MCP client sees exactly the four tools and only shared studies and documents; revoking works on the next call.
 - The marker-string test leaks no study identifier, file name or path through any result or error.
 - Checks needing a second user account or machine are recorded as "Not tested" when not run.
-- The MCP pass criteria in `PARITY_TEST_PLAN.md` are met; release v1.2.
+- The MCP pass criteria in `parity-test-plan.md` are met; release v1.2.
 - The transport decision is recorded with evidence from both platforms, or Windows is marked "Not tested".
 
 **Risks and fallback**
+
 - stdio from a packaged app fails (Windows, second process, single-instance lock, RunAsNode fuse are Assumptions): Streamable HTTP on 127.0.0.1 with a random token and Origin check, only while the app runs.
 - The client forwards data to its own provider: notice when enabling, sharing off by default.
 - A shared document holds patient information, returned as written: notice when sharing; residual risk.
@@ -358,7 +376,7 @@ Each has its own branch, its own wireframes and tests, and is marked "improvemen
 
 ## What needs the owner
 
-Open questions (the same list as in `FUNCTIONAL_REQUIREMENTS.md` and `SYSTEM_ARCHITECTURE.md`):
+Open questions (the same list as in `functional-requirements.md` and `system-architecture.md`):
 
 | No. | Question | Needed before |
 |---|---|---|
@@ -386,8 +404,8 @@ Owner actions:
 
 ## Definition of done
 
-A slice is done when all gates in `WORKFLOW.md` are green: approved wireframe for visible changes, written plan, plan review,
+A slice is done when all gates in `workflow.md` are green: approved wireframe for visible changes, written plan, plan review,
 small commits, independent code review, verification (tests and a run of the application), merge gates, and lessons recorded. Releases need the owner's permission each time.
 
 A milestone is done when its slices are done, its exit criteria are met with recorded evidence, CI is green on Linux and Windows,
-and its `PARITY_TEST_PLAN.md` rows have a recorded result.
+and its `parity-test-plan.md` rows have a recorded result.

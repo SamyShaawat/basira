@@ -100,7 +100,7 @@ Rules:
 
 ## 4. Folders and component boundaries
 
-```
+```text
 src/
   core/      pure rules: header mapping, de-identification, geometry, measurement statistics, passage splitting, citation check, MCP field allowlist, prompt building
   shared/    IPC contract types and zod schemas
@@ -640,7 +640,7 @@ The MCP client (I7) is a later improvement: per-call approval showing server, to
 
 ## 17. Spikes
 
-The slices are those of `IMPLEMENTATION_PLAN.md`. M0-3 (process isolation) is build work, not a spike.
+The slices are those of `implementation-plan.md`. M0-3 (process isolation) is build work, not a spike.
 
 | Spike | Slice | Question | Pass criteria | Fallback |
 |---|---|---|---|---|

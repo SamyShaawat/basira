@@ -3,11 +3,11 @@
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 Date: 2026-12-26
 
-These are screenshots of **OHIF Viewer v3.14.0** (MIT licence, https://github.com/OHIF/Viewers), used for internal analysis only. They are not product assets: nothing from them (logo, name, icons, artwork) goes into our application.
+These are screenshots of **OHIF Viewer v3.14.0** (MIT licence, <https://github.com/OHIF/Viewers>), used for internal analysis only. They are not product assets: nothing from them (logo, name, icons, artwork) goes into our application.
 
 They show **synthetic data only**: a generated CT phantom with the fictional patient `PHANTOM^SYNTHETIC`. There is no real patient data.
 
-The analysis is in [UI_INVENTORY.md](../../../UI_INVENTORY.md) and [REFERENCE_ANALYSIS.md](../../../REFERENCE_ANALYSIS.md).
+The analysis is in [ui-inventory.md](../../analysis/ui-inventory.md) and [reference-analysis.md](../../analysis/reference-analysis.md).
 
 ## How they were made
 

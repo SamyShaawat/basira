@@ -12,6 +12,7 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only.
 | B: correctness | Ground truth of the synthetic phantom (`tools/phantom/README.md`) and NumPy reference calculations | Are the images and numbers right? |
 
 Not claimed:
+
 - Nothing about the original "AI DICOM Reader 1.1.0". Its features, UI and AI behaviour are **Unknown**; it was not run.
 - No pixel-level or visual equality with OHIF. Our design is our own.
 - No diagnostic or clinical validity.
@@ -186,6 +187,7 @@ Targets are **Assumptions** until measured in M0 on the owner's machine.
 | PF-05 | NFR-PERF-05 | Longest main-thread block during import | Both | No block over 200 ms |
 
 Method:
+
 - Packaged or production build, real GPU, no other heavy load; record machine, OS, versions and load.
 - Cold: application restarted and OS file cache dropped where possible; if not dropped, say so. Warm: repeat in the same session.
 - PF-01, 02, 04, 05: 10 runs, report median, p95 and maximum; the target applies to p95 (PF-05: maximum).
@@ -263,7 +265,6 @@ A failed correctness, performance or security check is recorded as Missing with 
 
 These cover M0 to M6. Baseline v1.0 contains no reference-document or MCP code, so PT-51 to PT-64 and SP-10 to SP-16 are not part of them.
 
-
 1. Every P0 requirement has at least one row with result Same or Different by design on Linux and on Windows CI.
 2. No P0 row is Missing. P0 rows that are Not tested are listed and accepted by the owner.
 3. Every P1 requirement is Same or Different by design, or has a recorded blocker.
@@ -288,4 +289,3 @@ These cover M0 to M6. Baseline v1.0 contains no reference-document or MCP code, 
 2. SP-10 to SP-13 pass, and SP-14 passes through MCP search. Checks needing a second account or machine are "Not tested" when not run.
 3. The new screens and switches pass the keyboard, contrast and visual checks.
 4. The v1.0 and M7 criteria still pass.
-
