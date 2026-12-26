@@ -8,7 +8,7 @@ The recorded screens are the design (owner, 2026-12-26). Frames 6, 23, 24, 26 an
 
 In: the Select, Pan and Contrast tools; the window preset list; pan by drag; zoom by Ctrl+wheel around the pointer; Fit; the keys Esc, P, C, F and 1 to 5; their lines in the shortcuts list.
 
-Out: Measure, Angle, ROI and Clear (drawn, disabled), rotate, flip, invert, the pointer value line, thumbnails, changing the keys.
+Out: Measure, Angle, ROI and Clear (drawn, disabled and greyed), rotate, flip, invert, the pointer value line, changing the keys.
 
 ## Contracts
 
@@ -23,6 +23,8 @@ No IPC, preload, API, database, MCP or dependency change. `@cornerstonejs/tools`
 
 ## Behaviour
 
+- Measure, Angle, ROI and Clear are greyed like other commands that do nothing yet.
+- A chosen window does not change the thumbnails ([R2-1](R2-1-thumbnails.md)): they are drawn from the image with its file's own window.
 - One tool is shown as active; Select is the default. Dragging with Select does nothing. A drag needs the left button, goes on outside the image area and ends when the button is let go.
 - Pan moves the image by the distance of the drag.
 - Contrast: right widens, left narrows, up lowers the level, down raises it. One CSS pixel changes the value by the file's window width divided by 500 (**Assumption**; the original's rule is unknown), in whole units where that is 1 or more. The width is at least 1. The text follows the drag and the preset box shows "Custom", which cannot be chosen.
@@ -59,7 +61,7 @@ Changed: `e2e/viewer.spec.ts` (the tools are no longer all disabled; Ctrl+wheel 
 ## Differences from the recording
 
 - After a contrast drag the recording still reads "Image default" (frame 23); Basira shows "Custom" (VIEW-03).
-- The preset list is the system's own list box, and Measure, Angle, ROI and Clear are disabled though they look as before.
+- The preset list is the system's own list box, and Measure, Angle, ROI and Clear are greyed and disabled until their slice.
 - Liver is our own preset. The recording shows six entries on MR and DX too; Basira offers two there.
 - The recorded sensitivity, zoom limits and resize behaviour are unknown.
 
@@ -113,10 +115,24 @@ Screenshots, from the sample studies, both looked at and compared with frames 6 
 - The native popup of the preset list, a screen reader, and a layout without Latin letters for P, C and F.
 - Colour images, images with a VOI LUT Sequence or a sigmoid function, and floating point values.
 
+### After merging `dev` with the thumbnails (R2-1)
+
+Linux, 2026-12-27.
+
+| Check | Result |
+|---|---|
+| `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck` | pass |
+| `pnpm test` | pass, 169 tests, 1 skipped |
+| `pnpm e2e --workers 4` (build, then all files), once | pass, 139 tests |
+| `pnpm contracts:check`, `pnpm licenses:check` | pass |
+| markdownlint on all documents, links, README, parity, no-DICOM and secret checks, `git diff --check` | pass |
+
+`draws a thumbnail with its file's window while a preset is on` (`e2e/viewer.spec.ts`) was added. It was not run against a broken guard: no code of this slice draws thumbnails. The screenshots were taken again.
+
 ## Plan review
 
 By the delegating session.
 
 ## Code review
 
-By the delegating session.
+Code review: read by the session that planned the task; no defect found.

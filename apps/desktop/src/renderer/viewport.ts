@@ -6,8 +6,8 @@ import {
   imageLoader,
   init,
   RenderingEngine,
-  utilities as core,
   type Types,
+  utilities as rendering,
 } from '@cornerstonejs/core'
 import { init as initLoader } from '@cornerstonejs/dicom-image-loader'
 import { Enums as MetadataEnums, utilities } from '@cornerstonejs/metadata'
@@ -35,6 +35,10 @@ let reading: Promise<void> | undefined
 let latest = 0
 /** How often the images were dropped. */
 let dropped = 0
+/** The thumbnail of each series, by its instances: it goes when its study does. */
+const thumbnails = new WeakMap<string[], Promise<string>>()
+/** The end of the line of thumbnails, which are made one at a time. */
+let queue: Promise<unknown> = Promise.resolve()
 
 export type Voi = { width: number; center: number }
 /** The window wanted for every image instead of its file's own. */
@@ -51,7 +55,7 @@ function applyWindow(target: Types.IStackViewport): void {
     center: Number(image.windowCenter),
   }
   target.setProperties({
-    voiRange: core.windowLevel.toLowHighRange(width, center, image.voiLUTFunction),
+    voiRange: rendering.windowLevel.toLowHighRange(width, center, image.voiLUTFunction),
   })
 }
 
@@ -106,12 +110,20 @@ async function read(imageId: string): Promise<Types.IImage> {
     throw error
   } finally {
     // It was read after its study was closed: drop it too.
-    if (study !== dropped) {
-      if (cache.getImageLoadObject(imageId))
-        cache.removeImageLoadObject(imageId, { force: true })
-      utilities.clearTypedCacheData(FILES, imageId)
-    }
+    if (study !== dropped) forget(imageId)
   }
+}
+
+/** Drops what is held of one image. */
+function forget(imageId: string): void {
+  if (cache.getImageLoadObject(imageId)) cache.removeImageLoadObject(imageId, { force: true })
+  utilities.clearTypedCacheData(FILES, imageId)
+}
+
+/** Cornerstone draws what there is of too short pixel data, without an error. */
+function complete(image: Types.IImage): void {
+  if (image.getPixelData().length < image.rows * image.columns * image.numberOfComponents!)
+    throw new Error('The pixel data is too short')
 }
 
 /**
@@ -159,9 +171,7 @@ export async function show(element: HTMLDivElement, instances: string[], index: 
   }
   const image = await load
   if (turn !== latest || !element.isConnected) return
-  // Cornerstone draws what there is of too short pixel data, without an error.
-  if (image.getPixelData().length < image.rows * image.columns * image.numberOfComponents!)
-    throw new Error('The pixel data is too short')
+  complete(image)
   const target = viewport?.element === element ? viewport : mount(element)
   if (mounted === instances) await target.setImageIdIndex(index)
   else {
@@ -224,11 +234,67 @@ export function fit(): void {
   viewport?.render()
 }
 
+/** The longer side of a thumbnail: twice its box, so that it is sharp on a scaled screen. */
+const THUMB = 72
+
+/** The image as the viewer draws it, small and with square pixels, as a data: address. */
+function shrink(image: Types.IImage): string {
+  const { data, width, height } = rendering.renderToImageDataCPU(image)
+  const full = Object.assign(document.createElement('canvas'), { width, height })
+  full.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0)
+  const across = image.columns * (image.columnPixelSpacing || 1)
+  const down = image.rows * (image.rowPixelSpacing || 1)
+  const scale = THUMB / Math.max(across, down)
+  const small = Object.assign(document.createElement('canvas'), {
+    width: Math.max(1, Math.round(across * scale)),
+    height: Math.max(1, Math.round(down * scale)),
+  })
+  const context = small.getContext('2d')!
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(full, 0, 0, small.width, small.height)
+  return small.toDataURL()
+}
+
+/** Reads and draws the middle image, after whatever the viewer is waiting for. */
+async function draw(instance: string, study: number): Promise<string> {
+  while (reading) {
+    await reading
+    // The viewer goes on first, and may ask for its next file.
+    await new Promise((done) => setTimeout(done))
+  }
+  if (study !== dropped) throw new Error('The study is closed')
+  const imageId = toImageId(instance)
+  const had = cache.isLoaded(imageId)
+  try {
+    const image = await read(imageId)
+    complete(image)
+    return shrink(image)
+  } finally {
+    // Only the small picture is kept, unless the viewer holds the image.
+    if (!had && !asked?.includes(instance)) forget(imageId)
+  }
+}
+
+/** The thumbnail of a series. */
+export function thumbnail(instances: string[]): Promise<string> {
+  let made = thumbnails.get(instances)
+  if (!made) {
+    const study = dropped
+    // ponytail: in the order asked for, also for rows scrolled past meanwhile.
+    made = queue.then(() => draw(instances[Math.floor(instances.length / 2)]!, study))
+    queue = made.catch(() => {})
+    thumbnails.set(instances, made)
+  }
+  return made
+}
+
 /** Removes the viewport and every image and file that is held. */
 export function clear(): void {
   latest++
   dropped++
   asked = reading = undefined
+  // A file of the closed study that never comes must not hold up the next one.
+  queue = Promise.resolve()
   destroy()
   cache.purgeCache()
   utilities.clearTypedCacheData(FILES)

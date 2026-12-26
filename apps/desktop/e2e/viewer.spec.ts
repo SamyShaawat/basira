@@ -202,6 +202,18 @@ async function setLimit(page: Page, bytes: number) {
   )
 }
 
+/**
+ * For a test that counts what the viewer reads: no row is ever seen, so that no thumbnail is
+ * read. Only before the first study is opened.
+ */
+const noThumbnails = (page: Page) =>
+  page.evaluate(() => {
+    window.IntersectionObserver = class {
+      observe() {}
+      unobserve() {}
+    } as unknown as typeof IntersectionObserver
+  })
+
 /** The ids of the instances the page asked for, in order, from now on. */
 function requested(page: Page) {
   const ids: string[] = []
@@ -312,6 +324,11 @@ test('shows the bars of the recorded screen, with the later tools disabled', asy
     await expect(tools.getByRole('button', { name })).toBeEnabled()
   for (const name of ['Measure', 'Angle', 'ROI', 'Clear'])
     await expect(tools.getByRole('button', { name })).toBeDisabled()
+  // Greyed, unlike the working ones beside them.
+  for (const name of ['Measure', 'Angle', 'ROI', 'Clear'])
+    await expect(tools.getByRole('button', { name })).toHaveCSS('color', 'rgb(148, 163, 184)')
+  for (const name of ['Pan', 'Contrast', 'Fit'])
+    await expect(tools.getByRole('button', { name })).toHaveCSS('color', 'rgb(23, 32, 51)')
   await expect(tools.getByRole('combobox')).toBeEnabled()
   await expect(playback(page).getByRole('button')).toHaveText(['Play', 'Previous', 'Next'])
   await expect(playback(page)).toContainText('W 511 · L 1000Image 1 of 3')
@@ -413,7 +430,8 @@ test('drops the images when the study is closed or replaced', async ({ app, page
     await expectImage(app, page, plainGrey)
     await rows(page).nth(1).click()
     await expectImage(app, page, plainGrey)
-    const both = [...ids]
+    // A thumbnail reads a file too, and drops it: the viewer may then ask for it again.
+    const both = [...new Set(ids)]
     expect(await held(page, both)).toEqual({
       bytes: 2 * SIZE * SIZE * 2,
       limit: 1024 ** 3,
@@ -518,6 +536,7 @@ test('shows images under the policy, and connects nowhere', async ({ userData, d
     page.on('request', (request) => scripts.push(request.url()))
     await openFolder(app, page, data)
     await expectImage(app, page, plainGrey)
+    await expect(thumbs(page)).toHaveCount(1)
     expect(scripts).toContainEqual(expect.stringMatching(/\/assets\/viewport-.*\.js$/))
     expect(await page.evaluate(() => (window as unknown as { violations: string[] }).violations))
       .toEqual([])
@@ -757,6 +776,7 @@ test('reads no image that was passed over, and ends on the last one asked for', 
 }) => {
   await write(data, slices(20))
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await noThumbnails(page)
   await hold(page)
   await openFolder(app, page, data)
   await expect.poll(() => asked(page)).toHaveLength(1)
@@ -791,6 +811,7 @@ test('reads no image that was passed over, and ends on the last one asked for', 
 test('never draws a slow older image over a newer one', async ({ app, page, data }) => {
   await write(data, slices(5))
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await noThumbnails(page)
   await hold(page)
   await openFolder(app, page, data)
   await expect.poll(() => asked(page)).toHaveLength(1)
@@ -1157,6 +1178,7 @@ test('holds no more than the cache allows, and nothing after a close', async ({
     ),
   )
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await noThumbnails(page)
   await setLimit(page, 4.5 * bytes)
   const ids = requested(page)
   await openFolder(app, page, data)
@@ -1290,4 +1312,323 @@ test('leaves the focus in the series list when a series is picked', async ({ app
   await expect(rows(page).nth(1)).toBeFocused()
   await page.keyboard.press('ArrowUp')
   await expect(rows(page).first()).toBeFocused()
+})
+
+const thumbs = (page: Page) => rows(page).locator('img.thumb')
+
+/** The thumbnail of a row: its size, and the greys at the centres of the 16 squares. */
+const thumbnail = (page: Page, row: number) =>
+  rows(page)
+    .nth(row)
+    .locator('img.thumb')
+    .evaluate(async (img: HTMLImageElement) => {
+      await img.decode()
+      const canvas = document.createElement('canvas')
+      const { naturalWidth: width, naturalHeight: height } = img
+      Object.assign(canvas, { width, height })
+      const context = canvas.getContext('2d')!
+      context.drawImage(img, 0, 0)
+      const greys = Array.from({ length: 16 }, (_, i) => [
+        ...context.getImageData(
+          Math.floor((((i % 4) + 0.5) * width) / 4),
+          Math.floor(((Math.floor(i / 4) + 0.5) * height) / 4),
+          1,
+          1,
+        ).data,
+      ])
+      const box = img.getBoundingClientRect()
+      return { width, height, greys, box: [box.width, box.height], alt: img.getAttribute('alt') }
+    })
+
+async function expectThumbnail(
+  page: Page,
+  row: number,
+  expected: (k: number) => number,
+  [width, height] = [72, 72],
+) {
+  const found = await thumbnail(page, row)
+  expect([found.width, found.height]).toEqual([width, height])
+  for (const [i, pixel] of found.greys.entries()) {
+    const [column, line] = [i % 4, Math.floor(i / 4)]
+    for (const channel of pixel.slice(0, 3))
+      expect(Math.abs(channel - expected(cell(column, line))), `square ${i}`).toBeLessThanOrEqual(3)
+  }
+  // 36 high and as wide as the image, at most 36: a wider image is fitted into the box.
+  expect(found.box).toEqual([Math.min(36, (36 * width!) / height!), 36])
+  expect(found.alt).toBe('')
+}
+
+test('shows a thumbnail of the middle image, windowed, inverted and in proportion', async ({
+  page,
+  app,
+  data,
+}) => {
+  const stored = (y: number) => Math.round((Math.ceil(4 * y - 710.5) - 1000) / 2)
+  const many = (uid: number, count: number) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, n) => [
+        `m${uid}-${n}`,
+        slice(n, { seriesUid: `1.2.3.1.${uid}`, seriesNumber: uid }),
+      ]),
+    )
+  await write(data, {
+    a: series(1, 'Unsigned with a description far too long for the list', plain),
+    b: series(2, 'Signed', {
+      ...plain,
+      signed: true,
+      values: pattern(stored),
+      slope: 2,
+      intercept: 1000,
+      center: [-200],
+      width: [1021],
+    }),
+    c: series(3, 'Inverted', { ...plain, photometric: 'MONOCHROME1' }),
+    d: series(4, 'Tall', { ...plain, spacing: [2, 1] }),
+    e: series(5, 'Wide', { ...plain, spacing: [1, 2] }),
+    f: series(6, 'No window', { ...plain, center: undefined, width: undefined }),
+    ...many(7, 5),
+    ...many(8, 4),
+  })
+  await openFolder(app, page, data)
+  await expect(thumbs(page)).toHaveCount(8)
+
+  await expectThumbnail(page, 0, plainGrey)
+  await expectThumbnail(page, 1, (k) => voi(stored(grey(k)) * 2 + 1000, -200, 1021))
+  await expectThumbnail(page, 2, (k) => 255 - plainGrey(k))
+  await expectThumbnail(page, 3, plainGrey, [36, 72])
+  await expectThumbnail(page, 4, plainGrey, [72, 36])
+  const [low, high] = [Math.min(...plain.values!), Math.max(...plain.values!)]
+  await expectThumbnail(page, 5, (k) => ((Math.ceil(744.5 + 2 * grey(k)) - low) / (high - low)) * 255)
+  // Image floor(n / 2), from 0, with its own window.
+  await expectThumbnail(page, 6, (k) => plainGrey((k + 2) % 16))
+  await expectThumbnail(page, 7, (k) => plainGrey((k + 2) % 16))
+
+  // Rows as recorded, and a long description is still cut with an ellipsis inside the list.
+  const panel = (await page.locator('.tree').boundingBox())!
+  for (const row of await rows(page).all()) {
+    const box = (await row.boundingBox())!
+    expect(box.height).toBe(50)
+    expect(box.x + box.width).toBeLessThanOrEqual(panel.x + panel.width)
+  }
+  const long = rows(page).first().locator('> span:last-child > span').first()
+  expect(
+    await long.evaluate((e) => [e.scrollWidth > e.clientWidth, getComputedStyle(e).textOverflow]),
+  ).toEqual([true, 'ellipsis'])
+})
+
+/** The grey of a sample CT file in the window of its file, averaged into 24 by 24 squares. */
+function reduced(name: string) {
+  const data = dicomParser.parseDicom(sampleStudies().find((f) => f.name === name)!.bytes)
+  const size = data.uint16('x00280010')!
+  const offset = data.elements['x7fe00010']!.dataOffset
+  const pixels = new DataView(data.byteArray.buffer, data.byteArray.byteOffset + offset)
+  const [center, width] = [data.floatString('x00281050', 0)!, data.floatString('x00281051', 0)!]
+  const sums = new Array<number>(24 * 24).fill(0)
+  const counts = [...sums]
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = Math.floor((y * 24) / size) * 24 + Math.floor((x * 24) / size)
+      sums[i]! += voi(pixels.getInt16((y * size + x) * 2, true), center, width)
+      counts[i]! += 1
+    }
+  return sums.map((sum, i) => sum / counts[i]!)
+}
+
+test('shows the thumbnail of every series of the sample study, the CT mid-chest', async ({
+  page,
+}) => {
+  await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Open sample study' }).click()
+  await expect(thumbs(page)).toHaveCount(5)
+  const sources = await thumbs(page).evaluateAll((all) => all.map((i) => i.getAttribute('src')!))
+  expect(new Set(sources).size).toBe(5)
+  const small = await rows(page)
+    .nth(1)
+    .locator('img')
+    .evaluate(async (img: HTMLImageElement) => {
+      await img.decode()
+      const canvas = Object.assign(document.createElement('canvas'), { width: 24, height: 24 })
+      const context = canvas.getContext('2d')!
+      context.imageSmoothingQuality = 'high'
+      context.drawImage(img, 0, 0, 24, 24)
+      return [...context.getImageData(0, 0, 24, 24).data].filter((_, i) => i % 4 === 0)
+    })
+  const off = Array.from({ length: 12 }, (_, n) => {
+    const file = reduced(`ct-1-2-${String(n + 1).padStart(2, '0')}.dcm`)
+    return file.reduce((sum, grey, i) => sum + Math.abs(grey - small[i]!), 0) / file.length
+  })
+  // The seventh of twelve.
+  expect(off.indexOf(Math.min(...off))).toBe(6)
+})
+
+test('says why a thumbnail cannot be drawn, and draws the next one', async ({
+  app,
+  page,
+  data,
+}) => {
+  const junk = new Uint8Array(64).fill(7)
+  await write(data, {
+    a: series(1, 'Good', plain),
+    b: series(2, 'Unsupported', { ...plain, syntax: '1.2.840.10008.1.2.4.100', frame: junk }),
+    c: series(3, 'Damaged', { ...plain, syntax: '1.2.840.10008.1.2.4.80', frame: junk }),
+    d: series(4, 'Short', { ...plain, values: [1, 2, 3, 4] }),
+    e: series(5, 'Last', plain),
+  })
+  await openFolder(app, page, data)
+  await expectThumbnail(page, 4, plainGrey)
+  await expect(thumbs(page)).toHaveCount(2)
+  const cannot = 'This image cannot be shown.'
+  for (const [row, text] of [
+    [1, 'This image uses a transfer syntax that is not supported: 1.2.840.10008.1.2.4.100'],
+    [2, cannot],
+    [3, cannot],
+  ] as const) {
+    await expect(rows(page).nth(row)).toHaveAttribute('title', text)
+    await expect(rows(page).nth(row)).toHaveAccessibleDescription(text)
+    await expect(rows(page).nth(row).locator('.thumb.broken')).toBeVisible()
+    // The mark adds nothing to the name of the row.
+    await expect(rows(page).nth(row)).toHaveAccessibleName(/^(Unsupported|Damaged|Short) ?CT/)
+  }
+  await expect(rows(page).first()).not.toHaveAttribute('title', /./)
+})
+
+/** Three series: the first of three images, whose middle one is not the one the viewer opens. */
+const three = () => ({
+  ...slices(3),
+  b: series(2, 'Two', plain),
+  c: series(3, 'Three', plain),
+})
+
+test('reads for the viewer before any thumbnail, and one thumbnail at a time', async ({
+  app,
+  page,
+  data,
+}) => {
+  await write(data, three())
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await hold(page)
+  await openFolder(app, page, data)
+  await expect.poll(() => asked(page)).toHaveLength(1)
+  await settle(page)
+  // Only the viewer's image is asked for, and the boxes are empty meanwhile.
+  expect(await asked(page)).toHaveLength(1)
+  await expect(rows(page).locator('.thumb:not(img):not(.broken)')).toHaveCount(3)
+  const empty = (await rows(page).first().locator('.thumb').boundingBox())!
+  expect([empty.width, empty.height]).toEqual([36, 36])
+  await release(page, 0)
+  await expectSlice(app, page, 0, 3)
+  // The middle image, wanted by the reading ahead and by the first thumbnail alike.
+  await expect.poll(() => asked(page)).toHaveLength(2)
+  await settle(page)
+  expect(await asked(page)).toHaveLength(2)
+  await release(page, 1)
+  await expect(thumbs(page)).toHaveCount(1)
+  // The reading ahead goes on, and one thumbnail at a time beside it.
+  await expect.poll(() => asked(page)).toHaveLength(4)
+  await settle(page)
+  expect(await asked(page)).toHaveLength(4)
+
+  // The thumbnail never comes: the series the user picks is read and shown.
+  await rows(page).nth(2).click()
+  await expect.poll(() => asked(page)).toHaveLength(5)
+  await release(page, 4)
+  await expectImage(app, page, plainGrey)
+  // One at a time: the third waits for the second, which is still held back.
+  await expect(thumbs(page)).toHaveCount(1)
+})
+
+test('reads a thumbnail only when its row comes into view', async ({ app, page, data }) => {
+  await write(
+    data,
+    Object.fromEntries(Array.from({ length: 40 }, (_, n) => [`${n}`, series(n + 1, `S${n}`, plain)])),
+  )
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  const ids = requested(page)
+  await openFolder(app, page, data)
+  await expect(rows(page).first().locator('img')).toBeVisible()
+  await settle(page)
+  const seen = await thumbs(page).count()
+  expect(seen).toBeLessThan(25)
+  expect(ids).toHaveLength(seen)
+  await rows(page).last().scrollIntoViewIfNeeded()
+  await expect(rows(page).last().locator('img')).toBeVisible()
+  await settle(page)
+  expect(await thumbs(page).count()).toBeLessThan(40)
+
+  // The start page and back: the thumbnails are kept, and nothing is read for them again.
+  await rows(page).first().scrollIntoViewIfNeeded()
+  const before = ids.length
+  await page.getByRole('menuitem', { name: 'View', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Start page' }).click()
+  await page.getByRole('button', { name: 'Return to the open study' }).click()
+  await expect(rows(page).first().locator('img')).toBeVisible()
+  await settle(page)
+  // The viewer may read its own image again.
+  expect(ids.slice(before).filter((id) => id !== ids[0])).toEqual([])
+})
+
+test('keeps only the small thumbnails, and drops them with their study', async ({
+  app,
+  page,
+  data,
+}) => {
+  await write(join(data, 'first'), three())
+  await write(join(data, 'second'), {
+    c: series(1, 'Other', { ...plain, photometric: 'MONOCHROME1' }),
+  })
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  const ids = requested(page)
+  await openFolder(app, page, join(data, 'first'))
+  await expectSlice(app, page, 0, 3)
+  await expect(thumbs(page)).toHaveCount(3)
+  // Only the three images of the series on the screen are held.
+  await expect
+    .poll(() => held(page, [...new Set(ids)]))
+    .toEqual({
+      bytes: 3 * SIZE * SIZE * 2,
+      limit: 1024 ** 3,
+      images: 3,
+      files: 3,
+      fileBytes: 0,
+    })
+  await page.keyboard.press('Control+w')
+
+  await hold(page)
+  await openFolder(app, page, join(data, 'first'))
+  await expect.poll(() => asked(page)).toHaveLength(1)
+  await release(page, 0)
+  // The second image, then the thumbnail of the second series, which stays held back.
+  await expect.poll(() => asked(page)).toHaveLength(2)
+  await release(page, 1)
+  await expect.poll(() => asked(page)).toHaveLength(4)
+  await openFolder(app, page, join(data, 'second'))
+  await expect.poll(() => asked(page)).toHaveLength(5)
+  await release(page, 4)
+  // Its own thumbnail shows although one of the closed study is still waited for.
+  await expectThumbnail(page, 0, (k) => 255 - plainGrey(k))
+  await release(page, 2)
+  await release(page, 3)
+  await settle(page)
+  await expect(thumbs(page)).toHaveCount(1)
+  await expectThumbnail(page, 0, (k) => 255 - plainGrey(k))
+  await expect
+    .poll(async () => (await held(page, await asked(page))).bytes)
+    .toBe(SIZE * SIZE * 2)
+})
+
+test("draws a thumbnail with its file's window while a preset is on", async ({ app, page, data }) => {
+  await write(data, { a: series(1, 'One', plain), b: series(2, 'Two', plain) })
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await hold(page)
+  await openFolder(app, page, data)
+  await expect.poll(() => asked(page)).toHaveLength(1)
+  await release(page, 0)
+  await expectImage(app, page, plainGrey)
+  // The second row's file is still on its way when the preset is chosen.
+  await expect.poll(() => asked(page)).toHaveLength(2)
+  await page.keyboard.press('2')
+  await expect(windowText(page)).toHaveText('W 1500 · L -600')
+  await release(page, 1)
+  await expect(thumbs(page)).toHaveCount(2)
+  await expectThumbnail(page, 1, plainGrey)
 })
