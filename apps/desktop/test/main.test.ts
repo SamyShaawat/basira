@@ -13,8 +13,8 @@ test('reads both addresses, both optional', () => {
     'http://localhost:8000',
     'http://[::1]:8000',
   ]) {
-    expect(readConfig({ BASEERAH_ORCHESTRATOR_URL: url }).orchestrator?.href).toContain(url)
-    expect(readConfig({ BASEERAH_IDENTITY_PROVIDER_URL: url }).identityProvider).toBeDefined()
+    expect(readConfig({ BASIRA_ORCHESTRATOR_URL: url }).orchestrator?.href).toContain(url)
+    expect(readConfig({ BASIRA_IDENTITY_PROVIDER_URL: url }).identityProvider).toBeDefined()
   }
 })
 
@@ -27,7 +27,7 @@ test.each([
   'https://user@ai.example.test',
   'secret',
 ])('refuses %s without repeating it', (value) => {
-  for (const name of ['BASEERAH_ORCHESTRATOR_URL', 'BASEERAH_IDENTITY_PROVIDER_URL']) {
+  for (const name of ['BASIRA_ORCHESTRATOR_URL', 'BASIRA_IDENTITY_PROVIDER_URL']) {
     expect(() => readConfig({ [name]: value })).toThrow(name)
     expect(() => readConfig({ [name]: value })).not.toThrow(value)
   }
@@ -36,25 +36,25 @@ test.each([
 const root = resolve('renderer')
 
 test('maps the app URL to a file in the renderer folder', () => {
-  expect(appPath('app://baseerah/', root)).toBe(join(root, 'index.html'))
-  expect(appPath('app://baseerah/assets/a%20b.js?x#y', root)).toBe(join(root, 'assets', 'a b.js'))
+  expect(appPath('app://basira/', root)).toBe(join(root, 'index.html'))
+  expect(appPath('app://basira/assets/a%20b.js?x#y', root)).toBe(join(root, 'assets', 'a b.js'))
 })
 
 test.each([
   'app://other/',
-  'app://baseerah:1/',
-  'app://user@baseerah/',
-  'file://baseerah/index.html',
-  'app://baseerah/../secret',
-  'app://baseerah/assets/..',
-  'app://baseerah/%2e%2e/secret',
-  'app://baseerah/.%2E/secret',
-  'app://baseerah/..%2fsecret',
-  'app://baseerah/..%5Csecret',
-  'app://baseerah/..\\secret',
-  'app://baseerah/a%00',
-  'app://baseerah/a\0',
-  'app://baseerah/%zz',
+  'app://basira:1/',
+  'app://user@basira/',
+  'file://basira/index.html',
+  'app://basira/../secret',
+  'app://basira/assets/..',
+  'app://basira/%2e%2e/secret',
+  'app://basira/.%2E/secret',
+  'app://basira/..%2fsecret',
+  'app://basira/..%5Csecret',
+  'app://basira/..\\secret',
+  'app://basira/a%00',
+  'app://basira/a\0',
+  'app://basira/%zz',
 ])('refuses %j', (url) => {
   expect(appPath(url, root)).toBeNull()
 })
@@ -66,7 +66,7 @@ function call(frame: Frame, ...args: unknown[]): unknown {
   handle(
     { handle: (_channel, registered) => void (listener = registered) },
     'c',
-    'app://baseerah',
+    'app://basira',
     (values) => values.length === 0,
     () => 'done',
   )
@@ -74,14 +74,14 @@ function call(frame: Frame, ...args: unknown[]): unknown {
 }
 
 test('answers the main frame of the app page', () => {
-  expect(call({ origin: 'app://baseerah', parent: null })).toBe('done')
+  expect(call({ origin: 'app://basira', parent: null })).toBe('done')
 })
 
 test.each<[string, Frame, unknown[]]>([
   ['no frame', null, []],
   ['another origin', { origin: 'http://127.0.0.1:1', parent: null }, []],
-  ['a subframe', { origin: 'app://baseerah', parent: {} }, []],
-  ['a payload', { origin: 'app://baseerah', parent: null }, ['secret']],
+  ['a subframe', { origin: 'app://basira', parent: {} }, []],
+  ['a payload', { origin: 'app://basira', parent: null }, ['secret']],
 ])('refuses %s', (_name, frame, args) => {
   expect(() => call(frame, ...args)).toThrow(/^refused$/)
 })

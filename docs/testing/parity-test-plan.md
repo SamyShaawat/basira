@@ -4,7 +4,7 @@ Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
 Additions from the recorded session approved by the owner on 2026-12-26.
 
-Date: 2026-12-26. Product name: Baseerah.
+Date: 2026-12-26. Product name: Basira.
 
 ## What is tested against what
 
@@ -84,7 +84,7 @@ Class: **Same**, **Different by design** (DbD), or "-" where there is nothing to
 | PT-18 | VIEW-10 | Play, pause, change speed | Cine in menu; playback not observed | Plays in order | Same |
 | PT-19 | VIEW-11 | Look at thumbnails; click one | Thumbnails 135x170, two per row, list toggle | Thumbnail per series, click loads | Same |
 | PT-20 | VIEW-12 | Open tag browser, search by keyword and tag | Dialog with series select, slider, search; Tag, VR, Keyword, Value | Values match the file; search filters | Same |
-| PT-21 | VIEW-13 | Export the viewport | Capture dialog, preview marked "Not For Diagnostic Use", optional warning | Image always carries "Not for diagnostic use" | DbD |
+| PT-21 | VIEW-13 | Export the viewport | Capture dialog, preview marked "Not For Diagnostic Use", optional warning | Image always carries "Non-Diagnostic Viewer — For Educational & Reference Use Only" | DbD |
 | PT-22 | VIEW-15 | Open a multi-frame file | Not observed | All frames scrollable | - |
 | PT-23 | VIEW-16 | Open each grayscale variant; compare displayed values with the reference formulas | File window of the phantom shown as W 400, L 40; other cases not observed | Rescale, the file's window values or VOI LUT, MONOCHROME1 and signed and unsigned pixels displayed correctly | - |
 | PT-24 | MPR-01 | Open MPR on the phantom | Three planes side by side | Three correct planes | Same |
@@ -101,7 +101,7 @@ Class: **Same**, **Different by design** (DbD), or "-" where there is nothing to
 | PT-35 | MEAS-13 | Measure a length and an area on the Imager Pixel Spacing only variant; list them, reopen, export CSV | Not observed | Every mm and mm2 value marked "at detector" in the viewport, list and CSV; never shown as plain calibrated | - |
 | PT-36 | SET-01 | Change preferences, restart | Preferences dialog: language, hotkeys, Reset to Defaults, Cancel, Save | Kept after restart; reset works; no patient data in preferences | Same |
 | PT-37 | SET-02 | Assign a shortcut already in use; reset, then press each default key of SET-02 whose command is delivered | Editable hotkeys; conflict handling not observed | Conflict reported; each default key runs its command | Same |
-| PT-38 | APP-01 | Visit every screen and dialog, including empty and error states; restart | Dismissible "investigational use only" banner on the study list | "Not for diagnostic use" on sign-in, search, viewer, MPR, assistant, draft, image AI, settings and every dialog; cannot be dismissed | DbD |
+| PT-38 | APP-01 | Visit every screen and dialog, including empty and error states; restart | Dismissible "investigational use only" banner on the study list | "Non-Diagnostic Viewer — For Educational & Reference Use Only" on sign-in, search, viewer, MPR, assistant, draft, image AI, settings and every dialog; cannot be dismissed | DbD |
 | PT-39 | NFR-PLAT-01 | Install the desktop from each package on Windows 11 x64 and Ubuntu 24.04+ x64 and run PT-01, PT-12, PT-27; start the server stack from the Compose files on Linux | Not observed (OHIF ran on Linux in Docker) | Installs and runs on both; server stack starts | - |
 
 ## Feature scenarios
@@ -216,7 +216,7 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-96 | ORC-11 | With the fake model, analyse a series with the default and with another choice; try to exceed the limit; stop a run | Image count shown before start and equal to the images sent; default Quick sample is 10 %, 6 to 30 images, with first, middle and last, and all images of a series under 6; observations marked unverified, each opens its image; no patient identifier in the request text; progress and stop work |
 | PT-97 | ORC-12, ORC-10 | Choose a model and each effort level; test the connection; ask for a disabled or unknown model by direct API call | Only enabled on-site models listed; the choice reaches the model request; test reports success or the reason and sends no patient data; no API key asked; other models refused |
 | PT-98 | ORC-13 | Analyse with an empty context and with one containing instructions | Empty sends nothing extra; typed text is sent, listed in the context-used panel and treated as data |
-| PT-99 | ORC-14 | Build a summary from observations and measurements; edit; preview; print preview; export each format; try to remove the notice | Edits kept; PDF, DOCX, HTML and text match; measurements and key images included unless turned off, also for a local study, with nothing kept on the server; AI-generated and not-for-diagnosis notice on every page; each export audited |
+| PT-99 | ORC-14 | Build a summary from observations and measurements; edit; preview; print preview; export each format; try to remove the notice | Edits kept; PDF, DOCX, HTML and text match; measurements and key images included unless turned off, also for a local study, with nothing kept on the server; AI-generated and non-diagnostic notice on every page; each export audited |
 | PT-100 | IMP-08 | Open a DICOMDIR, one with a missing file, one pointing outside the media folder, and a damaged one | Referenced files open; absent ones in the summary; outside references rejected; damaged one reported without a crash |
 | PT-101 | ORC-11, ORC-01 | Analyse and chat on a local folder, a DICOMDIR and a sample study with the fake model; choose images; cancel once; sign out | Count and destination shown before anything is sent; only the selected rendered images and typed text (and, with ORC-17, the shown series list) reach the on-site server; no source tool or patient reference; conversation and summary gone after the session |
 | PT-102 | ORC-11, ORC-01 | Send from a local study an image with burned-in text, one marked as having none, and one without the marking | Burned-in text warning before sending when the file says it has such text or does not say; cancel sends nothing |
@@ -236,10 +236,10 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-111 | VIEW-02 | Drag with Select, then with Contrast right, left, up and down | Select changes no window; right widens and up lowers the level |
 | PT-112 | VIEW-03 | Apply each preset and key on CT, open the list on MR and DX, then drag the contrast | Exact values; other modalities offer Image default and Auto only; the name changes to "Custom" |
 | PT-113 | VIEW-10 | Play a series without changing settings | 10 images per second and loops |
-| PT-114 | SET-05 | Change default window, overlay and speed; restart; open an image with and without its own window; try speed 0 and 61 | Each takes effect and is kept; the file window wins; out of range is refused; the not-for-diagnosis statement stays |
+| PT-114 | SET-05 | Change default window, overlay and speed; restart; open an image with and without its own window; try speed 0 and 61 | Each takes effect and is kept; the file window wins; out of range is refused; the non-diagnostic notice stays |
 | PT-115 | MEAS-14 | Draw on two images, Clear on one, open the list and summary, undo | Only that image's own drawings go, also from the list and summary; undo restores them |
 | PT-116 | APP-08 | Close the application and the study, and open another, with and without unsaved local work; choose Cancel | The question appears only when work would be lost; Cancel keeps everything; the idle lock does not wait |
-| PT-117 | APP-09 | Start first time, tick "do not show again", restart; open What's new and About from Help | The welcome dialog stays away; each page shows our own text with the not-for-diagnosis statement |
+| PT-117 | APP-09 | Start first time, tick "do not show again", restart; open What's new and About from Help | The welcome dialog stays away; each page shows our own text with the non-diagnostic notice |
 | PT-118 | ORC-05 | Stop a chat answer, an analysis and a summary generation | Each stops the model request and is marked cancelled |
 | PT-119 | ORC-11 | Choose each scope on a study of several series | Count and destination match what is sent, within the limit |
 | PT-120 | ORC-12 | Add a model by name and identifier as administrator and as clinician | Only the administrator can; the model is then listed |

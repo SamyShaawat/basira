@@ -6,7 +6,7 @@ Additions from the recorded session approved by the owner on 2026-12-26.
 
 Build order changed by the owner on 2026-12-26: [reference parity](#reference-parity-first) comes first.
 
-Date: 2026-12-26. Product name: Baseerah.
+Date: 2026-12-26. Product name: Basira.
 
 ## Principles
 
@@ -69,7 +69,7 @@ Priorities, as in `docs/requirements/functional-requirements.md`:
 
 Owner decisions (2026-12-26):
 
-1. The first goal is that Baseerah has every screen and feature of the recorded reference application, looking and working the same, plus sign-in. This work comes before the institute features and before M0-8 (performance baseline).
+1. The first goal is that Basira has every screen and feature of the recorded reference application, looking and working the same, plus sign-in. This work comes before the institute features and before M0-8 (performance baseline).
 2. The recorded screens are the approved design for what they show. Wireframes are still needed for screens that are not in the recording (for example sign-in) and for anything that differs.
 3. The right panel has the reference's four tabs: Analyze, Observations, Chat and Summary. The separate Measurements tab is left out for now.
 4. Our own name, code, icons, pictures, help and legal texts, and sample data stay, as in the clean-room rules. The already approved fixes to weak points also stay.
@@ -145,7 +145,7 @@ Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03
 | M1-4 | Study opening: instance proxy, `dicom:` protocol, progress, cancel, source errors |
 | M1-5 | Encrypted temporary cache, lifetime, sign-out and idle lock |
 | M1-6 | Local files for the session: open, drop, header parsing in a helper process, skip summary, nothing sent on open |
-| M1-7 | App shell with the persistent "Not for diagnostic use" statement |
+| M1-7 | App shell with the persistent "Non-Diagnostic Viewer — For Educational & Reference Use Only" statement |
 | M1-8 | Malformed input suite, source-unchanged check and main-thread timing |
 | M1-9 | Audit log: append-only table, record before answer, export |
 | M1-10 | Start page: ways to open a study, drag hint, shortcuts link, notice |
@@ -186,7 +186,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 | M2-7 | Preferences and editable shortcuts with conflict check |
 | M2-8 | Tag browser with search |
 | M2-9 | Cine and multi-frame |
-| M2-10 | Image export with the "Not for diagnostic use" mark |
+| M2-10 | Image export with the "Non-Diagnostic Viewer — For Educational & Reference Use Only" mark |
 | M2-11 | Light and dark themes with contrast checks |
 | M2-12 | Status bar with the loaded image count and a place for the observation count (shown from M5) |
 | M2-13 | Pointer line under the image: position, pixel value and unit |
@@ -509,7 +509,7 @@ Open questions (the same list as in the requirements and the architecture):
 | 9 | What is the first image AI task? | M9 |
 | 10 | Is there one master patient identifier, or a patient mapping service, across the source systems? | M7 |
 | 11 | May observations from a general vision model be shown to clinicians before a clinical evaluation? | any real data is shown to clinicians (M10) |
-| 12 | Owner: what is the product name? Answered 2026-12-26: Baseerah | M10: answered |
+| 12 | Owner: what is the product name? Answered 2026-12-26: Basira | M10: answered |
 | 13 | Owner: which licence applies and who owns the code? | the first release (M5) |
 
 Defaults until answered: DICOMweb and FHIR, OpenID Connect, Docker on Linux, Windows 11 and Ubuntu desktops; observations are shown with synthetic data only.

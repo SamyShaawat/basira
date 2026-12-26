@@ -1,7 +1,5 @@
 # R1-3: Logo in the Windows taskbar and the Linux dock
 
-The product is now named Basira; other text in the repository is renamed on its own branch.
-
 ## Scope
 
 In: our own logo on the window, the Windows taskbar and the Linux dock, also with `pnpm dev`.
@@ -52,4 +50,4 @@ Not tested:
 
 ## Reviews
 
-Plan review and code review are not recorded yet.
+The diff was reviewed by the session that planned the slice, not by the implementer. No defect found. There was no separate plan review.

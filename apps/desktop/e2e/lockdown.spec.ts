@@ -1,12 +1,12 @@
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { expect, test } from './app'
+import { NOTICE, expect, test } from './app'
 
 type Attempt = { url: string; prevented: boolean }
 
 test('refuses to leave the page', async ({ app, page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   let requests = 0
   const server = createServer((_request, response) => {
     requests++
@@ -39,17 +39,17 @@ test('refuses to leave the page', async ({ app, page }) => {
 })
 
 test('allows a reload of the current page', async ({ page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   await page.evaluate(() => {
     Object.assign(window, { marker: true })
     location.reload()
   })
   await page.waitForFunction(() => !('marker' in window), undefined, { timeout: 10_000 })
-  await expect(page.getByText('Not for diagnostic use')).toBeVisible()
+  await expect(page.getByText(NOTICE, { exact: true })).toBeVisible()
 })
 
 test('denies permissions', async ({ page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   expect(await page.evaluate(() => Notification.requestPermission())).toBe('denied')
   const code = await page.evaluate(
     () =>

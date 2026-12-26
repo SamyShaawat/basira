@@ -36,7 +36,7 @@ test('the built app finds the icons and takes the desktop name', async ({ app })
 
 test('the X11 window carries the icon and the class of the launcher', async ({ app, page }) => {
   test.skip(process.platform !== 'linux' || !installed('xprop'), 'needs X11 and xprop')
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const id = await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0]!.getNativeWindowHandle().readUInt32LE(0),
   )

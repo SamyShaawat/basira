@@ -6,4 +6,4 @@ const bridge: Bridge = {
   serverStatus: () => ipcRenderer.invoke(channels.serverStatus),
   exit: () => ipcRenderer.invoke(channels.exit),
 }
-contextBridge.exposeInMainWorld('baseerah', bridge)
+contextBridge.exposeInMainWorld('basira', bridge)

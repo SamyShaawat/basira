@@ -7,10 +7,13 @@ export { expect } from '@playwright/test'
 
 export const appDir = join(import.meta.dirname, '..')
 
+// Written out, not imported from the app, so a changed text there fails here.
+export const NOTICE = 'Non-Diagnostic Viewer — For Educational & Reference Use Only'
+
 /** The environment of a launch: nothing about servers is inherited from the shell. */
 export function appEnv(env: Record<string, string> = {}): Record<string, string> {
   const inherited = Object.entries(process.env).filter(
-    ([name]) => !/^(https?|all|no)_proxy$/i.test(name) && !name.startsWith('BASEERAH_') && name !== 'ELECTRON_RENDERER_URL',
+    ([name]) => !/^(https?|all|no)_proxy$/i.test(name) && !name.startsWith('BASIRA_') && name !== 'ELECTRON_RENDERER_URL',
   ) as [string, string][]
   return { ...Object.fromEntries(inherited), HTTPS_PROXY: '', ...env }
 }

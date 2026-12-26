@@ -115,7 +115,7 @@ Publishing a release, a tag, an installer or a bundle needs the owner's explicit
 
 Checklist:
 
-- [ ] Trademark check of the product name "Baseerah" done.
+- [ ] Trademark check of the product name "Basira" done.
 - [ ] Version number set.
 - [ ] Desktop installers (AppImage, deb, NSIS) and the signed offline server bundle built from the tested commit.
 - [ ] Checksums and signature published with them.
@@ -123,7 +123,7 @@ Checklist:
 - [ ] For a deployment with patient data: the institute has approved it, including its clinical evaluation.
 - [ ] Licence notices for shipped dependencies included.
 - [ ] Smoke test of each installer: install, sign in to the test stack, open the phantom, view, measure.
-- [ ] "Not for diagnostic use" text present in the app and the release notes.
+- [ ] "Non-Diagnostic Viewer — For Educational & Reference Use Only" text present in the app and the release notes.
 
 ## 8. Lessons: keep this file current
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Menu, type Entry, type Open } from './Menu'
+import { NOTICE } from './notice'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { useTheme } from './theme'
@@ -28,7 +29,7 @@ export function App() {
       '-',
       { label: 'Settings...', keys: 'Ctrl+,' },
       '-',
-      { label: 'Exit', keys: 'Ctrl+Q', run: () => void window.baseerah.exit() },
+      { label: 'Exit', keys: 'Ctrl+Q', run: () => void window.basira.exit() },
     ],
     View: [
       { label: themeLabel, keys: 'Ctrl+Shift+L', run: toggleTheme },
@@ -131,7 +132,7 @@ export function App() {
         ))}
       </nav>
       <header className="topbar">
-        <h1>Baseerah</h1>
+        <h1>Basira</h1>
         <Menu name="Open" entries={openList} open={open} setOpen={setOpen} className="button open">
           Open
         </Menu>
@@ -150,7 +151,7 @@ export function App() {
       <footer className="statusbar">
         <span>Ready</span>
         <span className="count">Observations: 0</span>
-        <strong>Not for diagnostic use. For education and reference only.</strong>
+        <strong>{NOTICE}</strong>
       </footer>
     </>
   )
