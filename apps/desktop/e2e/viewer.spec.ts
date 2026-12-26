@@ -302,7 +302,7 @@ test('keeps the aspect ratio of the pixel spacing, and fits again after a resize
   await expectImage(app, page, plainGrey, 3)
 })
 
-test('shows the bars of the recorded screen, with the tools disabled', async ({
+test('shows the bars of the recorded screen, with the later tools disabled', async ({
   app,
   page,
   data,
@@ -319,9 +319,17 @@ test('shows the bars of the recorded screen, with the tools disabled', async ({
     'Select', 'Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit', 'Clear',
   ])
   await expect(tools.getByRole('button', { pressed: true })).toHaveText('Select')
-  await expect(tools.getByRole('combobox')).toHaveText('Image default')
-  for (const control of await tools.locator('button, select').all())
-    await expect(control).toBeDisabled()
+  await expect(tools.getByRole('combobox')).toHaveValue('Image default')
+  for (const name of ['Select', 'Pan', 'Contrast', 'Fit'])
+    await expect(tools.getByRole('button', { name })).toBeEnabled()
+  for (const name of ['Measure', 'Angle', 'ROI', 'Clear'])
+    await expect(tools.getByRole('button', { name })).toBeDisabled()
+  // Greyed, unlike the working ones beside them.
+  for (const name of ['Measure', 'Angle', 'ROI', 'Clear'])
+    await expect(tools.getByRole('button', { name })).toHaveCSS('color', 'rgb(148, 163, 184)')
+  for (const name of ['Pan', 'Contrast', 'Fit'])
+    await expect(tools.getByRole('button', { name })).toHaveCSS('color', 'rgb(23, 32, 51)')
+  await expect(tools.getByRole('combobox')).toBeEnabled()
   await expect(playback(page).getByRole('button')).toHaveText(['Play', 'Previous', 'Next'])
   await expect(playback(page)).toContainText('W 511 · L 1000Image 1 of 3')
   await expect(slider(page)).toHaveAttribute('max', '3')
@@ -1129,7 +1137,7 @@ test('fits each image of a series whose images differ in shape', async ({ app, p
   await expectSlice(app, page, 0, 2)
 })
 
-test('does nothing at Ctrl+wheel, and never scrolls or zooms the page', async ({
+test('moves no image at Ctrl+wheel, and never scrolls or zooms the page', async ({
   app,
   page,
   data,
@@ -1150,7 +1158,7 @@ test('does nothing at Ctrl+wheel, and never scrolls or zooms the page', async ({
   await page.mouse.wheel(0, 300)
   await page.keyboard.up('Control')
   await settle(page)
-  await expectSlice(app, page, 0, 5)
+  await expect(playback(page)).toContainText('Image 1 of 5')
   expect(await size()).toEqual(before)
   expect(await page.evaluate(() => (window as unknown as { prevented: boolean[] }).prevented))
     .toEqual([true, true])
@@ -1606,4 +1614,21 @@ test('keeps only the small thumbnails, and drops them with their study', async (
   await expect
     .poll(async () => (await held(page, await asked(page))).bytes)
     .toBe(SIZE * SIZE * 2)
+})
+
+test("draws a thumbnail with its file's window while a preset is on", async ({ app, page, data }) => {
+  await write(data, { a: series(1, 'One', plain), b: series(2, 'Two', plain) })
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await hold(page)
+  await openFolder(app, page, data)
+  await expect.poll(() => asked(page)).toHaveLength(1)
+  await release(page, 0)
+  await expectImage(app, page, plainGrey)
+  // The second row's file is still on its way when the preset is chosen.
+  await expect.poll(() => asked(page)).toHaveLength(2)
+  await page.keyboard.press('2')
+  await expect(windowText(page)).toHaveText('W 1500 · L -600')
+  await release(page, 1)
+  await expect(thumbs(page)).toHaveCount(2)
+  await expectThumbnail(page, 1, plainGrey)
 })

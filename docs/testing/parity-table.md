@@ -20,17 +20,17 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Series tree with thumbnail, modality and count | 1, 36, 42 | VIEW-11 | M2 | done | same | PT-19; `apps/desktop/e2e/open.spec.ts` (description, modality and count), `apps/desktop/e2e/viewer.spec.ts` (thumbnails); [screenshot](../screenshots/R2-1/thumbnails.png) |
 | Image count and observation count in the status bar | 1, 103 | APP-07 | M2 | partly | same | PT-105; `apps/desktop/e2e/open.spec.ts` (images of the selected series; the observation count is always 0) |
 | Persistent non-diagnostic notice | 1, 84 | APP-01 | M1 | partly | same | PT-38; `apps/desktop/e2e/shell.spec.ts` (on the start page; with a study and a dialog open, `apps/desktop/e2e/open.spec.ts` checks only that the status bar notice stays in view; later screens do not exist yet) |
-| Tool bar with one active tool | 1, 20-24 | VIEW-18 | M2 | partly | same | PT-110; `apps/desktop/e2e/viewer.spec.ts` (drawn with Select marked; every control is disabled) |
+| Tool bar with one active tool | 1, 20-24 | VIEW-18 | M2 | partly | same | PT-110; `apps/desktop/e2e/tools.spec.ts` (Select, Pan, Contrast, presets and Fit; keys), `apps/desktop/e2e/viewer.spec.ts` (Measure, Angle, ROI and Clear are disabled) |
 | Pointer position and value line | 1, 23, 25, 29 | VIEW-17 | M2 | not done | same | PT-106 |
-| Contrast drag | 23 | VIEW-02 | M2 | not done | same | PT-111 |
-| Select as the default tool | 1, 29 | VIEW-02 | M2 | not done | same | PT-111 |
-| Pan drag | 24 | VIEW-04 | M2 | not done | same | PT-13 |
-| Zoom with Ctrl and wheel | 26 | VIEW-04 | M2 | not done | same | PT-13 |
-| Fit restores view and contrast | 28 | VIEW-04, VIEW-18 | M2 | not done | same | PT-110 |
-| Presets; CT list only for CT, "Custom" after a manual change | 6-12, 35-43, 132 | VIEW-03 | M2 | not done | different by design | PT-112 |
+| Contrast drag | 23 | VIEW-02 | M2 | done | same | PT-111; `apps/desktop/e2e/tools.spec.ts` (four directions; the preset box then shows "Custom", where the recording keeps "Image default", VIEW-03) |
+| Select as the default tool | 1, 29 | VIEW-02 | M2 | done | same | PT-111; `apps/desktop/e2e/tools.spec.ts` |
+| Pan drag | 24 | VIEW-04 | M2 | done | same | PT-13; `apps/desktop/e2e/tools.spec.ts` |
+| Zoom with Ctrl and wheel | 26 | VIEW-04 | M2 | done | same | PT-13; `apps/desktop/e2e/tools.spec.ts` |
+| Fit restores view and contrast | 28 | VIEW-04, VIEW-18 | M2 | done | same | PT-110; `apps/desktop/e2e/tools.spec.ts` |
+| Presets; CT list only for CT, "Custom" after a manual change | 6-12, 35-43, 132 | VIEW-03 | M2 | done | different by design | PT-112; `apps/desktop/e2e/tools.spec.ts` |
 | Scrolling by wheel, keys, buttons and slider | 30-32 | VIEW-05 | M2 | done | same | PT-14; `apps/desktop/e2e/viewer.spec.ts` |
 | Play and pause, looping at 10 images/s | 33, 34 | VIEW-10 | M2 | done | same | PT-113; `apps/desktop/e2e/viewer.spec.ts` (stacks at the default speed) |
-| Keyboard shortcuts list; keys from any focus | 45 | SET-02, VIEW-18 | M2 | partly | same | PT-37, PT-110; `apps/desktop/e2e/shell.spec.ts` (the list of the keys that work now, `docs/screenshots/R1-1/shortcuts.png`); keys cannot be changed, and the tool and analysis keys do not exist yet; `apps/desktop/e2e/viewer.spec.ts` (the viewer keys) |
+| Keyboard shortcuts list; keys from any focus | 45 | SET-02, VIEW-18 | M2 | partly | same | PT-37, PT-110; `apps/desktop/e2e/shell.spec.ts` (the list of the keys that work now, `docs/screenshots/R1-1/shortcuts.png`); keys cannot be changed, and the measuring and analysis keys do not exist yet; `apps/desktop/e2e/viewer.spec.ts` and `apps/desktop/e2e/tools.spec.ts` (the viewer keys) |
 | Length | 20 | MEAS-01 | M3 | not done | same | PT-27 |
 | Angle | 21 | MEAS-02 | M3 | not done | same | PT-28 |
 | Oval region with mean, SD and area | 22 | MEAS-03 | M3 | not done | same | PT-28 |

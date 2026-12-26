@@ -586,7 +586,7 @@ span.thumb {
   min-width: 70px;
 }
 
-/* The playback buttons are grey when they can do nothing; the tools not yet built are not. */
+/* The playback buttons and the tools not yet built are grey when they can do nothing. */
 .bar .button[aria-disabled='true'] {
   color: var(--off);
 }
@@ -623,6 +623,22 @@ span.thumb {
   font-size: 16px;
   /* Focused by script only, after an open: no ring. */
   outline: none;
+}
+
+.image[data-tool='Pan'] {
+  cursor: grab;
+}
+
+.image[data-tool='Pan']:active {
+  cursor: grabbing;
+}
+
+.image[data-tool='Contrast'] {
+  cursor: crosshair;
+}
+
+.image[data-tool='Select'] {
+  cursor: default;
 }
 
 .canvas {
