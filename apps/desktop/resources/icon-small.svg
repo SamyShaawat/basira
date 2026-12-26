@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- icon.svg for 16 to 32 pixels: a taller eye and larger slice, without the spine. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#13294b"/>
+      <stop offset="1" stop-color="#050b18"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <path d="M8 128C44 62 84 34 128 34s84 28 120 94c-36 66-76 94-120 94S44 194 8 128Z" fill="#38bdf8"/>
+  <circle cx="128" cy="128" r="64" fill="#071226"/>
+  <path d="M112 82c-24 3-40 24-40 48 0 20 10 34 23 34 13 0 17-12 17-29Z" fill="#5eead4"/>
+  <path d="M144 82c24 3 40 24 40 48 0 20-10 34-23 34-13 0-17-12-17-29Z" fill="#5eead4"/>
+</svg>
