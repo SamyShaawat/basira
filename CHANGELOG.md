@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Desktop application skeleton: a blank window, with lint, type check, unit and end-to-end tests.
+- Orchestrator skeleton: a health call and settings with a required signing key, with lint, type check and tests.
 - Analysis of the original application from its published pages, with feature coverage and a capture script; planned screens and test rows for the features it added.
 - Architecture decision records in `docs/adr`, with a rule to add or supersede one when the architecture changes.
 - Reference analysis, UI inventory, requirements, architecture, implementation plan, test plan and delivery workflow.

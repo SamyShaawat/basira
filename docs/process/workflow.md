@@ -25,7 +25,7 @@ A folder is created only when its first code lands.
 - Only work with no visible change skips this step.
 - Each milestone starts with approved wireframes for its screens.
 
-## 1. Slice plan: `docs/slices/NN-<name>.md`
+## 1. Slice plan: `docs/slices/<slice id>-<name>.md`
 
 Written and complete before code:
 
@@ -50,7 +50,7 @@ Written and complete before code:
 
 ## 3. Implement
 
-- Branch `slice/NN-<name>` from an up-to-date `dev`.
+- Branch `slice/<slice id>-<name>` from an up-to-date `dev`.
 - Small conventional commits (`feat(viewer): ...`, `test(core): ...`, `chore(build): ...`).
 - Order:
   1. server API and schemas, then regenerate `packages/contracts`
@@ -134,6 +134,7 @@ Editing
 
 Types and tests
 
+- Playwright adds `--no-sandbox` to Electron on Linux unless `chromiumSandbox: true` is set.
 - Vitest does not type-check. Run `pnpm typecheck` after touching any test file.
 - Run `pnpm typecheck` right after changing a contract, not at the end.
 - When an element's role or label changes, search unit and e2e tests for the old `getByRole` call and the old text.
@@ -167,16 +168,16 @@ Flaky tests
 
 ## Gates (Definition of Done)
 
-CI today runs Markdown lint, relative links, a secret scan, a no-DICOM check and a phantom smoke test (`tools/ci`, `.github/workflows/ci.yml`). The commands below do not exist yet. Milestone M0 creates them, and the names are proposals until then.
+CI today runs Markdown lint, relative links, a secret scan, a no-DICOM check and a phantom smoke test (`tools/ci`, `.github/workflows/ci.yml`). `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm e2e`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy` and `uv run pytest` exist and are run locally until M0-4 adds them to CI. `pnpm contracts:check`, `pnpm licenses:check` and `pnpm gate` do not exist yet.
 
 | Gate | Desktop and contracts (pnpm) | Services (uv) |
 |---|---|---|
 | Lint | `pnpm lint` | `uv run ruff check` and `uv run ruff format --check` |
-| Types | `pnpm typecheck` | type checker chosen in M0-2 |
+| Types | `pnpm typecheck` | `uv run mypy` |
 | Unit and integration tests | `pnpm test` | `uv run pytest` |
 | End to end (Playwright on Electron with the test stack) | `pnpm e2e` | |
 | Contract drift (generated files match the server) | `pnpm contracts:check` | |
-| Licences (no GPL or unknown licence in shipped dependencies) | `pnpm licenses:check` | licence check chosen in M0-2 |
+| Licences (no GPL or unknown licence in shipped dependencies) | `pnpm licenses:check` | licence check chosen in M0-4 |
 
 `pnpm gate` runs every gate of both languages in one run and exits non-zero on any failure. Plan review and code review are recorded in the slice doc.
 

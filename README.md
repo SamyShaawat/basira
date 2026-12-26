@@ -6,7 +6,7 @@ A DICOM imaging product in planning: a desktop application for Windows and Linux
 
 ## Status
 
-The design is written. There is no application code yet. The repository holds documents, a synthetic test data generator and repository checks.
+The design is written. Two skeletons exist, a desktop application with a blank window and a server with a health call; there are no features yet. The repository also holds documents, a synthetic test data generator and repository checks.
 
 ## Planned capabilities
 
@@ -21,12 +21,14 @@ The first release matches the features that an existing Windows product publishe
 
 | Path | Content |
 |---|---|
+| `apps/desktop/` | Desktop application (skeleton) |
+| [`services/orchestrator/`](services/orchestrator/README.md) | Server (skeleton) |
 | `docs/` | Analysis, requirements, architecture, plan, test plan, workflow and benchmark screenshots |
 | `tools/phantom/` | Generator of synthetic CT test data |
 | `tools/ci/` | Scripts run by CI |
 | `.github/` | CI workflow, issue forms and pull request template |
 
-The application folders (`apps/`, `services/`, `packages/`, `deploy/`) are created when their first code lands.
+The folders `packages/` and `deploy/` are created when their first code lands.
 
 ## Synthetic test data
 
