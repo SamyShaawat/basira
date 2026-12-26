@@ -13,6 +13,7 @@ const shortcuts = [
   ['Esc', 'Select tool'],
   ['P', 'Pan the image'],
   ['Space', 'Play or pause the images'],
+  ['M', 'Measure a distance'],
   ['C', 'Drag to adjust contrast'],
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
