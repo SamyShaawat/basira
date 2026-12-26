@@ -16,7 +16,7 @@ export function appEnv(env: Record<string, string> = {}): Record<string, string>
 }
 
 // No name resolves, so a broken guard or a stray download reaches nothing outside.
-export const offline = '--host-resolver-rules=MAP wpad 127.0.0.1:1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'
+export const offline = '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'
 
 export function launch(userData: string, env?: Record<string, string>, args: string[] = []) {
   return _electron.launch({

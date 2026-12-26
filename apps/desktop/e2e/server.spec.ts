@@ -206,15 +206,6 @@ test('a whole launch connects to the orchestrator only', async ({
 
   const log = JSON.parse(await readFile(file, 'utf8')) as NetLog
   const names = new Map(Object.entries(log.constants.logEventTypes).map(([k, v]) => [v, k]))
-  if (process.platform === 'win32' && process.env['CI']) {
-    for (const { type, params } of log.events) {
-      const name = names.get(type)!
-      if (/PROXY|URL_REQUEST|PAC_|HOST_RESOLVER/.test(name)) {
-        const url = String(params?.['url'] ?? '')
-        console.log(name, url.split(/[?#]/)[0]?.replace(/\/\/.*@/, '//'), params?.['auto_detect'])
-      }
-    }
-  }
   // Where a socket or a name lookup was aimed.
   const targets = log.events.flatMap(({ type, params }) => {
     const name = names.get(type)!
@@ -224,6 +215,8 @@ test('a whole launch connects to the orchestrator only', async ({
   // Chromium's IPv6 route check: it connects a UDP socket to this address and sends nothing.
   const probe = /^(UDP|SOCKET)_CONNECT \[2001:4860:4860::8888\]:443$/
   const address = `127.0.0.1:${orchestrator.port}`
-  expect(targets.filter((target) => target.endsWith(address))).not.toEqual([])
-  expect(targets.filter((target) => !target.endsWith(address) && !probe.test(target))).toEqual([])
+  const expected = (target: string) =>
+    target.endsWith(` ${address}`) || target.endsWith(` http://${address}`)
+  expect(targets.filter(expected)).not.toEqual([])
+  expect(targets.filter((target) => !expected(target) && !probe.test(target))).toEqual([])
 })

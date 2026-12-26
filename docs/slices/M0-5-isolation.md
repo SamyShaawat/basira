@@ -58,14 +58,14 @@ env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 xvfb-run -a --server-args="-screen 0
 
 ## Test plan and results
 
-Run on Linux (Ubuntu) on 2026-12-26. All servers in the tests are on `127.0.0.1`, and the launched application cannot resolve any name.
+Run on Linux (Ubuntu) on 2026-12-26. HTTP and TURN use loopback. STUN uses a local non-loopback IPv4 interface, and the launched application cannot resolve any name.
 
 | Check | Result |
 |---|---|
 | `pnpm gate`, run as above | pass |
 | `pnpm dev` under `xvfb-run`: page loads, dev server connects, the bridge returns the version of a fake server | pass (run by hand) |
-| CI on Linux | pending |
-| CI on Windows | pending |
+| CI on Linux | pass (d014a5b) |
+| CI on Windows | 20 of 21 desktop e2e passed (3d5b608). Launch network check failed |
 
 | Plan row | Test |
 |---|---|
@@ -94,17 +94,23 @@ Each guard was removed or broken once, the tests were run, and the file was rest
 
 ## Findings
 
+- Windows tried proxy auto-discovery twice before the health call. The offline resolver masked both lookups as `~NOTFOUND:80` (fb64e88). Proxy events preceded each lookup (d014a5b). Mapping only `wpad` to loopback showed two requests for `http://wpad/wpad.dat` and connection attempts to the local marker (3d5b608). The log does not identify the owning sessions. The diagnostic mapping and logging were removed.
+- Windows received TCP but no UDP in the unrestricted WebRTC control on loopback (fb64e88). Binding the STUN socket to the runner’s own non-loopback IPv4 address made both halves pass (d014a5b). The OS-level reason for the difference is unconfirmed. On Linux the revised test failed with the UDP policy disabled and passed with it restored.
 - The first network log of this slice showed a dictionary download from `redirector.gvt1.com` at startup. The test made a real connection to Google that time, with no application data in it. Tests now resolve no names.
 - The WebRTC test failed in a run of several faults in a row and passed in every later run. Taking the network away reproduces a failure of its control half, so a short loss of network is the likely cause. It cannot pass wrongly this way.
 
 ## Not tested
 
-- Windows, until CI runs.
 - A packaged application.
 - DevTools has no committed test; it was seen to load once in development mode under `xvfb-run`.
 - An orchestrator over `https`.
 
 ## Reviews
 
-Code review: pending.
+Code review: done on 2026-12-26 by the main session, no findings that need a change.
+
+| Follow-up review by a fresh agent | Decision | Reason |
+|---|---|---|
+| The network log compared only the end of each address | Fixed | Match the complete host and port, with or without the HTTP scheme |
+
 Plan review: not done; the approach was fixed before the work started.
