@@ -6,6 +6,7 @@ import {
   imageLoader,
   init,
   RenderingEngine,
+  utilities as core,
   type Types,
 } from '@cornerstonejs/core'
 import { init as initLoader } from '@cornerstonejs/dicom-image-loader'
@@ -35,10 +36,30 @@ let latest = 0
 /** How often the images were dropped. */
 let dropped = 0
 
+export type Voi = { width: number; center: number }
+/** The window wanted for every image instead of its file's own. */
+let wanted: Voi | undefined
+/** The viewport holds a window set here, which it would keep for the next image. */
+let overridden = false
+
+function applyWindow(target: Types.IStackViewport): void {
+  const image = cache.getImage(target.getCurrentImageId()!)
+  if (!image || !(wanted || overridden)) return
+  overridden = true
+  const { width, center } = wanted ?? {
+    width: Number(image.windowWidth),
+    center: Number(image.windowCenter),
+  }
+  target.setProperties({
+    voiRange: core.windowLevel.toLowHighRange(width, center, image.voiLUTFunction),
+  })
+}
+
 function destroy(): void {
   observer?.disconnect()
   engine?.destroy()
   engine = viewport = mounted = undefined
+  overridden = false
 }
 
 function mount(element: HTMLDivElement): Types.IStackViewport {
@@ -52,9 +73,17 @@ function mount(element: HTMLDivElement): Types.IStackViewport {
     defaultOptions: { background: [5 / 255, 8 / 255, 15 / 255] },
   })
   engine = created
-  // Fitted again at each size: there is no zoom or pan yet to keep.
+  // Fitted again at each size. The point in the middle and the zoom, relative to the fit, stay.
   observer = new ResizeObserver(() => {
-    if (element.clientWidth && element.clientHeight) created.resize(true, false)
+    if (!element.clientWidth || !element.clientHeight) return
+    const target = viewport!
+    if (!mounted) return created.resize(true, false)
+    const zoom = target.getZoom()
+    const { focalPoint, position } = target.getCamera()
+    created.resize(true, false)
+    target.setCamera({ focalPoint, position })
+    target.setZoom(zoom)
+    target.render()
   })
   observer.observe(element)
   return (viewport = created.getViewport('stack') as Types.IStackViewport)
@@ -112,7 +141,8 @@ export async function show(element: HTMLDivElement, instances: string[], index: 
   const turn = ++latest
   const imageIds = instances.map(toImageId)
   const imageId = imageIds[index]!
-  if (instances !== asked) reading = undefined
+  // Another series starts fitted, also one that was on the screen before.
+  if (instances !== asked) reading = mounted = undefined
   asked = instances
   // One file at a time is read for the viewer: images passed over meanwhile are not read.
   while (reading && !cache.isLoaded(imageId)) {
@@ -136,11 +166,62 @@ export async function show(element: HTMLDivElement, instances: string[], index: 
   if (mounted === instances) await target.setImageIdIndex(index)
   else {
     await target.setStack(imageIds, index)
+    // A new stack takes over the zoom and pan of the old one.
+    target.resetCamera()
     mounted = instances
   }
+  applyWindow(target)
   target.render()
   void readAhead(imageIds, index, turn)
   return { width: Number(image.windowWidth), center: Number(image.windowCenter) }
+}
+
+/** Sets the window of the image on the screen and of those after it; none is the file's own. */
+export function setWindow(voi?: Voi): void {
+  wanted = voi
+  if (!viewport) return
+  applyWindow(viewport)
+  viewport.render()
+}
+
+/** From the 1st to the 99th percentile of the values of the image on the screen. */
+export function autoWindow(): Voi {
+  const image = cache.getImage(viewport!.getCurrentImageId()!)!
+  const values = Float64Array.from(image.getPixelData())
+  // The loader rescales most images while it decodes them.
+  if (!image.preScale?.scaled)
+    values.forEach((value, i) => (values[i] = value * image.slope + image.intercept))
+  values.sort()
+  const at = (share: number) => values[Math.round(share * (values.length - 1))]!
+  const [low, high] = [at(0.01), at(0.99)]
+  return { width: high - low + 1, center: (low + high + 1) / 2 }
+}
+
+type Point = Types.Point2
+
+/** Moves the image so that its point under `from` comes under `to`. */
+function shift(target: Types.IStackViewport, from: Point, to: Point): void {
+  const [a, b] = [target.canvasToWorld(from), target.canvasToWorld(to)]
+  const { focalPoint, position } = target.getCamera()
+  const move = (p: Types.Point3) => p.map((x, i) => x + a[i]! - b[i]!) as Types.Point3
+  target.setCamera({ focalPoint: move(focalPoint!), position: move(position!) })
+  target.render()
+}
+
+export const pan = (from: Point, to: Point) => viewport && shift(viewport, from, to)
+
+/** Zooms around a point of the canvas, between a tenth and twenty times the fit. */
+export function zoom(factor: number, at: Point): void {
+  if (!viewport) return
+  const under = viewport.canvasToWorld(at)
+  viewport.setZoom(Math.min(20, Math.max(0.1, viewport.getZoom() * factor)))
+  shift(viewport, viewport.worldToCanvas(under), at)
+}
+
+/** The whole image, centred. */
+export function fit(): void {
+  viewport?.resetCamera()
+  viewport?.render()
 }
 
 /** Removes the viewport and every image and file that is held. */

@@ -599,6 +599,22 @@ button:focus-visible {
   outline: none;
 }
 
+.image[data-tool='Pan'] {
+  cursor: grab;
+}
+
+.image[data-tool='Pan']:active {
+  cursor: grabbing;
+}
+
+.image[data-tool='Contrast'] {
+  cursor: crosshair;
+}
+
+.image[data-tool='Select'] {
+  cursor: default;
+}
+
 .canvas {
   position: absolute;
   inset: 0;

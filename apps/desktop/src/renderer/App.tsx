@@ -8,7 +8,7 @@ import { StartPage } from './StartPage'
 import { SeriesPanel } from './SeriesPanel'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
-import { dropImages, Viewer } from './Viewer'
+import { dropImages, type Tool, Viewer } from './Viewer'
 
 export function App() {
   const [theme, toggleTheme] = useTheme()
@@ -24,6 +24,8 @@ export function App() {
   const [sample, setSample] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [showKeys, setShowKeys] = useState(false)
+  // Kept while a study is open, also on the start page.
+  const [tool, setTool] = useState<Tool>('Select')
   const [recents, setRecents] = useState<RecentEntry[]>([])
   const busy = useRef(false)
   // A study was just opened: the image area takes the focus, once no dialog is in the way.
@@ -82,6 +84,7 @@ export function App() {
     setStudies([])
     setSelected('')
     setOnStart(false)
+    setTool('Select')
   }
 
   function clearRecent() {
@@ -273,7 +276,7 @@ export function App() {
       {series && !onStart ? (
         <div className="workspace">
           <SeriesPanel studies={studies} selected={selected} onSelect={setSelected} />
-          <Viewer series={series} />
+          <Viewer series={series} tool={tool} onTool={setTool} />
         </div>
       ) : (
         <StartPage
