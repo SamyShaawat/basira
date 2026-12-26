@@ -102,6 +102,8 @@ Each guard was broken once, the unit tests and `e2e/samples.spec.ts` were run, a
 | `study:open-samples` takes any payload | e2e `refuses the samples call...` |
 | Main computes the studies itself | e2e `Cancel while preparing...` |
 
+CI on Windows once failed in the older crash test of `e2e/open.spec.ts` (`kill ESRCH`). The reading process of the previous open can stay in Electron's process list for a moment after that open has finished (seen for a few milliseconds on Linux), so the test now waits until none is listed before it starts the reading it kills. Not run again on Windows.
+
 ![The application with the sample studies open: three studies in the series panel, the axial chest series selected, and the top bar reading Sample study](../screenshots/M1-11/open.png)
 
 Compared with frame 1 of the recording: no thumbnails, image, tool bar, playback bar or right panel yet; the product name, the model button and the panel hint are ours, as in M1-6.

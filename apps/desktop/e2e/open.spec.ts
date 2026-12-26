@@ -260,6 +260,8 @@ test('a crash of the reading process is a message, not a dead app', async ({ app
   await many(join(data, 'many'))
   await openFolder(app, page, join(data, 'good'))
   await expect(rows(page)).toHaveCount(2)
+  // The ended reader can stay listed for a moment; the kill below must not pick it.
+  await expect.poll(() => indexer(app)).toBeUndefined()
   await openFolder(app, page, join(data, 'many'))
   await expect(page.getByRole('dialog', { name: 'Reading files' })).toBeVisible()
   process.kill((await indexer(app))!, 'SIGKILL')
