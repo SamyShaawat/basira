@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Plan: cloud AI providers are on by default until the owner turns them off, institute studies included (ADR 0017). No provider exists yet.
 - The start page headline is now "Start by opening a study".
 - The product is named Basira; it was named Baseerah before.
 - The page's internal address is now `app://basira`, so the theme choice is reset once.

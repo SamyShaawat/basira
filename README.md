@@ -1,12 +1,12 @@
 # Basira
 
-Basira (Arabic for "insight") is a DICOM imaging product in development.
+Basira (Arabic for "insight") is a desktop viewer for medical scans (CT, MR and X-ray) on Windows and Linux. Today it opens studies from this computer and lists their series; showing the images, measuring and AI analysis come next.
 
 Non-Diagnostic Viewer — For Educational & Reference Use Only
 
 ## What it is
 
-A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run only there. The institute's data stays in those systems and the developers have no access to it.
+A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run there by default. Cloud AI providers are planned, on by default. The institute's data stays in those systems, except what is sent to a cloud provider, and the developers have no access to it.
 
 ## Run it
 
@@ -62,11 +62,12 @@ Release v1.0 is M0 to M5 and is for synthetic data only. Real patient data needs
 
 - Sign in with the institute's identity, find and open studies, or open local files for the session.
 - A 2D viewer, measurements and multiplanar reconstruction (MPR).
-- AI analysis of a series and chat about the open patient, with on-site models.
+- AI analysis of a series and chat about the open patient, with on-site models by default.
 - A summary that you edit and export.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
-- Optionally, a local Ollama model. Cloud providers are optional, off unless an administrator enables them, and never used for institute studies.
+- Optionally, a local Ollama model.
+- Cloud AI providers, on by default until the owner turns them off, institute studies included. Each needs the user's key. None exists yet ([ADR 0017](docs/adr/0017-cloud-ai-on-by-default.md)).
 
 The [implementation plan](docs/planning/implementation-plan.md) has the details.
 
