@@ -115,7 +115,7 @@ The desktop never contacts PACS or the report system.
 |---|---|---|---|
 | Renderer | Drawing | Network, files, tokens | Sandbox, context isolation, no Node, strict CSP, typed preload, IPC sender and payload checks |
 | Desktop main | Tokens, cache, TLS | Deciding access | Connects only to the configured orchestrator and identity provider, directly or via a [fixed proxy](../adr/0016-fixed-desktop-proxy.md). Institute CA supported |
-| Indexer (desktop utility process) | Parsing local DICOM headers | Network, tokens | Restart on death, limits |
+| Indexer (desktop utility process) | Parsing local DICOM headers | Network, tokens | One process per open, stopped when it hangs; limits |
 | Orchestrator | Identity, authorization, scope, audit | Model output | Deny by default; signed scope context |
 | Connectors | Enforcing scope, reading sources | Model-supplied identity | Internal network only; verify signature; strict schemas; read-only |
 | Model and tool results | Suggestions | Instructions, access decisions | Treated as data; actions need a click |
