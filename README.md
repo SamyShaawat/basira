@@ -38,6 +38,22 @@ uv run --no-project --with pydicom --with numpy python tools/phantom/make_phanto
 
 Geometry and ground truth are in [tools/phantom/README.md](tools/phantom/README.md). Never commit DICOM files, generated ones included.
 
+## Develop
+
+Desktop application only. Needs Node 24 or newer and pnpm 10.28.2. From the project root:
+
+```bash
+pnpm install     # also downloads Electron
+pnpm dev         # run with reload
+pnpm lint
+pnpm typecheck
+pnpm test        # unit tests
+pnpm build
+pnpm e2e         # builds, then opens the app for a launch test
+```
+
+On Ubuntu, Electron can fail to start its sandbox; see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). To report a security or data problem, follow [SECURITY.md](SECURITY.md).
