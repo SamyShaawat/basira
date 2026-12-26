@@ -4,6 +4,8 @@ import type { Series } from '../shared/ipc'
 
 let viewport: Promise<typeof import('./viewport')> | undefined
 
+export const loadViewport = () => (viewport ??= import('./viewport'))
+
 /** Drops the images of the study. Does nothing before a first study was opened. */
 export const dropImages = () =>
   void viewport?.then(
@@ -39,7 +41,7 @@ const takes: Record<string, string> = {
   End: 'input, textarea, select, [contenteditable]',
 }
 
-function message(error: unknown): string {
+export function message(error: unknown): string {
   const uid = /No decoder for transfer syntax ([\d.]+)/.exec(String(error))?.[1]
   return uid
     ? `This image uses a transfer syntax that is not supported: ${uid}`
@@ -69,8 +71,7 @@ export function Viewer({ series }: { series: Series }) {
     const draw = (next: Drawn) =>
       live &&
       setState((s) => ({ ...s, drawn: next, playing: s.playing && next.error === undefined }))
-    viewport ??= import('./viewport')
-    viewport
+    loadViewport()
       .then((loaded) =>
         live ? loaded.show(element.current!, series.instances, index) : undefined,
       )

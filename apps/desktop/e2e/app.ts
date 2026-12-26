@@ -138,6 +138,9 @@ export async function write(root: string, files: Record<string, Buffer | string>
 
 /** A real drop of files from the system on the window. */
 export async function drop(page: Page, files: string[]) {
+  // A real pointer sends dragover all the time; these are three events. When the image is drawn
+  // between them, the element under the pointer changes and Chromium discards the drop.
+  await expect(page.getByText('Loading image...')).toHaveCount(0)
   const cdp = await page.context().newCDPSession(page)
   const data = { items: [], files, dragOperationsMask: 1 }
   for (const type of ['dragEnter', 'dragOver', 'drop'] as const)

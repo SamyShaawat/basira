@@ -1,5 +1,6 @@
-import type { KeyboardEvent } from 'react'
-import type { Study } from '../shared/ipc'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { Series, Study } from '../shared/ipc'
+import { loadViewport, message } from './Viewer'
 
 type Props = { studies: Study[]; selected: string; onSelect: (series: string) => void }
 
@@ -16,6 +17,76 @@ function onKeyDown(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
+const waiting = new Map<Element, () => void>()
+let observer: IntersectionObserver | undefined
+
+/**
+ * Calls once, when the element first comes into view. One observer for all the rows: what
+ * comes into view together is then told in the order it was added, the order of the list.
+ */
+function whenSeen(element: Element, call: () => void) {
+  observer ??= new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries)
+      if (isIntersecting) {
+        waiting.get(target)?.()
+        forget(target)
+      }
+  })
+  waiting.set(element, call)
+  observer.observe(element)
+  return () => forget(element)
+}
+
+function forget(element: Element) {
+  observer?.unobserve(element)
+  waiting.delete(element)
+}
+
+/** A row of the list. Its thumbnail is made once the row comes into view. */
+function Row({ series, current, onSelect }: { series: Series; current: boolean; onSelect: () => void }) {
+  const row = useRef<HTMLButtonElement>(null)
+  const [thumb, setThumb] = useState<{ source?: string; error?: string }>({})
+  useEffect(() => {
+    let live = true
+    const stop = whenSeen(row.current!, () => {
+      loadViewport()
+        .then((loaded) => loaded.thumbnail(series.instances))
+        .then(
+          (source) => live && setThumb({ source }),
+          (error: unknown) => live && setThumb({ error: message(error) }),
+        )
+    })
+    return () => {
+      live = false
+      stop()
+    }
+  }, [series])
+
+  return (
+    <button
+      ref={row}
+      type="button"
+      className="row"
+      aria-current={current}
+      title={thumb.error}
+      onClick={onSelect}
+    >
+      {thumb.source ? (
+        <img className="thumb" src={thumb.source} alt="" />
+      ) : (
+        <span className={thumb.error ? 'thumb broken' : 'thumb'} aria-hidden="true" />
+      )}
+      <span>
+        <span>{series.description || 'Unnamed series'}</span>
+        <span>
+          {series.modality && `${series.modality} · `}
+          {series.instances.length} {series.instances.length === 1 ? 'image' : 'images'}
+        </span>
+      </span>
+    </button>
+  )
+}
+
 export function SeriesPanel({ studies, selected, onSelect }: Props) {
   return (
     <aside className="series" aria-label="Series">
@@ -29,19 +100,12 @@ export function SeriesPanel({ studies, selected, onSelect }: Props) {
               <span>{[study.patient, study.date].filter(Boolean).join(' · ')}</span>
             </summary>
             {study.series.map((series) => (
-              <button
+              <Row
                 key={series.id}
-                type="button"
-                className="row"
-                aria-current={series.id === selected}
-                onClick={() => onSelect(series.id)}
-              >
-                <span>{series.description || 'Unnamed series'}</span>
-                <span>
-                  {series.modality && `${series.modality} · `}
-                  {series.instances.length} {series.instances.length === 1 ? 'image' : 'images'}
-                </span>
-              </button>
+                series={series}
+                current={series.id === selected}
+                onSelect={() => onSelect(series.id)}
+              />
             ))}
           </details>
         ))}
