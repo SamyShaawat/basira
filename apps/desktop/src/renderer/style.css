@@ -633,6 +633,7 @@ span.thumb {
   cursor: grabbing;
 }
 
+.image[data-tool='Measure'],
 .image[data-tool='Contrast'] {
   cursor: crosshair;
 }
@@ -645,6 +646,54 @@ span.thumb {
   position: absolute;
   inset: 0;
   overflow: hidden;
+}
+
+/* Over the canvas, at its size; it takes no pointer. */
+.drawings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.drawings line {
+  stroke: #ffdc00;
+  stroke-width: 2px;
+}
+
+/* The dark outline is ours: the recorded text is lost on bright tissue. */
+.drawings text {
+  fill: #ffdc00;
+  stroke: #000;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 14px;
+  text-anchor: middle;
+}
+
+/* The recorded line under the playback bar. */
+.readout {
+  flex: none;
+  height: 16px;
+  margin-top: -3px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* Heard, not seen. */
+.announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .image p {

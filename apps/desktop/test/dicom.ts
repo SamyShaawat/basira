@@ -33,6 +33,8 @@ export type Fields = Partial<{
   photometric: string
   /** Between rows, then between columns, in mm. */
   spacing: number[]
+  /** Imager Pixel Spacing, the same way. */
+  imagerSpacing: number[]
   /** Window Center and Width; several pairs are allowed. */
   center: number[]
   width: number[]
@@ -97,6 +99,7 @@ export function dicom(fields: Fields = {}): Buffer {
     e(0x00081030, 'LO', f.studyDescription),
     e(0x0008103e, 'LO', f.seriesDescription),
     e(0x00100010, 'PN', f.patient),
+    e(0x00181164, 'DS', join(f.imagerSpacing)),
     e(0x0020000d, 'UI', f.studyUid),
     e(0x0020000e, 'UI', f.seriesUid),
     e(0x00200011, 'IS', f.seriesNumber?.toString()),

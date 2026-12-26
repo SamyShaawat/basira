@@ -11,6 +11,7 @@ import {
 } from '@cornerstonejs/core'
 import { init as initLoader } from '@cornerstonejs/dicom-image-loader'
 import { Enums as MetadataEnums, utilities } from '@cornerstonejs/metadata'
+import { type Calibration, calibrationOf, type Point as ImagePoint } from '../core/measure'
 
 init()
 initLoader()
@@ -59,7 +60,52 @@ function applyWindow(target: Types.IStackViewport): void {
   })
 }
 
+/** The picture as it is drawn now: which image, and where its points are on the canvas. */
+export type View = {
+  instance: string
+  rows: number
+  columns: number
+  calibration: Calibration
+  toCanvas: (point: ImagePoint) => Types.Point2
+  toImage: (at: Types.Point2) => ImagePoint
+}
+let watcher: ((view: View) => void) | undefined
+/** Ends the listener for the drawn images of the viewport. */
+let listening: AbortController | undefined
+
+/** Is told after each draw: another image, zoom, pan, Fit or size. */
+export const watch = (listener: (view: View) => void) => void (watcher = listener)
+
+/** The two Spacing attributes as the file has them: numbers or text, one value or several. */
+function calibration(imageId: string): Calibration {
+  const file = utilities.getCacheData(FILES, imageId) as Record<string, unknown> | undefined
+  const numbers = (value: unknown) => [value].flat().map(Number)
+  return calibrationOf(numbers(file?.PixelSpacing), numbers(file?.ImagerPixelSpacing))
+}
+
+function report(target: Types.IStackViewport): void {
+  const image = target.getCornerstoneImage()
+  const data = target.getImageData()?.imageData
+  if (!image || !data) return
+  // Our points have the centre of the first pixel at (0, 0), as the image data has. The
+  // rendering without a GPU counts from the corner of that pixel.
+  const half = target['useCPURendering'] ? 0.5 : 0
+  watcher?.({
+    instance: image.imageId.slice(toImageId('').length),
+    rows: image.rows,
+    columns: image.columns,
+    calibration: calibration(image.imageId),
+    toCanvas: ({ x, y }) =>
+      target.worldToCanvas(data.indexToWorld!([x + half, y + half, 0]) as Types.Point3),
+    toImage: (at) => {
+      const [x, y] = data.worldToIndex!(target.canvasToWorld(at))
+      return { x: x! - half, y: y! - half }
+    },
+  })
+}
+
 function destroy(): void {
+  listening?.abort()
   observer?.disconnect()
   engine?.destroy()
   engine = viewport = mounted = undefined
@@ -90,7 +136,12 @@ function mount(element: HTMLDivElement): Types.IStackViewport {
     target.render()
   })
   observer.observe(element)
-  return (viewport = created.getViewport('stack') as Types.IStackViewport)
+  const target = created.getViewport('stack') as Types.IStackViewport
+  listening = new AbortController()
+  element.addEventListener(Enums.Events.IMAGE_RENDERED, () => report(target), {
+    signal: listening.signal,
+  })
+  return (viewport = target)
 }
 
 const toImageId = (instance: string) => `wadouri:dicom://instance/${instance}`
