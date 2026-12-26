@@ -20,6 +20,8 @@ export type IndexResult = {
   unreadable: boolean
   /** The chosen DICOMDIR is not one, or is damaged or unreadable. */
   notDicomdir?: boolean
+  /** What the one chosen path was, when it was a folder or a media set. */
+  source?: 'folder' | 'disc'
   /** The sample studies only: their instances are names, and these are the bytes. */
   files?: Map<string, Uint8Array>
 }
@@ -202,6 +204,8 @@ export async function indexPaths(
   let failedRoots = 0
   let truncated = false
   let notDicomdir = false
+  let source: IndexResult['source']
+  const one = !Array.isArray(request) || request.length === 1
 
   function skip(path: string, reason: SkipReason) {
     skippedTotal++
@@ -219,7 +223,10 @@ export async function indexPaths(
     // A chosen or dropped file that holds no image may be a DICOMDIR.
     if (root && (found === 'no-image' || found === 'unreadable')) {
       const references = await readDirectory(path)
-      if (references) return mediaSet(path, references)
+      if (references) {
+        if (one) source = 'disc'
+        return mediaSet(path, references)
+      }
     }
     progress(++files)
     if (typeof found === 'string') skip(path, found)
@@ -268,6 +275,7 @@ export async function indexPaths(
       const stat = await lstat(path)
       if (stat.isSymbolicLink()) return skip(path, 'link')
       if (stat.isDirectory()) {
+        if (depth === 0 && one) source = 'folder'
         if (depth > maxDepth) return skip(path, 'too-deep')
         const names = await readdir(path)
         progress(files)
@@ -286,8 +294,10 @@ export async function indexPaths(
   for (const root of roots) await walk(root, 0)
   if (!Array.isArray(request)) {
     const references = await readDirectory(request.dicomdir)
-    if (references) await mediaSet(request.dicomdir, references)
-    else notDicomdir = true
+    if (references) {
+      source = 'disc'
+      await mediaSet(request.dicomdir, references)
+    } else notDicomdir = true
   }
   const { studies, duplicates } = group(instances)
   for (const path of duplicates) skip(path, 'duplicate')
@@ -298,6 +308,7 @@ export async function indexPaths(
     truncated,
     unreadable: roots.length > 0 && failedRoots === roots.length,
     ...(notDicomdir && { notDicomdir }),
+    ...(source && { source }),
   }
 }
 

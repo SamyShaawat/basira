@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { OpenResult, Study } from '../shared/ipc'
+import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { Message, Progress, type Notice } from './Dialog'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
@@ -9,8 +9,6 @@ import { SeriesPanel } from './SeriesPanel'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
 import { dropImages, Viewer } from './Viewer'
-
-const recent: Entry = { label: 'Open recent', submenu: true }
 
 export function App() {
   const [theme, toggleTheme] = useTheme()
@@ -26,6 +24,7 @@ export function App() {
   const [sample, setSample] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [showKeys, setShowKeys] = useState(false)
+  const [recents, setRecents] = useState<RecentEntry[]>([])
   const busy = useRef(false)
 
   const study = studies.find((s) => s.series.some((x) => x.id === selected))
@@ -36,6 +35,10 @@ export function App() {
     () => window.basira.onProgress((files) => busy.current && setReading(files)),
     [],
   )
+
+  // The list is main's: asked for on load and after each open.
+  const listRecent = () => void window.basira.recent().then(setRecents)
+  useEffect(listRecent, [])
 
   async function load(call: () => Promise<OpenResult>, waiting: 'samples' | null = null) {
     if (busy.current) return
@@ -50,6 +53,7 @@ export function App() {
     }
     busy.current = false
     setReading(null)
+    listRecent()
     if (result.state === 'cancelled') return
     if (result.state === 'failed') return setNotice(result)
     if (result.opened) {
@@ -76,6 +80,11 @@ export function App() {
     setOnStart(false)
   }
 
+  function clearRecent() {
+    void window.basira.clearRecent()
+    setRecents([])
+  }
+
   // A drop opens the files; it must never load them in place of the page.
   useEffect(() => {
     const over = (event: DragEvent) => event.preventDefault()
@@ -97,6 +106,20 @@ export function App() {
     { label: 'Open DICOMDIR...', keys: 'Ctrl+Shift+O', run: openDicomdir },
     { label: 'Open sample study', run: openSamples },
   ]
+  const recent: Entry = {
+    label: 'Open recent',
+    sub: recents.length
+      ? [
+          ...recents.map(({ id, name }) => ({
+            id,
+            label: name,
+            run: () => void load(() => window.basira.openRecent(id)),
+          })),
+          '-',
+          { label: 'Clear list', run: clearRecent },
+        ]
+      : [],
+  }
   const openList: Entry[] = [...openEntries, '-', recent]
   const openShortcuts = () => setShowKeys(true)
   const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'

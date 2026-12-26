@@ -17,6 +17,9 @@ const bridge: Bridge = {
   openSamples: () => ipcRenderer.invoke(channels.openSamples),
   cancelOpen: () => ipcRenderer.invoke(channels.cancelOpen),
   closeStudy: () => ipcRenderer.invoke(channels.closeStudy),
+  recent: () => ipcRenderer.invoke(channels.recent),
+  openRecent: (id) => ipcRenderer.invoke(channels.openRecent, id),
+  clearRecent: () => ipcRenderer.invoke(channels.clearRecent),
   onProgress: (listener) => {
     const forward = (_event: IpcRendererEvent, files: number) => listener(files)
     ipcRenderer.on(channels.progress, forward)

@@ -153,6 +153,24 @@ button:focus-visible {
   background: var(--line);
 }
 
+.submenu {
+  left: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  width: max-content;
+  min-width: 180px;
+  max-width: 320px;
+}
+
+.submenu span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* One column: an empty shortcut would take a second row and push the name up. */
+.submenu .keys {
+  display: none;
+}
+
 .menu-File {
   min-width: 244px;
 }
