@@ -1,6 +1,6 @@
-# Baseerah
+# Basira
 
-Baseerah (Arabic for "insight") is a DICOM imaging product in development.
+Basira (Arabic for "insight") is a DICOM imaging product in development.
 
 ## What it is
 
@@ -105,8 +105,8 @@ The desktop reads two optional variables. Each is an `https` address, or `http` 
 
 | Variable | Server |
 |---|---|
-| `BASEERAH_ORCHESTRATOR_URL` | The orchestrator |
-| `BASEERAH_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
+| `BASIRA_ORCHESTRATOR_URL` | The orchestrator |
+| `BASIRA_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
 
 The desktop disables proxy discovery and scripts. For HTTPS, set `HTTPS_PROXY` (or `https_proxy`) to one HTTP or HTTPS proxy address without credentials. An empty value selects direct connections. When unset, Windows uses the current user's manual Internet Settings proxy for HTTPS. Linux uses direct connections. Loopback stays direct. System bypass lists and proxy authentication are unsupported. See [ADR 0016](docs/adr/0016-fixed-desktop-proxy.md).
 

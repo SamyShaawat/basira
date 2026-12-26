@@ -6,7 +6,7 @@ test('opens a locked-down window with the title and notice', async ({ app, page,
   expect(await app.evaluate(({ app }) => app.getPath('userData'))).toBe(userData)
   expect(await app.evaluate(() => process.argv)).not.toContain('--no-sandbox')
 
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   await expect(page.getByText('Not for diagnostic use')).toBeVisible()
   expect(await page.evaluate(() => [typeof require, typeof process])).toEqual([
     'undefined',
@@ -18,7 +18,7 @@ test('opens a locked-down window with the title and notice', async ({ app, page,
 })
 
 test('shows the window at its size, with a minimum size', async ({ app, page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const sizes = await app.evaluate(({ BrowserWindow }) => {
     const [window] = BrowserWindow.getAllWindows()
     return [window!.getSize(), window!.getMinimumSize()]
@@ -33,7 +33,7 @@ test('shows the window at its size, with a minimum size', async ({ app, page }) 
 })
 
 test('a second launch exits and brings the first window back', async ({ app, page, userData }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   // Stand-ins: a window manager may refuse real focus, and CI has none.
   await app.evaluate(({ BrowserWindow }) => {
     const [window] = BrowserWindow.getAllWindows()
@@ -60,7 +60,7 @@ test('a second launch exits and brings the first window back', async ({ app, pag
 })
 
 test('closing the last window quits the app', async ({ app, page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const closed = app.waitForEvent('close', { timeout: 10_000 })
   await page.close()
   await closed

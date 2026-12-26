@@ -3,7 +3,7 @@
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 Date: 2026-12-26
 
-Our product is named Baseerah. "AI DICOM Reader" is the name of the original vendor's application.
+Our product is named Basira. "AI DICOM Reader" is the name of the original vendor's application.
 
 ## 1. Scope and evidence levels
 

@@ -6,7 +6,7 @@ import { expect, test } from './app'
 type Attempt = { url: string; prevented: boolean }
 
 test('refuses to leave the page', async ({ app, page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   let requests = 0
   const server = createServer((_request, response) => {
     requests++
@@ -39,7 +39,7 @@ test('refuses to leave the page', async ({ app, page }) => {
 })
 
 test('allows a reload of the current page', async ({ page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   await page.evaluate(() => {
     Object.assign(window, { marker: true })
     location.reload()
@@ -49,7 +49,7 @@ test('allows a reload of the current page', async ({ page }) => {
 })
 
 test('denies permissions', async ({ page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   expect(await page.evaluate(() => Notification.requestPermission())).toBe('denied')
   const code = await page.evaluate(
     () =>

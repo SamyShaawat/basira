@@ -21,4 +21,4 @@ const bridge: Bridge = {
     return () => void ipcRenderer.removeListener(channels.progress, forward)
   },
 }
-contextBridge.exposeInMainWorld('baseerah', bridge)
+contextBridge.exposeInMainWorld('basira', bridge)

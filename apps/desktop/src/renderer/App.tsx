@@ -27,7 +27,7 @@ export function App() {
   const images = series?.instances.length ?? 0
 
   useEffect(
-    () => window.baseerah.onProgress((files) => busy.current && setReading(files)),
+    () => window.basira.onProgress((files) => busy.current && setReading(files)),
     [],
   )
 
@@ -52,10 +52,10 @@ export function App() {
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
   }
-  const openFolder = () => void load(() => window.baseerah.openFolder())
+  const openFolder = () => void load(() => window.basira.openFolder())
 
   function closeStudy() {
-    void window.baseerah.closeStudy()
+    void window.basira.closeStudy()
     setStudies([])
     setSelected('')
     setOnStart(false)
@@ -67,7 +67,7 @@ export function App() {
     function drop(event: DragEvent) {
       event.preventDefault()
       const files = [...(event.dataTransfer?.files ?? [])]
-      if (files.length) void load(() => window.baseerah.openDropped(files))
+      if (files.length) void load(() => window.basira.openDropped(files))
     }
     addEventListener('dragover', over)
     addEventListener('drop', drop)
@@ -94,7 +94,7 @@ export function App() {
       '-',
       { label: 'Settings...', keys: 'Ctrl+,' },
       '-',
-      { label: 'Exit', keys: 'Ctrl+Q', run: () => void window.baseerah.exit() },
+      { label: 'Exit', keys: 'Ctrl+Q', run: () => void window.basira.exit() },
     ],
     View: [
       { label: themeLabel, keys: 'Ctrl+Shift+L', run: toggleTheme },
@@ -199,7 +199,7 @@ export function App() {
         ))}
       </nav>
       <header className="topbar">
-        <h1>Baseerah</h1>
+        <h1>Basira</h1>
         <Menu name="Open" entries={openList} open={open} setOpen={setOpen} className="button open">
           Open
         </Menu>
@@ -227,7 +227,7 @@ export function App() {
         <StartPage onOpenFolder={openFolder} onReturn={series && (() => setOnStart(false))} />
       )}
       {reading !== null && (
-        <Progress files={reading} onCancel={() => void window.baseerah.cancelOpen()} />
+        <Progress files={reading} onCancel={() => void window.basira.cancelOpen()} />
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
       <footer className="statusbar">

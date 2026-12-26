@@ -33,7 +33,7 @@ registerSchemes()
 
 // Nothing of the helper reaches a log: its messages could hold names or paths.
 const study = studySession(() =>
-  utilityProcess.fork(indexerPath, [], { serviceName: 'baseerah-indexer', stdio: 'ignore' }),
+  utilityProcess.fork(indexerPath, [], { serviceName: 'basira-indexer', stdio: 'ignore' }),
 )
 
 function handleStudy(): void {

@@ -114,7 +114,7 @@ Publishing a release, a tag, an installer or a bundle needs the owner's explicit
 
 Checklist:
 
-- [ ] Trademark check of the product name "Baseerah" done.
+- [ ] Trademark check of the product name "Basira" done.
 - [ ] Version number set.
 - [ ] Desktop installers (AppImage, deb, NSIS) and the signed offline server bundle built from the tested commit.
 - [ ] Checksums and signature published with them.

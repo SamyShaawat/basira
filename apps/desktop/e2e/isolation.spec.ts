@@ -8,8 +8,8 @@ const csp =
   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 test('serves the page from app: with the policy, and breaks none of it', async ({ page }) => {
-  await expect(page).toHaveTitle('Baseerah')
-  expect(page.url()).toBe('app://baseerah/')
+  await expect(page).toHaveTitle('Basira')
+  expect(page.url()).toBe('app://basira/')
 
   const problems: string[] = []
   page.on('console', (message) => {
@@ -83,13 +83,13 @@ function reachOut(target: string): Promise<void> {
 }
 
 test('SP-01: the page has no Node and reaches no server', async ({ page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   expect(
     await page.evaluate(() =>
       ['require', 'process', 'module', 'Buffer', 'ipcRenderer'].filter((name) => name in window),
     ),
   ).toEqual([])
-  expect(await page.evaluate(() => Object.keys(window.baseerah))).toEqual([
+  expect(await page.evaluate(() => Object.keys(window.basira))).toEqual([
     'serverStatus',
     'exit',
     'openFolder',
@@ -103,14 +103,14 @@ test('SP-01: the page has no Node and reaches no server', async ({ page }) => {
   try {
     await page.evaluate(reachOut, server.url)
     expect(server.seen).toEqual({ requests: 0, connections: 0 })
-    expect(page.url()).toBe('app://baseerah/')
+    expect(page.url()).toBe('app://basira/')
   } finally {
     server.close()
   }
 })
 
 test('the content security policy alone refuses other origins', async ({ page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const server = await serve()
   try {
     // A violation event means the policy refused it, whatever the filter would do.
@@ -149,7 +149,7 @@ test('the content security policy alone refuses other origins', async ({ page })
 })
 
 test('the session filter alone refuses other servers', async ({ app, page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const server = await serve()
   try {
     // A request of main itself, and a page without any policy, both on the window's session.
@@ -206,7 +206,7 @@ async function probe(run: (script: string) => Promise<unknown>) {
 }
 
 test('WebRTC sends nothing', async ({ app, page }: { app: ElectronApplication; page: Page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   expect(await probe((script) => page.evaluate(script))).toEqual({
     datagrams: false,
     connections: false,
@@ -227,16 +227,16 @@ test('WebRTC sends nothing', async ({ app, page }: { app: ElectronApplication; p
 })
 
 test('refuses bad app: and dicom: requests', async ({ app, page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const requests: [string, string, number][] = [
-    ['GET', 'app://baseerah/', 200],
-    ['GET', 'app://baseerah/index.html', 200],
-    ['GET', 'app://baseerah/missing.js', 404],
+    ['GET', 'app://basira/', 200],
+    ['GET', 'app://basira/index.html', 200],
+    ['GET', 'app://basira/missing.js', 404],
     ['GET', 'app://other/index.html', 400],
-    ['GET', 'app://baseerah/..%2f..%2fpackage.json', 400],
-    ['GET', 'app://baseerah/..%5c..%5cpackage.json', 400],
-    ['GET', 'app://baseerah/index.html%00', 400],
-    ['POST', 'app://baseerah/', 400],
+    ['GET', 'app://basira/..%2f..%2fpackage.json', 400],
+    ['GET', 'app://basira/..%5c..%5cpackage.json', 400],
+    ['GET', 'app://basira/index.html%00', 400],
+    ['POST', 'app://basira/', 400],
     ['GET', 'dicom://instance/00000000-0000-4000-8000-000000000000', 404],
     ['POST', 'dicom://instance/00000000-0000-4000-8000-000000000000', 400],
     ['GET', 'dicom://instance/1', 400],
@@ -264,7 +264,7 @@ test('refuses bad app: and dicom: requests', async ({ app, page }) => {
 })
 
 test('lets the page use data: and blob: images and blob: workers', async ({ page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const results = await page.evaluate(async () => {
     const canvas = document.createElement('canvas')
     const blob = await new Promise<Blob>((resolve) => canvas.toBlob((made) => resolve(made!)))

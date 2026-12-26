@@ -90,7 +90,7 @@ async function openBehind(app: ElectronApplication, page: Page, path: string) {
   await choose(app, path)
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
   return page.evaluate(async () => {
-    const seen = await window.baseerah.openFolder()
+    const seen = await window.basira.openFolder()
     Object.assign(window, { seen })
     return seen
   })
@@ -98,7 +98,7 @@ async function openBehind(app: ElectronApplication, page: Page, path: string) {
 
 const indexer = (app: ElectronApplication) =>
   app.evaluate(({ app }) =>
-    app.getAppMetrics().find((process) => process.name === 'baseerah-indexer')?.pid,
+    app.getAppMetrics().find((process) => process.name === 'basira-indexer')?.pid,
   )
 
 test('opens a nested folder by content and lists its series', async ({ app, page, data }) => {
@@ -221,7 +221,7 @@ test('opens dropped folders and files and never navigates', async ({ page, data 
   await page.evaluate(() => Object.assign(window, { marker: true }))
   const stayed = async () => {
     expect(await page.evaluate(() => 'marker' in window)).toBe(true)
-    expect(page.url()).toBe('app://baseerah/')
+    expect(page.url()).toBe('app://basira/')
   }
 
   await drop(page, [join(data, 'folder')])
@@ -244,7 +244,7 @@ test('opens dropped folders and files and never navigates', async ({ page, data 
   })
   expect(prevented).toEqual([true, true])
   expect(
-    await page.evaluate(() => window.baseerah.openDropped([new File(['x'], '/etc/hostname')])),
+    await page.evaluate(() => window.basira.openDropped([new File(['x'], '/etc/hostname')])),
   ).toEqual({ state: 'cancelled' })
   await expect(page.locator('.study')).toHaveText('Single file')
   await stayed()
@@ -367,7 +367,7 @@ test('dicom: serves the open study only, and the page gets no path', async ({ ap
 
   await openBehind(app, page, join(data, 'first'))
   const third = await firstId(page)
-  await page.evaluate(() => window.baseerah.closeStudy())
+  await page.evaluate(() => window.basira.closeStudy())
   expect((await fetchInstance(page, third)).status).toBe(404)
 })
 
@@ -454,12 +454,12 @@ test('refuses open calls from elsewhere or with wrong arguments', async ({ app, 
           show: false,
           webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
         })
-        await raw.loadURL('app://baseerah/')
+        await raw.loadURL('app://basira/')
         const invoke = (channel: string, args: string) =>
           attempt(raw, `require('electron').ipcRenderer.invoke('${channel}'${args})`)
         const good = JSON.stringify([path])
         const results = [
-          await attempt(other, 'window.baseerah.openFolder()'),
+          await attempt(other, 'window.basira.openFolder()'),
           await invoke('study:open-folder', `, ${good}`),
           await invoke('study:open-dropped', ''),
           await invoke('study:open-dropped', ', []'),
