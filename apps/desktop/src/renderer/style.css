@@ -12,6 +12,8 @@
   --off: #94a3b8;
   --link: #2563eb;
   --hover: #dbeafe;
+  /* The recorded blue of the active tool, darkened: on the hover colour it misses 4.5:1. */
+  --active: #1d4ed8;
   --pill: #f8fafc;
   --danger: #b42318;
   --focus: #2563eb;
@@ -29,6 +31,7 @@
   --off: #64748b;
   --link: #3b82f6;
   --hover: #1e3a5f;
+  --active: #93c5fd;
   --pill: #172033;
   --danger: #fca5a5;
   --focus: #3b82f6;
@@ -484,17 +487,107 @@ button:focus-visible {
   background: var(--hover);
 }
 
-/* The image area is dark in both themes. */
 .viewer {
-  display: grid;
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
   margin: 10px 10px 0 2px;
-  place-items: center;
-  border-radius: 10px;
+  gap: 7px;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.bar .button {
+  height: 37px;
+  margin: 0;
+  padding: 0 14px;
+}
+
+.bar .button[aria-pressed='true'] {
+  border-color: var(--focus);
+  background: var(--hover);
+  color: var(--active);
+}
+
+.preset {
+  width: 139px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+/* A disabled select is greyed by the browser; the other disabled controls are not. */
+.preset:disabled {
+  opacity: 1;
+}
+
+.fit {
+  margin-left: auto !important;
+}
+
+.previous {
+  color: var(--off);
+}
+
+.bar input {
+  flex: 1;
+  min-width: 60px;
+  margin: 0 6px;
+}
+
+.window {
+  color: var(--muted);
+}
+
+.bar span {
+  padding: 0 4px;
+}
+
+.bar .divider {
+  width: 1px;
+  height: 26px;
+  margin: 0 5px;
+  padding: 0;
+  background: var(--line);
+}
+
+/* The image area is dark in both themes. */
+.image {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   background: #05080f;
   color: #94a3b8;
   font-size: 16px;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.image p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 0 24px;
+  place-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 dialog {

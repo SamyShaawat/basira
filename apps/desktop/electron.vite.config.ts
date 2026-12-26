@@ -9,5 +9,20 @@ export default defineConfig({
   },
   renderer: {
     plugins: [react()],
+    // Cornerstone's decoder runs in a module worker, and VTK's XML builder extends EventEmitter.
+    resolve: { alias: { events: 'events/' } },
+    worker: { format: 'es' },
+    // `pnpm dev` only. Pre-bundling would move the loader away from its worker, so it is left
+    // out, and its CommonJS dependencies, which then need converting, are named.
+    optimizeDeps: {
+      exclude: ['@cornerstonejs/dicom-image-loader'],
+      include: [
+        'dicom-parser',
+        ...['charls', 'libjpeg-turbo-8bit', 'libjxl', 'openjpeg'].map(
+          (codec) => `@cornerstonejs/dicom-image-loader > @cornerstonejs/codec-${codec}/decodewasmjs`,
+        ),
+        '@cornerstonejs/dicom-image-loader > @cornerstonejs/codec-openjph/wasmjs',
+      ],
+    },
   },
 })

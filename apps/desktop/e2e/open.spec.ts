@@ -1,7 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, rm, symlink, unlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
 import {
@@ -14,20 +13,11 @@ import {
   indexer,
   launch,
   lowContrast,
-  test as base,
+  openFolder,
+  test,
   write,
 } from './app'
 import { serve } from './servers'
-
-const test = base.extend<{ data: string }>({
-  // Playwright requires a destructuring pattern, even an empty one.
-  // eslint-disable-next-line no-empty-pattern
-  data: async ({}, use) => {
-    const data = await mkdtemp(join(tmpdir(), 'desktop-e2e-data-'))
-    await use(data)
-    await rm(data, { recursive: true, force: true, maxRetries: 10 })
-  },
-})
 
 /** Three images in one series and one in another, three folders deep, under any names. */
 const chest = (root: string) => {
@@ -45,12 +35,6 @@ const chest = (root: string) => {
     'a/three.dcm': dicom({ ...axial, instanceNumber: 3 }),
     'four.dcm': dicom({ ...axial, ...series }),
   })
-}
-
-async function openFolder(app: ElectronApplication, page: Page, path: string | null) {
-  await choose(app, path)
-  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
-  await page.keyboard.press('Control+o')
 }
 
 const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
@@ -90,7 +74,7 @@ test('opens a nested folder by content and lists its series', async ({ app, page
   await expect(page.locator('summary')).toHaveText('CT chest (synthetic)SAMPLE SYNTHETIC · 2026-01-12')
   await expect(rows(page)).toHaveText(['ScoutCT · 1 image', 'Axial 5 mmCT · 3 images'])
   await expect(rows(page).first()).toHaveAttribute('aria-current', 'true')
-  await expect(page.getByRole('main')).toHaveText('Images are shown in a later version.')
+  await expect(page.getByRole('main')).toContainText('Image 1 of 1')
 
   await rows(page).nth(1).click()
   await expect(status(page)).toHaveText('Loaded 3 images')
