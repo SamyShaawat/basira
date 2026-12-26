@@ -45,7 +45,7 @@ Development and CI use only synthetic or publicly licensed data. **No real patie
 | Implicit and Explicit VR LE, RLE, JPEG-LS, JPEG 2000 | VIEW-01 | pydicom for little endian and RLE, imagecodecs for JPEG-LS and JPEG 2000 ([M0-7](../slices/M0-7-codecs.md)) |
 | JPEG baseline and JPEG lossless | VIEW-01 | imagecodecs with pydicom encapsulation ([M0-7](../slices/M0-7-codecs.md)) |
 | DICOMDIR media set, also with a missing and an outside reference | IMP-08 | To generate |
-| Synthetic CT, MR and X-ray sample studies | APP-04 | To generate; only a CT generator exists |
+| Synthetic CT, MR and X-ray sample studies | APP-04 | Computed by the application (`apps/desktop/src/core/samples`) |
 | Local studies with burned-in text, and with unique markers in file names, paths and identifiers | ORC-11, safety | To generate |
 | Multi-frame series | VIEW-15 | To generate or licensed set |
 | No pixel spacing; Imager Pixel Spacing only | MEAS-11, MEAS-13 | To generate |
@@ -245,7 +245,7 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-120 | ORC-12 | Add a model by name and identifier as administrator and as clinician | Only the administrator can; the model is then listed |
 | PT-121 | SET-06 | Change each option; turn analyse on open on; set an administrator limit below the user value | Settings are used and kept; nothing is sent without a yes; the administrator limit wins |
 | PT-122 | ORC-15 | With local models disallowed, then allowed; service stopped and running; download and cancel; try a non-loopback address; capture traffic | Hidden when disallowed; clear state; progress and cancel work; other addresses refused; the application connects to loopback only; an audit entry reaches the server |
-| PT-123 | ORC-16 | Default institute build, then enabled by an administrator; try an institute study; capture traffic; search logs for the key | No provider present or contacted by default; institute studies never sent; destination and count shown; no identifiers sent; no key in logs |
+| PT-123 | ORC-16 | With a fake provider and default settings, no key, then a key; analyse an institute study and a local study that hold marker name, identifier and birth date; decline once; turn providers off and call directly; capture traffic; search logs for the key | Providers offered by default, institute studies included; without a key the user is told and no connection is made; destination and image count shown before each send; nothing sent when declined; no marker in any request; turned off: none offered, direct call refused, no connection; no key in logs |
 | PT-124 | ORC-17 | Let the AI choose on a source study and a local study; decline; have the fake model answer with an unlisted series and put instructions in a series description; switch to local Ollama and a cloud provider | Only modality, description and count are sent, as shown; names warning on the local study; no image sent without a yes; unlisted answer refused with a message; instructions have no effect; not offered for other providers |
 
 Improvements (SRC-05, IMP-09, VIEW-14, MPR-04, MEAS-12, SEG-01, SET-03) get their own rows in their milestones. ORC-16 has PT-123.
@@ -347,7 +347,7 @@ Method:
 | SP-01 | NFR-SEC-01 | From the renderer: Node access, network request, remote load, navigation, new window, arbitrary path via `dicom:` | All refused |
 | SP-02 | NFR-SEC-01 | IPC with unknown sender, bad payload, unknown id | Rejected |
 | SP-03 | NFR-SEC-02 | Malformed and fuzzed files and source responses | No crash or freeze, reason reported |
-| SP-04 | NFR-PRIV-01, ORC-10 | Capture desktop and server traffic over the whole suite | Only the orchestrator, identity provider and configured hosts. Desktop HTTPS may use one fixed proxy. No proxy discovery, scripts, telemetry or update check |
+| SP-04 | NFR-PRIV-01, ORC-10 | Capture desktop and server traffic over the whole suite | Only the orchestrator, identity provider and configured hosts. Desktop HTTPS may use one fixed proxy. No proxy discovery, scripts, telemetry or update check. No cloud provider is delivered yet; the pull request that delivers one adds it (ORC-16) |
 | SP-05 | ORC-02 | Reach MCP servers from outside the internal network; call them without, with an expired and with a forged scope context | Unreachable; refused |
 | SP-06 | AUD-01, OPS-03, OPS-05 | Marker-string run; search application logs, metrics, support bundle and audit | No marker except the audit patient reference |
 | SP-07 | NFR-DATA-01 | Checksums of local test files and test server data around the whole suite | Unchanged |

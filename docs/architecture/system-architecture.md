@@ -8,7 +8,7 @@ Labels: **Verified** (read in a primary source, named), **Assumption**, **Unknow
 
 ## 1. Decision summary
 
-A desktop viewer on staff PCs and an AI orchestrator on servers inside the institute's data centre. The institute's data stays in its systems; the software retrieves it by queries through read-only connectors. AI models run only on the institute's GPU. No cloud AI, no telemetry, no outbound internet.
+A desktop viewer on staff PCs and an AI orchestrator on servers inside the institute's data centre. The institute's data stays in its systems, except what is sent to a cloud AI provider; the software retrieves it by queries through read-only connectors. AI models run on the institute's GPU by default. Cloud AI providers, none delivered yet, are on by default until the owner turns them off ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). No telemetry and no other outbound internet.
 
 | Part | Choice |
 |---|---|
@@ -115,7 +115,7 @@ The desktop never contacts PACS or the report system.
 |---|---|---|---|
 | Renderer | Drawing | Network, files, tokens | Sandbox, context isolation, no Node, strict CSP, typed preload, IPC sender and payload checks |
 | Desktop main | Tokens, cache, TLS | Deciding access | Connects only to the configured orchestrator and identity provider, directly or via a [fixed proxy](../adr/0016-fixed-desktop-proxy.md). Institute CA supported |
-| Indexer (desktop utility process) | Parsing local DICOM headers | Network, tokens | Restart on death, limits |
+| Indexer (desktop utility process) | Parsing local DICOM headers | Network, tokens | One process per open, stopped when it hangs; limits |
 | Orchestrator | Identity, authorization, scope, audit | Model output | Deny by default; signed scope context |
 | Connectors | Enforcing scope, reading sources | Model-supplied identity | Internal network only; verify signature; strict schemas; read-only |
 | Model and tool results | Suggestions | Instructions, access decisions | Treated as data; actions need a click |
@@ -505,7 +505,7 @@ Withdrawal filters results in the same query, so it takes effect at once.
 
 ## 17. Series analysis, summary and models
 
-**Models.** An administrator enables on-site chat models. Users pick one of them and an effort level (Fast, Balanced, Deep) and can test the connection. An effort level maps to model settings and image count (**Assumption**; not the Quick sample count, see below). On-site models need no user API key. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) adds a local Ollama provider and optional cloud providers; cloud providers are never used for institute studies.
+**Models.** An administrator enables on-site chat models. Users pick one of them and an effort level (Fast, Balanced, Deep) and can test the connection. An effort level maps to model settings and image count (**Assumption**; not the Quick sample count, see below). On-site models need no user API key. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) adds a local Ollama provider and cloud providers, which are on by default until the owner turns them off, institute studies included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). A cloud provider needs the user's key.
 
 **Images sent to a model.** The desktop renders them, for source studies, local folders, DICOMDIR media and samples alike: PNG, long edge at most 1024 px (**Assumption**), from pixel data with the user's window, without overlays, annotations or file metadata. The orchestrator checks type, size and count and passes the bytes to the model unchanged. So the context-used panel shows the very images sent, and the server needs no image decoders for this path. The image AI worker (section 16) is separate and reads source instances itself.
 
@@ -515,7 +515,7 @@ Withdrawal filters results in the same query, so it takes effect at once.
 2. The desktop shows the count and the destination before sending.
 3. Only the rendered images are sent from the study: no DICOM files, file names, paths, patient names or identifiers. For a source study each image carries its study, series and instance ids, which the orchestrator authorizes and does not put in the model request. One exception: when the user lets the AI choose the series (ORC-17, on-site models only), the modality, series description and image count of each series are shown and then sent; no image follows without the user's yes.
 4. Each image gives an observation marked unverified. The run has its own time and token limits and can be stopped.
-5. Text burned into pixels stays in the image; it does not leave the data centre.
+5. Text burned into pixels stays in the image; it leaves the data centre when the image is sent to a cloud provider.
 
 In chat, the image on screen is sent only when the user ticks the box, after the count and destination are shown.
 
@@ -530,7 +530,7 @@ In chat, the image on screen is sent only when the user ticks the box, after the
 
 **Approval before export.** An administrator setting requires a clinician to approve the current text before export or print. The approval is bound to a hash of the text. It is on by default; a server set to synthetic-data mode (off unless configured) has it off by default.
 
-Additions from the recorded session approved by the owner on 2026-12-26. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) puts model calls behind one provider interface. The on-site server is the default. A local Ollama provider is available when an administrator allows it. Cloud providers are optional and never used for studies from institute sources.
+Additions from the recorded session approved by the owner on 2026-12-26. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) puts model calls behind one provider interface. The on-site server is the default. A local Ollama provider is available when an administrator allows it. Cloud providers are on by default until the owner turns them off, studies from institute sources included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)).
 
 ## 18. Viewer rendering
 
@@ -586,7 +586,7 @@ Limits (**Assumptions**): image memory cache 1 GB, volume up to 512x512x1000, 9 
 | Network eavesdropping or fake server | TLS with the institute CA; certificate errors are not bypassable | Wrong certificate refused |
 | Altered desktop sends images that are not the referenced ones | Every reference is authorized and audited; checksum stored with the observation. The server cannot prove the pixels match: **residual risk** | A reference outside the authorized study is refused |
 | Local study data kept or identified | Rendered images only, without overlays or metadata; nothing stored; model server request logging off (**Assumption**, checked at deployment) | Marker names in a test file appear in no request, log or table |
-| Names burned into pixels | Warning for local studies; on-site model only. Text in pixels is not removed: **residual risk** | Warning shown for each listed modality and tag value |
+| Names burned into pixels | Warning for local studies; destination shown before each send. Text in pixels is not removed and can reach a cloud provider: **residual risk** | Warning shown for each listed modality and tag value |
 | Over-reliance on AI output | Labels, citations, context panel, clinician approval, evaluation before enabling | Unapproved draft or summary export refused; labels present |
 
 ## 22. Spikes
@@ -612,6 +612,7 @@ Architecture decisions are recorded in [docs/adr](../adr/README.md). Decisions w
 | 2026-12-26 | Owner approved the design and the start of M0 | Owner |
 | 2026-12-26 | Audit log from M1; v1.0 is for synthetic data only | Every patient data access must be recorded; hardening comes in M10 |
 | 2026-12-26 | First deliver the published features of the original with our own code, name and design; then the orchestrator. Cloud providers and API keys are replaced by on-site models | Owner |
+| 2026-12-26 | Cloud AI providers are on by default until the owner turns them off, studies from institute sources included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). Replaces the cloud part of the earlier decisions | Owner |
 
 ## 24. Open questions
 

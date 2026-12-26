@@ -1,12 +1,12 @@
 # Basira
 
-Basira (Arabic for "insight") is a DICOM imaging product in development.
+Basira (Arabic for "insight") is a desktop viewer for medical scans (CT, MR and X-ray) on Windows and Linux. Today it opens studies from this computer and lists their series; showing the images, measuring and AI analysis come next.
 
 Non-Diagnostic Viewer — For Educational & Reference Use Only
 
 ## What it is
 
-A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run only there. The institute's data stays in those systems and the developers have no access to it.
+A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run there by default. Cloud AI providers are planned, on by default. The institute's data stays in those systems, except what is sent to a cloud provider, and the developers have no access to it.
 
 ## Run it
 
@@ -19,9 +19,9 @@ pnpm dev
 
 `pnpm dev` reloads the window when the interface code changes. On Linux it also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` and a copy of the logo in `~/.local/share/io.github.samyshaawat.Basira/` (both under `XDG_DATA_HOME` if set) so that the dock and the overview show the logo; delete that file and that folder to remove them.
 
-![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a DICOM study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/PLAN-22/start-light.png)
+![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/M1-6/start-light.png)
 
-Today the window shows the menus, the top bar, the start page and the status bar, in a light or a dark theme. Opening studies does not work yet. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
+Today the application can open a folder (File > Open folder, Ctrl+O) or files and folders dropped on the window, and the built-in synthetic sample studies, and list their studies and series; images are not shown yet. It has the menus, the start page, the status bar and light and dark themes. Nothing opened is saved or sent. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
 ## Status
 
@@ -32,8 +32,8 @@ The first goal is every screen and feature of a recorded reference application, 
 | Step | State | What works |
 |---|---|---|
 | M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. The performance baseline waits until after R1 to R8 |
-| R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes and Exit. Other commands are disabled |
-| R2 Open studies from this computer | Planned | |
+| R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes and Exit. Commands whose features do not exist yet are disabled |
+| R2 Open studies from this computer | In progress | Open a folder, drop files or open the synthetic sample studies, progress with Cancel, the list of skipped files, and the series list without thumbnails. DICOMDIR and recent are not done |
 | R3 Viewer | Planned | |
 | R4 Measurements on the image | Planned | |
 | R5 Settings | Planned | |
@@ -62,11 +62,12 @@ Release v1.0 is M0 to M5 and is for synthetic data only. Real patient data needs
 
 - Sign in with the institute's identity, find and open studies, or open local files for the session.
 - A 2D viewer, measurements and multiplanar reconstruction (MPR).
-- AI analysis of a series and chat about the open patient, with on-site models.
+- AI analysis of a series and chat about the open patient, with on-site models by default.
 - A summary that you edit and export.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
-- Optionally, a local Ollama model. Cloud providers are optional, off unless an administrator enables them, and never used for institute studies.
+- Optionally, a local Ollama model.
+- Cloud AI providers, on by default until the owner turns them off, institute studies included. Each needs the user's key. None exists yet ([ADR 0017](docs/adr/0017-cloud-ai-on-by-default.md)).
 
 The [implementation plan](docs/planning/implementation-plan.md) has the details.
 
@@ -74,7 +75,7 @@ The [implementation plan](docs/planning/implementation-plan.md) has the details.
 
 | Path | Content |
 |---|---|
-| `apps/desktop/` | Desktop application (skeleton) |
+| `apps/desktop/` | Desktop application |
 | [`services/orchestrator/`](services/orchestrator/README.md) | Server (skeleton) |
 | `packages/contracts/` | OpenAPI description and the TypeScript types generated from it |
 | `docs/` | Analysis, requirements, architecture, plan, test plan, workflow and benchmark screenshots |

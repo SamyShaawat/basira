@@ -1,9 +1,68 @@
 // What main, preload and renderer agree on. No Electron or Node here.
-export const channels = { serverStatus: 'server:status', exit: 'app:exit' } as const
+export const channels = {
+  serverStatus: 'server:status',
+  exit: 'app:exit',
+  openFolder: 'study:open-folder',
+  openDropped: 'study:open-dropped',
+  openSamples: 'study:open-samples',
+  cancelOpen: 'study:cancel',
+  closeStudy: 'study:close',
+  progress: 'study:progress',
+} as const
 
 export type ServerStatus =
   | { state: 'ok'; version: string }
   | { state: 'unreachable' }
   | { state: 'not-configured' }
 
-export type Bridge = { serverStatus(): Promise<ServerStatus>; exit(): Promise<void> }
+// The page sees ids, never paths.
+export type Series = { id: string; description: string; modality: string; instances: string[] }
+export type Study = {
+  id: string
+  description: string
+  patient: string
+  date: string
+  series: Series[]
+}
+
+export type SkipReason =
+  | 'not-dicom'
+  | 'no-image'
+  | 'unreadable'
+  | 'no-ids'
+  | 'duplicate'
+  | 'deflated'
+  | 'too-large'
+  | 'too-deep'
+  | 'link'
+  | 'special'
+/** A file name without its folder, and why it was not opened. */
+export type Skip = { name: string; reason: SkipReason }
+
+export type OpenResult =
+  | { state: 'cancelled' }
+  /** 'unreadable': the chosen folder cannot be read. 'stopped': the reading process ended. */
+  | { state: 'failed'; reason: 'unreadable' | 'stopped' }
+  /** With `opened` 0 there are no studies, and the study that was open stays. */
+  | {
+      state: 'done'
+      studies: Study[]
+      opened: number
+      skipped: Skip[]
+      skippedTotal: number
+      truncated: boolean
+      /** The bundled sample studies, not files of the user. */
+      sample?: true
+    }
+
+export type Bridge = {
+  serverStatus(): Promise<ServerStatus>
+  exit(): Promise<void>
+  openFolder(): Promise<OpenResult>
+  openDropped(files: File[]): Promise<OpenResult>
+  openSamples(): Promise<OpenResult>
+  cancelOpen(): Promise<void>
+  closeStudy(): Promise<void>
+  /** Calls back with the number of files read; returns the unsubscribe function. */
+  onProgress(listener: (files: number) => void): () => void
+}

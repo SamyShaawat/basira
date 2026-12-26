@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Plan: cloud AI providers are on by default until the owner turns them off, institute studies included (ADR 0017). No provider exists yet.
+- The start page headline is now "Start by opening a study".
 - The product is named Basira; it was named Baseerah before.
 - The page's internal address is now `app://basira`, so the theme choice is reset once.
 - The permanent notice uses the recorded reference application's words: "Non-Diagnostic Viewer — For Educational & Reference Use Only".
@@ -25,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- "Open sample study" (menus, Open list, start page) opens three synthetic studies (chest CT, chest X-ray, brain MR) that are computed in memory and marked as samples; nothing is written to disk. Images are not shown yet.
+- A folder, or files and folders dropped on the window, can be opened for the session: DICOM files are found by their content, studies and series are listed, skipped files are named with the reason, and reading shows progress and can be cancelled. Images are not shown yet. Close study and the start page with a way back work.
 - Logo in the Windows taskbar and the Linux dock.
 - The window has the menu bar, top bar, start page and status bar, with light and dark themes and Exit. Commands whose features do not exist yet are disabled.
 - Evidence from a recorded session of the original application: what each frame and export shows, corrections and what was not demonstrated.

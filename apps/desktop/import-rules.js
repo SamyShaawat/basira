@@ -28,9 +28,11 @@ function violation(file, specifier) {
   const to = parts(resolve(dirname(file), specifier))
   if (pure && to[0] !== 'core' && to[0] !== 'shared')
     return `${from[0]} must not import ${to[0]}`
-  if (from[0] === 'preload' && (to[0] === 'main' || to[0] === 'renderer'))
+  if (from[0] === 'indexer' && !['indexer', 'core', 'shared'].includes(to[0]))
+    return `indexer must not import ${to[0]}`
+  if (from[0] === 'preload' && ['main', 'renderer', 'indexer'].includes(to[0]))
     return `preload must not import ${to[0]}`
-  if (from[0] === 'renderer' && (to[0] === 'main' || to[0] === 'preload'))
+  if (from[0] === 'renderer' && ['main', 'preload', 'indexer'].includes(to[0]))
     return `renderer must not import ${to[0]}`
   if (from[0] === 'main' && to[0] === 'renderer') return 'main must not import renderer'
 
