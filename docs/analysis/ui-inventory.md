@@ -415,7 +415,7 @@ Not measured. Animation and transition timing are Unknown.
 
 A proposal for approval. Our UI is its own design: the same functional zones as common viewers, our own tokens, our own icons (Lucide, ISC licence, to be confirmed), and no OHIF logo or name. Dark theme only in v1. WCAG AA contrast, full keyboard use, visible focus.
 
-### Zone sizes at 1440x900
+### Zone sizes of the viewer at 1440x900
 
 | Zone | Ours | Benchmark |
 |---|---|---|
@@ -429,17 +429,17 @@ There is no Info tab: image information is in the viewport overlay and the tag b
 
 Proposal, subject to wireframe approval: below 1200 px window width only one side panel is open at a time, and opening one collapses the other. At 1024x700 the grid is then 684 wide with the right panel open (1024 - 340) or 744 wide with the left panel open (1024 - 280), before gaps.
 
-### Mapping
+### Mapping of the viewer to the benchmark
 
-Class: **Same** (same function, even if it looks different), **Different** (behaviour intentionally differs, "Different by design"), **-** (not observed in the benchmark, nothing to compare), **After** (after the baseline). Classes match [parity-test-plan.md](../testing/parity-test-plan.md).
+Class: **Same** (same function, even if it looks different), **Different** (behaviour intentionally differs, "Different by design"), **-** (not observed in the benchmark, nothing to compare), **After** (improvement after M10). Classes match [parity-test-plan.md](../testing/parity-test-plan.md).
 
 | Benchmark zone | Ours | Class | Requirements |
 |---|---|---|---|
-| Drop zone page | Open files, open folder, drag and drop into the library | Same | IMP-01 to IMP-04 |
-| Silent skipping | Import summary with skipped files and reasons | Different | IMP-05 |
-| Study list | Columns, filters, sorting | Same | LIB-01 to LIB-03 |
-| Files loaded in the browser | Persistent library; files indexed in place, missing files relocated | Different | IMP-07 |
-| Study preview panel | Series preview | Same | LIB-04 |
+| Drop zone page | Open local files or a folder, or drop them, for the session only | Same | IMP-01 to IMP-04 |
+| Silent skipping | Summary with skipped files and reasons | Different | IMP-05 |
+| Study list of loaded files | Search of the institute's imaging system | Different | STU-01 |
+| Sorting and filters | Sorting and filtering of results | Same | STU-02 |
+| Study preview panel | Series preview | Same | STU-05 |
 | Dismissible investigational banner | Persistent "Not for diagnostic use" statement on every screen | Different | APP-01 |
 | Toolbar | Window/level, zoom, pan, fit, rotate, flip, invert, reset, presets | Same | VIEW-02 to VIEW-04, VIEW-06, VIEW-07 |
 | Series panel | Thumbnails | Same | VIEW-11 |
@@ -452,27 +452,35 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Measure menu | Angle, ellipse, rectangle, probe; bidirectional and arrow note | Same | MEAS-02 to MEAS-06 |
 | Length with a tracking prompt | Length, listed without a tracking prompt | Different | MEAS-01 |
 | Measurement panel | List with jump, rename, hide, delete; CSV; undo and redo | Same | MEAS-07, MEAS-09, MEAS-10 |
-| No assistant seen | Assistant tab: ask about the view, consent preview, streaming, history, report draft; off by default | - | AI-01 to AI-12 |
-| Not observed | Compressed syntaxes; correct grayscale for all pixel variants; import progress and cancel; removal from the library; delete all application data; message when a volume cannot be built; measurements kept between sessions; "uncalibrated" values and "at detector" lengths and areas | - | VIEW-01, VIEW-16, IMP-06, LIB-05, APP-02, MPR-03, MEAS-08, MEAS-11, MEAS-13 |
+| Not observed | Loading progress; compressed syntaxes; all grayscale variants; multi-frame; message when a volume cannot be built; measurements kept on the server; "uncalibrated" and "at detector" values | - | STU-03, VIEW-01, VIEW-16, VIEW-15, MPR-03, MEAS-08, MEAS-11, MEAS-13 |
 | Preferences | Preferences and editable shortcuts with conflict check | Same | SET-01, SET-02 |
 | Reference lines, sync | Reference lines and sync | After (I1) | VIEW-14 |
 | 3D volume layouts | 3D volume rendering | After (I1) | MPR-04 |
-| Segmentation mode | Segmentation | After (I2) | SEG-01 |
-| Not in the benchmark setup | Local AI endpoint; DICOMweb/PACS; SR export, DICOMDIR, zip | After (I3 to I5) | AI-13, NET-01, MEAS-12, IMP-08, IMP-09 |
-| Language select | Other UI languages including right-to-left Arabic | After (I6) | SET-03 |
+| Segmentation mode | Manual segmentation | After (I2) | SEG-01 |
+| Not in the benchmark setup | Classic DICOM and database connectors; SR export; DICOMDIR and zip | After (I3, I4, I6) | SRC-05, MEAS-12, IMP-08, IMP-09 |
+| Language select | Other interface languages including right-to-left Arabic | After (I5) | SET-03 |
 
 Benchmark tools with no requirement of ours (Cobb angle, circle, freehand, spline, livewire, calibration, magnify, window level region, color LUT, color bar) are not planned. In the functional benchmark they would be recorded as Missing if the owner counts them.
 
-### Planned screens without an OHIF equivalent, after v1.0
+### Planned screens without an OHIF equivalent
 
-All are **proposals**, subject to wireframe approval. Nothing like them was observed in the benchmark, and they are not part of v1.0: the class is "After", with the milestone (M7 reference documents, M8 MCP server). The right panel keeps its two tabs, Measurements and Assistant. Where each screen opens from is to be fixed in the wireframes.
+All are **proposals**, subject to wireframe approval. Nothing like them was observed in the benchmark. Placement is to be fixed in the wireframes.
 
-| Screen or control | Content (proposal) | Requirements | Class |
+| Screen or control | Content (proposal) | Requirements | Milestone |
 |---|---|---|---|
-| Reference documents: list | Documents with their opaque id (the same one MCP returns) and state (indexed, missing, changed, failed with the reason); remove, which never deletes the file | RAG-01, RAG-02, MCP-04 | After (M7) |
-| Reference documents: add | Pick PDF, TXT or Markdown files; notice that this is for reference material, not patient documents | RAG-01, RAG-06 | After (M7) |
-| Reference documents: search | Query box; results with document, page and passage | RAG-03 | After (M7) |
-| Assistant tab: passages and citations | Switch per question to use reference passages; passages listed and removable in the consent preview; answers cite document and page; a citation opens the passage; unknown citations flagged; "nothing relevant found" state | RAG-04, RAG-05 | After (M7) |
-| MCP settings | Off by default; server state; client configuration to copy; access log; sharing notice saying that the client application may forward what it reads to its own AI provider | MCP-01, MCP-05 | After (M8) |
-| Per-study share switch | Off by default for every study; turning it off takes effect on the next call | MCP-03 | After (M8) |
-| Per-document share switch | Off by default for every document; MCP search covers shared documents only; turning it on shows a notice that the full text can reach the client and must not contain patient information; turning it off takes effect on the next call | MCP-03 | After (M8) |
+| Sign-in and lock screen | One button that opens the system browser; failed or cancelled message; idle lock that shows no patient data; sign-out | AUTH-01, AUTH-03 | M1 |
+| Study search (the start screen) | Search by patient, date, modality, accession; results with sort, filter and limit notice; series preview; "open local files" | STU-01, STU-02, STU-05, IMP-01 to IMP-03 | M1 |
+| Source states | Which system is unavailable or slow, with retry; loading progress | STU-03, STU-04 | M1 |
+| Local file summary | Opened and skipped files with reasons; progress and cancel; note that AI is not available for local files | IMP-05, IMP-06 | M1 |
+| Assistant tab | Bound to one patient, shown by name; streaming and cancel; AI label and model name; history; errors and limits | ORC-01, ORC-05, ORC-06, ORC-08, ORC-09 | M5 |
+| Context-used panel | For each answer: passages, measurements, images, tool calls and results | ORC-04 | M5 |
+| Approval card | Action and its arguments; approve or reject | ORC-07 | M5 |
+| Guideline administration | Publish, versions, withdraw, rejected files with reason; administrators only | RAG-01, RAG-02 | M6 |
+| Citations in an answer | Document, version and page; opens the page; unmatched or withdrawn marked; "nothing relevant found" | RAG-04, RAG-05 | M6 |
+| Earlier studies, reports and comparison | Lists with source links; quoted text; measurement comparison table with warnings | FND-01, FND-02, FND-04 | M7 |
+| Patient match notice | Why nothing is shown from the other source: missing, conflicting or ambiguous match | SRC-06 | M7 |
+| Draft editor | Chosen inputs; cited and flagged statements; edit, approve, export; versions | DRF-01 to DRF-05 | M8 |
+| Image AI job panel | Approved models with purpose, version and limits; run, progress, cancel, failure; overlay show and hide | IAI-01 to IAI-04 | M9 |
+| Model administration | Enable or disable; attach evaluation report; administrators only | IAI-05, IAI-06 | M9 |
+| Auditor view | Filter by user, patient reference, action, date; export; no patient data beyond references | AUD-02, AUD-03 | M10 |
+| Shadow-use marking | AI output marked as not for care while the mode is on; export inside the institute | OPS-06 | M10 |

@@ -19,7 +19,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/): `feat(viewer):
 
 ## Data
 
-**No patient data, ever**: not in files, tests, screenshots, logs, issues or pull requests. No institute hostnames, addresses or credentials either. See [SECURITY.md](SECURITY.md).
+**No real patient data, ever**: not in files, tests, screenshots, logs, issues or pull requests. No institute hostnames, addresses or credentials either. See [SECURITY.md](SECURITY.md).
 
 ## Tests
 

@@ -1,21 +1,21 @@
 # AI DICOM Reader (working title)
 
-A DICOM imaging product in planning: a desktop viewer for Linux and Windows, to be joined to central servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems. The institute's data stays in those systems and the developers have no access to it. Another vendor uses the name "AI DICOM Reader", so the product needs a different name before any release.
+A DICOM imaging product in planning: a desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run only there. The institute's data stays in those systems and the developers have no access to it. Another vendor uses the name "AI DICOM Reader", so the product needs a different name before any release.
 
 > **Not for diagnostic use.** This is not a medical device.
 
 ## Status
 
-Planning for the desktop viewer is complete. There is no application code yet. The repository holds documents, a synthetic test data generator and repository checks.
+The design is written. There is no application code yet. The repository holds documents, a synthetic test data generator and repository checks.
 
 ## Planned capabilities
 
-- Open local DICOM files and keep a study library.
+- Sign in with the institute's identity, search studies in its imaging system and open them; open local files for the session.
 - View images in 2D and in three planes, and take measurements.
-- An AI orchestrator using retrieval-augmented generation (RAG) and MCP, running inside the data centre on an on-site GPU.
-- Central servers that query the institute's systems. Their architecture is planned and not written yet.
+- An AI orchestrator using retrieval-augmented generation (RAG) and MCP: search guidelines, search reports and studies, draft reports and run image AI models, on an on-site GPU.
+- Audit of access and AI actions, and offline installation.
 
-The current documents describe the desktop viewer and its AI, RAG and local MCP features; they do not yet describe the central servers.
+The viewer comes first, then the orchestrator functions. See the [implementation plan](docs/planning/implementation-plan.md).
 
 ## Repository layout
 
@@ -25,6 +25,8 @@ The current documents describe the desktop viewer and its AI, RAG and local MCP 
 | `tools/phantom/` | Generator of synthetic CT test data |
 | `tools/ci/` | Scripts run by CI |
 | `.github/` | CI workflow, issue forms and pull request template |
+
+The application folders (`apps/`, `services/`, `packages/`, `deploy/`) are created when their first code lands.
 
 ## Synthetic test data
 

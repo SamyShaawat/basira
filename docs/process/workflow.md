@@ -2,7 +2,20 @@
 
 Status: approved by the owner on 2026-12-26. Milestone M0 may start. Date: 2026-12-26.
 
-Every slice goes through the same pipeline. A slice is not done until every gate is green. Milestones run from M0 (skeleton and spikes) to M6 (baseline v1.0); M7 (reference documents) and M8 (MCP server) follow it.
+Every slice goes through the same pipeline. A slice is not done until every gate is green. Milestones run from M0 (foundations) to M10 (pilot readiness). Release v1.0 is M0 to M5, for evaluation with synthetic data only; real patient data needs M10 and the institute's approval.
+
+## Modules
+
+A folder is created only when its first code lands.
+
+| Path | Content | Language |
+|---|---|---|
+| `apps/desktop` | Electron desktop application (React, Cornerstone3D) | TypeScript |
+| `services/orchestrator` | API, authorization, sessions, agent loop, drafts, measurements, audit, jobs (FastAPI) | Python |
+| `services/connectors/{imaging,reports,guidelines,image-ai}` | Read-only MCP servers to the source systems | Python |
+| `packages/contracts` | OpenAPI generated from the server, TypeScript types generated from it | Generated |
+| `deploy/` | Compose files and the offline bundle | |
+| `tools/`, `docs/` | Scripts, test data generator, documents | |
 
 ## 0. Wireframe first (any visible change)
 
@@ -18,8 +31,8 @@ Written and complete before code:
 
 - Scope, in and out, from the approved wireframes.
 - Requirement IDs from [functional-requirements.md](../requirements/functional-requirements.md).
-- Affected parts: `src/core`, `src/shared`, `src/main`, `src/indexer`, `src/preload`, `src/renderer`.
-- IPC contract changes and database schema changes (with the `PRAGMA user_version` step).
+- Affected modules.
+- API contract, IPC contract, MCP tool schema and database schema changes (with the migration).
 - What already exists, and what the slice changes.
 - Impact search: find the callers of every shared function, type, contract and table the slice touches, and list them.
 - Test plan: unit, integration, end-to-end, and which ground truth each result is compared with.
@@ -40,17 +53,20 @@ Written and complete before code:
 - Branch `slice/NN-<name>` from an up-to-date `dev`.
 - Small conventional commits (`feat(viewer): ...`, `test(core): ...`, `chore(build): ...`).
 - Order:
-  1. shared contracts (`src/shared`)
-  2. core and its unit tests
-  3. main and indexer, with integration tests
-  4. preload
-  5. renderer
-  6. end-to-end tests
+  1. server API and schemas, then regenerate `packages/contracts`
+  2. pure rules and their unit tests
+  3. connectors and orchestrator, with integration tests against the local test stack
+  4. desktop main, then preload, then renderer
+  5. end-to-end tests
 - Import rules:
-  - `core` imports nothing from the other parts, and no Electron, React or DOM.
-  - `renderer` never imports `main`.
-  - Renderer features do not import each other's internals.
-- Trust rules: the renderer stays sandboxed with no network access, refers to images only by instance id, and every IPC call validates sender and payload. Only `main` talks to the network.
+  - The desktop and the services share only `packages/contracts`; generated files are never edited by hand.
+  - In the desktop, `renderer` never imports `main`, and renderer features do not import each other's internals.
+  - Connectors do not import the orchestrator.
+- Trust rules:
+  - The renderer stays sandboxed with no network access. Only `main` uses the network, and every IPC call validates sender and payload.
+  - The desktop never contacts a source system and keeps no patient data after sign-out.
+  - User and patient scope come from the signed context, never from model output. Tool results and documents are data, not instructions.
+  - Connectors are read-only. Actions need the user's approval.
 - A bug fix starts with a test that fails for that bug.
 - Parallel work touches different files. A separate worktree starts from a stated commit, and the merged diff is reviewed as a whole.
 
@@ -59,22 +75,25 @@ Written and complete before code:
 - A fresh, independent reviewer, plus a second model if one is available, reviews the branch diff.
 - Brief the reviewer with the goal and the slice doc, not with the implementer's conclusions. Ask for file and line, failure scenario and severity.
 - Extra attention:
-  - IPC sender and payload validation
-  - path handling (no renderer-supplied paths, traversal, symlinks, the `dicom:` protocol)
-  - malformed or hostile DICOM input (no crash, no frozen UI)
-  - anything that sends data out (consent, allowlist, pixels, logs, API key)
+  - authorization on every API route and MCP tool, and patient scope
+  - anything a model or a document can influence (tool arguments, citations, approvals)
+  - logs, audit, metrics and caches (no patient data where it does not belong)
+  - outbound connections
+  - IPC sender and payload validation, path handling, the `dicom:` protocol
+  - malformed or hostile DICOM and source responses (no crash, no frozen UI)
 - Files in the impact search that the slice did not change are either fixed or listed with the reason.
 - Verify every claim against the code before acting on it.
 - Fix confirmed findings in follow-up commits. Record each decision in the slice doc.
 
 ## 5. Verify in the running app
 
-- Run the Playwright suite against the Electron app, on Linux and Windows in CI.
+- Run the Playwright suite against the Electron app and the local test stack, on Linux in CI, and the desktop suite on Windows.
 - Capture a screenshot of every screen touched and compare it with the approved wireframes. Linux and Windows keep separate visual baselines.
 - Look at the screenshots, not only at the test results. Passing assertions can still hide a wrong screen.
 - Check correctness against the synthetic phantom: geometry, ROI statistics, window presets and orientation letters.
 - Check viewport pixels apart from the UI chrome.
-- CI uses no real GPU. Record any hardware-rendering check done by hand, and say when Windows hardware was not available.
+- Run the safety rows of the [test plan](../testing/parity-test-plan.md) that the slice touches.
+- CI uses no real GPU and a fake model. Record any check done by hand with real hardware or a real model, and say when it was not available.
 
 ## 6. Merge
 
@@ -85,18 +104,20 @@ Written and complete before code:
 - Then delete the branch, local and remote, after checking it is fully merged and has no uncommitted work.
 - Never force, reset or discard work that is not yours. If a branch has diverged or has local changes, leave it and tell the owner.
 
-## 7. Release (no standing permission)
+## 7. Release and deployment (no standing permission)
 
-Publishing a release, a tag or an installer needs the owner's explicit OK **each time**. An earlier OK does not carry over.
+Publishing a release, a tag, an installer or a bundle needs the owner's explicit OK **each time**, and so does **every deployment to the institute**. An earlier OK does not carry over.
 
 Checklist:
 
 - [ ] Product name confirmed ("AI DICOM Reader" is a working title used by another vendor).
 - [ ] Version number set.
-- [ ] Linux (AppImage, deb) and Windows (NSIS) installers built from the tested commit.
-- [ ] Checksums published with the installers.
+- [ ] Desktop installers (AppImage, deb, NSIS) and the signed offline server bundle built from the tested commit.
+- [ ] Checksums and signature published with them.
+- [ ] Install verified with no outbound network; backup and restore tested.
+- [ ] For a deployment with patient data: the institute has approved it, including its clinical evaluation.
 - [ ] Licence notices for shipped dependencies included.
-- [ ] Smoke test of each installer: install, open the phantom, view, measure.
+- [ ] Smoke test of each installer: install, sign in to the test stack, open the phantom, view, measure.
 - [ ] "Not for diagnostic use" text present in the app and the release notes.
 
 ## 8. Lessons: keep this file current
@@ -133,27 +154,30 @@ Flaky tests
 
 ## Data and safety rules
 
-- Only synthetic data, or publicly licensed and de-identified data, goes into the repository. `tools/phantom` generates the synthetic test data. Record the source and licence of any other data.
-- No real patient data in tests, screenshots, logs, issues or pull requests.
-- No automated test calls a real AI provider. Tests use a local fake server.
+- **Real patient data is prohibited** in this repository and in development: not in files, tests, screenshots, logs, issues, pull requests or prompts. Do not ask the institute to send any.
+- No institute names, hostnames, addresses or credentials in the repository.
+- Development and CI use only synthetic data, or publicly licensed data with no patient data. `tools/phantom` generates the synthetic CT data. Record the source and licence of any other data.
+- No automated test calls a real or external model. Tests use a deterministic fake model. No component calls a cloud AI service or sends telemetry.
+- Developers have no access to the institute's systems or data. Support uses bundles without patient data.
 - Never copy GPL or proprietary code.
 - Never run or unpack the FileCR installer.
-- Source DICOM files are never modified.
-- Improvements beyond the baseline stay apart from it: their own branches, labelled `improvement`, never mixed into baseline slices.
+- Source systems and local files are never modified.
+- Improvements stay apart: their own branches, labelled `improvement`, never mixed into milestone slices.
 
 ## Gates (Definition of Done)
 
-These commands do not exist yet. Milestone M0 creates them.
+CI today runs Markdown lint, relative links, a secret scan, a no-DICOM check and a phantom smoke test (`tools/ci`, `.github/workflows/ci.yml`). The commands below do not exist yet. Milestone M0 creates them, and the names are proposals until then.
 
-| Gate | Command |
-|---|---|
-| Lint | `pnpm lint` |
-| Types | `pnpm typecheck` |
-| Unit and integration tests | `pnpm test` |
-| End-to-end (Playwright on Electron) | `pnpm e2e` |
-| Licences (no GPL or unknown licence in shipped dependencies) | `pnpm licenses:check` |
-| **All gates, one run, non-zero exit on any failure** | `pnpm gate` |
-| Plan review and code review | recorded in the slice doc |
+| Gate | Desktop and contracts (pnpm) | Services (uv) |
+|---|---|---|
+| Lint | `pnpm lint` | `uv run ruff check` and `uv run ruff format --check` |
+| Types | `pnpm typecheck` | type checker chosen in M0-2 |
+| Unit and integration tests | `pnpm test` | `uv run pytest` |
+| End to end (Playwright on Electron with the test stack) | `pnpm e2e` | |
+| Contract drift (generated files match the server) | `pnpm contracts:check` | |
+| Licences (no GPL or unknown licence in shipped dependencies) | `pnpm licenses:check` | licence check chosen in M0-2 |
+
+`pnpm gate` runs every gate of both languages in one run and exits non-zero on any failure. Plan review and code review are recorded in the slice doc.
 
 - A failed gate stays failed until a new run passes. Never edit a gate record.
 - When waiting for CI on a commit, use the full commit SHA, and read the exit status and job lines.
