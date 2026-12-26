@@ -21,7 +21,7 @@ pnpm dev
 
 ![Basira in the light theme with the synthetic sample studies open: the series of a chest CT, a chest X-ray and a brain MR on the left, the first axial CT image at the top of the chest in the middle with window 1700 and level -200, image 1 of 12, a tool bar and a playback bar whose controls do not work yet, and a status bar with the non-diagnostic notice](docs/screenshots/M2-1/samples.png)
 
-Today the application can open a folder (File > Open folder, Ctrl+O) or files and folders dropped on the window, and the built-in synthetic sample studies, list their studies and series and show the first image of the selected series with the file's own window; scrolling and image tools do not work yet. It has the menus, the start page, the status bar and light and dark themes. Nothing opened is saved or sent. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
+Today the application can open a folder (File > Open folder, Ctrl+O), a media set through its DICOMDIR (Ctrl+Shift+O) or files and folders dropped on the window, and the built-in synthetic sample studies, list their studies and series and show the first image of the selected series with the file's own window; scrolling and image tools do not work yet. It has the menus, the start page, the status bar, light and dark themes and a list of the keyboard shortcuts that work (Ctrl+/). Nothing opened is saved or sent. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
 ## Status
 
@@ -32,8 +32,8 @@ The first goal is every screen and feature of a recorded reference application, 
 | Step | State | What works |
 |---|---|---|
 | M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. The performance baseline waits until after R1 to R8 |
-| R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes and Exit. Commands whose features do not exist yet are disabled |
-| R2 Open studies from this computer | In progress | Open a folder, drop files or open the synthetic sample studies, progress with Cancel, the list of skipped files, and the series list without thumbnails. DICOMDIR and recent are not done |
+| R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes, the keyboard shortcuts list and Exit. Commands whose features do not exist yet are disabled |
+| R2 Open studies from this computer | In progress | Open a folder, a DICOMDIR or the synthetic sample studies, or drop files, progress with Cancel, the list of skipped files, and the series list without thumbnails. Recent is not done |
 | R3 Viewer | In progress | The first image of a series, fitted, with the file's window and the image count. The tool bar and playback bar are drawn but disabled |
 | R4 Measurements on the image | Planned | |
 | R5 Settings | Planned | |

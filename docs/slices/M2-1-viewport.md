@@ -60,12 +60,13 @@ After the merge with the sample studies ([M1-11](M1-11-samples.md)): "Open sampl
 | `viewport.held()` reports what is cached | The tests read it from the built chunk; the page does not use it |
 | `pnpm dev` leaves the loader out of pre-bundling and names its codec dependencies | Without it no image was shown in development |
 | The active tool's text is darker than the recorded blue | The recorded one is 4.24:1 on its background |
+| `tools/ci/check_licenses.py` allows `argparse`, `caniuse-lite`, `pako` and `spark-md5` each under its own licence only | Owner approval, 2026-12-26; the general allow list is unchanged |
 
 ## Findings
 
 - A file without the File Meta Information Group Length (0002,0000) is listed but cannot be shown: the loader refuses it. PS3.10 requires the element, but the indexer accepts such a file. The synthetic files of `test/dicom.ts` now have it.
 - The loader's file cache has no size limit; the 1 GiB limit covers decoded images only. Only the first image of each viewed series is held now. Scrolling must bound it.
-- Cornerstone's dependencies carry four licences that `tools/ci/check_licenses.py` does not allow: `argparse` (Python-2.0), `caniuse-lite` (CC-BY-4.0), `pako` (MIT AND Zlib) and `spark-md5` (WTFPL OR MIT). The check fails until the owner decides. `tools/ci/check_licenses.py` is left as it is.
+- Cornerstone's dependencies carry four licences that were not on the allow list: `argparse` (Python-2.0), `caniuse-lite` (CC-BY-4.0), `pako` (MIT AND Zlib) and `spark-md5` (WTFPL OR MIT). The owner approved them on 2026-12-26 for these four packages only (see Decisions).
 
 ## Results
 
@@ -80,17 +81,23 @@ Before the merge with M1-11 and R1-6:
 | `pnpm licenses:check` | **fail**, the four packages above |
 | `pnpm dev`, one uncompressed file dropped on the window | shown, after the configuration change above |
 
-On the merged tree:
+On the merged tree, with M1-12 (DICOMDIR) and R1-1 (shortcuts list):
 
 | Check | Result |
 |---|---|
 | `pnpm install --frozen-lockfile` | pass |
 | `pnpm lint`, `pnpm typecheck` | pass |
-| `pnpm test` | pass, 148 tests |
-| `pnpm e2e`, one run, at most 3 workers | pass, 79 tests |
+| `pnpm test` | pass, 165 tests |
+| `pnpm e2e` (build, then Playwright), one run, 3 workers | pass, 88 tests |
+| `pnpm contracts:check` | pass |
+| `pnpm licenses:check` | pass, 16 Python and 85 npm packages |
 | markdownlint, links, README, parity, secret and no-DICOM checks, `git diff --check` | pass |
 
-`pnpm contracts:check`, `pnpm licenses:check` and `pnpm dev` were not run again after the merge.
+`pnpm dev` and `pnpm services:check` were not run on the merged tree.
+
+`e2e/dicomdir.spec.ts` now also checks that the first image is shown after a DICOMDIR is opened. With the viewer given a wrong image id, four of its five tests failed; the source was restored.
+
+The licence check was run once with entries added to its npm list: four other packages with the four licences, `pako` under CC-BY-4.0 and `argparse` under GPL-3.0. All six were refused; the script was restored.
 
 The renderer build grew from 599 kB to 9.1 MB, not minified. The start page loads 609 kB of script and style (599 kB before). The rest is loaded with the first study: the viewer (6.0 MB), its worker (0.5 MB) and the codecs.
 

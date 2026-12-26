@@ -148,3 +148,52 @@ function encapsulated(frame: Uint8Array): Buffer {
     tag(0xfffe, 0xe0dd, 0),
   ])
 }
+
+/** A record of a directory: a Referenced File ID, or the fields of one. */
+export type DirectoryRecord = string | { file?: string; inUse?: number; type?: string }
+
+/** A DICOMDIR. The offsets between records are left zero: they are not followed by the app. */
+export function dicomdir(records: DirectoryRecord[], { undefinedLength = false } = {}): Buffer {
+  const e = (tag: number, vr: string, value: Value) => element(tag, vr, value, false)
+  const zero = new Uint8Array(4)
+  const header = (tag: number, length: number) => {
+    const head = Buffer.alloc(8)
+    head.writeUInt16LE(tag >>> 16, 0)
+    head.writeUInt16LE(tag & 0xffff, 2)
+    head.writeUInt32LE(length, 4)
+    return head
+  }
+  const open = 0xffffffff
+  const items = records.map((given) => {
+    const record = typeof given === 'string' ? { file: given } : given
+    const body = Buffer.concat([
+      e(0x00041400, 'UL', zero),
+      e(0x00041410, 'US', record.inUse ?? 0xffff),
+      e(0x00041420, 'UL', zero),
+      e(0x00041430, 'CS', record.type ?? (record.file === undefined ? 'PATIENT' : 'IMAGE')),
+      e(0x00041500, 'CS', record.file),
+    ])
+    return undefinedLength
+      ? Buffer.concat([header(0xfffee000, open), body, header(0xfffee00d, 0)])
+      : Buffer.concat([header(0xfffee000, body.length), body])
+  })
+  const body = Buffer.concat(items)
+  const sequence = Buffer.alloc(12)
+  sequence.writeUInt16LE(0x0004, 0)
+  sequence.writeUInt16LE(0x1220, 2)
+  sequence.write('SQ', 4)
+  sequence.writeUInt32LE(undefinedLength ? open : body.length, 8)
+  return Buffer.concat([
+    Buffer.alloc(128),
+    Buffer.from('DICM'),
+    element(0x00020002, 'UI', '1.2.840.10008.1.3.10', false),
+    element(0x00020010, 'UI', EXPLICIT, false),
+    e(0x00041130, 'CS', 'SYNTHETIC'),
+    e(0x00041200, 'UL', zero),
+    e(0x00041202, 'UL', zero),
+    e(0x00041212, 'US', 0),
+    sequence,
+    body,
+    ...(undefinedLength ? [header(0xfffee0dd, 0)] : []),
+  ])
+}

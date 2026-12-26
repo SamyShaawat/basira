@@ -10,11 +10,17 @@ const cards = [
   ],
 ] as const
 
-type Props = { onOpenFolder: () => void; onOpenSamples: () => void; onReturn?: () => void }
+type Props = {
+  onOpenFolder: () => void
+  onOpenDicomdir: () => void
+  onOpenSamples: () => void
+  onShortcuts: () => void
+  onReturn?: () => void
+}
 
-export function StartPage({ onOpenFolder, onOpenSamples, onReturn }: Props) {
-  // What each card does; the DICOMDIR does not work yet.
-  const run = [onOpenFolder, undefined, onOpenSamples]
+export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onShortcuts, onReturn }: Props) {
+  // What each card does.
+  const run = [onOpenFolder, onOpenDicomdir, onOpenSamples]
   return (
     <main className="start">
       <div className="column">
@@ -46,7 +52,6 @@ export function StartPage({ onOpenFolder, onOpenSamples, onReturn }: Props) {
               key={title}
               type="button"
               className="card"
-              disabled={!run[index]}
               onClick={run[index]}
             >
               <strong>{title}</strong>
@@ -54,8 +59,8 @@ export function StartPage({ onOpenFolder, onOpenSamples, onReturn }: Props) {
             </button>
           ))}
         </div>
-        <p className="muted hint">Dropping a folder or files on this window works too.</p>
-        <button type="button" className="link" disabled>
+        <p className="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+        <button type="button" className="link" onClick={onShortcuts}>
           Keyboard shortcuts
         </button>
         <p className="muted">

@@ -7,6 +7,7 @@ import {
   appDir,
   choose,
   connections,
+  drop,
   expect,
   fetchInstance,
   indexer,
@@ -36,13 +37,6 @@ const chest = (root: string) => {
   })
 }
 
-async function drop(page: Page, files: string[]) {
-  const cdp = await page.context().newCDPSession(page)
-  const data = { items: [], files, dragOperationsMask: 1 }
-  for (const type of ['dragEnter', 'dragOver', 'drop'] as const)
-    await cdp.send('Input.dispatchDragEvent', { type, x: 700, y: 500, data })
-  await cdp.detach()
-}
 
 const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
 const status = (page: Page) => page.getByRole('status')

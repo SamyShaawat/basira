@@ -28,6 +28,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - The first image of the selected series is shown, fitted to the viewport with the aspect ratio of its pixel spacing and with the file's own window. A viewport that cannot show an image says why. The tool bar and playback bar of the recorded screen are drawn with every control disabled. Scrolling and tools come later.
+- A "Keyboard shortcuts" list of the keys that work now (Ctrl+/, the Help menu or the start page link). The keys cannot be changed yet.
+- A media set can be opened through its DICOMDIR file (File menu, Open list, start page card, Ctrl+Shift+O, or the file dropped on the window). References that are absent or leave the media folder are named in the list of skipped files and are not opened.
 - "Open sample study" (menus, Open list, start page) opens three synthetic studies (chest CT, chest X-ray, brain MR) that are computed in memory and marked as samples; nothing is written to disk.
 - A folder, or files and folders dropped on the window, can be opened for the session: DICOM files are found by their content, studies and series are listed, skipped files are named with the reason, and reading shows progress and can be cancelled. Close study and the start page with a way back work.
 - Logo in the Windows taskbar and the Linux dock.
