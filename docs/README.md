@@ -4,7 +4,7 @@ The documents below describe the desktop application and the servers in an insti
 
 | Document | Content |
 |---|---|
-| [analysis/original-app-analysis.md](analysis/original-app-analysis.md) | Published behaviour of the original application and our coverage of it |
+| [analysis/original-app-analysis.md](analysis/original-app-analysis.md) | Published and recorded behaviour of the original application and our coverage of it |
 | [analysis/recorded-evidence.md](analysis/recorded-evidence.md) | What the recorded session of the original application shows, frame by frame |
 | [analysis/reference-analysis.md](analysis/reference-analysis.md) | What is known about the original product and the benchmark viewer |
 | [analysis/ui-inventory.md](analysis/ui-inventory.md) | Screen-by-screen inventory of the benchmark viewer and our planned screens |
@@ -13,5 +13,6 @@ The documents below describe the desktop application and the servers in an insti
 | [adr/](adr/README.md) | Architecture decision records |
 | [planning/implementation-plan.md](planning/implementation-plan.md) | Milestones and slices |
 | [testing/parity-test-plan.md](testing/parity-test-plan.md) | Test, safety and parity plan |
+| [testing/parity-table.md](testing/parity-table.md) | Status of each recorded feature of the original |
 | [process/workflow.md](process/workflow.md) | Delivery workflow and gates |
 | [reference/ohif/](reference/ohif/README.md) | Screenshots of the benchmark viewer and how they were captured |

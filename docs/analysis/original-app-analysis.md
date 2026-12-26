@@ -1,10 +1,12 @@
-# Original application: published behaviour
+# Original application: published and recorded behaviour
 
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
+Proposed 2026-12-26, waiting for the owner: what was added from the recorded session (rows 51 onward, their counts and the requirements marked "proposed").
+
 Date: 2026-12-26
 
-This describes "AI DICOM Reader" 1.1 by Bytesweavers as its vendor publishes it. It is the feature list we match first, with our own code, name and design.
+This describes "AI DICOM Reader" by Bytesweavers as its vendor publishes it and as a recorded session shows it. It is the feature list we match first, with our own code, name and design.
 
 ## Sources and method
 
@@ -12,22 +14,25 @@ This describes "AI DICOM Reader" 1.1 by Bytesweavers as its vendor publishes it.
 |---|---|
 | [Microsoft Store listing](https://apps.microsoft.com/detail/9NXS0T26ZDN5) | Description and nine screenshots, viewed in a browser |
 | [Vendor product page](https://bytesweavers.tech/ai-dicom-reader/) | Feature list and intended audience |
+| Recorded session on Windows 11 ([recorded-evidence.md](recorded-evidence.md)) | 133 frames and four exports, made with the built-in synthetic samples |
 
-Every statement about the original here is **Verified (published)**: shown or stated by the vendor, not tested by us. Anything else is **Unknown**.
+Statements about the original have one of two labels. **Verified (published)**: shown or stated by the vendor, not tested by us; this covers rows 1 to 50 and the screens below. **Verified (recorded)**: seen in the recorded session; this covers rows 51 onward. Anything else is **Unknown**.
 
 Limits:
 
-- The product was never run.
-- The local copy was not run, unpacked or decompiled; see [reference-analysis.md](reference-analysis.md).
+- We did not run the product. It was recorded in a separate session on a Windows PC.
+- Nothing was unpacked or decompiled.
+- AI answers in the recording came from a stand-in server with placeholder text. They show the interface, not any model.
 - No image or text from the sources is copied into this repository. The sketches below are our own.
-- A screenshot shows one state. What happens on a click, on an error or with other data is not known from it.
-- The vendor page claims multiplanar reconstruction and metadata extraction; no screenshot shows either.
+- A screenshot or frame shows one state. What it does not show is not known from it.
+- The vendor page claims multiplanar reconstruction and metadata extraction; neither a screenshot nor the recording shows either.
+- The recording also differs from the published description: no Stop button in chat (frames 106 to 109) and no toolbar overflow menu was found.
 
 ## Product facts
 
 | Fact | Value |
 |---|---|
-| Publisher and version | Bytesweavers, 1.1 |
+| Publisher | Bytesweavers |
 | System | Windows 10 build 17763 or later; 4 GB RAM, 6 GB recommended; about 1.3 GB |
 | Price | 11.99 USD, one-time |
 | Intended use | Education, research and reference; not for diagnosis |
@@ -124,7 +129,7 @@ Nine steps that highlight real controls, with back, next and skip. It can be rep
 
 ## Feature table
 
-"In plan" says whether our requirements had the feature before the published description was found (**before**) or gained it because of it (**added**). "Same" means the same function with our own design. "Not covered" means no requirement of ours describes it. A requirement on an Unknown row is our nearest one, not a match.
+"In plan" says whether our requirements had the feature before the published description was found (**before**) or gained it because of it (**added**). "Same" means the same function with our own design. "Not covered" means no requirement of ours describes it. A requirement on an Unknown row is our nearest one, not a match. For rows 51 onward, "before" means an existing requirement already had the feature, and "added" means one was added or changed because of the recording (proposed).
 
 | # | Feature | Evidence | Requirement | Milestone | In plan | Class |
 |---|---|---|---|---|---|---|
@@ -178,28 +183,36 @@ Nine steps that highlight real controls, with back, next and skip. It can be rep
 | 48 | Guided tour of 9 steps with skip and replay (Help or F1) | Store | APP-05 | M5 | added | Same |
 | 49 | Viewing works offline | Store, vendor page | IMP-01 | M1 | before | Different by design |
 | 50 | Runs on Windows 10 (build 17763) or later | Store | NFR-PLAT-01 | M10 | before | Different by design |
-| 51 | Contents of the preferences screen | - | SET-01 | M2 | - | Unknown |
-| 52 | All menu items | - | APP-06 | M1 | - | Unknown |
-| 53 | List of keyboard shortcuts | - | SET-02 | M2 | - | Unknown |
-| 54 | Full preset values | - | VIEW-03 | M2 | - | Unknown |
-| 55 | Analysis choices beyond the default | - | ORC-11 | M5 | - | Unknown |
-| 56 | Multiplanar reconstruction screen | - | MPR-01 | M4 | - | Unknown |
-| 57 | Metadata screen | - | VIEW-12 | M2 | - | Unknown |
-| 58 | Error states | - | - | - | - | Unknown |
-| 59 | Whether sessions are saved | - | - | - | - | Unknown |
+| 51 | Contents of the preferences screen | Recording, frames 59-71 | SET-01, SET-05, SET-06 | M2, M5 | added | Different by design |
+| 52 | All menu items | Recording, frames 2-5, 83 | APP-06 | M1 | before | Same |
+| 53 | List of keyboard shortcuts | Recording, frame 45 | SET-02, VIEW-18 | M2 | added | Same |
+| 54 | Full preset values | Recording, frames 6-12, 132 | VIEW-03 | M2 | added | Different by design |
+| 55 | Analysis choices: this image, quick sample, every image, every series | Recording, frame 19 | ORC-11 | M5 | added | Same |
+| 56 | Multiplanar reconstruction screen | Not found in the recording | MPR-01 | M4 | - | Unknown |
+| 57 | Metadata screen | Recording, frame 68: only an overlay setting, no overlay visible | VIEW-12 | M2 | - | Unknown |
+| 58 | Error states | Recording, frames 85, 86, 122-126 | IMP-10, ORC-06 | M1, M5 | added | Different by design |
+| 59 | Whether sessions are saved | Recording, recorder's notes: work is lost on close with no question; no frame shows the close | APP-08 | M3 | added | Different by design |
+| 60 | Recent list | Recording, frames 2, 46, 83: never seen enabled | IMP-11 | M1 | added | Different by design |
+| 61 | Models added by the user (custom models) | Recording, frames 66, 71, 72 | ORC-12 | M5 | added | Different by design |
+| 62 | Analysis settings | Recording, frame 67 | SET-06 | M5 | added | Same |
+| 63 | Summary language | Recording, frame 67 | SET-06 | M5 | added | Same |
+| 64 | Welcome dialog, What's new and About | Recording, frames 44, 46, 47, 50-55 | APP-09 | M5 | added | Same |
+| 65 | A failed open closes the open study | Recording, frames 122, 124 | IMP-10 | M1 | added | Different by design |
+| 66 | Clear removes drawings; cleared values stay in the summary | Recording, frames 27, 111 | MEAS-14 | M3 | added | Different by design |
+| 67 | AI auto-measurements option (off; effect not demonstrated) | Recording, frame 67 | - | - | - | Unknown |
+| 68 | Let AI choose the series (effect not demonstrated) | Recording, frames 4, 19 | - | - | - | Unknown |
+| 69 | Start page while a study is open, with a way back | Recording, frames 3, 84 | APP-03 | M1 | added | Same |
 
 ## Coverage
 
-| Count | Number |
-|---|---|
-| Features listed | 59 |
-| Published features | 50 |
-| Published and covered by a requirement | 50 of 50 |
-| Of those, already in our plan before | 28 |
-| Of those, added now | 22 |
-| Of those, different by design | 10 |
-| Published and not covered | 0 |
-| Unknown (not published) | 9 |
+| Count | Published (rows 1-50) | Recorded (rows 51-69) |
+|---|---|---|
+| Features listed | 50 | 19 |
+| Covered by a requirement | 50 of 50 | 15 of 19 |
+| Of those, already in our plan before | 28 | 1 |
+| Of those, added or changed | 22 | 14 |
+| Of those, different by design | 10 | 8 |
+| Unknown | 0 | 4 |
 
 Covered means a requirement exists. Nothing is built yet, so nothing is matched in software.
 
@@ -210,49 +223,26 @@ Covered means a requirement exists. Nothing is built yet, so nothing is matched 
 - Summary export works as in the original, with a notice on every page. An administrator setting can also require a clinician's approval; it is on by default outside synthetic-data mode.
 - The application is used inside an institute, so users sign in and study data stays in its systems.
 - It runs on Windows 11 and Ubuntu.
+- Proposed 2026-12-26, waiting for the owner: a failed open keeps the open study, unsaved work gets a question, cleared drawings leave the summary, and chat can be stopped. ORC-15, ORC-16 and [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) would change rows 26 to 29 and 42.
 - After the original's feature set come study search in the institute's systems and the orchestrator functions (retrieval and MCP tools).
 
 ## Unknown, and how to settle it
 
-A licensed copy bought from the Microsoft Store, on a Windows 10 or 11 PC, would settle these. The local copy on disk is not used.
+The steps still open need a Windows PC.
 
 Rules:
 
-- Use **only the built-in synthetic samples** and the two made-up items of step 1. Never open a real patient's images, and enter no patient or institute information.
+- Use **only the built-in synthetic samples** and synthetic files. Never open a real patient's images, and enter no patient or institute information.
 - Follow the product's licence. Keep screenshots and notes outside the repository unless the licence allows publishing them.
-- Enter no cloud API key, and never show one in a screenshot.
+- Enter no real cloud API key, and never show one in a screenshot.
 - Describe behaviour in your own words.
-
-For each step take a screenshot, fill in "Result", and note anything that differs from this document or has no row in the feature table.
 
 | Step | Area | Do | Record | Result |
 |---|---|---|---|---|
-| 1 | Setup | Install from the Microsoft Store on a Windows 10 or 11 PC. Make an empty folder and a text file renamed to `wrong.dcm`. | Version, Windows version, window size, install size | |
-| 2 | Start page | Open the application and do nothing else | Every card, button, link and notice, in your own words | |
-| 3 | Sample study | Open each built-in sample | Samples offered, series, modality, image counts, loading indicator | |
-| 4 | Menus | Open File, View, Analyze and Help; open every submenu | Every item, its order, shortcut and when it is greyed out | |
-| 5 | Open | Use the Open button and its drop-down; open a sample folder, a DICOMDIR if a sample provides one, and drag and drop | Choices, dialogs, what replaces or adds to the open study | |
-| 6 | Series tree | Expand, collapse, click, double-click and right-click studies and series | Fields shown, selection look, context menu | |
-| 7 | Tools | Use Select, Pan, Measure, Angle, ROI and Contrast in turn | Mouse buttons, cursor, what is drawn, units and decimals | |
-| 8 | Overflow tools | Open the toolbar overflow and use every entry | Name and effect of each tool | |
-| 9 | Edit measurements | Select, move, resize and delete a measurement; try undo | What is possible and by which action | |
-| 10 | Mouse and wheel | Wheel, right drag, middle drag, also with Ctrl and Shift | Effect of each | |
-| 11 | Presets | Choose every preset | Name, window and level shown for each | |
-| 12 | Playback | Play, pause, previous, next, drag the slider | Speed, looping, image number text | |
-| 13 | Readout | Move over the image and finish a region | Format of position, value and result | |
-| 14 | Keyboard | Open the shortcuts list; try each key | Key and action | |
-| 15 | Dialogs | Open every dialog from menus and buttons, including About | Title, controls, defaults, buttons | |
-| 16 | Preferences | Open settings. Do not type or show any API key; cover key fields in screenshots | Every setting with its default | |
-| 17 | Theme | Switch light and dark, restart | What changes and whether it is kept | |
-| 18 | MPR and metadata | Find and open both, if present | Layout, controls, how to leave, fields shown | |
-| 19 | Wrong file | Open `wrong.dcm` | What happens and the message, summarised | |
-| 20 | Empty folder | Open the empty folder | What happens and the message, summarised | |
-| 21 | No model | Start an analysis before choosing a model | Message and what stays enabled | |
-| 22 | Local model | Install a local model from the models dialog (needs Ollama and a download). Enter no cloud API key. | Model list, advice, progress, cancel, select, test | |
-| 23 | Analysis | Run on a sample with the local model at each depth and each choice of what to analyse; cancel one run | Choices, image count, destination notice, progress, observation cards, jump to image | |
-| 24 | Chat | Ask with and without the image on screen; stop; clear | Streaming, buttons, what clear removes | |
-| 25 | Summary | Open, edit, preview | Sections, default text, warnings, whether measurements appear | |
-| 26 | Each export | Export PDF, Word, HTML and text; open print preview | File names, layout, notice on each page, differences between formats | |
-| 27 | Saving | Close and reopen the application and the same sample | Which measurements, observations, chat and summary remain | |
-| 28 | Tour | Run all nine steps; use back and skip; replay from Help and F1 | Control highlighted and point made at each step | |
-| 29 | Small window | Set the window to 1024x700 | What hides, wraps or scrolls | |
+| 1 | Open | Drag and drop files and a folder; open a folder, then use Open recent; open a DICOMDIR made from synthetic data | What opens and what it replaces | |
+| 2 | MPR and metadata | Look for both, and for a toolbar overflow menu | Where they are, or that they do not exist | |
+| 3 | Keys and mouse | Middle-button drag, Enter in chat, Ctrl+. and Ctrl+Shift+S, change the playback speed | Effect of each | |
+| 4 | Local model | Download a model with Ollama; try Test key with a made-up key | Progress, cancel, messages | |
+| 5 | Analysis | With a real local model: every series, Let AI choose, each depth, study context, auto-measurements on | What is sent and shown | |
+| 6 | Saving | Measure, close the application and reopen it | Whether it asks and what remains | |
+| 7 | Small window | Set the window to 1024x700 | What hides, wraps or scrolls | |

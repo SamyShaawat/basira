@@ -17,6 +17,7 @@ One file per decision. The current design is in [system-architecture.md](../arch
 | [0011](0011-disable-sources-without-user-permissions.md) | Keep sources without per-user permissions disabled | accepted | 2026-12-26 |
 | [0012](0012-monorepo-generated-contracts.md) | Monorepo with generated API contracts | accepted | 2026-12-26 |
 | [0013](0013-desktop-renders-model-images.md) | The desktop renders every image sent to a model; local studies can use AI | accepted | 2026-12-26 |
+| [0014](0014-local-ollama-and-optional-cloud-providers.md) | Local Ollama and optional cloud providers behind one provider interface | proposed | 2026-12-26 |
 
 ## How to add one
 
