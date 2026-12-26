@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The desktop window could stay hidden on a machine without a GPU.
 - A shortcut pressed just as the menu bar appeared could be lost.
+- With a proxy set, the application could ask it for a connection to a spelling dictionary server at startup.
 
 ### Changed
 
