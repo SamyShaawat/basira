@@ -17,7 +17,7 @@ function entries(page: Page, name: string) {
 
 const open = [
   'Open folder...|Ctrl+O|on',
-  'Open DICOMDIR...|Ctrl+Shift+O|off',
+  'Open DICOMDIR...|Ctrl+Shift+O|on',
   'Open sample study||on',
 ]
 const menus = {
@@ -80,7 +80,7 @@ test('every menu lists its entries, and only what works is enabled', async ({ pa
   }
 })
 
-test('the Open button lists the ways to open, DICOMDIR and recent disabled', async ({ page }) => {
+test('the Open button lists the ways to open, recent disabled', async ({ page }) => {
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   expect(await entries(page, 'Open')).toEqual([...open, '-', 'Open recent|▸|off'])
 })
@@ -95,11 +95,10 @@ test('shows the start page with what does not work yet disabled', async ({ page 
     'No AI model',
     'Tour',
     'Take the guided tour',
-    /^Open a DICOMDIR/,
     'Keyboard shortcuts',
   ])
     await expect(page.getByRole('button', { name, exact: true })).toBeDisabled()
-  for (const name of [/^Open a folder/, 'Open the sample study', /^Try the sample studies/])
+  for (const name of [/^Open a folder/, /^Open a DICOMDIR/, 'Open the sample study', /^Try the sample studies/])
     await expect(page.getByRole('button', { name })).toBeEnabled()
 })
 
@@ -124,7 +123,8 @@ test('works the menus from the keyboard', async ({ page }) => {
   await expect(item('Open folder...')).toBeFocused()
 
   // A disabled entry does nothing and the menu stays.
-  await page.keyboard.press('ArrowDown')
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown')
+  await expect(item('Open recent')).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('menu', { name: 'File' })).toBeVisible()
   await page.keyboard.press('Escape')

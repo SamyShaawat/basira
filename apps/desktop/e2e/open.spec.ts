@@ -8,12 +8,14 @@ import {
   appDir,
   choose,
   connections,
+  drop,
   expect,
   fetchInstance,
   indexer,
   launch,
   lowContrast,
   test as base,
+  write,
 } from './app'
 import { serve } from './servers'
 
@@ -26,15 +28,6 @@ const test = base.extend<{ data: string }>({
     await rm(data, { recursive: true, force: true, maxRetries: 10 })
   },
 })
-
-async function write(root: string, files: Record<string, Buffer | string>): Promise<string> {
-  for (const [name, content] of Object.entries(files)) {
-    const path = join(root, name)
-    await mkdir(join(path, '..'), { recursive: true })
-    await writeFile(path, content)
-  }
-  return root
-}
 
 /** Three images in one series and one in another, three folders deep, under any names. */
 const chest = (root: string) => {
@@ -58,14 +51,6 @@ async function openFolder(app: ElectronApplication, page: Page, path: string | n
   await choose(app, path)
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
   await page.keyboard.press('Control+o')
-}
-
-async function drop(page: Page, files: string[]) {
-  const cdp = await page.context().newCDPSession(page)
-  const data = { items: [], files, dragOperationsMask: 1 }
-  for (const type of ['dragEnter', 'dragOver', 'drop'] as const)
-    await cdp.send('Input.dispatchDragEvent', { type, x: 700, y: 500, data })
-  await cdp.detach()
 }
 
 const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
