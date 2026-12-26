@@ -36,7 +36,7 @@ select = ["ASYNC", "B", "E", "F", "I", "PT", "RUF", "S", "SIM", "UP", "W"]
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
-files = ["src", "tests"]
+files = ["src", "tests", "scripts"]
 
 [tool.pytest]
 testpaths = ["tests"]

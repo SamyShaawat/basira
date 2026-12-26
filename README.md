@@ -23,12 +23,13 @@ The first release matches the features that an existing Windows product publishe
 |---|---|
 | `apps/desktop/` | Desktop application (skeleton) |
 | [`services/orchestrator/`](services/orchestrator/README.md) | Server (skeleton) |
+| `packages/contracts/` | OpenAPI description and the TypeScript types generated from it |
 | `docs/` | Analysis, requirements, architecture, plan, test plan, workflow and benchmark screenshots |
 | `tools/phantom/` | Generator of synthetic CT test data |
 | `tools/ci/` | Scripts run by CI |
 | `.github/` | CI workflow, issue forms and pull request template |
 
-The folders `packages/` and `deploy/` are created when their first code lands.
+The folder `deploy/` is created when its first code lands.
 
 ## Synthetic test data
 
@@ -42,7 +43,7 @@ Geometry and ground truth are in [tools/phantom/README.md](tools/phantom/README.
 
 ## Develop
 
-Desktop application only. Needs Node 24 or newer and pnpm 10.28.2. From the project root:
+Desktop application and API types; the server has [its own commands](services/orchestrator/README.md). Needs Node 24 or newer and pnpm 10.28.2. From the project root:
 
 ```bash
 pnpm install     # also downloads Electron
@@ -52,6 +53,8 @@ pnpm typecheck
 pnpm test        # unit tests
 pnpm build
 pnpm e2e         # builds, then opens the app for a launch test
+pnpm contracts:generate  # after an API change (needs uv)
+pnpm contracts:check     # fails if packages/contracts differs from the server
 ```
 
 On Ubuntu, Electron can fail to start its sandbox; see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).

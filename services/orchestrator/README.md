@@ -28,7 +28,7 @@ uv run --env-file .env python -m orchestrator
 curl -i http://127.0.0.1:8000/health
 ```
 
-The interactive API pages and the schema are not served. The schema is available in code with `create_app(settings).openapi()`.
+The interactive API pages and the schema are not served. The schema is available in code with `create_app(settings).openapi()`. `scripts/export_openapi.py` writes it to `packages/contracts`; after an API change run `pnpm contracts:generate` in the project root.
 
 There is no access log, because uvicorn's prints the query string.
 
