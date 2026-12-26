@@ -1,9 +1,24 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { channels, type Bridge } from '../shared/ipc'
 
 // One function per channel. The page never gets ipcRenderer itself.
 const bridge: Bridge = {
   serverStatus: () => ipcRenderer.invoke(channels.serverStatus),
   exit: () => ipcRenderer.invoke(channels.exit),
+  openFolder: () => ipcRenderer.invoke(channels.openFolder),
+  openDropped: async (files) => {
+    // A File made by script has no path and is left out.
+    const paths = files.map((file) => webUtils.getPathForFile(file)).filter(Boolean)
+    return paths.length
+      ? ipcRenderer.invoke(channels.openDropped, paths)
+      : { state: 'cancelled' }
+  },
+  cancelOpen: () => ipcRenderer.invoke(channels.cancelOpen),
+  closeStudy: () => ipcRenderer.invoke(channels.closeStudy),
+  onProgress: (listener) => {
+    const forward = (_event: IpcRendererEvent, files: number) => listener(files)
+    ipcRenderer.on(channels.progress, forward)
+    return () => void ipcRenderer.removeListener(channels.progress, forward)
+  },
 }
 contextBridge.exposeInMainWorld('basira', bridge)

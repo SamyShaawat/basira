@@ -56,3 +56,35 @@ export const test = base.extend<{
     await use(await app.firstWindow())
   },
 })
+
+/** Texts of elements that are not greyed and are below 4.5:1 against the nearest painted background. */
+export function lowContrast(): string[] {
+  const rgb = (color: string) => color.match(/[\d.]+/g)!.map(Number)
+  const luminance = (color: number[]) => {
+    const [r, g, b] = color.slice(0, 3).map((value) => {
+      const c = value / 255
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  const background = (element: Element | null): number[] => {
+    if (!element) return [255, 255, 255]
+    const color = rgb(getComputedStyle(element).backgroundColor)
+    return color[3] === 0 ? background(element.parentElement) : color
+  }
+  return [...document.querySelectorAll('body *:not(svg *)')].flatMap((element) => {
+    const text = [...element.childNodes]
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent)
+      .join('')
+      .trim()
+    // Only the greyed menu entries: the disabled controls of the page look enabled.
+    if (!text || element.closest('[aria-disabled="true"]')) return []
+    const [light, dark] = [
+      luminance(rgb(getComputedStyle(element).color)),
+      luminance(background(element)),
+    ].sort((a, b) => b - a)
+    const ratio = (light! + 0.05) / (dark! + 0.05)
+    return ratio < 4.5 ? [`${text}: ${ratio.toFixed(2)}`] : []
+  })
+}

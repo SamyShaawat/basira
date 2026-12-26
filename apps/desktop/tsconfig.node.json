@@ -4,5 +4,5 @@
     "lib": ["es2023", "dom"],
     "types": ["node", "electron-vite/node"]
   },
-  "include": ["src/main", "src/preload", "src/shared", "src/renderer/env.d.ts", "src/core", "test", "e2e", "*.config.ts"]
+  "include": ["src/main", "src/indexer", "src/preload", "src/shared", "src/renderer/env.d.ts", "src/core", "test", "e2e", "*.config.ts"]
 }
