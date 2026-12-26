@@ -1,5 +1,5 @@
 import { _electron, test as base, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -90,4 +90,39 @@ export function lowContrast(): string[] {
     const ratio = (light! + 0.05) / (dark! + 0.05)
     return ratio < 4.5 ? [`${text}: ${ratio.toFixed(2)}`] : []
   })
+}
+
+/** The native dialog cannot be driven: main's call to it is answered here. */
+export const choose = (app: ElectronApplication, path: string | null) =>
+  app.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = (async (_window: unknown, options: unknown) => {
+      Object.assign(globalThis, { asked: options })
+      return { canceled: !path, filePaths: path ? [path] : [] }
+    }) as typeof dialog.showOpenDialog
+  }, path)
+
+export const fetchInstance = (page: Page, id: string) =>
+  page.evaluate(async (id) => {
+    const response = await fetch(`dicom://instance/${id}`)
+    return { status: response.status, bytes: [...new Uint8Array(await response.arrayBuffer())] }
+  }, id)
+
+export const indexer = (app: ElectronApplication) =>
+  app.evaluate(({ app }) =>
+    app.getAppMetrics().find((process) => process.name === 'basira-indexer')?.pid,
+  )
+
+/** The addresses a finished run connected to, from the net log it wrote. */
+export async function connections(netLog: string): Promise<string[]> {
+  const log = JSON.parse(await readFile(netLog, 'utf8')) as {
+    constants: { logEventTypes: Record<string, number> }
+    events: { type: number; params?: Record<string, unknown> }[]
+  }
+  const names = new Map(Object.entries(log.constants.logEventTypes).map(([k, v]) => [v, k]))
+  const targets = log.events.flatMap(({ type, params }) => {
+    const target = params?.['address'] ?? params?.['host']
+    return /CONNECT|HOST_RESOLVER|DNS/.test(names.get(type)!) && target ? [String(target)] : []
+  })
+  // Chromium's IPv6 route check connects a UDP socket to this address and sends nothing.
+  return targets.filter((target) => target !== '[2001:4860:4860::8888]:443')
 }

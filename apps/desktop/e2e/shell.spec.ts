@@ -18,7 +18,7 @@ function entries(page: Page, name: string) {
 const open = [
   'Open folder...|Ctrl+O|on',
   'Open DICOMDIR...|Ctrl+Shift+O|off',
-  'Open sample study||off',
+  'Open sample study||on',
 ]
 const menus = {
   File: [
@@ -50,7 +50,7 @@ const menus = {
     'Interactive tour|F1|off',
     'Welcome and tutorial...||off',
     "What's new||off",
-    'Open sample study||off',
+    'Open sample study||on',
     'Keyboard shortcuts|Ctrl+/|off',
     '-',
     'About and terms||off',
@@ -80,7 +80,7 @@ test('every menu lists its entries, and only what works is enabled', async ({ pa
   }
 })
 
-test('the Open button lists the ways to open, only the folder enabled', async ({ page }) => {
+test('the Open button lists the ways to open, DICOMDIR and recent disabled', async ({ page }) => {
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   expect(await entries(page, 'Open')).toEqual([...open, '-', 'Open recent|▸|off'])
 })
@@ -95,13 +95,12 @@ test('shows the start page with what does not work yet disabled', async ({ page 
     'No AI model',
     'Tour',
     'Take the guided tour',
-    'Open the sample study',
     /^Open a DICOMDIR/,
-    /^Try the sample studies/,
     'Keyboard shortcuts',
   ])
     await expect(page.getByRole('button', { name, exact: true })).toBeDisabled()
-  await expect(page.getByRole('button', { name: /^Open a folder/ })).toBeEnabled()
+  for (const name of [/^Open a folder/, 'Open the sample study', /^Try the sample studies/])
+    await expect(page.getByRole('button', { name })).toBeEnabled()
 })
 
 test('works the menus from the keyboard', async ({ page }) => {

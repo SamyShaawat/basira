@@ -81,6 +81,7 @@ function handleStudy(): void {
       paths.every((path) => typeof path === 'string' && isAbsolute(path)),
     (paths) => study.open(paths as string[], progress),
   )
+  handle(ipcMain, channels.openSamples, pageOrigin, none, () => study.open('samples', progress))
   handle(ipcMain, channels.cancelOpen, pageOrigin, none, () => study.cancel())
   handle(ipcMain, channels.closeStudy, pageOrigin, none, () => study.close())
 }
@@ -156,7 +157,7 @@ if (app.requestSingleInstanceLock()) {
   void app.whenReady().then(async () => {
     // The default menu links to external sites.
     Menu.setApplicationMenu(null)
-    handleProtocols(join(import.meta.dirname, '../renderer'), study.path)
+    handleProtocols(join(import.meta.dirname, '../renderer'), study.source)
     handleStudy()
     await lockSessions()
     // Nothing listens there, so the window's session has no way out. Development needs one.

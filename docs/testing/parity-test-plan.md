@@ -45,7 +45,7 @@ Development and CI use only synthetic or publicly licensed data. **No real patie
 | Implicit and Explicit VR LE, RLE, JPEG-LS, JPEG 2000 | VIEW-01 | pydicom for little endian and RLE, imagecodecs for JPEG-LS and JPEG 2000 ([M0-7](../slices/M0-7-codecs.md)) |
 | JPEG baseline and JPEG lossless | VIEW-01 | imagecodecs with pydicom encapsulation ([M0-7](../slices/M0-7-codecs.md)) |
 | DICOMDIR media set, also with a missing and an outside reference | IMP-08 | To generate |
-| Synthetic CT, MR and X-ray sample studies | APP-04 | To generate; only a CT generator exists |
+| Synthetic CT, MR and X-ray sample studies | APP-04 | Computed by the application (`apps/desktop/src/core/samples`) |
 | Local studies with burned-in text, and with unique markers in file names, paths and identifiers | ORC-11, safety | To generate |
 | Multi-frame series | VIEW-15 | To generate or licensed set |
 | No pixel spacing; Imager Pixel Spacing only | MEAS-11, MEAS-13 | To generate |
