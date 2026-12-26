@@ -16,7 +16,7 @@ No clinical features yet.
 
 | Milestone | State | What works |
 |---|---|---|
-| M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Codec and performance work are next |
+| M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. Performance work is next |
 | M1 Sign-in and study access | Planned | |
 | M2 2D viewer | Planned | |
 | M3 Measurements | Planned | |
@@ -57,12 +57,14 @@ The [implementation plan](docs/planning/implementation-plan.md) has the details.
 
 ## Develop
 
-Needs Node 24 or newer, pnpm 10.28.2 and, for the server and the contracts, [uv](https://docs.astral.sh/uv/).
+Needs Node 24 or newer, pnpm 10.28.2 and, for desktop end-to-end tests, the server and the contracts, [uv](https://docs.astral.sh/uv/).
 
 Desktop application, from the project root:
 
 ```bash
 pnpm install     # also downloads Electron
+# Cache test-only encoders before pnpm e2e or pnpm gate
+uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
 pnpm dev         # run with reload
 pnpm lint
 pnpm typecheck

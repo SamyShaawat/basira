@@ -126,7 +126,7 @@ Desktop rules:
 
 - The renderer has no network and sees no token. It asks for images as `dicom://instance/<opaque id>`; main resolves the id, fetches over TLS or reads the cache.
 - The app is served from a custom protocol. Navigation, new windows, permission requests and the spellchecker are off (**Verified**, Electron docs: the spellchecker otherwise downloads dictionaries on Windows and Linux).
-- CSP, sent by the `app:` protocol (**Verified**, M0-5 end-to-end tests): `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' dicom:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. That `'wasm-unsafe-eval'` and `blob:` workers are enough for the image codecs is an **Assumption** until M0-7.
+- CSP, sent by the `app:` protocol (**Verified**, M0-5 end-to-end tests): `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' dicom:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. **Verified** in [M0-7](../slices/M0-7-codecs.md) with an app-origin module worker and WASM for seven 8-bit test files.
 - Behind the CSP, the window's session cancels every request but `app:` and `dicom:`. Main reaches the configured servers through its own session, held in memory, and follows no redirect.
 - WebRTC goes past both (**Verified**, M0-5). It needs two settings: the IP handling policy `disable_non_proxied_udp` for UDP, and a proxy where nothing listens for TCP. The CSP directive `webrtc 'block'` had no effect.
 - Chromium downloads spellchecker dictionaries from Google past the request filter, even with spellcheck off in the window (**Verified**, M0-5 network log). Each session gets an empty spellchecker language list, which stops it.
@@ -534,7 +534,7 @@ Additions from the recorded session approved by the owner on 2026-12-26. [ADR 00
 
 ## 18. Viewer rendering
 
-1. The renderer gets the ordered instance list; Cornerstone's loader requests `dicom://instance/<id>`; web workers decode. **Assumption**: the `wadouri` loader works with a custom protocol (spike S2). Fallback: fetch the bytes and pass them to `wadouri.fileManager.add`, then an own small loader.
+1. The renderer gets the ordered instance list; Cornerstone's loader requests `dicom://instance/<id>`; web workers decode. **Verified** in S2 with a test-only instance map. The `wadouri` loader reads the custom protocol directly.
 2. Stack viewports draw 2D. MPR builds a volume after all instances arrive.
 3. Grayscale: rescale slope and intercept, the file's window values or VOI LUT, MONOCHROME1 inverted, signed and unsigned pixels.
 4. Calibration: Pixel Spacing gives mm; only Imager Pixel Spacing gives mm "at detector"; neither gives pixels marked "uncalibrated".
