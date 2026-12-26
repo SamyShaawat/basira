@@ -1,5 +1,5 @@
 // Minimal DICOM Part 10 writer: Explicit VR Little Endian, only the VRs the samples use.
-export type Vr = 'CS' | 'DA' | 'TM' | 'LO' | 'PN' | 'UI' | 'SH' | 'ST' | 'DS' | 'IS' | 'US' | 'SS' | 'UL' | 'OB' | 'OW' | 'SQ'
+type Vr = 'CS' | 'DA' | 'TM' | 'LO' | 'PN' | 'UI' | 'SH' | 'ST' | 'DS' | 'IS' | 'US' | 'SS' | 'UL' | 'OB' | 'OW' | 'SQ'
 /** [tag as 0xggggeeee, VR, value]; an array of numbers or strings is multi-valued, SQ is always empty. */
 export type Element = [number, Vr, string | number | (string | number)[] | Uint8Array]
 

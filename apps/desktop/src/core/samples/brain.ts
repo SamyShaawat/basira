@@ -108,7 +108,7 @@ function grooves(level: number, brain: Point[]): Point[][] {
   return out
 }
 
-const half = (points: Point[], seed = 0): Point[][] => {
+const half = (points: Point[], seed: number): Point[][] => {
   const rnd = random(seed + 3)
   return [-1, 1].map((s) => smooth(points.map(([x, y]): Point => [s * (x + rnd() - 0.5), y + rnd() - 0.5]), 6))
 }

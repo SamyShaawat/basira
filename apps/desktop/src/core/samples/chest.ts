@@ -402,7 +402,7 @@ function liverVeins(g: Grid, z: number): void {
   for (const [x, y, r] of veins) g.poly(oval(x + Math.sin(z / 13) * 6, y, r * 1.5 * size, r * size, x, 0.6, r * 10), BLOOD - 45, 0.85)
 }
 
-function bonePoly(g: Grid, points: Point[], cortex = 2.2, marrow = 235): void {
+function bonePoly(g: Grid, points: Point[], cortex: number, marrow = 235): void {
   g.poly(points, 690)
   let cx = 0
   let cy = 0

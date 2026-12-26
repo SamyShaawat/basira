@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Code that computes three synthetic sample studies (chest CT, chest X-ray, brain MR) in memory. The application cannot open them yet.
 - Logo in the Windows taskbar and the Linux dock.
 - The window has the menu bar, top bar, start page and status bar, with light and dark themes and Exit. Commands whose features do not exist yet are disabled.
 - Evidence from a recorded session of the original application: what each frame and export shows, corrections and what was not demonstrated.
