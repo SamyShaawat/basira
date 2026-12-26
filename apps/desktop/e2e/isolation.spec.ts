@@ -89,7 +89,7 @@ test('SP-01: the page has no Node and reaches no server', async ({ page }) => {
       ['require', 'process', 'module', 'Buffer', 'ipcRenderer'].filter((name) => name in window),
     ),
   ).toEqual([])
-  expect(await page.evaluate(() => Object.keys(window.baseerah))).toEqual(['serverStatus'])
+  expect(await page.evaluate(() => Object.keys(window.baseerah))).toEqual(['serverStatus', 'exit'])
 
   const server = await serve()
   try {

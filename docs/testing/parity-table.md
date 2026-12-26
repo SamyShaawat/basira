@@ -4,14 +4,14 @@ Additions from the recorded session approved by the owner on 2026-12-26.
 
 One row per feature seen in the recorded session of the original ([recorded-evidence.md](../analysis/recorded-evidence.md)). Each pull request that delivers a feature updates its row.
 
-The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. The [M0-6 stack](../slices/M0-6-test-stack.md) supplies synthetic fixtures. The [M0-7 spike](../slices/M0-7-codecs.md) exercises codecs in tests only. No recorded feature is delivered yet. Status says what is delivered: done, partly or not done. Design says what the plan does with the feature: same, different by design or our design. Evidence names the planned test in [parity-test-plan.md](parity-test-plan.md); when a feature is delivered it also names the result or screenshot. A row that is done or partly names at least one test file, as a path from the repository root in backticks; CI checks that it exists.
+The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. The [M0-6 stack](../slices/M0-6-test-stack.md) supplies synthetic fixtures. The [M0-7 spike](../slices/M0-7-codecs.md) exercises codecs in tests only. The [M1-7 slice](../slices/M1-7-app-shell.md) delivers the window chrome, the start page without its actions, and the themes. Status says what is delivered: done, partly or not done. Design says what the plan does with the feature: same, different by design or our design. Evidence names the planned test in [parity-test-plan.md](parity-test-plan.md); when a feature is delivered it also names the result or screenshot. A row that is done or partly names at least one test file, as a path from the repository root in backticks; CI checks that it exists.
 
 | Feature | Frames | Requirement | Milestone | Status | Design | Evidence |
 |---|---|---|---|---|---|---|
-| Main window: menu bar, top bar, series, viewer, tabs, status bar | 1 | APP-06, APP-07 | M1, M2 | not done | same | PT-104, PT-105 |
-| Menus File, View, Analyze and Help | 2-5 | APP-06 | M1 | not done | same | PT-104 |
-| Open button with its list | 83 | APP-06, IMP-01 | M1 | not done | same | PT-104 |
-| Start page: folder, DICOMDIR, samples, drop hint, shortcuts, notice | 84, 129, 130 | APP-03 | M1 | not done | same | PT-92 |
+| Main window: menu bar, top bar, series, viewer, tabs, status bar | 1 | APP-06, APP-07 | M1, M2 | partly | same | PT-104, PT-105; `apps/desktop/e2e/shell.spec.ts` (menu, top and status bar; no panels yet) |
+| Menus File, View, Analyze and Help | 2-5 | APP-06 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts` (all entries; only theme and Exit work yet) |
+| Open button with its list | 83 | APP-06, IMP-01 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts` (the list opens; entries disabled) |
+| Start page: folder, DICOMDIR, samples, drop hint, shortcuts, notice | 84, 129, 130 | APP-03 | M1 | partly | same | PT-92; `apps/desktop/e2e/shell.spec.ts` (layout and notice; nothing opens yet) |
 | Start page while a study is open, with a way back | 84 | APP-03 | M1 | not done | same | PT-109 |
 | Recent list | 2, 83 | IMP-11 | M1 | not done | our design | PT-108 |
 | Sample studies | 1, 127 | APP-04 | M1 | not done | same | PT-93 |
@@ -19,7 +19,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Message for a failed or empty open; the open study stays | 122, 124-126 | IMP-10 | M1 | not done | different by design | PT-107 |
 | Series tree with thumbnail, modality and count | 1, 36, 42 | VIEW-11 | M2 | not done | same | PT-19 |
 | Image count and observation count in the status bar | 1, 103 | APP-07 | M2 | not done | same | PT-105 |
-| Persistent non-diagnostic notice | 1, 84 | APP-01 | M1 | not done | same | PT-38 |
+| Persistent non-diagnostic notice | 1, 84 | APP-01 | M1 | done | same | PT-38; `apps/desktop/e2e/shell.spec.ts` |
 | Tool bar with one active tool | 1, 20-24 | VIEW-18 | M2 | not done | same | PT-110 |
 | Pointer position and value line | 1, 23, 25, 29 | VIEW-17 | M2 | not done | same | PT-106 |
 | Contrast drag | 23 | VIEW-02 | M2 | not done | same | PT-111 |
@@ -36,7 +36,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Oval region with mean, SD and area | 22 | MEAS-03 | M3 | not done | same | PT-28 |
 | Clear removes drawings, also from later summaries | 27, 111 | MEAS-14 | M3 | not done | different by design | PT-115 |
 | Question before unsaved work is lost | 121, 128, 129 | APP-08 | M3 | not done | different by design | PT-116 |
-| Light and dark themes | 82, 131 | SET-04 | M2 | not done | same | PT-95 |
+| Light and dark themes | 82, 131 | SET-04 | M2 | done | same | PT-95; `apps/desktop/e2e/shell.spec.ts` |
 | Provider and model choice | 16, 17, 74-80 | ORC-12, ORC-16 | M5, I7 | not done | different by design | PT-97, PT-123 |
 | Depth: Fast, Balanced, Deep | 18 | ORC-12 | M5 | not done | same | PT-97 |
 | Destination and image count before start | 1, 74, 80 | ORC-11 | M5 | not done | same | PT-96 |
