@@ -41,4 +41,4 @@ With the status bar text removed, 4 tests failed (the four specs above) and 39 p
 
 ## Code review
 
-Pending.
+The diff was reviewed by the session that planned the slice, not by the implementer. One finding: the README picture from another branch still showed the old notice; fixed. No separate reviewer, because only text changed.
