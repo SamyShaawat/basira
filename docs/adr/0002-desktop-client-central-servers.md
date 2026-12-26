@@ -6,7 +6,7 @@
 
 ## Context
 
-The system runs in a national institute's data centre, and staff need to open it from their PCs. A web app was the recommended alternative. The owner chose a desktop app with central servers.
+The system runs in a national institute's data centre, and staff need to open it from their PCs. A web app was the recommended alternative. The owner chose a desktop app with central servers because it matches the original desktop product and the owner wants nothing outside the institute. A web app hosted on the institute's own servers would also use no cloud, so the second reason does not separate the two.
 
 ## Decision
 
@@ -18,12 +18,13 @@ Staff use a desktop application that talks only to the orchestrator and the iden
 
 - Pros: no installation on PCs, updates in one place, no per-PC data clean-up
 - Cons: none recorded
-- Why not: the owner chose a desktop app
+- Why not: the original is a desktop product, and the owner chose a desktop app
 
 ## Consequences
 
 ### Positive
 
+- Matches the form of the original product (**Verified (published)**).
 - Local files can be opened for the session.
 - The main process controls every network connection of the application.
 

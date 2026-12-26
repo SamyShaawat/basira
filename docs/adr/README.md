@@ -16,6 +16,7 @@ One file per decision. The current design is in [system-architecture.md](../arch
 | [0010](0010-exact-patient-identifier-linking.md) | Link patients across systems by exact identifier and issuer only | accepted | 2026-12-26 |
 | [0011](0011-disable-sources-without-user-permissions.md) | Keep sources without per-user permissions disabled | accepted | 2026-12-26 |
 | [0012](0012-monorepo-generated-contracts.md) | Monorepo with generated API contracts | accepted | 2026-12-26 |
+| [0013](0013-desktop-renders-model-images.md) | The desktop renders every image sent to a model; local studies can use AI | accepted | 2026-12-26 |
 
 ## How to add one
 

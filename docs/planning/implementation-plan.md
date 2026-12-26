@@ -7,6 +7,8 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses
 ## Principles
 
 - The typical DICOM viewer comes first, then the AI functions.
+- Release v1.0 (M0 to M5) is the published feature set of the original, with on-site models in place of cloud providers and API keys, plus sign-in, study search and MPR, on synthetic data only. M6 onward adds the further orchestrator functions with retrieval and more MCP tools.
+- Features of the original are **Verified (published)**, not tested. We claim only "matches published behaviour".
 - **v1.0 (M0 to M5) is for synthetic data only. Real patient data needs M10 and the approval of the institute.**
 - One slice is one pull request. Every screen starts with an approved wireframe. Every slice ends with green gates.
 - Development and tests use only synthetic data and a local test stack. No patient data or secrets in the repository.
@@ -53,8 +55,8 @@ graph LR
 
 Priorities, as in `docs/requirements/functional-requirements.md`:
 
-- **P1:** STU-05, VIEW-10, VIEW-13, VIEW-15, MPR-02, MEAS-06, MEAS-09, MEAS-10, SET-02, ORC-09, RAG-07, FND-04, DRF-05, AUD-03, OPS-03, OPS-05.
-- **P2:** SRC-05, IMP-08, IMP-09, VIEW-14, MPR-04, MEAS-12, SET-03, SEG-01.
+- **P1:** APP-03, APP-04, APP-05, APP-06, APP-07, VIEW-17, STU-05, IMP-08, VIEW-10, VIEW-13, VIEW-15, MPR-02, MEAS-06, MEAS-09, MEAS-10, SET-02, SET-04, ORC-09, ORC-12, ORC-13, RAG-07, FND-04, DRF-05, AUD-03, OPS-03, OPS-05.
+- **P2:** SRC-05, IMP-09, VIEW-14, MPR-04, MEAS-12, SET-03, SEG-01.
 - **P0:** every other ID listed in M0 to M10.
 
 ## M0: Foundations
@@ -93,7 +95,7 @@ Requirements: OPS-04, NFR-SEC-01, NFR-PRIV-01
 
 **Goal:** a signed-in clinician finds and opens a study from the institute source, or local files for the session.
 
-Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03, STU-04, STU-05, SRC-01, SRC-02, SRC-03, IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, NFR-SEC-02, NFR-DATA-01, NFR-PERF-05, AUD-01, AUD-02
+Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03, STU-04, STU-05, SRC-01, SRC-02, SRC-03, IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, NFR-SEC-02, NFR-DATA-01, NFR-PERF-05, AUD-01, AUD-02, APP-03, APP-04, IMP-08, APP-06
 
 | Slice | Content |
 |---|---|
@@ -102,12 +104,16 @@ Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03
 | M1-3 | Study search and results list with sort, filter and series preview |
 | M1-4 | Study opening: instance proxy, `dicom:` protocol, progress, cancel, source errors |
 | M1-5 | Encrypted temporary cache, lifetime, sign-out and idle lock |
-| M1-6 | Local files for the session: open, drop, header parsing in a helper process, skip summary, never uploaded |
+| M1-6 | Local files for the session: open, drop, header parsing in a helper process, skip summary, nothing sent on open |
 | M1-7 | App shell with the persistent "Not for diagnostic use" statement |
 | M1-8 | Malformed input suite, source-unchanged check and main-thread timing |
 | M1-9 | Audit log: append-only table, record before answer, export |
+| M1-10 | Start page: ways to open a study, drag hint, shortcuts link, notice |
+| M1-11 | Sample studies: generate synthetic CT, MR and X-ray with our tools, bundle and open them |
+| M1-12 | DICOMDIR: open a media set, list absent files, keep references inside the media folder |
+| M1-13 | Menu bar: File, View, Analyze and Help with keyboard access to the main commands |
 
-**Depends on:** M0. **Wireframes:** sign-in, study search and list, series preview, loading and source errors, locked screen, local file summary.
+**Depends on:** M0. **Wireframes:** sign-in, start page, study search and list, series preview, loading and source errors, locked screen, local file summary, sample studies, menu bar.
 
 **Exit criteria**
 
@@ -126,7 +132,7 @@ Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03
 
 **Goal:** read a series with the standard 2D tools.
 
-Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIEW-08, VIEW-09, VIEW-10, VIEW-11, VIEW-12, VIEW-13, VIEW-15, VIEW-16, SET-01, SET-02, NFR-PERF-02, NFR-PERF-03
+Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIEW-08, VIEW-09, VIEW-10, VIEW-11, VIEW-12, VIEW-13, VIEW-15, VIEW-16, SET-01, SET-02, NFR-PERF-02, NFR-PERF-03, SET-04, APP-07, VIEW-17
 
 | Slice | Content |
 |---|---|
@@ -140,8 +146,11 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 | M2-8 | Tag browser with search |
 | M2-9 | Cine and multi-frame |
 | M2-10 | Image export with the "Not for diagnostic use" mark |
+| M2-11 | Light and dark themes with contrast checks |
+| M2-12 | Status bar with the loaded image count and a place for the observation count (shown from M5) |
+| M2-13 | Pointer line under the image: position, pixel value and unit |
 
-**Depends on:** M1; M0 codec spike. **Wireframes:** viewer at 1440x900 and 1024x700, layout and preset menus, tag browser, preferences, export, decode error.
+**Depends on:** M1; M0 codec spike. **Wireframes:** viewer at 1440x900 and 1024x700, layout and preset menus, tag browser, preferences, export, decode error, light and dark themes, status bar, pointer line.
 
 **Exit criteria**
 
@@ -213,7 +222,7 @@ Requirements: MPR-01, MPR-02, MPR-03, NFR-PERF-04
 
 **Goal:** an assistant for the open patient that uses on-site models and MCP tools within enforced scope. Release v1.0 is M0 to M5, for synthetic data only; real data needs M10 and the institute's approval.
 
-Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, ORC-09, ORC-10
+Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, ORC-09, ORC-10, APP-05, ORC-11, ORC-12, ORC-13, ORC-14
 
 | Slice | Content |
 |---|---|
@@ -225,13 +234,20 @@ Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, OR
 | M5-6 | Approval cards for actions |
 | M5-7 | Conversation history per patient with retention and delete |
 | M5-8 | Scope and prompt injection test suite with a hostile fake model |
+| M5-9 | Model choice: enabled on-site models, effort level, connection test |
+| M5-10 | Series analysis: desktop rendering, image selection, count and destination before sending, burned-in text warning, optional context, observations linked to images, local studies and samples with nothing kept |
+| M5-11 | Summary: editor, preview, print preview, PDF, DOCX, HTML and text export with notice and audit, administrator setting for approval before export |
+| M5-12 | Guided tour: highlighted controls, skip and replay from Help |
 
-**Depends on:** M2, M3. **Wireframes:** assistant panel states, context panel, approval card, history.
+**Depends on:** M2, M3. **Wireframes:** assistant panel states, context panel, approval card, history, right panel tabs (Measurements, Analyze, Observations, Chat, Summary), summary and print preview, send confirmation with burned-in text warning, summary approval, guided tour.
 
 **Exit criteria**
 
 - Scope tests pass: no other patient, user or tool is reachable.
 - Every AI and tool action has an audit entry.
+- Analysis sends only the shown number of images; every export page carries the notice.
+- A request for a local study carries rendered images and no DICOM data or identifiers, and leaves only its audit entry on the server.
+- With approval required, export and print of an unapproved summary are refused.
 - A capture shows no connection outside the configured network.
 - The context panel matches what the fake model received.
 
@@ -239,6 +255,7 @@ Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, OR
 
 - No GPU yet: complete against the fake model; real model results marked "Not tested".
 - Models call tools poorly: named tool choice or another model.
+- No suitable vision model on the institute GPU (Unknown): series analysis runs against the fake model only and is marked "Not tested".
 
 ## M6: Guideline retrieval
 
@@ -388,7 +405,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement".
 | I3 | Classic DICOM and database connectors | SRC-05 | M10 | none | Same connector tests pass | Vendor behaviour Unknown: test with the institute |
 | I4 | Write-back to source systems | MEAS-12 | M10, institute approval | Write confirmation | SR validates; drafts reach the report system only after approval | Wrong patient write: confirmation, audit, separate security review |
 | I5 | Arabic and right-to-left interface | SET-03 | M10 | Mirrored screens | No clipped text; images not mirrored | Layout breakage: logical CSS from the start |
-| I6 | DICOMDIR and zip | IMP-08, IMP-09 | M10 | Open options | Both open with the same summary | Zip traversal and bombs: limits |
+| I6 | Zip archives | IMP-09 | M10 | Open options | Opens with the same summary as folders | Zip traversal and bombs: limits |
 
 ## Risk register
 
@@ -423,10 +440,11 @@ Open questions (the same list as in the requirements and the architecture):
 | 8 | Which operating systems do staff PCs run? | M10 |
 | 9 | What is the first image AI task? | M9 |
 | 10 | Is there one master patient identifier, or a patient mapping service, across the source systems? | M7 |
-| 11 | Owner: what is the product name? | M10 |
-| 12 | Owner: which licence applies and who owns the code? | the first release (M5) |
+| 11 | May observations from a general vision model be shown to clinicians before a clinical evaluation? | any real data is shown to clinicians (M10) |
+| 12 | Owner: what is the product name? | M10 |
+| 13 | Owner: which licence applies and who owns the code? | the first release (M5) |
 
-Defaults until answered: DICOMweb and FHIR, OpenID Connect, Docker on Linux, Windows 11 and Ubuntu desktops.
+Defaults until answered: DICOMweb and FHIR, OpenID Connect, Docker on Linux, Windows 11 and Ubuntu desktops; observations are shown with synthetic data only.
 
 Owner actions:
 
@@ -452,18 +470,26 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | M1-S1 | As a clinician, I want to sign in with my institute identity, so that I see only what I am allowed to | AUTH-01, AUTH-02, AUTH-04 | M1-1 |
 | M1-S2 | As a clinician, I want to search and open studies, so that I can review them | STU-01, STU-02, STU-03, STU-04, STU-05, SRC-01, SRC-03 | M1-2, M1-3, M1-4 |
 | M1-S3 | As the institute, I want patient data cleared from staff PCs, so that shared or lost machines expose nothing | AUTH-03, SRC-02, NFR-DATA-01 | M1-5 |
-| M1-S4 | As a clinician, I want to open local files for the session, so that I can view media I was given | IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06 | M1-6 |
+| M1-S4 | As a clinician, I want to open local files for the session, so that I can view media I was given | IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, IMP-08 | M1-6, M1-12 |
 | M1-S5 | As a user, I want a safe and responsive application, so that bad input never misleads or blocks me | APP-01, NFR-SEC-02, NFR-PERF-05 | M1-7, M1-8 |
 | M1-S6 | As an auditor, I want every access to patient data recorded, so that use can be reviewed | AUD-01, AUD-02 | M1-9 |
+| M1-S7 | As a new user, I want a start page and sample studies, so that I can try the viewer without institute data | APP-03, APP-04 | M1-10, M1-11 |
+| M1-S8 | As a keyboard user, I want a menu bar with the main commands, so that I can reach them without the mouse | APP-06 | M1-13 |
 | M2-S1 | As a clinician, I want to window, zoom and scroll images, so that I can read a series | VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIEW-08, VIEW-16, NFR-PERF-02, NFR-PERF-03 | M2-1, M2-2, M2-3, M2-4 |
 | M2-S2 | As a clinician, I want several series side by side and any common encoding, so that I can compare | VIEW-01, VIEW-09, VIEW-11 | M2-5, M2-6 |
 | M2-S3 | As a clinician, I want preferences, tags, cine and export, so that the viewer fits my work | SET-01, SET-02, VIEW-10, VIEW-12, VIEW-13, VIEW-15 | M2-7, M2-8, M2-9, M2-10 |
+| M2-S4 | As a user, I want a light or dark theme, so that the screen suits my room | SET-04 | M2-11 |
+| M2-S5 | As a clinician, I want image counts and the value under the pointer, so that I know what is loaded and what I am looking at | APP-07, VIEW-17 | M2-12, M2-13 |
 | M3-S1 | As a clinician, I want to measure images correctly, so that I can quantify findings | MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-11, MEAS-13 | M3-1, M3-2 |
 | M3-S2 | As a clinician, I want measurements saved and managed, so that I and colleagues can return to them | MEAS-06, MEAS-07, MEAS-08, MEAS-10 | M3-3, M3-4, M3-5 |
 | M3-S3 | As a clinician, I want to export measurements, so that I can use them elsewhere | MEAS-09 | M3-6 |
 | M4-S1 | As a clinician, I want three linked planes, so that I can locate structures | MPR-01, MPR-02, MPR-03, NFR-PERF-04 | M4-1, M4-2, M4-3, M4-4 |
 | M5-S1 | As a clinician, I want to ask about the open patient and see what the answer used, so that I can judge it | ORC-01, ORC-04, ORC-05, ORC-08, ORC-09 | M5-4, M5-5, M5-7 |
 | M5-S2 | As the institute, I want the assistant limited to on-site models, allowed tools and one patient, so that it cannot overreach | ORC-02, ORC-03, ORC-06, ORC-07, ORC-10 | M5-1, M5-2, M5-3, M5-6, M5-8 |
+| M5-S3 | As a clinician, I want to choose an on-site model and effort, so that I trade speed for depth | ORC-12 | M5-9 |
+| M5-S4 | As a clinician, I want a series analysed with observations per image, so that I know which images to check | ORC-11, ORC-13 | M5-10 |
+| M5-S5 | As a clinician, I want to edit and export a summary, so that I can keep my notes | ORC-14 | M5-11 |
+| M5-S6 | As a new user, I want a guided tour, so that I learn the controls quickly | APP-05 | M5-12 |
 | M6-S1 | As an administrator, I want to publish and withdraw guidelines, so that answers use current documents | RAG-01, RAG-02 | M6-1, M6-2 |
 | M6-S2 | As a clinician, I want cited guideline answers in Arabic or English, so that I can check the source | RAG-03, RAG-04, RAG-05, RAG-06, RAG-07 | M6-3, M6-4, M6-5 |
 | M7-S1 | As a clinician, I want the patient's earlier studies and reports found and quoted, so that I have the history | SRC-04, FND-01, FND-02, FND-04 | M7-1, M7-2, M7-3, M7-4 |
@@ -481,4 +507,4 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | I3-S1 | As the institute, I want other source interfaces supported, so that my systems can be queried | SRC-05 | - |
 | I4-S1 | As a clinician, I want approved results stored in institute systems, so that others can see them | MEAS-12 | - |
 | I5-S1 | As an Arabic-speaking user, I want the interface in Arabic, so that I can work in my language | SET-03 | - |
-| I6-S1 | As a clinician, I want to open discs and archives, so that received media work | IMP-08, IMP-09 | - |
+| I6-S1 | As a clinician, I want to open discs and archives, so that received media work | IMP-09 | - |

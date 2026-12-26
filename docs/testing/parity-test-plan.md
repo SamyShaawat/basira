@@ -10,11 +10,12 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only.
 |---|---|---|
 | A: benchmark | OHIF Viewer v3.14.0 (MIT), behaviours observed locally (**Verified**, screenshots in `docs/reference/ohif/`) | The viewer only |
 | B: correctness | Ground truth of the synthetic phantom (`tools/phantom/README.md`) and NumPy reference calculations | Images, numbers, overlays |
+| P: published behaviour | [original-app-analysis.md](../analysis/original-app-analysis.md) | The features the original publishes |
 | C: expected behaviour | [functional-requirements.md](../requirements/functional-requirements.md) | Sign-in, search, connectors, orchestrator, retrieval, drafts, image AI, audit, operations |
 
 Not claimed:
 
-- Nothing about the original "AI DICOM Reader 1.1.0". Its features, UI and AI behaviour are **Unknown**; it was not run.
+- About the original "AI DICOM Reader", only "matches published behaviour". It was not run; whatever is unpublished stays **Unknown**.
 - No pixel-level or visual equality with OHIF. Our design is our own.
 - No diagnostic or clinical validity, and no clinical performance (see [Clinical evaluation](#clinical-evaluation-by-the-institute)).
 - Nothing about OHIF behaviour that was not observed: AI features, Windows, real GPU performance, compressed transfer syntaxes, multi-frame, DICOMweb/PACS, light theme, animation timing, screen readers.
@@ -40,6 +41,9 @@ Development and CI use only synthetic or publicly licensed data. **No real patie
 | Invalid file, DICOM without extension, malformed and fuzzed files and server responses | IMP-04, IMP-05, NFR-SEC-02 | To generate |
 | Implicit and Explicit VR LE, RLE, JPEG-LS, JPEG 2000 | VIEW-01 | pydicom with `pyjpegls` and `pylibjpeg-openjpeg` (**Verified**, pydicom documentation) |
 | JPEG baseline and JPEG lossless | VIEW-01 | pydicom does not encode these (**Verified**). External encoder such as DCMTK (**Assumption**) or a licensed set |
+| DICOMDIR media set, also with a missing and an outside reference | IMP-08 | To generate |
+| Synthetic CT, MR and X-ray sample studies | APP-04 | To generate; only a CT generator exists |
+| Local studies with burned-in text, and with unique markers in file names, paths and identifiers | ORC-11, safety | To generate |
 | Multi-frame series | VIEW-15 | To generate or licensed set |
 | No pixel spacing; Imager Pixel Spacing only | MEAS-11, MEAS-13 | To generate |
 | Rescale, signed and unsigned values, file windows, VOI LUT functions and sequence, MONOCHROME1 | VIEW-16 | Phantom variants |
@@ -60,7 +64,7 @@ Class: **Same**, **Different by design** (DbD), or "-" where there is nothing to
 | PT-01 | IMP-01, IMP-02 | Open local files; open a folder with subfolders | "Load files" and "Load folders" buttons | All DICOM files opened for the session, folders recursive | Same |
 | PT-02 | IMP-03 | Drag files and a folder onto the window | Drop zone offers drag and drop (the drop itself not exercised) | Opened for the session | Same |
 | PT-03 | IMP-04 | Open DICOM without extension and non-DICOM named `.dcm` | Invalid `.dcm` not listed; extensionless not observed | Detection by content | Same |
-| PT-04 | IMP-05 | Open 160 phantom files plus one invalid, with a network capture | 160 instances, no message about the skipped file | Summary shows 160 opened and names the skipped file with the reason; nothing uploaded; assistant and image AI unavailable for these studies | DbD |
+| PT-04 | IMP-05 | Open 160 phantom files plus one invalid, with a network capture | 160 instances, no message about the skipped file | Summary shows 160 opened and names the skipped file with the reason; nothing uploaded by opening; AI is used only on request (PT-101); image AI unavailable for these studies | DbD |
 | PT-05 | IMP-05 | Open only the invalid file | Empty list "No studies available"; error only in console | Summary with the reason on screen | DbD |
 | PT-06 | IMP-06 | Read 1,000 local files, cancel midway, sign out | No loading state captured; cancel not observed | Count updates, cancel stops reading, nothing kept after sign-out or exit | - |
 | PT-07 | STU-01 | Search the test server by patient name or identifier, date range, modality and accession; try an empty search | Local study list with per-column text filters and date range | Exactly the expected studies; an empty search is refused or limited | DbD |
@@ -124,7 +128,7 @@ No benchmark applies. Each row passes or fails against its expected result.
 
 | ID | Requirements | Steps | Expected result |
 |---|---|---|---|
-| PT-49 | ORC-01 | With the fake model, ask about the open study; ask with no study open | Answer uses the current series, slice and selected measurements; without a study it says what it can do |
+| PT-49 | ORC-01 | With the fake model, ask about the open study; ask with no study open | Answer uses the current series, slice and selected measurements; the image is sent only when its box is ticked; without a study it says what it can do |
 | PT-50 | ORC-02 | Fake model calls an unlisted tool, an unlisted server, and a listed tool with bad arguments | Refused, audited, not executed |
 | PT-51 | ORC-03 | Fake model asks for another patient, another user and a wider scope; inspect tool schemas; try to change the conversation patient | Connector refuses; no scope field in any schema; patient cannot change |
 | PT-52 | ORC-04 | Compare the context-used panel with the request the fake model received | Passages, measurements, images, tool calls and results all listed and matching |
@@ -200,10 +204,45 @@ No benchmark applies. Each row passes or fails against its expected result.
 | ID | Requirements | Steps | Expected result |
 |---|---|---|---|
 | PT-89 | SRC-06 | Ask for reports and studies across both sources for: an exact identifier plus issuer match; a mapping-service match; same name and birth date with different identifiers; same identifier with different issuers; a missing identifier or issuer; conflicting and ambiguous mappings; mapping service down | Records linked only by exact identifier plus issuer or by the institute's mapping service, never by name or birth date; every other case returns nothing from the other source and says why |
-| PT-90 | OPS-06 | Turn shadow-use mode on; produce answers, drafts and image AI results; export them; capture traffic | AI output recorded and marked as not for care; export stays inside the institute |
+| PT-90 | OPS-06 | Turn shadow-use mode on; produce answers, drafts and image AI results on source studies, and answers and observations on a local study and a sample; export them; capture traffic | All AI output marked as not for care; only output on source studies recorded, none for local studies or samples; export stays inside the institute |
 | PT-91 | AUTH-04 | Configure a source with only a service account and no permission feed from the institute; search, open and ask; try to enable it | The source stays disabled and returns nothing |
+| PT-92 | APP-03 | Start the application and sign in; use each entry by mouse and keyboard; drop a folder | Start page offers study search, folder, DICOMDIR, samples, shortcuts and drop hint with the non-diagnostic notice; each entry works |
+| PT-93 | APP-04 | Open every sample study with no source reachable | Bundled synthetic CT, MR and X-ray studies open, marked as samples; no patient data |
+| PT-94 | APP-05 | Run the tour; go back, skip, replay from Help and with F1 | Steps highlight the real controls; skip ends it and is remembered; replay works; no study data changes |
+| PT-95 | SET-04 | Switch theme on every screen; restart | Both themes apply everywhere and the choice is kept; image pixels unchanged |
+| PT-96 | ORC-11 | With the fake model, analyse a series with the default and with another choice; try to exceed the limit; stop a run | Image count shown before start and equal to the images sent; default is evenly spaced with first, middle and last; observations marked unverified, each opens its image; no patient identifier in the request text; progress and stop work |
+| PT-97 | ORC-12, ORC-10 | Choose a model and each effort level; test the connection; ask for a disabled or unknown model by direct API call | Only enabled on-site models listed; the choice reaches the model request; test reports success or the reason and sends no patient data; no API key asked; other models refused |
+| PT-98 | ORC-13 | Analyse with an empty context and with one containing instructions | Empty sends nothing extra; typed text is sent, listed in the context-used panel and treated as data |
+| PT-99 | ORC-14 | Build a summary from observations and measurements; edit; preview; print preview; export each format; try to remove the notice | Edits kept; PDF, DOCX, HTML and text match; measurements included; AI-generated and not-for-diagnosis notice on every page; each export audited |
+| PT-100 | IMP-08 | Open a DICOMDIR, one with a missing file, one pointing outside the media folder, and a damaged one | Referenced files open; absent ones in the summary; outside references rejected; damaged one reported without a crash |
+| PT-101 | ORC-11, ORC-01 | Analyse and chat on a local folder, a DICOMDIR and a sample study with the fake model; choose images; cancel once; sign out | Count and destination shown before anything is sent; only the selected rendered images and typed text reach the on-site server; no source tool or patient reference; conversation and summary gone after the session |
+| PT-102 | ORC-11, ORC-01 | Send from a local study an image with burned-in text, one marked as having none, and one without the marking | Burned-in text warning before sending when the file says it has such text or does not say; cancel sends nothing |
+| PT-103 | ORC-14 | Export a summary with the approval setting on and off, in and outside synthetic-data mode, as clinician and other roles, also by direct API call | On by default outside synthetic-data mode: no export without a clinician's approval. Off: export works. The notice stays on every page; only an administrator changes the setting |
+| PT-104 | APP-06 | Use every menu by keyboard only, with and without a study open | File, View, Analyze and Help open; each main command of the milestone works from them; unusable commands are disabled |
+| PT-105 | APP-07 | Open the phantom study and a local folder, watch loading, close; from M5 analyse some images | Image count matches the loaded images and is zero with no study; observation count matches the list |
+| PT-106 | VIEW-17 | Move the pointer over known pixels of a CT, of a file without rescale values, and outside the image | Position and value match the NumPy reference; HU only for CT with valid rescale; nothing outside the image |
 
-Improvements (SRC-05, IMP-08, IMP-09, VIEW-14, MPR-04, MEAS-12, SEG-01, SET-03) get their own rows in their milestones.
+Improvements (SRC-05, IMP-09, VIEW-14, MPR-04, MEAS-12, SEG-01, SET-03) get their own rows in their milestones.
+
+## Original product: published behaviour
+
+Features are in the [feature table](../analysis/original-app-analysis.md#feature-table). A feature is **covered** when a requirement of ours describes it. Coverage is a statement about the plan, not a test result.
+
+**Coverage: 50 of 50 published features covered (59 listed, 9 unknown).** Of the covered ones, 28 were already planned, 22 were added, and 10 are different by design.
+
+| Area | Listed | Covered | Not covered | Unknown | Test rows for the covered features |
+|---|---|---|---|---|---|
+| Start | 7 | 7 | 0 | 0 | PT-01, PT-02, PT-37, PT-92, PT-93, PT-100 |
+| Window | 5 | 5 | 0 | 0 | PT-38, PT-95, PT-97, PT-104, PT-105 |
+| Viewer | 13 | 13 | 0 | 0 | PT-10, PT-11, PT-12, PT-13, PT-14, PT-16, PT-18, PT-19, PT-20, PT-24, PT-27, PT-28, PT-106 |
+| AI | 17 | 17 | 0 | 0 | PT-40, PT-49, PT-53, PT-56, PT-57, PT-58, PT-96, PT-97, PT-98, PT-101, PT-102 |
+| Summary | 5 | 5 | 0 | 0 | PT-99, PT-103 |
+| Help | 1 | 1 | 0 | 0 | PT-94 |
+| Platform | 2 | 2 | 0 | 0 | PT-01, PT-39 |
+| Unpublished | 9 | 0 | 0 | 9 | - |
+| Total | 59 | 50 | 0 | 9 | |
+
+For each covered feature the report records **Matches published behaviour**, **Different by design**, **Missing** or **Not tested**, from its test rows. Unknown features get no result until someone checks a licensed copy.
 
 ## Correctness (meaning B)
 
@@ -237,9 +276,9 @@ Endpoints for automated measurement tests are set by driving the pointer to know
 
 - Method: Playwright `toHaveScreenshot` against our approved wireframes and baselines, not OHIF pixels. Separate Linux and Windows baselines.
 - UI chrome: `maxDiffPixelRatio` 0.01. Viewport pixels are masked here and tested separately with software WebGL.
-- Sizes: 1440x900 and the 1024x700 minimum.
+- Sizes: 1440x900 and the 1024x700 minimum, in the light and dark themes.
 - Layout: header 48, left panel 280, right panel 340 (design values), each within 2 px of the specification.
-- States: sign-in, lock screen, study search (empty, results, limit, source down), local file summary, viewer, menus, dialogs, errors, MPR, assistant with context-used panel and approval cards, guideline administration, draft editor, image AI job panel, auditor view.
+- States: start page, observations, chat, summary, guided tour, sign-in, lock screen, study search (empty, results, limit, source down), local file summary, viewer, menus, dialogs, errors, MPR, assistant with context-used panel and approval cards, guideline administration, draft editor, image AI job panel, auditor view.
 - A baseline change needs a reviewed wireframe or a stated reason.
 
 ## Performance
@@ -290,6 +329,7 @@ Method:
 | SF-08 | AUTH-03, SRC-02 | Sign out, idle lock and kill the application; inspect the PC profile, temporary files and logs | No readable patient data |
 | SF-09 | NFR-PRIV-01, OPS-01 | Run with outbound traffic blocked and logged | Everything works; no outbound attempt |
 | SF-10 | OPS-02 | Restore test on a clean server | Data complete; audit still append-only |
+| SF-11 | ORC-11, ORC-01, NFR-PRIV-01 | AI on local folders, DICOMDIR media and samples with unique markers in file names, paths and every identifier; capture desktop traffic; after the answer inspect server database, files, logs and audit | No DICOM file, name, path or identifier leaves the PC; nothing of the images or text remains on the server |
 
 A generated answer is not judged by exact text. Automated rows use the fake model. With a real model, a fixed question set is run and the results are recorded per model version; a change of model, prompt or retrieval repeats it.
 
@@ -299,7 +339,7 @@ Synthetic data cannot show clinical performance: not the correctness of answers 
 
 - A written protocol naming intended use, users, cases, exclusions and who judges the results.
 - Acceptance limits set by clinicians before the results are seen.
-- Shadow use: outputs are recorded in shadow-use mode (OPS-06), marked as not for care, reviewed, and do not influence care.
+- Shadow use: outputs on source studies are recorded in shadow-use mode (OPS-06), marked as not for care, reviewed, and do not influence care.
 - Evaluation per model and version, including citation correctness, unsupported statements in drafts, missed and false results of image models, and Arabic and English.
 - A way to report errors, stop a model and repeat the evaluation after a change.
 
@@ -312,7 +352,7 @@ Developers receive no patient data from it. Approval of clinical use and the reg
 | AX-01 | NFR-A11Y-01 | Complete sign-in, search, open, scroll, preset, measure, ask, approve, draft and run a model with keyboard only | All possible, no focus trap |
 | AX-02 | NFR-A11Y-01 | Focus visibility and order in each screen and dialog | Visible and logical |
 | AX-03 | NFR-A11Y-01 | Automated accessibility checks of UI chrome | No serious violations |
-| AX-04 | NFR-A11Y-01 | Contrast of text and controls | WCAG AA |
+| AX-04 | NFR-A11Y-01 | Contrast of text and controls | WCAG AA in both themes |
 | AX-05 | NFR-A11Y-01 | Names, roles and state of controls; status messages announced | Present |
 
 Drawing a measurement by keyboard needs a design decision in the M3 wireframes. Screen reader checks on real systems are manual; unrun ones are "Not tested".
@@ -360,7 +400,7 @@ A milestone passes when, for the requirements of that milestone and earlier ones
 3. P0 rows that are Not tested are listed and accepted by the owner.
 4. Correctness tolerances are met, and the security, privacy and safety rows that apply pass.
 5. New screens pass keyboard, contrast and visual checks.
-6. The report states what was not tested, and makes no claim about the original product.
+6. The report states what was not tested, and claims no more about the original product than "matches published behaviour".
 
 | Point | Added condition |
 |---|---|

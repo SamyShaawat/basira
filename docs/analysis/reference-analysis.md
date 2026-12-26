@@ -7,7 +7,7 @@ Date: 2026-12-26
 
 ## 1. Scope and evidence levels
 
-This document records what is known about the original product, which open-source viewer was used as a benchmark instead, and what that means for the design. Screen-by-screen detail is in [ui-inventory.md](ui-inventory.md).
+This document records what is known about the original product (its published behaviour is in [original-app-analysis.md](original-app-analysis.md)), which open-source viewer was used as a benchmark instead, and what that means for the design. Screen-by-screen detail is in [ui-inventory.md](ui-inventory.md).
 
 | Label | Meaning |
 |---|---|
@@ -17,10 +17,11 @@ This document records what is known about the original product, which open-sourc
 | **Verified (session)** | Observed or measured during the scripted OHIF sessions, not necessarily visible in a screenshot |
 | **Verified (config)** | Read from the `app-config.js` served by the benchmark container |
 | **Verified (source)** | Read in a primary source, named beside the claim |
+| **Verified (published)** | Shown or stated by the vendor, not tested by us |
 | **Assumption** | Believed but not checked |
 | **Unknown** | No evidence either way |
 
-No parity claim is made about the original product. No parity claim of any kind is valid until it is tested.
+The only claim made about the original product is that a feature of ours matches its published behaviour, and only after it is tested.
 
 ## 2. Original product
 
@@ -36,34 +37,37 @@ No parity claim is made about the original product. No parity claim of any kind 
 | Size | 452,778,364 bytes | Verified (file) |
 | SHA-256 | `659160ff418228d8107cc25870bdb91d58293a1902cb5b4006edeaf3c38e8531` | Verified (file) |
 | Packaging hint | Contains an "Advanced Installer" string | Verified (header) |
-| Provenance | FileCR repack marked "all activated" | Verified (file on disk) |
-| Official page | None found for the product or vendor in two web searches | Verified (search). A page may still exist. |
+| Provenance | The archive name carries the tag "FileCR" and the enclosed note says "all activated"; no digital signature (row above) | Verified (file on disk) |
+| Whether it is an authentic, licensed copy | Unknown; no proof of origin seen | Unknown |
+| Official pages | [Vendor product page](https://bytesweavers.tech/ai-dicom-reader/) and [Microsoft Store listing](https://apps.microsoft.com/detail/9NXS0T26ZDN5). An earlier search missed them. | Verified (published) |
 
-### 2.2 Unknown
+### 2.2 Published and unknown
+
+Features, screens, AI providers and supported formats are published by the vendor; see [original-app-analysis.md](original-app-analysis.md). These remain open:
 
 | Topic | Status |
 |---|---|
-| Feature set | Unknown |
-| Screens, layout, visual design | Unknown |
-| What "AI" does, which model, local or remote | Unknown |
-| Supported formats, modalities and transfer syntaxes | Unknown |
-| Storage, database, network behaviour | Unknown |
-| Licence terms | Unknown |
-| Whether the repack differs from the vendor's build | Unknown |
+| Preferences, full menus and shortcuts, error states, multiplanar and metadata screens | Unknown |
+| Whether sessions are saved; storage | Unknown |
+| Network behaviour | Unknown beyond the vendor's privacy statements |
+| Technology used | Unknown |
+| Licence terms | Unknown; not read |
+| Whether the local copy differs from the vendor's build | Unknown |
 
 ### 2.3 Why it was not run
 
-The only copy on disk has its licensing bypassed and comes from an unofficial repacker. Running or unpacking it would:
+The only copy on disk appears to be an unofficial, pre-activated copy; its origin and licence are unconfirmed. It is not run or unpacked, for two reasons:
 
-- use software with bypassed licensing, which the project constraints rule out;
-- expose the machine to a real malware risk (unsigned installer, third-party repack).
+- licence unconfirmed;
+- malware risk of an unsigned file of unknown origin.
 
 Only its headers were read. It was not run or unpacked, and the file was not changed.
 
 ### 2.4 What would unlock real parity work
 
-A legitimate copy from the vendor, under a licence that allows it to be observed. With that, its screens and behaviour could be recorded in the same way as the benchmark below, and a parity list could be written and tested. Until then, "parity" in this project means only:
+A licensed copy, for example from the Microsoft Store, run on a Windows 10 or 11 PC with synthetic data, under a licence that allows it to be observed. The script is in [original-app-analysis.md](original-app-analysis.md#unknown-and-how-to-settle-it). Until then, "parity" in this project means only:
 
+- a match with the published behaviour of the original,
 - functional comparison with the observed benchmark behaviour, and
 - correctness against ground truth from the synthetic phantom.
 
@@ -71,13 +75,13 @@ A legitimate copy from the vendor, under a licence that allows it to be observed
 
 The original reconstruction prompt described an "AI orchestrator". The only application in the reference folder is a DICOM viewer.
 
-**Owner's decision (2026-12-26):** build an independent product from public material, open-source software and the DICOM standard: first a typical DICOM viewer, then AI functions from an orchestrator that uses retrieval-augmented generation (RAG) and MCP. It consists of a desktop application and servers in the data centre of a national institute, with AI models running only there. No parity claims against the original until a legitimate copy exists.
+**Owner's decision (2026-12-26):** build an independent product from public material, open-source software and the DICOM standard: first an application with the features of the original (own code, name and design), then an orchestrator that uses retrieval-augmented generation (RAG) and MCP. It consists of a desktop application and servers in the data centre of a national institute, with AI models running only there. Claims about the original are limited to its published behaviour.
 
 ### 3.1 Orchestrator topics of the original prompt
 
 | Topic | Applies to this product | How |
 |---|---|---|
-| AI providers | Applicable | One OpenAI-compatible model endpoint on site, replaceable; no external AI (ORC-10) |
+| AI providers | Applicable | One OpenAI-compatible model endpoint on site, replaceable; users choose among enabled models; no external AI (ORC-10, ORC-12) |
 | Multi-agent delegation | Out of scope (v1) | One agent with an explicit loop and limits (ORC-06) |
 | Agent workflows | Applicable in part | Fixed tasks: search guidelines, search reports and studies, draft a report, run an image model; no user-built workflows |
 | MCP integrations | Applicable | Internal, allowlisted, read-only MCP connectors (ORC-02, SRC-01); no user-added servers |
@@ -171,7 +175,7 @@ All of the following are **Unknown** for the benchmark:
 
 ## 7. Conclusions for our design
 
-The benchmark informs the viewer only. The server side and the AI functions have no benchmark.
+The benchmark informs the viewer's behaviour. The original's published behaviour sets the first feature set, including its AI functions. The server side has neither.
 
 | Conclusion | Basis | Requirements |
 |---|---|---|
@@ -180,5 +184,6 @@ The benchmark informs the viewer only. The server side and the AI functions have
 | Search the institute's systems instead of keeping a local library; no permanent copy of source data | Project decision; the benchmark was run with local files only | STU-01 to STU-05, SRC-01, SRC-02 |
 | Treat the observed tools, presets and hotkeys as the functional benchmark of the viewer | Screenshots 06, 07, 18, 20 | VIEW-*, MEAS-*, SET-02 |
 | Show what each answer used, require approval before actions, and make no diagnostic claim | Project decision; no AI features were observed | ORC-04, ORC-07, ORC-08 |
+| Offer the features of the original first | [original-app-analysis.md](original-app-analysis.md) | APP-03 to APP-05, SET-04, ORC-11 to ORC-14, IMP-08 |
 | Keep a persistent "Not for diagnostic use" statement | The benchmark shows an "investigational use only" banner and marks exported images | APP-01, VIEW-13 |
 | Keep improvements apart | Project constraint | Improvements I1 to I6 after M10 |
