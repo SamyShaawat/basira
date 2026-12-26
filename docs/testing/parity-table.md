@@ -4,7 +4,7 @@ Additions from the recorded session approved by the owner on 2026-12-26.
 
 One row per feature seen in the recorded session of the original ([recorded-evidence.md](../analysis/recorded-evidence.md)). Each pull request that delivers a feature updates its row.
 
-The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. The [M0-6 stack](../slices/M0-6-test-stack.md) supplies synthetic fixtures. Neither slice delivers a recorded feature. Status says what is delivered: done, partly or not done. Design says what the plan does with the feature: same, different by design or our design. Evidence names the planned test in [parity-test-plan.md](parity-test-plan.md); when a feature is delivered it also names the result or screenshot. A row that is done or partly names at least one test file, as a path from the repository root in backticks; CI checks that it exists.
+The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. The [M0-6 stack](../slices/M0-6-test-stack.md) supplies synthetic fixtures. The [M0-7 spike](../slices/M0-7-codecs.md) exercises codecs in tests only. No recorded feature is delivered yet. Status says what is delivered: done, partly or not done. Design says what the plan does with the feature: same, different by design or our design. Evidence names the planned test in [parity-test-plan.md](parity-test-plan.md); when a feature is delivered it also names the result or screenshot. A row that is done or partly names at least one test file, as a path from the repository root in backticks; CI checks that it exists.
 
 | Feature | Frames | Requirement | Milestone | Status | Design | Evidence |
 |---|---|---|---|---|---|---|

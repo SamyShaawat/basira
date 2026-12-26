@@ -42,8 +42,8 @@ Development and CI use only synthetic or publicly licensed data. **No real patie
 | Phantom, 2 series x 80 slices, fictional patient | Most tests | `tools/phantom/make_phantom.py` |
 | Phantom variants: several fictional patients and dates, same name and birth date with different identifiers, same identifier with different issuers, unique marker strings in every identifier and free-text field | STU, FND, AUTH, ORC-03, SRC-06, audit | To generate |
 | Invalid file, DICOM without extension, malformed and fuzzed files and server responses | IMP-04, IMP-05, NFR-SEC-02 | To generate |
-| Implicit and Explicit VR LE, RLE, JPEG-LS, JPEG 2000 | VIEW-01 | pydicom with `pyjpegls` and `pylibjpeg-openjpeg` (**Verified**, pydicom documentation) |
-| JPEG baseline and JPEG lossless | VIEW-01 | pydicom does not encode these (**Verified**). External encoder such as DCMTK (**Assumption**) or a licensed set |
+| Implicit and Explicit VR LE, RLE, JPEG-LS, JPEG 2000 | VIEW-01 | pydicom for little endian and RLE, imagecodecs for JPEG-LS and JPEG 2000 ([M0-7](../slices/M0-7-codecs.md)) |
+| JPEG baseline and JPEG lossless | VIEW-01 | imagecodecs with pydicom encapsulation ([M0-7](../slices/M0-7-codecs.md)) |
 | DICOMDIR media set, also with a missing and an outside reference | IMP-08 | To generate |
 | Synthetic CT, MR and X-ray sample studies | APP-04 | To generate; only a CT generator exists |
 | Local studies with burned-in text, and with unique markers in file names, paths and identifiers | ORC-11, safety | To generate |
