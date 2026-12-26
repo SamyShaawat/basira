@@ -3,7 +3,7 @@
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 Date: 2026-12-26
 
-This inventory describes the benchmark, **OHIF Viewer v3.14.0** (MIT), not the original "AI DICOM Reader", whose UI is **Unknown** (see [reference-analysis.md](reference-analysis.md)). Capture setup: [docs/reference/ohif/README.md](../reference/ohif/README.md). All data shown is synthetic.
+This inventory describes the benchmark, **OHIF Viewer v3.14.0** (MIT), not the original "AI DICOM Reader", whose published screens are in [original-app-analysis.md](original-app-analysis.md). Capture setup: [docs/reference/ohif/README.md](../reference/ohif/README.md). All data shown is synthetic.
 
 ## Evidence levels
 
@@ -413,19 +413,19 @@ Not measured. Animation and transition timing are Unknown.
 
 ## What our UI does
 
-A proposal for approval. Our UI is its own design: the same functional zones as common viewers, our own tokens, our own icons (Lucide, ISC licence, to be confirmed), and no OHIF logo or name. Dark theme only in v1. WCAG AA contrast, full keyboard use, visible focus.
+A proposal for approval. Our UI is its own design: the same functional zones as common viewers, our own tokens, our own icons (Lucide, ISC licence, to be confirmed), and no OHIF logo or name. Light and dark theme (SET-04). WCAG AA contrast, full keyboard use, visible focus.
 
 ### Zone sizes of the viewer at 1440x900
 
 | Zone | Ours | Benchmark |
 |---|---|---|
 | Header | 48 high | 48 high (measured) |
-| Left panel | 280 wide, collapsible | 282 wide (measured) |
-| Right panel | 340 wide, collapsible, two tabs: Measurements, Assistant | about 280 wide open, about 38 collapsed |
+| Left panel (series tree) | 280 wide, collapsible | 282 wide (measured) |
+| Right panel | 340 wide, collapsible, five tabs: Measurements, Analyze, Observations, Chat, Summary | about 280 wide open, about 38 collapsed |
 | Viewport grid | Fills the rest (820x852 with both panels open, before any gaps) | 1115x842 with the right panel collapsed (measured) |
 | Minimum window | 1024x700 | Not defined by observation |
 
-There is no Info tab: image information is in the viewport overlay and the tag browser.
+There is no Info tab: image information is in the viewport overlay and the tag browser. The five tabs are a proposal; whether they fit in 340 px is for the wireframes to show.
 
 Proposal, subject to wireframe approval: below 1200 px window width only one side panel is open at a time, and opening one collapses the other. At 1024x700 the grid is then 684 wide with the right panel open (1024 - 340) or 744 wide with the left panel open (1024 - 280), before gaps.
 
@@ -452,28 +452,35 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Measure menu | Angle, ellipse, rectangle, probe; bidirectional and arrow note | Same | MEAS-02 to MEAS-06 |
 | Length with a tracking prompt | Length, listed without a tracking prompt | Different | MEAS-01 |
 | Measurement panel | List with jump, rename, hide, delete; CSV; undo and redo | Same | MEAS-07, MEAS-09, MEAS-10 |
-| Not observed | Loading progress; compressed syntaxes; all grayscale variants; multi-frame; message when a volume cannot be built; measurements kept on the server; "uncalibrated" and "at detector" values | - | STU-03, VIEW-01, VIEW-16, VIEW-15, MPR-03, MEAS-08, MEAS-11, MEAS-13 |
+| Not observed | Loading progress; compressed syntaxes; all grayscale variants; multi-frame; message when a volume cannot be built; measurements kept on the server; "uncalibrated" and "at detector" values; DICOMDIR | - | IMP-08, STU-03, VIEW-01, VIEW-16, VIEW-15, MPR-03, MEAS-08, MEAS-11, MEAS-13 |
 | Preferences | Preferences and editable shortcuts with conflict check | Same | SET-01, SET-02 |
 | Reference lines, sync | Reference lines and sync | After (I1) | VIEW-14 |
 | 3D volume layouts | 3D volume rendering | After (I1) | MPR-04 |
 | Segmentation mode | Manual segmentation | After (I2) | SEG-01 |
-| Not in the benchmark setup | Classic DICOM and database connectors; SR export; DICOMDIR and zip | After (I3, I4, I6) | SRC-05, MEAS-12, IMP-08, IMP-09 |
+| Not in the benchmark setup | Classic DICOM and database connectors; SR export; zip archives | After (I3, I4, I6) | SRC-05, MEAS-12, IMP-09 |
 | Language select | Other interface languages including right-to-left Arabic | After (I5) | SET-03 |
 
 Benchmark tools with no requirement of ours (Cobb angle, circle, freehand, spline, livewire, calibration, magnify, window level region, color LUT, color bar) are not planned. In the functional benchmark they would be recorded as Missing if the owner counts them.
 
 ### Planned screens without an OHIF equivalent
 
-All are **proposals**, subject to wireframe approval. Nothing like them was observed in the benchmark. Placement is to be fixed in the wireframes.
+All are **proposals**, subject to wireframe approval. Nothing like them was observed in the benchmark. Several answer a screen of the [original application](original-app-analysis.md); the design is our own. Placement is to be fixed in the wireframes.
 
 | Screen or control | Content (proposal) | Requirements | Milestone |
 |---|---|---|---|
+| Start page | Study search; open a folder, files or a DICOMDIR; sample studies; drop hint; shortcuts; start the tour; non-diagnostic notice | APP-03, APP-04, IMP-08 | M1 |
 | Sign-in and lock screen | One button that opens the system browser; failed or cancelled message; idle lock that shows no patient data; sign-out | AUTH-01, AUTH-03 | M1 |
-| Study search (the start screen) | Search by patient, date, modality, accession; results with sort, filter and limit notice; series preview; "open local files" | STU-01, STU-02, STU-05, IMP-01 to IMP-03 | M1 |
+| Study search | Search by patient, date, modality, accession; results with sort, filter and limit notice; series preview; "open local files" | STU-01, STU-02, STU-05, IMP-01 to IMP-03 | M1 |
 | Source states | Which system is unavailable or slow, with retry; loading progress | STU-03, STU-04 | M1 |
-| Local file summary | Opened and skipped files with reasons; progress and cancel; note that AI is not available for local files | IMP-05, IMP-06 | M1 |
-| Assistant tab | Bound to one patient, shown by name; streaming and cancel; AI label and model name; history; errors and limits | ORC-01, ORC-05, ORC-06, ORC-08, ORC-09 | M5 |
-| Context-used panel | For each answer: passages, measurements, images, tool calls and results | ORC-04 | M5 |
+| Local file summary | Opened and skipped files with reasons; progress and cancel; note that image AI is not available for local files, and that the assistant sends only selected rendered images to the on-site server | IMP-05, IMP-06 | M1 |
+| Series tree | Studies with description, patient and date; series with thumbnail, description, modality and image count | VIEW-11, STU-05 | M2 |
+| Theme switch | Light or dark, kept in preferences | SET-04 | M2 |
+| Analyze tab | On-site model and effort level, connection test; what to analyse, evenly spaced sample by default; optional study context; image count and destination before start; burned-in text warning; progress and cancel; also for local studies and samples | ORC-11, ORC-12, ORC-13 | M5 |
+| Observations tab | One card per image, marked unverified, jumps to the image; count in the tab | ORC-11, ORC-08 | M5 |
+| Summary tab | Editable text from observations and measurements; preview; export as PDF, DOCX, HTML, text; print preview; notice on every page; clinician approval before export when the administrator setting requires it | ORC-14 | M5 |
+| Guided tour | Highlights real controls; back, next, skip; replay from Help | APP-05 | M5 |
+| Chat tab | Bound to one patient, shown by name, or to a local study for the session without patient reference or source tools; tick box to include the image on screen; streaming and cancel; AI label and model name; history; errors and limits | ORC-01, ORC-05, ORC-06, ORC-08, ORC-09 | M5 |
+| Context-used panel | In the Chat tab, for each answer: passages, measurements, images, tool calls and results | ORC-04 | M5 |
 | Approval card | Action and its arguments; approve or reject | ORC-07 | M5 |
 | Guideline administration | Publish, versions, withdraw, rejected files with reason; administrators only | RAG-01, RAG-02 | M6 |
 | Citations in an answer | Document, version and page; opens the page; unmatched or withdrawn marked; "nothing relevant found" | RAG-04, RAG-05 | M6 |

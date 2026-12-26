@@ -15,7 +15,7 @@ The design is written. There is no application code yet. The repository holds do
 - An AI orchestrator using retrieval-augmented generation (RAG) and MCP: search guidelines, search reports and studies, draft reports and run image AI models, on an on-site GPU.
 - Audit of access and AI actions, and offline installation.
 
-The viewer comes first, then the orchestrator functions. See the [implementation plan](docs/planning/implementation-plan.md).
+The first release matches the features that an existing Windows product publishes ([analysis](docs/analysis/original-app-analysis.md)), with our own code, name and design; the orchestrator functions with retrieval and further tools follow. See the [implementation plan](docs/planning/implementation-plan.md).
 
 ## Repository layout
 

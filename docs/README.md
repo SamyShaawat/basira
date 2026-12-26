@@ -4,6 +4,7 @@ The documents below describe the desktop application and the servers in an insti
 
 | Document | Content |
 |---|---|
+| [analysis/original-app-analysis.md](analysis/original-app-analysis.md) | Published behaviour of the original application and our coverage of it |
 | [analysis/reference-analysis.md](analysis/reference-analysis.md) | What is known about the original product and the benchmark viewer |
 | [analysis/ui-inventory.md](analysis/ui-inventory.md) | Screen-by-screen inventory of the benchmark viewer and our planned screens |
 | [requirements/functional-requirements.md](requirements/functional-requirements.md) | Requirements, priorities and milestones |
