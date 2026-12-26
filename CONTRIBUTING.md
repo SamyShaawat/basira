@@ -23,4 +23,8 @@ Use [Conventional Commits](https://www.conventionalcommits.org/): `feat(viewer):
 
 ## Tests
 
-A change comes with a test that fails without it. Use synthetic data from [tools/phantom](tools/phantom/README.md). Application test commands will be added with the first application code. CI currently checks Markdown, relative links, the README layout and scripts, secrets, committed DICOM files and the phantom generator; the scripts are in `tools/ci`.
+A change comes with a test that fails without it. Every behaviour that a slice delivers gets an end-to-end test, error cases included. Use synthetic data from [tools/phantom](tools/phantom/README.md).
+
+`pnpm gate` runs all gates of both applications on your machine. It needs what the README lists under Develop. The scripts in `tools/ci` need Python 3.12 or newer and Git; the secret scan runs on Linux x64 and downloads gitleaks, and the phantom test needs `tools/ci/requirements.txt`.
+
+CI runs on pull requests into `dev` only. Its `gate` check must pass before a merge.

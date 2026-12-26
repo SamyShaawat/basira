@@ -169,7 +169,7 @@ Flaky tests
 
 ## Gates (Definition of Done)
 
-CI today runs Markdown lint, relative links, a README check, a secret scan, a no-DICOM check and a phantom smoke test (`tools/ci`, `.github/workflows/ci.yml`). `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm e2e`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy`, `uv run pytest` and `pnpm contracts:check` exist and are run locally until M0-4 adds them to CI; `pnpm contracts:generate` rebuilds the files after an API change. `pnpm licenses:check` and `pnpm gate` do not exist yet.
+CI runs on pull requests into `dev` only (`.github/workflows/ci.yml`). The desktop and server gates run on Linux and Windows; contract drift and licences run on Linux. The `gate` job passes only when every other job passed, and it is the check that branch protection requires. Markdown lint, relative links, the README check, the secret scan, the no-DICOM check, the parity table check and the phantom smoke test run in CI and are not part of `pnpm gate`; their scripts are in `tools/ci`. `pnpm contracts:generate` rebuilds the generated files after an API change.
 
 | Gate | Desktop and contracts (pnpm) | Services (uv) |
 |---|---|---|
@@ -178,7 +178,7 @@ CI today runs Markdown lint, relative links, a README check, a secret scan, a no
 | Unit and integration tests | `pnpm test` | `uv run pytest` |
 | End to end (Playwright on Electron with the test stack) | `pnpm e2e` | |
 | Contract drift (generated files match the server) | `pnpm contracts:check` | |
-| Licences (no GPL or unknown licence in shipped dependencies) | `pnpm licenses:check` | licence check chosen in M0-4 |
+| Licences (no GPL or unknown licence in shipped dependencies) | `pnpm licenses:check` | `pnpm licenses:check` (same command, both languages) |
 
 `pnpm gate` runs every gate of both languages in one run and exits non-zero on any failure. Plan review and code review are recorded in the slice doc.
 
