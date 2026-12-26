@@ -77,6 +77,8 @@ Each guard was broken once, the tests named by a filter were run, and the source
 
 [Screenshot](../screenshots/R2-1/thumbnails.png): light, 1440x900, sample studies, image 5 of the chest CT, reduced to 256 colours. It and the dark theme were looked at.
 
+CI on Windows once lost a drop in `e2e/recent.spec.ts`: the image was drawn between the helper's `dragOver` and `drop`, and Chromium discards such a drop. `drop` in `e2e/app.ts` now waits until no image is loading; a temporary test that drew the image at that moment failed 5 of 5 times before and passed 5 of 5 after.
+
 ## Differences from the recording
 
 - The recording tints the thumbnail of the selected row blue; Basira does not.
