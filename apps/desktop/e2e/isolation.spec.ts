@@ -1,5 +1,5 @@
 import type { ElectronApplication, Page } from '@playwright/test'
-import { expect, test } from './app'
+import { NOTICE, expect, test } from './app'
 import { listenUdp, serve } from './servers'
 
 const csp =
@@ -21,7 +21,7 @@ test('serves the page from app: with the policy, and breaks none of it', async (
     addEventListener('securitypolicyviolation', (event) => violations.push(event.blockedURI))
   })
   await page.reload()
-  await expect(page.getByText('Not for diagnostic use')).toBeVisible()
+  await expect(page.getByText(NOTICE, { exact: true })).toBeVisible()
   expect(
     await page.evaluate(() => (window as unknown as { violations: string[] }).violations),
   ).toEqual([])

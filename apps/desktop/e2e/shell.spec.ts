@@ -1,6 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
-import { appDir, expect, launch, test } from './app'
+import { NOTICE, appDir, expect, launch, test } from './app'
 import { serve } from './servers'
 
 /** Label, shortcut and state of each entry of the open menu, '-' for a separator. */
@@ -234,6 +234,22 @@ test('a held shortcut acts once', async ({ page }) => {
   await page.keyboard.up('Control')
 })
 
+test('a shortcut works from the moment the menu bar shows', async ({ page }) => {
+  await expect(html(page)).toHaveAttribute('data-theme', 'light')
+  // Pressed once, in the first microtask after the menu bar is in the document.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.menubar')) return
+      observer.disconnect()
+      const init = { key: 'L', code: 'KeyL', ctrlKey: true, shiftKey: true, bubbles: true }
+      window.dispatchEvent(new KeyboardEvent('keydown', init))
+    })
+    observer.observe(document, { childList: true, subtree: true })
+  })
+  await page.reload()
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark')
+})
+
 test('a shortcut used in an open menu leaves the focus on its button', async ({ page }) => {
   await expect(title(page, 'File')).toBeVisible()
   await page.keyboard.press('Alt+f')
@@ -381,8 +397,14 @@ test('keeps the notice in view and nothing cut off at both sizes and themes', as
   ] as const) {
     await resize(app, page, width, height)
     for (const theme of ['first', 'second']) {
-      const notice = page.getByText('Not for diagnostic use')
+      const notice = page.getByText(NOTICE, { exact: true })
       await expect(notice).toBeVisible()
+      await expect(
+        page.getByText(
+          `${NOTICE}. This app is not a medical device and AI output is not a diagnosis.`,
+          { exact: true },
+        ),
+      ).toBeVisible()
       const box = (await notice.boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(0)
       expect(box.x + box.width).toBeLessThanOrEqual(width)

@@ -7,9 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - The desktop window could stay hidden on a machine without a GPU.
+- A shortcut pressed just as the menu bar appeared could be lost.
 
 ### Changed
 
+- The permanent notice uses the recorded reference application's words: "Non-Diagnostic Viewer — For Educational & Reference Use Only".
 - Pull requests with a visible change show screenshots of the application, and the README shows the start page.
 - Plan: parity with the recorded reference application, plus sign-in, comes first (epics R1 to R8); the right panel has four tabs.
 - The product is named Baseerah; the README is rewritten and CI checks its layout table and commands.

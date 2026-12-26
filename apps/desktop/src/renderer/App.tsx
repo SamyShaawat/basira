@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Menu, type Entry, type Open } from './Menu'
+import { NOTICE } from './notice'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { useTheme } from './theme'
@@ -66,7 +67,8 @@ export function App() {
     if (focus) setOpen({ name: names[at]!, focus: 'first' })
   }
 
-  useEffect(() => {
+  // A layout effect: the keys must work as soon as the menu bar is on screen.
+  useLayoutEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat) return
       const letter = menuLetter(event)
@@ -150,7 +152,7 @@ export function App() {
       <footer className="statusbar">
         <span>Ready</span>
         <span className="count">Observations: 0</span>
-        <strong>Not for diagnostic use. For education and reference only.</strong>
+        <strong>{NOTICE}</strong>
       </footer>
     </>
   )

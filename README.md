@@ -2,13 +2,11 @@
 
 Baseerah (Arabic for "insight") is a DICOM imaging product in development.
 
+Non-Diagnostic Viewer — For Educational & Reference Use Only
+
 ## What it is
 
 A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run only there. The institute's data stays in those systems and the developers have no access to it.
-
-## Not for diagnostic use
-
-This is not a medical device. Do not use it to diagnose or treat.
 
 ## Run it
 
@@ -21,7 +19,7 @@ pnpm dev
 
 `pnpm dev` reloads the window when the interface code changes.
 
-![Baseerah start page in the light theme: the menu bar, the top bar, a banner that invites you to open a DICOM study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar saying it is not for diagnostic use](docs/screenshots/M1-7/start-light.png)
+![Baseerah start page in the light theme: the menu bar, the top bar, a banner that invites you to open a DICOM study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/R1-2/start-light.png)
 
 Today the window shows the menus, the top bar, the start page and the status bar, in a light or a dark theme. Opening studies does not work yet. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
