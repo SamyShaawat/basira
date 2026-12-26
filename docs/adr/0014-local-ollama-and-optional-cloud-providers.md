@@ -1,16 +1,16 @@
 # 0014. Local Ollama and optional cloud providers behind one provider interface
 
 - Date: 2026-12-26
-- Status: proposed
+- Status: accepted
 - Deciders: project owner
 
 ## Context
 
-The owner decided that institute data goes to no cloud service ([ADR 0008](0008-on-site-models-only.md)). The owner then asked to merge a rebuild brief, taken from a recorded session of the original, that has cloud providers and a local Ollama service. ADR 0008 stays in force until the owner accepts this record.
+The owner decided that institute data goes to no cloud service ([ADR 0008](0008-on-site-models-only.md)). The owner then asked to merge a rebuild brief, taken from a recorded session of the original, that has cloud providers and a local Ollama service. This record amends ADR 0008: the on-site server stays the default, local Ollama is available when an administrator allows it, and cloud providers are never used for studies from institute sources.
 
 ## Decision
 
-Model calls go through one provider interface, with the on-site server as the default. A local Ollama provider on the user's PC, loopback address only, is available if an administrator allows it. Cloud adapters are optional, off by default, not present in the institute build's configuration and never used for studies from institute sources.
+Model calls go through one provider interface, with the on-site server as the default. A local Ollama provider on the user's PC, loopback address only, is available if an administrator allows it. Cloud adapters are optional, off by default and not present in the institute build's configuration and never used for studies from institute sources.
 
 ## Alternatives Considered
 
@@ -37,7 +37,7 @@ Model calls go through one provider interface, with the on-site server as the de
 
 - More providers to build and test; model lists change often and must be checked when built.
 - A local Ollama call bypasses the orchestrator: no connector tools or retrieval, and the desktop must send an audit entry to the server when signed in. The server cannot verify that entry.
-- The network rules change: NFR-PRIV-01, ORC-10, SP-04 and the non-goals must allow loopback and, for ORC-16, the enabled providers.
+- The network rules change: NFR-PRIV-01, ORC-10, SP-04 and the non-goals must allow loopback and, for ORC-16, the enabled providers. The pull request that delivers a provider changes them.
 - Ollama downloads models from the internet, which an offline or locked-down PC cannot do.
 
 ### Risks

@@ -1,7 +1,7 @@
 # 0013. The desktop renders every image sent to a model, and local studies can use AI
 
 - Date: 2026-12-26
-- Status: accepted
+- Status: accepted, amended by [0015](0015-series-list-for-ai-series-choice.md)
 - Deciders: project owner
 
 ## Context

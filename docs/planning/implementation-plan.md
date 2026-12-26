@@ -2,7 +2,7 @@
 
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
-Proposed 2026-12-26, waiting for the owner: slices M1-14, M2-14, M2-15, M3-7, M5-13, M5-14 and M5-15, milestone I7, stories M3-S4, M5-S7, M5-S8 and I7-S1, the changes to existing stories that add these slices, the I7 exception, and "Merged rebuild brief". Everything else stays approved as it was.
+Additions from the recorded session approved by the owner on 2026-12-26.
 
 Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses that name.
 
@@ -16,7 +16,7 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses
 - Development and tests use only synthetic data and a local test stack. No patient data or secrets in the repository.
 - Risky technical questions are answered early.
 - Source systems are never modified in v1.
-- Improvements (I1 to I7) are never mixed into M0 to M10. Proposed: I7 may start after M5 if the owner says so.
+- Improvements (I1 to I7) are never mixed into M0 to M10. I7 may start after M5 if the owner says so.
 - Design and boundaries are those of `docs/architecture/system-architecture.md`.
 
 ## Milestone overview
@@ -35,7 +35,7 @@ Date: 2026-12-26. "AI DICOM Reader" is a working title only; another vendor uses
 | M9 | Image AI models | M5 |
 | M10 | Hardening and pilot readiness | M0 to M9 |
 | I1 to I6 | Improvements | M10 |
-| I7 | Optional cloud providers (proposed) | M5 and ADR 0014 accepted; after M10 unless the owner says otherwise |
+| I7 | Optional cloud providers | M5 and ADR 0014 accepted; after M10 unless the owner says otherwise |
 
 ```mermaid
 graph LR
@@ -59,7 +59,7 @@ graph LR
 
 Priorities, as in `docs/requirements/functional-requirements.md`:
 
-- **P1:** APP-03, APP-04, APP-05, APP-06, APP-07, VIEW-17, STU-05, IMP-08, VIEW-10, VIEW-13, VIEW-15, MPR-02, MEAS-06, MEAS-09, MEAS-10, SET-02, SET-04, ORC-09, ORC-12, ORC-13, RAG-07, FND-04, DRF-05, AUD-03, OPS-03, OPS-05, IMP-11, SET-05, SET-06, APP-09, ORC-15.
+- **P1:** APP-03, APP-04, APP-05, APP-06, APP-07, VIEW-17, STU-05, IMP-08, VIEW-10, VIEW-13, VIEW-15, MPR-02, MEAS-06, MEAS-09, MEAS-10, SET-02, SET-04, ORC-09, ORC-12, ORC-13, RAG-07, FND-04, DRF-05, AUD-03, OPS-03, OPS-05, IMP-11, SET-05, SET-06, APP-09, ORC-15, ORC-17.
 - **P2:** SRC-05, IMP-09, VIEW-14, MPR-04, MEAS-12, SET-03, SEG-01, ORC-16.
 - **P0:** every other ID listed in M0 to M10.
 
@@ -230,7 +230,7 @@ Requirements: MPR-01, MPR-02, MPR-03, NFR-PERF-04
 
 **Goal:** an assistant for the open patient that uses on-site models and MCP tools within enforced scope. Release v1.0 is M0 to M5, for synthetic data only; real data needs M10 and the institute's approval.
 
-Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, ORC-09, ORC-10, APP-05, ORC-11, ORC-12, ORC-13, ORC-14, SET-06, ORC-15, APP-09
+Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, ORC-09, ORC-10, APP-05, ORC-11, ORC-12, ORC-13, ORC-14, SET-06, ORC-15, APP-09, ORC-17
 
 | Slice | Content |
 |---|---|
@@ -249,15 +249,16 @@ Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, OR
 | M5-13 | Analysis and summary settings with administrator limits |
 | M5-14 | Local Ollama provider and models dialog, only after ADR 0014 is accepted; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request |
 | M5-15 | Welcome dialog, What's new and About |
+| M5-16 | Let the AI choose the series: on-site models only, the sent list shown first and the choice confirmed by the user |
 
-**Depends on:** M2, M3; M5-14 also on ADR 0014 accepted. **Wireframes:** assistant panel states, context panel, approval card, history, right panel tabs (Measurements, Analyze, Observations, Chat, Summary), summary and print preview, send confirmation with burned-in text warning, summary approval, guided tour, analysis and summary settings, local models dialog, welcome, What's new, About.
+**Depends on:** M2, M3; M5-14 also on ADR 0014 accepted. **Wireframes:** assistant panel states, context panel, approval card, history, right panel tabs (Measurements, Analyze, Observations, Chat, Summary), summary and print preview, send confirmation with burned-in text warning, summary approval, guided tour, analysis and summary settings, local models dialog, welcome, What's new, About, AI series choice.
 
 **Exit criteria**
 
 - Scope tests pass: no other patient, user or tool is reachable.
 - Every AI and tool action has an audit entry.
 - Analysis sends only the shown number of images; every export page carries the notice.
-- A request for a local study carries rendered images and no DICOM data or identifiers, and leaves only its audit entry on the server.
+- A request for a local study carries rendered images and no DICOM data or identifiers (apart from the series list of ORC-17), and leaves only its audit entry on the server.
 - With approval required, export and print of an unapproved summary are refused.
 - A capture shows no connection outside the configured network.
 - The context panel matches what the fake model received.
@@ -407,7 +408,7 @@ Requirements: AUD-03, OPS-01, OPS-02, OPS-03, OPS-05, NFR-A11Y-01, NFR-PLAT-01, 
 
 ## Improvement milestones (after M10)
 
-Each has its own branch, wireframes and tests, and is marked "improvement". Proposed: I7 is the one exception. It may start after M5 if the owner says so; otherwise after M10.
+Each has its own branch, wireframes and tests, and is marked "improvement". I7 is the one exception. It may start after M5 if the owner says so; otherwise after M10.
 
 | Milestone | Goal | Requirements | Depends on | Wireframes | Exit criteria | Main risk and fallback |
 |---|---|---|---|---|---|---|
@@ -421,9 +422,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement". Prop
 
 ## Merged rebuild brief
 
-Proposed 2026-12-26, waiting for the owner.
-
-**Taken from the recorded session:** the tool bar and its keys, the preset values, playback at 10 images/s, the start page while a study is open, the recent list, viewer, analysis and summary settings, the analysis choices, adding a model, the local models dialog, welcome, What's new and About, and cloud providers (I7).
+**Taken from the recorded session:** the tool bar and its keys, the preset values, playback at 10 images/s, the start page while a study is open, the recent list, viewer, analysis and summary settings, the analysis choices, letting the AI choose the series, adding a model, the local models dialog, welcome, What's new and About, and cloud providers (I7).
 
 **Fixes to weak points of the original:** a failed open keeps the open study, unsaved work is not lost without a question, cleared drawings leave the summary, every generation can be stopped, keys work from any focus, CT presets are offered for CT only.
 
@@ -431,12 +430,12 @@ Proposed 2026-12-26, waiting for the owner.
 
 **Differs by design:** cloud providers and API keys are not in the institute build; patient name, identifier and birth date are never sent; the recent list is kept for the session only; a presets entry for Liver is ours.
 
-**Owner decisions:**
+**Owner decisions (2026-12-26):**
 
-1. Approve the added and changed requirements.
-2. Accept, change or reject [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md). If it is rejected, M5-14, I7, ORC-15 and ORC-16 are removed.
-3. Confirm Select instead of windowing as the default left-button tool.
-4. "Let AI choose the series" needs series descriptions sent to the model, which ORC-11 forbids today. Leave it out, or allow only modality, series description and image count, for on-site models. Recommended: the second. It has no requirement until decided.
+1. The added and changed requirements are approved.
+2. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) is accepted.
+3. Select is the default left-button tool.
+4. "Let AI choose the series" is allowed for on-site models only, with modality, series description and image count (ORC-17).
 
 AI auto-measurements (approximate) waits for a recording of its effect (issue #198).
 
@@ -521,7 +520,7 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | M5-S1 | As a clinician, I want to ask about the open patient and see what the answer used, so that I can judge it | ORC-01, ORC-04, ORC-05, ORC-08, ORC-09 | M5-4, M5-5, M5-7 |
 | M5-S2 | As the institute, I want the assistant limited to on-site models, allowed tools and one patient, so that it cannot overreach | ORC-02, ORC-03, ORC-06, ORC-07, ORC-10 | M5-1, M5-2, M5-3, M5-6, M5-8 |
 | M5-S3 | As a clinician, I want to choose an on-site model and effort, so that I trade speed for depth | ORC-12 | M5-9 |
-| M5-S4 | As a clinician, I want a series analysed with observations per image, so that I know which images to check | ORC-11, ORC-13 | M5-10 |
+| M5-S4 | As a clinician, I want a series analysed with observations per image, so that I know which images to check | ORC-11, ORC-13, ORC-17 | M5-10, M5-16 |
 | M5-S5 | As a clinician, I want to edit and export a summary, so that I can keep my notes | ORC-14 | M5-11 |
 | M5-S6 | As a new user, I want a guided tour, so that I learn the controls quickly | APP-05, APP-09 | M5-12, M5-15 |
 | M5-S7 | As a clinician, I want to set how analysis and summaries behave, so that I do not repeat the choices each time | SET-06 | M5-13 |

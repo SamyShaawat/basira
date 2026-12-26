@@ -2,7 +2,7 @@
 
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
-Proposed 2026-12-26, waiting for the owner: what was added from the recorded session (rows 51 onward, their counts and the requirements marked "proposed").
+Additions from the recorded session approved by the owner on 2026-12-26.
 
 Date: 2026-12-26
 
@@ -129,7 +129,7 @@ Nine steps that highlight real controls, with back, next and skip. It can be rep
 
 ## Feature table
 
-"In plan" says whether our requirements had the feature before the published description was found (**before**) or gained it because of it (**added**). "Same" means the same function with our own design. "Not covered" means no requirement of ours describes it. A requirement on an Unknown row is our nearest one, not a match. For rows 51 onward, "before" means an existing requirement already had the feature, and "added" means one was added or changed because of the recording (proposed).
+"In plan" says whether our requirements had the feature before the published description was found (**before**) or gained it because of it (**added**). "Same" means the same function with our own design. "Not covered" means no requirement of ours describes it. A requirement on an Unknown row is our nearest one, not a match. For rows 51 onward, "before" means an existing requirement already had the feature, and "added" means one was added or changed because of the recording.
 
 | # | Feature | Evidence | Requirement | Milestone | In plan | Class |
 |---|---|---|---|---|---|---|
@@ -200,7 +200,7 @@ Nine steps that highlight real controls, with back, next and skip. It can be rep
 | 65 | A failed open closes the open study | Recording, frames 122, 124 | IMP-10 | M1 | added | Different by design |
 | 66 | Clear removes drawings; cleared values stay in the summary | Recording, frames 27, 111 | MEAS-14 | M3 | added | Different by design |
 | 67 | AI auto-measurements option (off; effect not demonstrated) | Recording, frame 67 | - | - | - | Unknown |
-| 68 | Let AI choose the series (effect not demonstrated) | Recording, frames 4, 19 | - | - | - | Unknown |
+| 68 | Let AI choose the series (effect not demonstrated) | Recording, frames 4, 19 | ORC-17 | M5 | added | Different by design |
 | 69 | Start page while a study is open, with a way back | Recording, frames 3, 84 | APP-03 | M1 | added | Same |
 
 ## Coverage
@@ -208,11 +208,11 @@ Nine steps that highlight real controls, with back, next and skip. It can be rep
 | Count | Published (rows 1-50) | Recorded (rows 51-69) |
 |---|---|---|
 | Features listed | 50 | 19 |
-| Covered by a requirement | 50 of 50 | 15 of 19 |
+| Covered by a requirement | 50 of 50 | 16 of 19 |
 | Of those, already in our plan before | 28 | 1 |
-| Of those, added or changed | 22 | 14 |
-| Of those, different by design | 10 | 8 |
-| Unknown | 0 | 4 |
+| Of those, added or changed | 22 | 15 |
+| Of those, different by design | 10 | 9 |
+| Unknown | 0 | 3 |
 
 Covered means a requirement exists. Nothing is built yet, so nothing is matched in software.
 
@@ -223,7 +223,7 @@ Covered means a requirement exists. Nothing is built yet, so nothing is matched 
 - Summary export works as in the original, with a notice on every page. An administrator setting can also require a clinician's approval; it is on by default outside synthetic-data mode.
 - The application is used inside an institute, so users sign in and study data stays in its systems.
 - It runs on Windows 11 and Ubuntu.
-- Proposed 2026-12-26, waiting for the owner: a failed open keeps the open study, unsaved work gets a question, cleared drawings leave the summary, and chat can be stopped. ORC-15, ORC-16 and [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) would change rows 26 to 29 and 42.
+- A failed open keeps the open study, unsaved work gets a question, cleared drawings leave the summary, and chat can be stopped. ORC-15, ORC-16 and [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) change rows 26 to 29 and 42.
 - After the original's feature set come study search in the institute's systems and the orchestrator functions (retrieval and MCP tools).
 
 ## Unknown, and how to settle it

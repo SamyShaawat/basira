@@ -1,6 +1,6 @@
 # Parity table
 
-Proposed 2026-12-26, waiting for the owner.
+Additions from the recorded session approved by the owner on 2026-12-26.
 
 One row per feature seen in the recorded session of the original ([recorded-evidence.md](../analysis/recorded-evidence.md)). Each pull request that delivers a feature updates its row.
 
@@ -41,7 +41,7 @@ Nothing in this table is built yet. Status says what is delivered: done, partly 
 | Depth: Fast, Balanced, Deep | 18 | ORC-12 | M5 | not done | same | PT-97 |
 | Destination and image count before start | 1, 74, 80 | ORC-11 | M5 | not done | same | PT-96 |
 | Analysis choices | 19 | ORC-11 | M5 | not done | same | PT-119 |
-| Let AI choose the series | 4, 19 | - | - | not done | same | owner decision 4 |
+| Let AI choose the series | 4, 19 | ORC-17 | M5 | not done | different by design | PT-124 |
 | Optional study context | 48-50 | ORC-13 | M5 | not done | same | PT-98 |
 | Test model | 86, 101 | ORC-12 | M5 | not done | same | PT-97 |
 | Missing key and provider error messages | 85, 86 | ORC-06, ORC-16 | M5, I7 | not done | different by design | PT-54, PT-123 |

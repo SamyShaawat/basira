@@ -441,7 +441,7 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Sorting and filters | Sorting and filtering of results | Same | STU-02 |
 | Study preview panel | Series preview | Same | STU-05 |
 | Dismissible investigational banner | Persistent "Not for diagnostic use" statement on every screen | Different | APP-01 |
-| Toolbar | Window/level, zoom, pan, fit, rotate, flip, invert, reset, presets. Proposed 2026-12-26: Select as the default tool and other preset values | Same | VIEW-02 to VIEW-04, VIEW-06, VIEW-07 |
+| Toolbar | Window/level, zoom, pan, fit, rotate, flip, invert, reset, presets. Select is the default tool; other preset values | Same | VIEW-02 to VIEW-04, VIEW-06, VIEW-07 |
 | Series panel | Thumbnails | Same | VIEW-11 |
 | Viewport, overlay, slider | Stack rendering, wheel, keys, slider, text overlay, orientation letters | Same | VIEW-05, VIEW-08 |
 | Layout menu | Grid layouts up to 3x3 | Same | VIEW-09 |
@@ -465,6 +465,8 @@ Benchmark tools with no requirement of ours (Cobb angle, circle, freehand, splin
 ### Planned screens without an OHIF equivalent
 
 All are **proposals**, subject to wireframe approval. Nothing like them was observed in the benchmark. Several answer a screen of the [original application](original-app-analysis.md); the design is our own. Placement is to be fixed in the wireframes.
+
+Additions from the recorded session approved by the owner on 2026-12-26.
 
 | Screen or control | Content (proposal) | Requirements | Milestone |
 |---|---|---|---|
@@ -491,13 +493,14 @@ All are **proposals**, subject to wireframe approval. Nothing like them was obse
 | Model administration | Enable or disable; attach evaluation report; administrators only | IAI-05, IAI-06 | M9 |
 | Auditor view | Filter by user, patient reference, action, date; export; no patient data beyond references | AUD-02, AUD-03 | M10 |
 | Shadow-use marking | AI output marked as not for care while the mode is on; export inside the institute | OPS-06 | M10 |
-| Tool bar | Proposed 2026-12-26, waiting for the owner: One active tool; Select, Pan, Contrast, preset list, Fit; from M3 Measure, Angle, ROI, Clear | VIEW-18 | M2 |
-| Open recent | Proposed 2026-12-26, waiting for the owner: Local folders and media of this session, in File and the Open button | IMP-11 | M1 |
-| Failed open | Proposed 2026-12-26, waiting for the owner: Message with the reason; the open study stays | IMP-10 | M1 |
-| Unsaved-work question | Proposed 2026-12-26, waiting for the owner: What would be lost; Cancel is the default | APP-08 | M3 |
-| Viewer settings | Proposed 2026-12-26, waiting for the owner: Default window, overlay on or off, playback speed | SET-05 | M2 |
-| Analysis and summary settings | Proposed 2026-12-26, waiting for the owner: Analyse on open, Quick sample numbers, answer length, language, measurements and key images | SET-06 | M5 |
-| Local models dialog | Proposed 2026-12-26, waiting for the owner: Service state; models with size and advice; download with progress and cancel; use; refresh | ORC-15 | M5 |
-| Welcome dialog | Proposed 2026-12-26, waiting for the owner: Short offer of the tour and sample study; do not show again | APP-09 | M5 |
-| What's new | Proposed 2026-12-26, waiting for the owner: Changes of this version, from Help | APP-09 | M5 |
-| About | Proposed 2026-12-26, waiting for the owner: Terms, disclaimer, privacy, how to report a problem | APP-09 | M5 |
+| Tool bar | One active tool; Select, Pan, Contrast, preset list, Fit; from M3 Measure, Angle, ROI, Clear | VIEW-18 | M2 |
+| Open recent | Local folders and media of this session, in File and the Open button | IMP-11 | M1 |
+| Failed open | Message with the reason; the open study stays | IMP-10 | M1 |
+| Unsaved-work question | What would be lost; Cancel is the default | APP-08 | M3 |
+| Viewer settings | Default window, overlay on or off, playback speed | SET-05 | M2 |
+| Analysis and summary settings | Analyse on open, Quick sample numbers, answer length, language, measurements and key images | SET-06 | M5 |
+| Local models dialog | Service state; models with size and advice; download with progress and cancel; use; refresh | ORC-15 | M5 |
+| Welcome dialog | Short offer of the tour and sample study; do not show again | APP-09 | M5 |
+| What's new | Changes of this version, from Help | APP-09 | M5 |
+| About | Terms, disclaimer, privacy, how to report a problem | APP-09 | M5 |
+| AI series choice | What is sent (modality, description, image count), names warning for local studies, chosen series and count, yes or no | ORC-17 | M5 |

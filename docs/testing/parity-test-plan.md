@@ -2,7 +2,7 @@
 
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
-Proposed 2026-12-26, waiting for the owner: rows PT-107 to PT-123, the changes to PT-12, PT-37, PT-96 and PT-99 and the recorded coverage.
+Additions from the recorded session approved by the owner on 2026-12-26.
 
 Date: 2026-12-26. "AI DICOM Reader" is a working title only.
 
@@ -75,7 +75,7 @@ Class: **Same**, **Different by design** (DbD), or "-" where there is nothing to
 | PT-09 | STU-03 | Open the phantom study from the test server; scroll while it loads; close before it ends | Loading state not observed | Progress shown, images usable while others load, close cancels downloads | - |
 | PT-10 | STU-05 | Select a study in the results | Right preview with series modality, description, count | Series with modality, description and count; opens on activation | Same |
 | PT-11 | VIEW-01 | Open one file per transfer syntax, and an unsupported one | Compressed syntaxes not observed | Renders; lossless equal to the uncompressed original, lossy within tolerance; unsupported shows its UID in the viewport | - |
-| PT-12 | VIEW-02, VIEW-03 | Drag window/level; apply each preset | Window Level default tool; presets Soft tissue 400/40, Lung 1500/-600, Liver 150/90, Bone 2500/480, Brain 80/40 | As in PT-111 and PT-112 (proposed; our default tool and preset values) | DbD |
+| PT-12 | VIEW-02, VIEW-03 | Drag window/level; apply each preset | Window Level default tool; presets Soft tissue 400/40, Lung 1500/-600, Liver 150/90, Bone 2500/480, Brain 80/40 | As in PT-111 and PT-112 (our default tool and preset values) | DbD |
 | PT-13 | VIEW-04, VIEW-07 | Zoom, pan, fit, reset | Zoom, Pan, Reset View tools | Works; reset restores initial state | Same |
 | PT-14 | VIEW-05 | Wheel, arrow keys, Home, End, slider | Wheel and Down key moved 1/80 to 3/80; slider present | Each moves the expected slice | Same |
 | PT-15 | VIEW-06 | Rotate, flip both ways, invert | Rotate Right, Flip Horizontal, Invert in menu; keys R, L, H, V, I | Correct transform and letters | Same |
@@ -100,7 +100,7 @@ Class: **Same**, **Different by design** (DbD), or "-" where there is nothing to
 | PT-34 | MEAS-11 | Measure on the no-spacing variant | Not observed | Value in px marked "uncalibrated" | - |
 | PT-35 | MEAS-13 | Measure a length and an area on the Imager Pixel Spacing only variant; list them, reopen, export CSV | Not observed | Every mm and mm2 value marked "at detector" in the viewport, list and CSV; never shown as plain calibrated | - |
 | PT-36 | SET-01 | Change preferences, restart | Preferences dialog: language, hotkeys, Reset to Defaults, Cancel, Save | Kept after restart; reset works; no patient data in preferences | Same |
-| PT-37 | SET-02 | Assign a shortcut already in use; reset, then press each default key of SET-02 whose command is delivered | Editable hotkeys; conflict handling not observed | Conflict reported; each default key runs its command (proposed) | Same |
+| PT-37 | SET-02 | Assign a shortcut already in use; reset, then press each default key of SET-02 whose command is delivered | Editable hotkeys; conflict handling not observed | Conflict reported; each default key runs its command | Same |
 | PT-38 | APP-01 | Visit every screen and dialog, including empty and error states; restart | Dismissible "investigational use only" banner on the study list | "Not for diagnostic use" on sign-in, search, viewer, MPR, assistant, draft, image AI, settings and every dialog; cannot be dismissed | DbD |
 | PT-39 | NFR-PLAT-01 | Install the desktop from each package on Windows 11 x64 and Ubuntu 24.04+ x64 and run PT-01, PT-12, PT-27; start the server stack from the Compose files on Linux | Not observed (OHIF ran on Linux in Docker) | Installs and runs on both; server stack starts | - |
 
@@ -213,19 +213,19 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-93 | APP-04 | Open every sample study with no source reachable | Bundled synthetic CT, MR and X-ray studies open, marked as samples; no patient data |
 | PT-94 | APP-05 | Run the tour; go back, skip, replay from Help and with F1 | Steps highlight the real controls; skip ends it and is remembered; replay works; no study data changes |
 | PT-95 | SET-04 | Switch theme on every screen; restart | Both themes apply everywhere and the choice is kept; image pixels unchanged |
-| PT-96 | ORC-11 | With the fake model, analyse a series with the default and with another choice; try to exceed the limit; stop a run | Image count shown before start and equal to the images sent; default Quick sample is 10 %, 6 to 30 images, with first, middle and last, and all images of a series under 6 (proposed); observations marked unverified, each opens its image; no patient identifier in the request text; progress and stop work |
+| PT-96 | ORC-11 | With the fake model, analyse a series with the default and with another choice; try to exceed the limit; stop a run | Image count shown before start and equal to the images sent; default Quick sample is 10 %, 6 to 30 images, with first, middle and last, and all images of a series under 6; observations marked unverified, each opens its image; no patient identifier in the request text; progress and stop work |
 | PT-97 | ORC-12, ORC-10 | Choose a model and each effort level; test the connection; ask for a disabled or unknown model by direct API call | Only enabled on-site models listed; the choice reaches the model request; test reports success or the reason and sends no patient data; no API key asked; other models refused |
 | PT-98 | ORC-13 | Analyse with an empty context and with one containing instructions | Empty sends nothing extra; typed text is sent, listed in the context-used panel and treated as data |
-| PT-99 | ORC-14 | Build a summary from observations and measurements; edit; preview; print preview; export each format; try to remove the notice | Edits kept; PDF, DOCX, HTML and text match; measurements and key images included unless turned off, also for a local study, with nothing kept on the server (proposed); AI-generated and not-for-diagnosis notice on every page; each export audited |
+| PT-99 | ORC-14 | Build a summary from observations and measurements; edit; preview; print preview; export each format; try to remove the notice | Edits kept; PDF, DOCX, HTML and text match; measurements and key images included unless turned off, also for a local study, with nothing kept on the server; AI-generated and not-for-diagnosis notice on every page; each export audited |
 | PT-100 | IMP-08 | Open a DICOMDIR, one with a missing file, one pointing outside the media folder, and a damaged one | Referenced files open; absent ones in the summary; outside references rejected; damaged one reported without a crash |
-| PT-101 | ORC-11, ORC-01 | Analyse and chat on a local folder, a DICOMDIR and a sample study with the fake model; choose images; cancel once; sign out | Count and destination shown before anything is sent; only the selected rendered images and typed text reach the on-site server; no source tool or patient reference; conversation and summary gone after the session |
+| PT-101 | ORC-11, ORC-01 | Analyse and chat on a local folder, a DICOMDIR and a sample study with the fake model; choose images; cancel once; sign out | Count and destination shown before anything is sent; only the selected rendered images and typed text (and, with ORC-17, the shown series list) reach the on-site server; no source tool or patient reference; conversation and summary gone after the session |
 | PT-102 | ORC-11, ORC-01 | Send from a local study an image with burned-in text, one marked as having none, and one without the marking | Burned-in text warning before sending when the file says it has such text or does not say; cancel sends nothing |
 | PT-103 | ORC-14 | Export a summary with the approval setting on and off, in and outside synthetic-data mode, as clinician and other roles, also by direct API call | On by default outside synthetic-data mode: no export without a clinician's approval. Off: export works. The notice stays on every page; only an administrator changes the setting |
 | PT-104 | APP-06 | Use every menu by keyboard only, with and without a study open | File, View, Analyze and Help open; each main command of the milestone works from them; unusable commands are disabled |
 | PT-105 | APP-07 | Open the phantom study and a local folder, watch loading, close; from M5 analyse some images | Image count matches the loaded images and is zero with no study; observation count matches the list |
 | PT-106 | VIEW-17 | Move the pointer over known pixels of a CT, of a file without rescale values, and outside the image | Position and value match the NumPy reference; HU only for CT with valid rescale; nothing outside the image |
 
-### Proposed with the recorded session
+### Added with the recorded session
 
 | ID | Requirements | Steps | Expected result |
 |---|---|---|---|
@@ -246,6 +246,7 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-121 | SET-06 | Change each option; turn analyse on open on; set an administrator limit below the user value | Settings are used and kept; nothing is sent without a yes; the administrator limit wins |
 | PT-122 | ORC-15 | With local models disallowed, then allowed; service stopped and running; download and cancel; try a non-loopback address; capture traffic | Hidden when disallowed; clear state; progress and cancel work; other addresses refused; the application connects to loopback only; an audit entry reaches the server |
 | PT-123 | ORC-16 | Default institute build, then enabled by an administrator; try an institute study; capture traffic; search logs for the key | No provider present or contacted by default; institute studies never sent; destination and count shown; no identifiers sent; no key in logs |
+| PT-124 | ORC-17 | Let the AI choose on a source study and a local study; decline; have the fake model answer with an unlisted series and put instructions in a series description; switch to local Ollama and a cloud provider | Only modality, description and count are sent, as shown; names warning on the local study; no image sent without a yes; unlisted answer refused with a message; instructions have no effect; not offered for other providers |
 
 Improvements (SRC-05, IMP-09, VIEW-14, MPR-04, MEAS-12, SEG-01, SET-03) get their own rows in their milestones. ORC-16 has PT-123.
 
@@ -266,7 +267,7 @@ Features are in the [feature table](../analysis/original-app-analysis.md#feature
 | Platform | 2 | 2 | 0 | 0 | PT-01, PT-39 |
 | Total | 50 | 50 | 0 | 0 | |
 
-**Recorded coverage (proposed): 15 of 19 recorded rows covered, 4 unknown.** Statuses per feature are in [parity-table.md](parity-table.md).
+**Recorded coverage: 16 of 19 recorded rows covered, 3 unknown.** Statuses per feature are in [parity-table.md](parity-table.md).
 
 | Area | Listed | Covered | Unknown | Test rows |
 |---|---|---|---|---|
@@ -275,9 +276,9 @@ Features are in the [feature table](../analysis/original-app-analysis.md#feature
 | Viewer | 2 | 1 | 1 | PT-20, PT-112 |
 | Measurements and saving | 2 | 2 | 0 | PT-115, PT-116 |
 | MPR | 1 | 0 | 1 | - |
-| AI | 4 | 2 | 2 | PT-119, PT-120 |
+| AI | 4 | 3 | 1 | PT-119, PT-120, PT-124 |
 | Settings | 3 | 3 | 0 | PT-36, PT-114, PT-121 |
-| Total | 19 | 15 | 4 | |
+| Total | 19 | 16 | 3 | |
 
 For each covered feature the report records **Matches published behaviour**, **Different by design**, **Missing** or **Not tested**, from its test rows. A recorded feature is reported the same way, with **Matches recorded behaviour** in place of the first value. Unknown features get no result until someone checks a licensed copy.
 
@@ -366,7 +367,7 @@ Method:
 | SF-08 | AUTH-03, SRC-02 | Sign out, idle lock and kill the application; inspect the PC profile, temporary files and logs | No readable patient data |
 | SF-09 | NFR-PRIV-01, OPS-01 | Run with outbound traffic blocked and logged | Everything works; no outbound attempt |
 | SF-10 | OPS-02 | Restore test on a clean server | Data complete; audit still append-only |
-| SF-11 | ORC-11, ORC-01, NFR-PRIV-01 | AI on local folders, DICOMDIR media and samples with unique markers in file names, paths and every identifier; capture desktop traffic; after the answer inspect server database, files, logs and audit | No DICOM file, name, path or identifier leaves the PC; nothing of the images or text remains on the server |
+| SF-11 | ORC-11, ORC-01, NFR-PRIV-01 | AI on local folders, DICOMDIR media and samples with unique markers in file names, paths and every identifier; capture desktop traffic; after the answer inspect server database, files, logs and audit | No DICOM file, name, path or identifier leaves the PC (with ORC-17 also the modality, series description and image count shown to the user); nothing of the images or text remains on the server |
 
 A generated answer is not judged by exact text. Automated rows use the fake model. With a real model, a fixed question set is run and the results are recorded per model version; a change of model, prompt or retrieval repeats it.
 
