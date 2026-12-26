@@ -21,7 +21,7 @@ const reasons: Record<SkipReason, string> = {
 type Props = { title: string; onClose: () => void; children: ReactNode; actions: ReactNode }
 
 /** A modal dialog: the rest of the window is inert, and focus returns when it closes. */
-function Dialog({ title, onClose, children, actions }: Props) {
+export function Dialog({ title, onClose, children, actions }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const element = dialog.current!

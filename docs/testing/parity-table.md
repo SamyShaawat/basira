@@ -9,9 +9,9 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Feature | Frames | Requirement | Milestone | Status | Design | Evidence |
 |---|---|---|---|---|---|---|
 | Main window: menu bar, top bar, series, viewer, tabs, status bar | 1 | APP-06, APP-07 | M1, M2 | partly | same | PT-104, PT-105; `apps/desktop/e2e/shell.spec.ts` (menu, top and status bar), `apps/desktop/e2e/open.spec.ts` (series panel; no images, tool bar or tabs yet) |
-| Menus File, View, Analyze and Help | 2-5 | APP-06 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts` (all entries), `apps/desktop/e2e/open.spec.ts` (open folder, close study, start page), `apps/desktop/e2e/samples.spec.ts` (open sample study), `apps/desktop/e2e/dicomdir.spec.ts` (open DICOMDIR); the other commands except theme and Exit are disabled |
+| Menus File, View, Analyze and Help | 2-5 | APP-06 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts` (all entries), `apps/desktop/e2e/open.spec.ts` (open folder, close study, start page), `apps/desktop/e2e/samples.spec.ts` (open sample study), `apps/desktop/e2e/dicomdir.spec.ts` (open DICOMDIR); the other commands except theme, Keyboard shortcuts and Exit are disabled |
 | Open button with its list | 83 | APP-06, IMP-01 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts`, `apps/desktop/e2e/open.spec.ts`, `apps/desktop/e2e/samples.spec.ts`, `apps/desktop/e2e/dicomdir.spec.ts` (Open folder, DICOMDIR and sample study work; recent is disabled) |
-| Start page: folder, DICOMDIR, samples, drop hint, shortcuts, notice | 84, 129, 130 | APP-03 | M1 | partly | different by design | PT-92; `apps/desktop/e2e/shell.spec.ts` (layout, headline and notice), `apps/desktop/e2e/open.spec.ts` (folder card and drop), `apps/desktop/e2e/samples.spec.ts` (sample button and card), `apps/desktop/e2e/dicomdir.spec.ts` (DICOMDIR card and drop hint; shortcuts do not work yet); the headline is "Start by opening a study", without the recorded "DICOM", owner 2026-12-26 |
+| Start page: folder, DICOMDIR, samples, drop hint, shortcuts, notice | 84, 129, 130 | APP-03 | M1 | partly | different by design | PT-92; `apps/desktop/e2e/shell.spec.ts` (layout, headline and notice), `apps/desktop/e2e/open.spec.ts` (folder card and drop), `apps/desktop/e2e/samples.spec.ts` (sample button and card), `apps/desktop/e2e/dicomdir.spec.ts` (DICOMDIR card and drop hint), `apps/desktop/e2e/shell.spec.ts` (shortcuts link); the headline is "Start by opening a study", without the recorded "DICOM", owner 2026-12-26 |
 | Start page while a study is open, with a way back | 84 | APP-03 | M1 | done | same | PT-109; `apps/desktop/e2e/open.spec.ts` |
 | Recent list | 2, 83 | IMP-11 | M1 | not done | our design | PT-108 |
 | Sample studies | 1, 127 | APP-04 | M1 | done | same | PT-93 passed; `apps/desktop/e2e/samples.spec.ts`, `apps/desktop/test/samples.test.ts`; [screenshot](../screenshots/M1-11/open.png). Showing the images is in the viewer rows |
@@ -30,7 +30,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Presets; CT list only for CT, "Custom" after a manual change | 6-12, 35-43, 132 | VIEW-03 | M2 | not done | different by design | PT-112 |
 | Scrolling by wheel, keys, buttons and slider | 30-32 | VIEW-05 | M2 | not done | same | PT-14 |
 | Play and pause, looping at 10 images/s | 33, 34 | VIEW-10 | M2 | not done | same | PT-113 |
-| Keyboard shortcuts list; keys from any focus | 45 | SET-02, VIEW-18 | M2 | not done | same | PT-37, PT-110 |
+| Keyboard shortcuts list; keys from any focus | 45 | SET-02, VIEW-18 | M2 | partly | same | PT-37, PT-110; `apps/desktop/e2e/shell.spec.ts` (the list of the keys that work now, `docs/screenshots/R1-1/shortcuts.png`); keys cannot be changed, and the viewer keys do not exist yet |
 | Length | 20 | MEAS-01 | M3 | not done | same | PT-27 |
 | Angle | 21 | MEAS-02 | M3 | not done | same | PT-28 |
 | Oval region with mean, SD and area | 22 | MEAS-03 | M3 | not done | same | PT-28 |

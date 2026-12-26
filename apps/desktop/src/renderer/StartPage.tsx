@@ -14,10 +14,11 @@ type Props = {
   onOpenFolder: () => void
   onOpenDicomdir: () => void
   onOpenSamples: () => void
+  onShortcuts: () => void
   onReturn?: () => void
 }
 
-export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onReturn }: Props) {
+export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onShortcuts, onReturn }: Props) {
   // What each card does.
   const run = [onOpenFolder, onOpenDicomdir, onOpenSamples]
   return (
@@ -59,7 +60,7 @@ export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onRetur
           ))}
         </div>
         <p className="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
-        <button type="button" className="link" disabled>
+        <button type="button" className="link" onClick={onShortcuts}>
           Keyboard shortcuts
         </button>
         <p className="muted">
