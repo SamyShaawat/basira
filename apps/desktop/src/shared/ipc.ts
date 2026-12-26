@@ -4,6 +4,7 @@ export const channels = {
   exit: 'app:exit',
   openFolder: 'study:open-folder',
   openDropped: 'study:open-dropped',
+  openSamples: 'study:open-samples',
   cancelOpen: 'study:cancel',
   closeStudy: 'study:close',
   progress: 'study:progress',
@@ -50,6 +51,8 @@ export type OpenResult =
       skipped: Skip[]
       skippedTotal: number
       truncated: boolean
+      /** The bundled sample studies, not files of the user. */
+      sample?: true
     }
 
 export type Bridge = {
@@ -57,6 +60,7 @@ export type Bridge = {
   exit(): Promise<void>
   openFolder(): Promise<OpenResult>
   openDropped(files: File[]): Promise<OpenResult>
+  openSamples(): Promise<OpenResult>
   cancelOpen(): Promise<void>
   closeStudy(): Promise<void>
   /** Calls back with the number of files read; returns the unsubscribe function. */

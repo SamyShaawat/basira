@@ -4,6 +4,7 @@ import { constants } from 'node:fs'
 import { lstat, open, readdir } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import * as limits from '../core/limits'
+import { sampleStudies } from '../core/samples'
 import { group, type Instance, type LocalStudy } from '../core/study'
 import { clean, decode } from '../core/text'
 import type { Skip, SkipReason } from '../shared/ipc'
@@ -16,7 +17,12 @@ export type IndexResult = {
   truncated: boolean
   /** None of the chosen paths could be read. */
   unreadable: boolean
+  /** The sample studies only: their instances are names, and these are the bytes. */
+  files?: Map<string, Uint8Array>
 }
+
+/** What main asks of the reading process: the chosen paths, or the sample studies. */
+export type IndexRequest = string[] | 'samples'
 
 const PIXEL_DATA = 'x7fe00010'
 const DEFLATE = '1.2.840.10008.1.2.1.99'
@@ -155,4 +161,27 @@ export async function indexPaths(
   const { studies, duplicates } = group(instances)
   for (const path of duplicates) skip(path, 'duplicate')
   return { studies, skipped, skippedTotal, truncated, unreadable: failedRoots === roots.length }
+}
+
+/** The sample studies, computed in memory and read by the same rules as files. */
+function indexSamples(): IndexResult {
+  const files = new Map<string, Uint8Array>()
+  const instances: Instance[] = []
+  for (const { name, bytes } of sampleStudies()) {
+    const view = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    const found = parse(view, bytes.length, name)
+    // Our own files: anything else is a bug, and ends the reading process.
+    if (typeof found === 'string') throw new Error('unreadable sample')
+    instances.push(found)
+    files.set(name, bytes)
+  }
+  const { studies } = group(instances)
+  return { studies, skipped: [], skippedTotal: 0, truncated: false, unreadable: false, files }
+}
+
+export async function index(
+  request: IndexRequest,
+  progress: (files: number) => void,
+): Promise<IndexResult> {
+  return request === 'samples' ? indexSamples() : indexPaths(request, progress)
 }

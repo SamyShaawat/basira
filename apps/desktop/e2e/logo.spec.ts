@@ -63,7 +63,9 @@ for (const { title, ci, written } of [
       expect(existsSync(launcher(data))).toBe(written)
       if (!written) return
       const entry = await readFile(launcher(data), 'utf8')
-      expect(entry).toContain(`\nIcon=${join(appDir, 'resources/icon.png')}\n`)
+      const icon = join(data, appId, 'icon.png')
+      expect(entry).toContain(`\nIcon=${icon}\n`)
+      expect(await readFile(icon)).toEqual(await readFile(join(appDir, 'resources/icon.png')))
       expect(entry).toContain(`\nStartupWMClass=${appId}\n`)
       expect(entry).toContain(`"${appDir}"\n`)
       if (installed('desktop-file-validate'))

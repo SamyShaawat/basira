@@ -1,9 +1,11 @@
 // Grey values, orientation and geometry are computed here and read back from screenshots.
 import type { ElectronApplication, Page } from '@playwright/test'
-import { readdir, readFile, unlink } from 'node:fs/promises'
+import dicomParser from 'dicom-parser'
+import { readdir, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
+import { sampleStudies } from '../src/core/samples'
 import { dicom, type Fields } from '../test/dicom'
-import { appDir, expect, launch, lowContrast, openFolder, test, write } from './app'
+import { appDir, connections, expect, launch, lowContrast, openFolder, test, write } from './app'
 
 const SIZE = 64
 /** Which of the 16 squares of the pattern stands where: no flip or turn leaves it alike. */
@@ -488,15 +490,69 @@ test('shows images under the policy, and connects nowhere', async ({ userData, d
   } finally {
     await app.close()
   }
-  const log = JSON.parse(await readFile(file, 'utf8')) as {
-    constants: { logEventTypes: Record<string, number> }
-    events: { type: number; params?: Record<string, unknown> }[]
+  expect(await connections(file)).toEqual([])
+})
+
+/** The grey each point of a sample CT file should have, fitted into an area of this size. */
+function sampled(name: string, { width, height }: Shot) {
+  const data = dicomParser.parseDicom(sampleStudies().find((f) => f.name === name)!.bytes)
+  const size = data.uint16('x00280010')!
+  const offset = data.elements['x7fe00010']!.dataOffset
+  const pixels = new DataView(data.byteArray.buffer, data.byteArray.byteOffset + offset)
+  // The first window of the file: the lung one.
+  const [center, window] = [data.floatString('x00281050', 0)!, data.floatString('x00281051', 0)!]
+  const value = (x: number, y: number) => pixels.getInt16((y * size + x) * 2, true)
+  const side = Math.min(width, height)
+  const [left, top] = [(width - side) / 2, (height - side) / 2]
+  const points: { x: number; y: number; grey: number }[] = []
+  for (let row = 4; row < 100; row++)
+    for (let column = 4; column < 100; column++) {
+      const x = Math.floor(left + (column * side) / 104)
+      const y = Math.floor(top + (row * side) / 104)
+      // Where the centre of this screen pixel falls in the image, between four of its pixels.
+      const u = ((x + 0.5 - left) * size) / side - 0.5
+      const v = ((y + 0.5 - top) * size) / side - 0.5
+      const [i, j] = [Math.floor(u), Math.floor(v)]
+      const across = (j: number) => value(i, j) * (i + 1 - u) + value(i + 1, j) * (u - i)
+      const between = across(j) * (j + 1 - v) + across(j + 1) * (v - j)
+      points.push({ x, y, grey: voi(between, center, window) })
+    }
+  return points
+}
+
+/** The share of the points that are on the screen as the file has them. */
+function alike(taken: Shot, points: ReturnType<typeof sampled>) {
+  const same = points.filter(({ x, y, grey }) => Math.abs(taken.at(x, y)[1]! - grey) <= 4)
+  return same.length / points.length
+}
+
+test('shows every series of the sample study, the axial chest first', async ({ app, page }) => {
+  await page.getByRole('menuitem', { name: 'File', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Open sample study' }).click()
+  await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true')
+  await expect(rows(page).nth(1)).toContainText('Axial chest')
+  await expect(windowText(page)).toHaveText('W 1700 · L -200')
+  await expect(viewer(page)).toContainText('Image 1 of 12')
+  await expect(async () => {
+    const taken = await shot(app, page)
+    const first = sampled('ct-1-2-01.dcm', taken)
+    expect(alike(taken, first)).toBeGreaterThan(0.99)
+    // The check tells the images apart: the second one is not the one shown.
+    expect(alike(taken, sampled('ct-1-2-02.dcm', taken))).toBeLessThan(0.97)
+  }).toPass({ timeout: 10_000 })
+
+  for (const [row, window] of [
+    [0, 'W 4096 · L 1024'],
+    [2, 'W 4096 · L 2048'],
+    [3, 'W 4096 · L 2048'],
+    [4, 'W 3300 · L 1650'],
+  ] as const) {
+    await rows(page).nth(row).click()
+    await expect(windowText(page)).toHaveText(window)
+    await expect(alert(page)).toHaveCount(0)
+    await expect(async () => {
+      const { width, height } = bounds(await shot(app, page))
+      expect(Math.min(width, height)).toBeGreaterThan(200)
+    }).toPass({ timeout: 5000 })
   }
-  const names = new Map(Object.entries(log.constants.logEventTypes).map(([k, v]) => [v, k]))
-  const targets = log.events.flatMap(({ type, params }) => {
-    const target = params?.['address'] ?? params?.['host']
-    return /CONNECT|HOST_RESOLVER|DNS/.test(names.get(type)!) && target ? [String(target)] : []
-  })
-  // Chromium's IPv6 route check connects a UDP socket to this address and sends nothing.
-  expect(targets.filter((target) => target !== '[2001:4860:4860::8888]:443')).toEqual([])
 })

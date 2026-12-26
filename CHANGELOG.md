@@ -6,12 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- On GNOME the window could lose its icon after `pnpm dev` had last run from a folder that was since deleted.
 - The desktop window could stay hidden on a machine without a GPU.
 - A shortcut pressed just as the menu bar appeared could be lost.
 - With a proxy set, the application could ask it for a connection to a spelling dictionary server at startup.
 
 ### Changed
 
+- Plan: cloud AI providers are on by default until the owner turns them off, institute studies included (ADR 0017). No provider exists yet.
 - The start page headline is now "Start by opening a study".
 - The product is named Basira; it was named Baseerah before.
 - The page's internal address is now `app://basira`, so the theme choice is reset once.
@@ -26,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - The first image of the selected series is shown, fitted to the viewport with the aspect ratio of its pixel spacing and with the file's own window. A viewport that cannot show an image says why. The tool bar and playback bar of the recorded screen are drawn with every control disabled. Scrolling and tools come later.
+- "Open sample study" (menus, Open list, start page) opens three synthetic studies (chest CT, chest X-ray, brain MR) that are computed in memory and marked as samples; nothing is written to disk.
 - A folder, or files and folders dropped on the window, can be opened for the session: DICOM files are found by their content, studies and series are listed, skipped files are named with the reason, and reading shows progress and can be cancelled. Close study and the start page with a way back work.
 - Logo in the Windows taskbar and the Linux dock.
 - The window has the menu bar, top bar, start page and status bar, with light and dark themes and Exit. Commands whose features do not exist yet are disabled.

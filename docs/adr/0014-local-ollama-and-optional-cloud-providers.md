@@ -1,7 +1,7 @@
 # 0014. Local Ollama and optional cloud providers behind one provider interface
 
 - Date: 2026-12-26
-- Status: accepted
+- Status: accepted, amended by [0017](0017-cloud-ai-on-by-default.md)
 - Deciders: project owner
 
 ## Context

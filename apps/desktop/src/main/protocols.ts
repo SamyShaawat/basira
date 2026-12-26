@@ -49,7 +49,10 @@ async function bytesOf(path: string) {
 }
 
 /** Serves the built renderer from root, and the instances of the open study. */
-export function handleProtocols(root: string, pathOf: (id: string) => string | undefined): void {
+export function handleProtocols(
+  root: string,
+  sourceOf: (id: string) => string | Uint8Array | undefined,
+): void {
   const reply = (status: number, body: BodyInit | null = null, type = 'text/plain') =>
     new Response(body, {
       status,
@@ -76,9 +79,9 @@ export function handleProtocols(root: string, pathOf: (id: string) => string | u
     const headers = { 'access-control-allow-origin': appOrigin }
     const id = request.method === 'GET' ? instance.exec(request.url)?.[1] : undefined
     if (!id) return new Response(null, { status: 400, headers })
-    const path = pathOf(id)
-    const bytes = path ? await bytesOf(path) : null
+    const source = sourceOf(id)
+    const bytes = typeof source === 'string' ? await bytesOf(source) : source
     if (!bytes) return new Response(null, { status: 404, headers })
-    return new Response(bytes, { headers: { ...headers, 'content-type': 'application/dicom' } })
+    return new Response(bytes as BodyInit, { headers: { ...headers, 'content-type': 'application/dicom' } })
   })
 }

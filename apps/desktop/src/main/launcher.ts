@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { isAbsolute, join } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 
 /** Matches desktopName in package.json; also the Windows AppUserModelID. */
 export const appId = 'io.github.samyshaawat.Basira'
@@ -14,11 +14,19 @@ const text = (value: string) =>
     .replace(/\n/g, '\\n')
     .replace(/\t/g, '\\t')
     .replace(/\r/g, '\\r')
-    .replace(/^ /, '\\s')
 
 // An Exec argument is quoted first, then escaped as a string value; % starts a field code.
 const argument = (value: string) =>
   text(`"${value.replace(/["`$\\]/g, '\\$&')}"`).replace(/%/g, '%%')
+
+const read = (path: string) => {
+  try {
+    return readFileSync(path)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    return undefined
+  }
+}
 
 /**
  * Linux takes the dock icon from the .desktop file named after the window's app_id, not from
@@ -26,30 +34,34 @@ const argument = (value: string) =>
  */
 export function writeLauncher(env: NodeJS.ProcessEnv, icon: string, command: string[]): void {
   const data = env['XDG_DATA_HOME']
-  const folder = join(data && isAbsolute(data) ? data : join(homedir(), '.local/share'), 'applications')
+  const base = data && isAbsolute(data) ? data : join(homedir(), '.local/share')
+  const folder = join(base, 'applications')
   const file = join(folder, `${appId}.desktop`)
+  // A copy outside the checkout: GNOME gives a window that opens within seconds of a rewrite the
+  // entry it had before, so that entry's icon must outlive the folder that wrote it.
+  const copy = join(base, appId, 'icon.png')
   const entry = [
     marker,
     '[Desktop Entry]',
     'Type=Application',
     'Name=Basira',
     `Exec=${command.map(argument).join(' ')}`,
-    `Icon=${text(icon)}`,
+    `Icon=${text(copy)}`,
     `StartupWMClass=${appId}`,
     // Not for the app grid: it would start without the development server.
     'NoDisplay=true',
     '',
   ].join('\n')
   try {
-    let old: string | undefined
-    try {
-      old = readFileSync(file, 'utf8')
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
-    }
-    if (old === entry) return
+    const old = read(file)?.toString()
     if (old !== undefined && !old.startsWith(`${marker}\n`))
       return console.warn(`Kept ${file}: Basira did not write it`)
+    const logo = readFileSync(icon)
+    if (!read(copy)?.equals(logo)) {
+      mkdirSync(dirname(copy), { recursive: true })
+      writeFileSync(copy, logo)
+    }
+    if (old === entry) return
     mkdirSync(folder, { recursive: true })
     writeFileSync(file, entry)
   } catch (error) {
