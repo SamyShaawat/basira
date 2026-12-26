@@ -71,23 +71,21 @@ A legitimate copy from the vendor, under a licence that allows it to be observed
 
 The original reconstruction prompt described an "AI orchestrator". The only application in the reference folder is a DICOM viewer.
 
-**Owner's decision (2026-12-26): "DICOM viewer, clean".** Build an independent AI DICOM reader from public material, open-source viewers and the DICOM standard. Orchestrator items are dropped. No parity claims against the original until a legitimate copy exists.
-
-The owner later approved adding reference-document search (RAG) and MCP after v1.0 (2026-12-26): the typical DICOM viewer comes first, then RAG, then MCP. The table reflects that.
+**Owner's decision (2026-12-26):** build an independent product from public material, open-source software and the DICOM standard: first a typical DICOM viewer, then AI functions from an orchestrator that uses retrieval-augmented generation (RAG) and MCP. It consists of a desktop application and servers in the data centre of a national institute, with AI models running only there. No parity claims against the original until a legitimate copy exists.
 
 ### 3.1 Orchestrator topics of the original prompt
 
 | Topic | Applies to this product | How |
 |---|---|---|
-| AI providers | Applicable | One provider interface; Claude API adapter first, local OpenAI-compatible endpoint after the baseline (AI-09, AI-13). Provider choice is an open question for the owner. |
-| Multi-agent delegation | Out of scope | Non-goal; the owner can reopen it |
-| Agent workflows | Out of scope | Non-goal; the owner can reopen it |
-| MCP integrations | Applicable | Local read-only MCP server after v1.0, in M8 (MCP-01 to MCP-06); MCP client later, in I7 (MCP-07) |
-| Tool permissions and approvals | Applicable after the baseline | Each tool call of the MCP client needs approval (MCP-07). The MCP server is read-only and limited to shared studies (MCP-02, MCP-03). |
-| Projects | Out of scope | The study library (LIB-01 to LIB-05) is the unit of organisation |
-| History | Applicable | Conversation history per study, deletable (AI-07) |
-| Logs and retries | Applicable | Local request log (AI-11); clear errors and limited retry (AI-06) |
-| Settings and credentials | Applicable | Preferences (SET-01); key entry, test, remove (AI-09) |
+| AI providers | Applicable | One OpenAI-compatible model endpoint on site, replaceable; no external AI (ORC-10) |
+| Multi-agent delegation | Out of scope (v1) | One agent with an explicit loop and limits (ORC-06) |
+| Agent workflows | Applicable in part | Fixed tasks: search guidelines, search reports and studies, draft a report, run an image model; no user-built workflows |
+| MCP integrations | Applicable | Internal, allowlisted, read-only MCP connectors (ORC-02, SRC-01); no user-added servers |
+| Tool permissions and approvals | Applicable | Scope enforced outside the model (ORC-03); actions need approval (ORC-07) |
+| Projects | Out of scope | A conversation is bound to one patient |
+| History | Applicable | Conversations per patient with retention and delete (ORC-09); draft versions (DRF-05) |
+| Logs and retries | Applicable | Append-only audit from M1, with AI actions from M5 (AUD-01, AUD-02); clear errors and limits (ORC-06, STU-04) |
+| Settings and credentials | Applicable | Preferences (SET-01); institute sign-in (AUTH-01); no secrets in version control (OPS-04) |
 
 ## 4. Benchmark: OHIF Viewer
 
@@ -173,14 +171,14 @@ All of the following are **Unknown** for the benchmark:
 
 ## 7. Conclusions for our design
 
-These are proposals for approval.
+The benchmark informs the viewer only. The server side and the AI functions have no benchmark.
 
 | Conclusion | Basis | Requirements |
 |---|---|---|
 | Use the familiar zones (header toolbar, series list left, viewport grid, side panel right) with our own tokens and icons, and no OHIF logo or name | Verified layout; design choice | Zone sizes in [ui-inventory.md](ui-inventory.md) |
-| Report every skipped file and its reason | Weakness 4.4 | IMP-05 |
-| Keep a persistent local library instead of loading files again each session | The benchmark ran with local files only; persistence across sessions was not tested (**Assumption** that it has none) | IMP-07, LIB-01 to LIB-05, MEAS-08 |
-| Treat the observed tools, presets and hotkeys as the functional benchmark | Screenshots 06, 07, 18, 20 | VIEW-*, MEAS-*, SET-02 |
-| Add an AI assistant that is off by default, shows the exact payload before every send, and makes no diagnostic claim | Project decision. Verified (source: platform.claude.com/docs/en/build-with-claude/vision): Claude "is not designed to interpret complex diagnostic scans such as CTs or MRIs". | AI-01 to AI-12 |
+| Report every skipped local file and its reason | Weakness 4.4 | IMP-05 |
+| Search the institute's systems instead of keeping a local library; no permanent copy of source data | Project decision; the benchmark was run with local files only | STU-01 to STU-05, SRC-01, SRC-02 |
+| Treat the observed tools, presets and hotkeys as the functional benchmark of the viewer | Screenshots 06, 07, 18, 20 | VIEW-*, MEAS-*, SET-02 |
+| Show what each answer used, require approval before actions, and make no diagnostic claim | Project decision; no AI features were observed | ORC-04, ORC-07, ORC-08 |
 | Keep a persistent "Not for diagnostic use" statement | The benchmark shows an "investigational use only" banner and marks exported images | APP-01, VIEW-13 |
-| Keep improvements apart from the baseline | Project constraint | Milestones M7, M8 and I1 to I7 after baseline M0 to M6 |
+| Keep improvements apart | Project constraint | Improvements I1 to I6 after M10 |
