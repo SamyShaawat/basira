@@ -52,7 +52,6 @@ Changed tests, because a thumbnail reads a file too:
 
 ## Results
 
-
 | Check | Result |
 |---|---|
 | `pnpm lint`, `pnpm typecheck` | pass |
