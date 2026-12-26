@@ -1,6 +1,6 @@
 # UI inventory
 
-Status: draft, waiting for owner approval. No application code exists.
+Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 Date: 2026-12-26
 
 This inventory describes the benchmark, **OHIF Viewer v3.14.0** (MIT), not the original "AI DICOM Reader", whose UI is **Unknown** (see [REFERENCE_ANALYSIS.md](REFERENCE_ANALYSIS.md)). Capture setup: [docs/reference/ohif/README.md](docs/reference/ohif/README.md). All data shown is synthetic.
@@ -462,3 +462,18 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Language select | Other UI languages including right-to-left Arabic | After (I6) | SET-03 |
 
 Benchmark tools with no requirement of ours (Cobb angle, circle, freehand, spline, livewire, calibration, magnify, window level region, color LUT, color bar) are not planned. In the functional benchmark they would be recorded as Missing if the owner counts them.
+
+### Planned screens without an OHIF equivalent, after v1.0
+
+All are **proposals**, subject to wireframe approval. Nothing like them was observed in the benchmark, and they are not part of v1.0: the class is "After", with the milestone (M7 reference documents, M8 MCP server). The right panel keeps its two tabs, Measurements and Assistant. Where each screen opens from is to be fixed in the wireframes.
+
+| Screen or control | Content (proposal) | Requirements | Class |
+|---|---|---|---|
+| Reference documents: list | Documents with their opaque id (the same one MCP returns) and state (indexed, missing, changed, failed with the reason); remove, which never deletes the file | RAG-01, RAG-02, MCP-04 | After (M7) |
+| Reference documents: add | Pick PDF, TXT or Markdown files; notice that this is for reference material, not patient documents | RAG-01, RAG-06 | After (M7) |
+| Reference documents: search | Query box; results with document, page and passage | RAG-03 | After (M7) |
+| Assistant tab: passages and citations | Switch per question to use reference passages; passages listed and removable in the consent preview; answers cite document and page; a citation opens the passage; unknown citations flagged; "nothing relevant found" state | RAG-04, RAG-05 | After (M7) |
+| MCP settings | Off by default; server state; client configuration to copy; access log; sharing notice saying that the client application may forward what it reads to its own AI provider | MCP-01, MCP-05 | After (M8) |
+| Per-study share switch | Off by default for every study; turning it off takes effect on the next call | MCP-03 | After (M8) |
+| Per-document share switch | Off by default for every document; MCP search covers shared documents only; turning it on shows a notice that the full text can reach the client and must not contain patient information; turning it off takes effect on the next call | MCP-03 | After (M8) |
+

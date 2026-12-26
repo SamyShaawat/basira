@@ -1,6 +1,6 @@
 # Reference analysis
 
-Status: draft, waiting for owner approval. No application code exists.
+Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 Date: 2026-12-26
 
 "AI DICOM Reader" is only a working title. Another vendor uses that name, so a different product name is needed before any release.
@@ -73,6 +73,8 @@ The original reconstruction prompt described an "AI orchestrator". The only appl
 
 **Owner's decision (2026-12-26): "DICOM viewer, clean".** Build an independent AI DICOM reader from public material, open-source viewers and the DICOM standard. Orchestrator items are dropped. No parity claims against the original until a legitimate copy exists.
 
+The owner later approved adding reference-document search (RAG) and MCP after v1.0 (2026-12-26): the typical DICOM viewer comes first, then RAG, then MCP. The table reflects that.
+
 ### 3.1 Orchestrator topics of the original prompt
 
 | Topic | Applies to this product | How |
@@ -80,8 +82,8 @@ The original reconstruction prompt described an "AI orchestrator". The only appl
 | AI providers | Applicable | One provider interface; Claude API adapter first, local OpenAI-compatible endpoint after the baseline (AI-09, AI-13). Provider choice is an open question for the owner. |
 | Multi-agent delegation | Out of scope | Non-goal; the owner can reopen it |
 | Agent workflows | Out of scope | Non-goal; the owner can reopen it |
-| MCP integrations | Out of scope | Non-goal; the owner can reopen it |
-| Tool permissions and approvals | Out of scope | Non-goal. The per-send consent dialog (AI-02) is a data-sharing control, not tool approval. |
+| MCP integrations | Applicable | Local read-only MCP server after v1.0, in M8 (MCP-01 to MCP-06); MCP client later, in I7 (MCP-07) |
+| Tool permissions and approvals | Applicable after the baseline | Each tool call of the MCP client needs approval (MCP-07). The MCP server is read-only and limited to shared studies (MCP-02, MCP-03). |
 | Projects | Out of scope | The study library (LIB-01 to LIB-05) is the unit of organisation |
 | History | Applicable | Conversation history per study, deletable (AI-07) |
 | Logs and retries | Applicable | Local request log (AI-11); clear errors and limited retry (AI-06) |
@@ -181,4 +183,4 @@ These are proposals for approval.
 | Treat the observed tools, presets and hotkeys as the functional benchmark | Screenshots 06, 07, 18, 20 | VIEW-*, MEAS-*, SET-02 |
 | Add an AI assistant that is off by default, shows the exact payload before every send, and makes no diagnostic claim | Project decision. Verified (source: platform.claude.com/docs/en/build-with-claude/vision): Claude "is not designed to interpret complex diagnostic scans such as CTs or MRIs". | AI-01 to AI-12 |
 | Keep a persistent "Not for diagnostic use" statement | The benchmark shows an "investigational use only" banner and marks exported images | APP-01, VIEW-13 |
-| Keep improvements apart from the baseline | Project constraint | Milestones I1 to I6 after baseline M0 to M6 |
+| Keep improvements apart from the baseline | Project constraint | Milestones M7, M8 and I1 to I7 after baseline M0 to M6 |

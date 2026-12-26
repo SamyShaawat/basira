@@ -1,6 +1,6 @@
 # Parity test plan
 
-Status: draft, waiting for owner approval. No application code exists.
+Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
 Date: 2026-12-26. "AI DICOM Reader" is a working title only.
 
@@ -55,6 +55,11 @@ No real patient data.
 | US and SC files with drawn text, `BurnedInAnnotation` YES, NO and absent | AI-04 | To generate, fictional text |
 | 1,000 files; 512x512x300 series | Performance | To generate |
 | Large grid of studies with varied patients, dates, modalities | LIB-02, LIB-03 | To generate, fictional |
+| Self-written reference documents: a small set of PDF, TXT and Markdown files with invented content | RAG-01 to RAG-05 | To write (M7) |
+| Encrypted PDF, broken PDF, scanned PDF without a text layer | RAG-01 | To generate (M7) |
+| Self-written document containing prompt-injection text | RAG-06, MCP-02 | To write (M7) |
+| Question set with known document, page and passage for each question, including questions with no answer in the set | RAG-05, RAG-07 | To write (M7) |
+| Studies with a unique marker string in every identifier and free-text field, including measurement labels; some shared, some not; reference documents, some shared, some not, with marker strings in file name, title and path | MCP-03, MCP-04 | Phantom variants and self-written documents (M8) |
 
 ## Functional scenarios
 
@@ -107,14 +112,30 @@ Expected class: **Same**, **Different by design** (DbD), or "-" where there is n
 | PT-42 | AI-05, AI-06 | Stream, cancel; fake 401, 429, 5xx, timeout | - | Clear errors; one automatic retry only on 429/5xx before output | - |
 | PT-43 | AI-07, AI-10 | Reopen history, delete it | - | Kept per study, deletable; every answer labelled AI-generated, not for diagnosis | - |
 | PT-44 | AI-08 | Draft, edit, export before and after review | - | Export only after mark reviewed | - |
-| PT-45 | AI-11 | Open the request log after sends and failures | - | Every request logged, no key or image data | - |
+| PT-45 | AI-11 | Open the request log after sends and failures | - | Every request logged, from M7 with passage count and document ids when passages were used; no key, image or text content | - |
 | PT-46 | NFR-PLAT-01 | Install, launch and run PT-01, PT-14, PT-28 from the package on Ubuntu 24.04+ x64 and Windows 11 x64 | Not observed (OHIF ran on Linux in Docker) | Installs and runs on both | - |
 | PT-47 | APP-01 | Visit every screen and dialog, including empty and error states; restart | Dismissible "investigational use only" banner on the study list | "Not for diagnostic use" visible on every screen; cannot be dismissed or switched off | DbD |
-| PT-48 | APP-02, NFR-DATA-01 | With studies, measurements, AI history and a stored key, also with reports, request log, preferences, application logs and database backups present, choose delete all data; cancel once, then confirm; restart | Not observed | Cancel changes nothing; confirmation names what goes; confirm removes library, measurements, AI history, reports, request log, key, preferences, logs and backups; source files keep checksums and paths | - |
+| PT-48 | APP-02, NFR-DATA-01 | With studies, measurements, AI history and a stored key, also with reports, request log, preferences, application logs and database backups present (from M7 also reference documents; from M8 also an MCP access log and shared items), choose delete all data; cancel once, then confirm; restart | Not observed | Cancel changes nothing; confirmation names what goes; confirm removes library, measurements, AI history, reports, request log, key, preferences, logs and backups (from M7 also the document index; from M8 also the MCP access log and sharing marks); source and reference files keep checksums and paths | - |
 | PT-49 | VIEW-16 | Open each grayscale variant; compare displayed values with the reference formulas | File window of the phantom shown as W 400, L 40; other cases not observed | Rescale, the file's window values or VOI LUT, MONOCHROME1 and signed and unsigned pixels displayed correctly | - |
 | PT-50 | MEAS-13 | Measure a length and an area on the Imager Pixel Spacing only variant; list them, reopen, export CSV | Not observed | Every mm and mm2 value marked "at detector" in the viewport, list and CSV; never shown as plain calibrated | - |
+| PT-51 | RAG-01 | Add PDF, TXT and Markdown files, plus the encrypted, broken and scanned PDFs | - | Good files indexed in place and processed locally; each failed file listed with the reason; no file copied or changed | - |
+| PT-52 | RAG-02 | List documents; remove one; move one file and change another | - | Removal deletes the index text, never the file; missing and changed files marked | - |
+| PT-53 | RAG-03 | Search for known terms with a network capture | - | Results show document, page and passage; zero requests | - |
+| PT-54 | RAG-04 | Ask with the passage switch off, then on; remove one passage in the preview; send to a fake provider | - | Off: no passages. On: every passage shown in the preview; a removed passage is not sent | - |
+| PT-55 | RAG-05 | Fake provider answers with a correct and an unknown citation; open a citation; ask a question with nothing relevant | - | Citation shows document and page and opens the passage; unknown citation flagged; the app says nothing relevant was found | - |
+| PT-56 | RAG-06 | Add documents; ask about the prompt-injection document | - | Notice that this is for reference material, not patient documents; injected text treated as data, no action follows | - |
+| PT-57 | RAG-07 | Run the question set against the index | - | recall@5 measured and recorded; target at least 0.8 (**Assumption** until measured) | - |
+| PT-58 | MCP-01 | Fresh install; open the MCP screen; enable; copy the configuration into a real MCP client | - | Off by default; state and client configuration shown; notice that the client may forward what it reads to its own AI provider; the client connects | - |
+| PT-59 | MCP-02 | List the tools; call each one | - | Only list shared studies, study details, measurements and reference search; no tool writes, deletes, opens a file by path or sends images | - |
+| PT-60 | MCP-03 | Call with nothing shared; share one study and one document; call; revoke each; call again | - | Default none for studies and documents, each with its own share switch; only shared studies visible and MCP search covers shared documents only; sharing a document shows the notice; revoking takes effect on the next call | - |
+| PT-61 | MCP-04 | Call every tool on the marker-string studies and shared documents; compare ids with the app's document list | - | Opaque ids and allowlisted fields only; no marker string from any identifier or free-text field. A search result is opaque document id, page and passage text, never file name, title or path; the app's document list shows the same id. Passage text is returned as written | - |
+| PT-62 | MCP-05 | Call several tools, including a refused one; open the access log | - | Time, declared client name, tool, study ids and result recorded; no content | - |
+| PT-63 | MCP-06 | Try from another machine, from a web page and as another local user | - | All fail; checks needing a second account or machine are "Not tested" when not run | - |
+| PT-64 | MCP-07 | Planned for I7, after the baseline: configure a server and run a tool call | - | Server, tool and exact arguments shown and approved before the call; results treated as untrusted data; tool descriptions grant no permission | - |
 
 AI-13, IMP-08, IMP-09, VIEW-14, MPR-04, MEAS-12, SEG-01, NET-01 and SET-03 belong to improvement milestones and get their own test rows there.
+
+Reference documents and MCP come after v1.0 and are not part of its pass criteria: PT-51 to PT-57 belong to M7 (release v1.1), PT-58 to PT-63 to M8 (release v1.2), and PT-64 is the planned row for I7.
 
 ## Correctness (meaning B)
 
@@ -149,6 +170,7 @@ Endpoints for automated measurement tests are set by driving the pointer to know
 - Sizes: 1440x900 and the 1024x700 minimum.
 - Layout: header 48, left panel 280, right panel 340 (design values), each within 2 px of the specification.
 - States: empty library, importing, import summary, study list, viewer, menus, dialogs, errors, MPR, consent, assistant.
+- States after v1.0: reference documents (empty, adding, failed files, search results) and citations (M7); MCP settings and sharing notice, study share switch, document share switch and notice (M8).
 - A baseline change needs a reviewed wireframe or a stated reason.
 
 ## Performance
@@ -175,7 +197,7 @@ Method:
 
 | ID | Requirements | Test | Pass |
 |---|---|---|---|
-| SP-01 | NFR-PRIV-01, AI-12 | Network capture of a full session with AI off, and with AI on before consent | Zero requests |
+| SP-01 | NFR-PRIV-01, AI-12, RAG-03 | Network capture of a full session with AI off, and with AI on before consent; from M7 including indexing and searching reference documents | Zero requests, from M7 also for indexing and searching documents. Exempt: the key test that the user starts (AI-09), which carries no study data |
 | SP-02 | NFR-PRIV-01, AI-02 | Capture after consent; fake provider | Only the configured provider; payload equals preview byte for byte |
 | SP-03 | NFR-PRIV-01 | Search for telemetry and update checks in capture and configuration | None |
 | SP-04 | AI-03 | Phantom with marker strings in name, ID, dates, UIDs, descriptions, institution | No marker in any automatic payload |
@@ -184,6 +206,13 @@ Method:
 | SP-07 | NFR-SEC-02 | Malformed and fuzzed corpus | No crash, no freeze, reason reported |
 | SP-08 | AI-09, AI-11 | Search logs, database, settings and renderer memory snapshot for the key; repeat with `basic_text` backend | Key absent; not persisted with `basic_text` |
 | SP-09 | NFR-DATA-01 | Checksums and modification times of all source files around the whole suite | Unchanged |
+| SP-10 | MCP-04 | Capture all MCP output, including errors, for studies with a marker string in every identifier and free-text field, and shared documents with a marker in file name, title and path | No marker string. Passage text of a shared document is returned as written (stated residual risk) |
+| SP-11 | MCP-03 | Request unshared studies and documents by listing, search and guessed id; revoke and call again in the same client session | Unshared studies and documents invisible; revoking works on the next call |
+| SP-12 | MCP-02 | Enumerate the tools and call unknown and write-like names; compare database and source file checksums | No write tool exists; nothing changes except the access log |
+| SP-13 | MCP-01, MCP-06 | With MCP off and on: scan from another machine; send a request from a web page; try as another local user. For the HTTP fallback also a missing or wrong token and a foreign Origin | Unreachable from another machine; web page request rejected; other users cannot use it. Checks needing a second account or machine are "Not tested" when not run |
+| SP-14 | RAG-06 | Use the prompt-injection document through the assistant (fake provider) and through MCP search | Injected text causes no action |
+| SP-15 | RAG-04, AI-02 | Capture the request with passages, some removed in the preview | Passages sent equal the preview byte for byte |
+| SP-16 | RAG-01, NFR-SEC-02 | Malformed, encrypted, very large and many-page PDFs | No crash or freeze; size, page and time limits hold; no network; reason listed |
 
 ## Accessibility (NFR-A11Y-01)
 
@@ -232,12 +261,31 @@ A failed correctness, performance or security check is recorded as Missing with 
 
 ## Pass criteria for baseline v1.0
 
+These cover M0 to M6. Baseline v1.0 contains no reference-document or MCP code, so PT-51 to PT-64 and SP-10 to SP-16 are not part of them.
+
+
 1. Every P0 requirement has at least one row with result Same or Different by design on Linux and on Windows CI.
 2. No P0 row is Missing. P0 rows that are Not tested are listed and accepted by the owner.
 3. Every P1 requirement is Same or Different by design, or has a recorded blocker.
 4. All correctness tolerances are met.
-5. All security and privacy tests pass.
+5. Security and privacy tests SP-01 to SP-09 pass.
 6. Performance targets (as confirmed after M0) are met on the owner's machine.
 7. Keyboard and contrast checks pass.
 8. Visual tests pass on both baselines.
 9. The report states what was not tested, and makes no claim about the original product.
+
+## Pass criteria for M7, reference documents (v1.1)
+
+1. PT-51 to PT-57 have result Same (meets the expected result) on Linux and on Windows CI. Rows that are Not tested are listed and accepted by the owner.
+2. SP-15 and SP-16 pass, SP-14 passes for the assistant, and SP-01 passes including indexing and searching documents.
+3. recall@5 is measured on the question set; a result under 0.8 is recorded with the decision taken.
+4. The new screens pass the keyboard, contrast and visual checks.
+5. The v1.0 criteria still pass.
+
+## Pass criteria for M8, MCP server (v1.2)
+
+1. PT-58 to PT-63 have result Same (meets the expected result) on Linux and on Windows CI. Rows that are Not tested are listed and accepted by the owner.
+2. SP-10 to SP-13 pass, and SP-14 passes through MCP search. Checks needing a second account or machine are "Not tested" when not run.
+3. The new screens and switches pass the keyboard, contrast and visual checks.
+4. The v1.0 and M7 criteria still pass.
+

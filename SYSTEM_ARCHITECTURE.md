@@ -1,6 +1,6 @@
 # System architecture
 
-Status: draft, waiting for owner approval. No application code exists.
+Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
 Date: 2026-12-26. Working title: "AI DICOM Reader"; a different product name is needed before any release.
 
@@ -8,7 +8,7 @@ Labels: **Verified** (observed or read in a primary source, named), **Assumption
 
 ## 1. Decision summary
 
-A single-package Electron desktop application written in TypeScript. React for the interface, Cornerstone3D for rendering, SQLite for the local library. Files are indexed in place. The renderer is sandboxed with no network and no file paths. A separate utility process parses headers. Only the main process talks to the network, and only to the configured AI provider after consent. AI is off by default.
+A single-package Electron desktop application written in TypeScript. React for the interface, Cornerstone3D for rendering, SQLite for the local library. Files are indexed in place. The renderer is sandboxed with no network and no file paths. A separate utility process parses headers. Only the main process talks to the network, and only to the configured AI provider after consent. AI is off by default. After v1.0 (not part of the baseline): reference documents are indexed locally for retrieval (RAG). A local MCP server, off by default, gives read-only access to shared studies and documents.
 
 | Part | Choice |
 |---|---|
@@ -18,11 +18,16 @@ A single-package Electron desktop application written in TypeScript. React for t
 | Rendering | Cornerstone3D 5.29 (core, tools, dicom-image-loader), MIT |
 | DICOM writing | dcmjs, only when writing is needed |
 | Validation | zod |
+| Reference text extraction (after v1.0) | pdfjs-dist (Apache-2.0) |
+| Retrieval (after v1.0) | SQLite FTS5 with bm25 |
+| MCP (after v1.0) | MCP TypeScript SDK |
 | Database | `node:sqlite` if the Electron runtime has it, otherwise better-sqlite3 13.2 |
 | Tests | Vitest 5, Playwright 1.66 |
 | Packaging | electron-builder 26 |
 
 **Verified** (npm registry, recorded in the project checkpoint): these package versions exist. **Assumption**: they work together. M0 checks it.
+
+**Verified** (npm registry, 2026-12-26): pdfjs-dist 6.5.438 is Apache-2.0 and requires Node >=22.13. **Verified** (releases.electronjs.org): Electron 45.8.2 bundles Node 24.24.0. **Verified** (npm registry): the SDK exists as `@modelcontextprotocol/server` 2.6.0 (Apache-2.0) and the earlier single package `@modelcontextprotocol/sdk` 1.32.3 (MIT). The design assumes 2.x; M8-1 confirms it.
 
 ## 2. Technology comparison
 
@@ -58,6 +63,9 @@ flowchart LR
   end
   IX["Indexer utility process (no database, no credentials)"]
   NET["Configured AI provider over HTTPS"]
+  IN["After v1.0: ingestion process (text extraction)"]
+  MS["After v1.0: MCP server, app started with --mcp"]
+  MC["MCP client on the same machine"]
 
   UI --> PL --> IPC
   CS -->|"dicom: instance id only"| PR
@@ -72,6 +80,10 @@ flowchart LR
   AI -->|"after consent"| NET
   NET --> P
   P --> AI
+  IPC -->|"reference files to extract"| IN
+  IN -->|"passages with page numbers"| IPC
+  MC <-->|"stdio"| MS
+  MS -->|"read shared data, append access log"| DB
 ```
 
 Rules:
@@ -82,18 +94,22 @@ Rules:
 - The renderer never sends or receives a file path. It refers to images by opaque instance id. Paths shown to the user (import summary, missing files) are display strings that no channel accepts back.
 - Header records from the indexer are validated with zod in main before they reach the database.
 - Every IPC call checks the sender frame and origin, then the payload.
+- After v1.0: the ingestion process follows the indexer pattern: no database, credentials or network use.
+- After v1.0: the `--mcp` process opens no window and has no credential or AI client code.
 - The indexer has no database or credential access by design. **Assumption**: a utility process is not an operating-system sandbox, so this limits damage from bugs, not from full code execution.
 
 ## 4. Folders and component boundaries
 
 ```
 src/
-  core/      pure rules: header mapping, de-identification, geometry, measurement statistics, prompt building
+  core/      pure rules: header mapping, de-identification, geometry, measurement statistics, passage splitting, citation check, MCP field allowlist, prompt building
   shared/    IPC contract types and zod schemas
   main/      window, IPC, database, files, credentials, AI client
   indexer/   utility process that parses DICOM headers
+  ingest/    after v1.0: extracts text from reference files
+  mcp/       after v1.0: headless MCP server
   preload/   typed contextBridge
-  renderer/  app/  features/{library,viewer,measurements,mpr,assistant,settings}  ui/
+  renderer/  app/  features/{library,viewer,measurements,mpr,assistant,references,settings}  ui/
 ```
 
 | Folder | May import | Must not import |
@@ -102,6 +118,8 @@ src/
 | `shared` | `core` types, zod | `main`, `renderer`, `preload`, `indexer` |
 | `main` | `core`, `shared` | `renderer` |
 | `indexer` | `core`, `shared` | `main`, `renderer`, database, credentials |
+| `ingest` | `core`, `shared` | `main`, `renderer`, database, credentials |
+| `mcp` | `core`, `shared`, the database read and access-log modules of `main` | `renderer`, credentials, AI client, file access by path |
 | `preload` | `shared` | `main`, `renderer` |
 | `renderer` | `core`, `shared`, own `ui` | `main`, `indexer`, `preload` implementation, Node modules |
 | `renderer/features/X` | `ui`, `core`, `shared`, the public index of another feature | another feature's internal files |
@@ -464,14 +482,125 @@ Each export applies to one request; rectangles are not reused silently.
 
 `ai_request` records time, provider, model, image count, field names sent, consent time, token counts, result and error code. No content, image or key. Application logs record the same codes only. SDK debug logging stays off.
 
-## 11. Credential storage
+## 11. Reference documents and retrieval (RAG), after v1.0 (v1.1)
+
+1. Main passes chosen PDF, TXT or Markdown files to the ingestion process, which reads them in place.
+2. Text is extracted with limits on size (100 MB), pages (2,000) and time per file (60 s), all **Assumptions**. No OCR, and no network use (checked by capture; a utility process does not enforce it).
+3. Text is split into passages that keep their page number, validated in main and stored.
+4. Search uses FTS5 with `bm25`. Query words are quoted so that input cannot act as search syntax.
+5. For a question with references on, main picks up to 5 passages (**Assumption**), numbers them, marks them as data and adds them to the previewed text. Removing one builds a new draft.
+6. The answer's passage numbers are compared with those sent. Unknown numbers are flagged.
+
+"Nothing found" cannot rest on a bm25 score alone, which only ranks matches. The relevance rule requires a minimum share of the question's words in a passage (**Assumption**, tuned with RAG-07).
+
+**Verified** (sqlite.org/fts5.html): `bm25()` gives numerically lower values to better matches. **Verified** (nodejs/node v24.24.0, `deps/sqlite/sqlite.gyp` and `unofficial.gni`): `SQLITE_ENABLE_FTS5` is set. **Assumption**: Electron's `node:sqlite` is built with the same flag; spike S4. **Verified** (mozilla/pdf.js v6.5.438, `examples/node/getinfo.mjs`): Node use imports `pdfjs-dist/legacy/build/pdf.mjs` and reads text with `getTextContent`. **Assumption**: it works in an Electron utility process.
+
+Limit: keyword search is weak for synonyms and for an Arabic question over English documents. Local embeddings are added only if RAG-07 misses its target; no abstraction is built for them now. Text in the index is stored in clear.
+
+IPC channels added in v1.1 (`ref:*`) and v1.2 (the rest). From v1.1, `ai:prepare` also takes `useReferences` and `excludedPassageIds` and returns the passages.
+
+| Channel | Direction | Payload | Result | Validation beyond schema |
+|---|---|---|---|---|
+| `ref:add` | R to M | none | `{ jobId }` or cancelled | main opens the file dialog; type and size checked |
+| `ref:progress`, `ref:done` | M to R | counts; skipped files with reasons | n/a | n/a |
+| `ref:list`, `ref:remove` | R to M | none; `{ documentId }` | documents; `ok` | id exists |
+| `ref:search` | R to M | `{ query }` | passages | length cap; words quoted before the FTS query |
+| `ref:passage` | R to M | `{ passageId }` | passage or "no longer available" | id format |
+| `ref:share` | R to M | `{ documentId, shared }` | `ok` | id exists; native confirm with notice when sharing |
+| `study:share` | R to M | `{ studyId, shared }` | `ok` | id exists; native confirm in main when sharing |
+| `mcp:get`, `mcp:set` | R to M | none; `{ enabled }` | state and client configuration | native confirm with forwarding notice when enabling |
+| `mcp:log` | R to M | page | log rows | none |
+
+Tables added by their own migrations (none exist in v1.0):
+
+```mermaid
+erDiagram
+  ref_document ||--o{ ref_passage : contains
+  ref_document {
+    integer id PK
+    text name
+    text path
+    text type
+    integer pages
+    integer file_size
+    integer mtime
+    text state
+    integer shared_mcp
+    text added_at
+  }
+  ref_passage {
+    integer id PK
+    integer document_id FK
+    integer page
+    integer position
+    text body
+  }
+  mcp_access_log {
+    integer id PK
+    text at
+    text client_name
+    text tool
+    text study_ids_json
+    text result
+  }
+```
+
+- v1.1 also adds `ai_message.sources_json` (document name, page and passage id of each passage sent, not its text) and `ai_request.passage_count` and `document_ids_json`. Passage and document ids are never reused.
+- `ref_passage.document_id` cascades on delete. `ref_passage_fts` is an FTS5 table over `ref_passage.body`, kept in step by triggers, so removing a document removes its index text.
+- v1.2 adds `study.shared_mcp` and uses `ref_document.shared_mcp`, both default 0. `mcp_access_log` has no foreign key, so it survives study removal.
+
+## 12. MCP server, after v1.0 (v1.2)
+
+- Preferred transport: stdio. The client starts the installed application with `--mcp`, which shows no window and writes only protocol messages to standard output.
+- The process reads data through a read-only database connection. One function with its own connection appends to the access log; this limit is in the code, not enforced by the database. It never migrates the schema and refuses if the version differs.
+- Every call checks that the server is enabled and that the study or document is shared. Studies and documents have separate switches, both off by default.
+
+| Tool | Returns |
+|---|---|
+| `list_shared_studies` | opaque id, modalities, series count, instance count |
+| `get_study` | per series: opaque id, modality, body part from a fixed list, slice thickness, instance count |
+| `get_measurements` | tool type, numbers, units, calibration mark; no labels or notes |
+| `search_references` | from shared documents only: opaque document id, page, passage text |
+
+Everything else is left out, including names, IDs, dates, UIDs, accession number, descriptions, institution, free-text labels, and document file names, titles and paths. The app's study and document lists show the same opaque ids, so the user can match them.
+
+**Residual risk:** identifier removal covers study data. Passage text of a shared document is returned as written. The controls are the share switch and a notice, shown when sharing, that the full text can reach the client and must not contain patient information.
+
+MCP data does not pass the consent preview, so no "exact payload" claim is made. The controls are sharing per item, the field allowlist and the notice shown on enabling: the client application may forward what it reads to its own AI provider.
+
+**Assumptions**, to settle in spike S8 (M8-1): stdio works from the packaged application on Windows and Linux (including AppImage); a second process can run beside the open application despite the single-instance lock; it does not depend on the RunAsNode fuse.
+
+Fallback: Streamable HTTP bound to 127.0.0.1, only while the application runs, with a random token and Host and Origin checks. **Verified** (modelcontextprotocol.io, specification 2025-11-25, transports): servers MUST validate the `Origin` header, SHOULD bind only to localhost when run locally and SHOULD authenticate connections. **Verified** (modelcontextprotocol/typescript-sdk): the SDK provides stdio and Streamable HTTP server transports, and origin validation middleware.
+
+Tool call:
+
+```mermaid
+sequenceDiagram
+  participant C as MCP client
+  participant S as App with --mcp
+  participant D as SQLite
+  C->>S: tool call over stdio
+  S->>D: read enabled setting and share flags
+  alt off, unshared or unknown
+    S->>D: append access log
+    S-->>C: refusal or not found
+  else shared
+    S->>D: read allowlisted fields or shared passages
+    S->>D: append access log
+    S-->>C: result without study identifiers or file names
+  end
+```
+
+The MCP client (I7) is a later improvement: per-call approval showing server, tool and exact arguments, results treated as untrusted data.
+
+## 13. Credential storage
 
 - Keys are encrypted with Electron `safeStorage` and written to a file readable only by the user.
 - **Verified** (Electron safeStorage docs): on Windows (DPAPI) this does not protect from other applications of the same user.
 - **Verified** (same docs): on Linux without a secret store the backend is `basic_text`, which gives no real protection. When `getSelectedStorageBackend()` returns `basic_text` or `unknown` after `ready`, the key is **not saved**: it is held in memory for the session and the screen says so.
 - The key goes renderer to main once, when typed, and never back. It never appears in logs, errors or the database.
 
-## 12. Threats
+## 14. Threats
 
 | Threat | Entry | Mitigation | Test |
 |---|---|---|---|
@@ -482,11 +611,16 @@ Each export applies to one request; rectangles are not reused silently.
 | Compromised renderer confirms consent itself | Renderer code execution | Payload built and held by main, single-use draft id. **Residual risk**: the dialog is drawn by the renderer (see open questions) | Draft cannot be changed after preview; second send of a draft is rejected |
 | Prompt injection from DICOM text or image content | Burned-in text, notes, metadata | Free-text tags not sent; system prompt treats content as data; model has no tools; output cannot act or load anything | Image and notes containing instructions; no network or file effect; links are not clickable |
 | API key theft | Disk, logs, renderer | safeStorage, session-only on `basic_text`, key stays in main, redacted errors. Same-user malware is not covered | Search logs, database and renderer messages for the key; `basic_text` run writes no key file |
+| Prompt injection from reference documents (v1.1) | Added document | Passages previewed and removable, marked as data, model has no tools | Document with instructions; no effect beyond text |
+| Malicious PDF (v1.1) | Added document | Ingestion process without database or credentials, limits, patched library, script evaluation off where offered | Fuzzed and hostile PDF corpus |
+| Another local process or web page uses the MCP server (v1.2) | Local machine | stdio opens no port; HTTP fallback needs token and Origin check. Same-user programs can already read the database, so MCP does not protect against them | Foreign Origin and missing token refused; second account or machine checks "Not tested" when not run |
+| Over-sharing through MCP (v1.2) | Client application | Off by default, per-study and per-document sharing, allowlist, notices, access log. Passage text is not de-identified | Marker-string test; revoke takes effect |
+| Malicious MCP server (I7) | Configured server | Approval of every call, untrusted results, descriptions grant nothing. A local server program runs with user rights | Hostile test server |
 | Malicious dependency | Package install or update | Lockfile, frozen installs in CI, review new dependencies, no install scripts unless approved, dependency audit; only main can reach the network | CI fails on lockfile drift and known vulnerabilities; network capture shows no unexpected traffic |
 | Local database exposure | Other users, stolen disk, backups | User-only permissions, user guidance on disk encryption; encryption at rest undecided | Permission check on Linux and Windows after first run |
 | Remote content or navigation in the window | Dropped link, injected URL | Deny navigation, new windows and permissions; no remote content in CSP | Drop a URL, try `window.open` and navigation; all blocked |
 
-## 13. Error handling and logging
+## 15. Error handling and logging
 
 - Errors have a stable code, a plain user message and an optional technical detail for the log.
 - Failures of one file, viewport or request do not stop the others. No error is swallowed without a message or a log line.
@@ -495,7 +629,7 @@ Each export applies to one request; rectangles are not reused silently.
 - No crash reporting or telemetry. Electron's crash reporter is not started.
 - The import summary shows paths on screen only and is not logged.
 
-## 14. Packaging
+## 16. Packaging
 
 - electron-builder: AppImage and deb for Ubuntu x64, NSIS installer for Windows x64.
 - CI builds and tests on Linux and Windows runners. GitHub Actions `windows-latest` covers automated tests, not real GPU checks.
@@ -504,7 +638,7 @@ Each export applies to one request; rectangles are not reused silently.
 - Third-party licence notices are included in the package.
 - Electron security fuses are set to disable running the app binary as Node (**Assumption**: verified during M6).
 
-## 15. M0 spikes
+## 17. Spikes
 
 The slices are those of `IMPLEMENTATION_PLAN.md`. M0-3 (process isolation) is build work, not a spike.
 
@@ -513,18 +647,24 @@ The slices are those of `IMPLEMENTATION_PLAN.md`. M0-3 (process isolation) is bu
 | S1 Stack compatibility | M0-1, M0-2 | Do the chosen versions build and run together? | Dev and packaged builds start on Linux and Windows CI, Cornerstone displays a phantom slice | Pin an older Vite or electron-vite |
 | S2 Protocol, codecs, CSP | M0-4 | Can `wadouri` read `dicom:` with workers and WASM under the CSP? | Every VIEW-01 syntax displays in the packaged app with no CSP violation beyond `'wasm-unsafe-eval'` | First fetch the bytes through `dicom:` and pass them to `fileManager.add`; if that also fails, register a small own image loader. The CSP is not loosened beyond `'wasm-unsafe-eval'` without an owner decision |
 | S3 Vite and Cornerstone workers | M0-4 | Does the worker setup work in dev and production? | With the documented config (exclude `dicom-image-loader` from `optimizeDeps`, worker format `es`, commonjs plugin for `dicom-parser`) both builds decode | Copy worker files as static assets |
-| S4 SQLite | M0-5 | Is `node:sqlite` in the Electron runtime? | Open, migrate and query in the packaged app | better-sqlite3 13.2 |
+| S4 SQLite | M0-5 | Is `node:sqlite` in the Electron runtime? | Open, migrate and query in the packaged app, including an FTS5 table ranked with `bm25` | better-sqlite3 13.2 |
 | S5 GPU | M0-6 | Is WebGL hardware accelerated? | Hardware renderer reported and a 512x512x300 volume works on NVIDIA with Wayland, and on Windows when a machine exists | XWayland or driver flags; report software rendering to the user |
 | S6 Performance baseline | M0-6 | Are the NFR-PERF targets realistic? | Each target measured and recorded | Revise targets with the owner |
+| S8 MCP transport (after v1.0) | M8-1 | Does stdio work from the packaged app? | A real client lists tools on Linux and Windows, also while the app is open | Streamable HTTP on 127.0.0.1 with token and Origin check |
 | S7 CI and phantom | M0-2, M0-4 | Can tests run on both systems with generated data? | Phantom generator output is identical between runs and tests pass in CI | Commit a small generated set |
 
-## 16. Decisions log
+## 18. Decisions log
 
 | Date | Decision | Reason |
 |---|---|---|
 | 2026-12-26 | Independent DICOM viewer; no parity claims about the original | Original is an unlicensed repack; its behaviour is Unknown (owner) |
-| 2026-12-26 | Orchestrator items out of scope | Owner |
-| 2026-12-26 | Electron, React, Cornerstone3D (proposed) | Section 2 |
+| 2026-12-26 | Multi-agent delegation out of scope | Owner |
+| 2026-12-26 | Order: typical DICOM viewer first (v1.0), then RAG (M7, v1.1), then MCP server (M8, v1.2); MCP client later. All P2; the baseline has no RAG or MCP code, tables or settings | Owner |
+| 2026-12-26 | Retrieval covers medical reference documents only (owner can change) | Keeps patient text out of the index |
+| 2026-12-26 | FTS5 first, embeddings only on measured need | No model download or extra dependency |
+| 2026-12-26 | MCP over stdio first, read-only, sharing per study and per document, no study identifiers or images | No open port; smallest exposure |
+| 2026-12-26 | Documents and stack approved; M0 may start. Wireframes still need approval per milestone | Owner |
+| 2026-12-26 | Electron, React, Cornerstone3D  | Section 2 |
 | 2026-12-26 | Index in place | No copies of patient data, no changes to source files |
 | 2026-12-26 | One package, not a monorepo | One application, one build |
 | 2026-12-26 | AI payload built and held by main; blackout painted in main | The previewed bytes are the sent bytes |
@@ -532,7 +672,12 @@ The slices are those of `IMPLEMENTATION_PLAN.md`. M0-3 (process isolation) is bu
 | 2026-12-26 | No auto-update and no telemetry in v1 | NFR-PRIV-01 |
 | 2026-12-26 | No Info tab; the right panel has Measurements and Assistant | Tag browser and overlay cover file information |
 
-## 17. Open questions
+Decided defaults, which the owner can change:
+
+- MCP direction: the server comes first (M7), the client later (I7).
+- Documents for retrieval: medical reference material only, not patient reports.
+
+## 19. Open questions
 
 1. AI in the baseline: Claude API first (own API key, requests cost money), a local model first, or no AI?
 2. Product name.
