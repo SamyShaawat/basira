@@ -8,6 +8,8 @@ export const MAX_ENTRIES = 100_000
 export const MAX_DEPTH = 16
 /** A larger file is skipped: it would be held in memory when it is shown. */
 export const MAX_FILE_BYTES = 2 * 1024 ** 3
+/** A larger DICOMDIR is refused: it is read whole. Real ones are a few megabytes at most. */
+export const MAX_DICOMDIR_BYTES = 64 * 1024 * 1024
 /** First read of a file. It grows fourfold while the pixel data has not been reached. */
 export const HEADER_BYTES = 64 * 1024
 /** A header larger than this is given up. */

@@ -62,6 +62,7 @@ export function studySession(fork: () => Helper) {
       const result = await index(request, progress)
       if (result === 'cancelled') return { state: 'cancelled' }
       if (result === 'stopped') return { state: 'failed', reason: 'stopped' }
+      if (result.notDicomdir) return { state: 'failed', reason: 'not-dicomdir' }
       if (result.unreadable) return { state: 'failed', reason: 'unreadable' }
       const { studies, paths: found } = publish(result.studies, randomUUID)
       // Only a successful open replaces the study.

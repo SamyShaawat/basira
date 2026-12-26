@@ -61,6 +61,7 @@ export function App() {
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
   }
   const openFolder = () => void load(() => window.basira.openFolder())
+  const openDicomdir = () => void load(() => window.basira.openDicomdir())
   const openSamples = () => void load(() => window.basira.openSamples(), 'samples')
 
   function closeStudy() {
@@ -88,7 +89,7 @@ export function App() {
 
   const openEntries: Entry[] = [
     { label: 'Open folder...', keys: 'Ctrl+O', run: openFolder },
-    { label: 'Open DICOMDIR...', keys: 'Ctrl+Shift+O' },
+    { label: 'Open DICOMDIR...', keys: 'Ctrl+Shift+O', run: openDicomdir },
     { label: 'Open sample study', run: openSamples },
   ]
   const openList: Entry[] = [...openEntries, '-', recent]
@@ -239,6 +240,7 @@ export function App() {
       ) : (
         <StartPage
           onOpenFolder={openFolder}
+          onOpenDicomdir={openDicomdir}
           onOpenSamples={openSamples}
           onReturn={series && (() => setOnStart(false))}
         />

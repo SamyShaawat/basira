@@ -1,5 +1,5 @@
 import { _electron, test as base, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -111,6 +111,25 @@ export const indexer = (app: ElectronApplication) =>
   app.evaluate(({ app }) =>
     app.getAppMetrics().find((process) => process.name === 'basira-indexer')?.pid,
   )
+
+/** Writes files under a folder, making the folders they need. */
+export async function write(root: string, files: Record<string, Buffer | string>): Promise<string> {
+  for (const [name, content] of Object.entries(files)) {
+    const path = join(root, name)
+    await mkdir(join(path, '..'), { recursive: true })
+    await writeFile(path, content)
+  }
+  return root
+}
+
+/** A real drop of files from the system on the window. */
+export async function drop(page: Page, files: string[]) {
+  const cdp = await page.context().newCDPSession(page)
+  const data = { items: [], files, dragOperationsMask: 1 }
+  for (const type of ['dragEnter', 'dragOver', 'drop'] as const)
+    await cdp.send('Input.dispatchDragEvent', { type, x: 700, y: 500, data })
+  await cdp.detach()
+}
 
 /** The addresses a finished run connected to, from the net log it wrote. */
 export async function connections(netLog: string): Promise<string[]> {

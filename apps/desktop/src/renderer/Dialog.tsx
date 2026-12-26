@@ -14,6 +14,8 @@ const reasons: Record<SkipReason, string> = {
   'too-deep': 'Folder nested deeper than the limit',
   link: 'A symbolic link, which is not followed',
   special: 'Not an ordinary file',
+  outside: 'Points outside the media folder',
+  missing: 'Listed in the DICOMDIR but not found',
 }
 
 type Props = { title: string; onClose: () => void; children: ReactNode; actions: ReactNode }
@@ -79,6 +81,8 @@ export function Progress({ files, onCancel }: ProgressProps) {
 const count = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`
 
 function words(notice: Notice): [title: string, text: string] {
+  if (notice.state === 'failed' && notice.reason === 'not-dicomdir')
+    return ['Error', 'Failed to load DICOMDIR file. It is not a DICOMDIR or it is damaged.']
   if (notice.state === 'failed')
     return notice.reason === 'unreadable'
       ? ['Error', 'The folder or file could not be read.']

@@ -1,9 +1,20 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, utilityProcess } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeImage,
+  session,
+  utilityProcess,
+  type OpenDialogOptions,
+} from 'electron'
 import { isAbsolute, join } from 'node:path'
 import iconIco from '../../resources/icon.ico?asset'
 import iconPng from '../../resources/icon.png?asset'
 import { MAX_FILES } from '../core/limits'
 import indexerPath from '../indexer/index?modulePath'
+import type { IndexRequest } from '../indexer/read'
 import { channels } from '../shared/ipc'
 import { appOrigin } from './app-path'
 import { readConfig, type Config } from './config'
@@ -54,20 +65,36 @@ function handleStudy(): void {
     BrowserWindow.getAllWindows()[0]?.webContents.send(channels.progress, files)
   }
   let choosing = false
-  handle(ipcMain, channels.openFolder, pageOrigin, none, async () => {
-    if (choosing) return { state: 'cancelled' }
-    choosing = true
-    try {
-      const { canceled, filePaths } = await dialog.showOpenDialog(
-        BrowserWindow.getAllWindows()[0]!,
-        { title: 'Select DICOM folder', properties: ['openDirectory'] },
-      )
-      if (canceled || !filePaths.length) return { state: 'cancelled' }
-      return await study.open(filePaths, progress)
-    } finally {
-      choosing = false
-    }
-  })
+  // One native dialog at a time.
+  const choose = (
+    channel: string,
+    options: OpenDialogOptions,
+    request: (paths: string[]) => IndexRequest,
+  ) =>
+    handle(ipcMain, channel, pageOrigin, none, async () => {
+      if (choosing) return { state: 'cancelled' }
+      choosing = true
+      try {
+        const { canceled, filePaths } = await dialog.showOpenDialog(
+          BrowserWindow.getAllWindows()[0]!,
+          options,
+        )
+        if (canceled || !filePaths.length) return { state: 'cancelled' }
+        return await study.open(request(filePaths), progress)
+      } finally {
+        choosing = false
+      }
+    })
+  choose(
+    channels.openFolder,
+    { title: 'Select DICOM folder', properties: ['openDirectory'] },
+    (paths) => paths,
+  )
+  choose(
+    channels.openDicomdir,
+    { title: 'Select DICOMDIR file', properties: ['openFile'] },
+    ([path]) => ({ dicomdir: path! }),
+  )
   // The preload made these from dropped File objects; the page cannot name a path.
   handle(
     ipcMain,
