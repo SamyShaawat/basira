@@ -1,21 +1,46 @@
-# AI DICOM Reader (working title)
+# Baseerah
 
-A DICOM imaging product in planning: a desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run only there. The institute's data stays in those systems and the developers have no access to it. Another vendor uses the name "AI DICOM Reader", so the product needs a different name before any release.
+Baseerah (Arabic for "insight") is a DICOM imaging product in development.
 
-> **Not for diagnostic use.** This is not a medical device.
+## What it is
+
+A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run only there. The institute's data stays in those systems and the developers have no access to it.
+
+## Not for diagnostic use
+
+This is not a medical device. Do not use it to diagnose or treat.
 
 ## Status
 
-The design is written. Two skeletons exist, a desktop application with a blank window and a server with a health call; there are no features yet. The repository also holds documents, a synthetic test data generator and repository checks.
+No clinical features yet.
+
+| Milestone | State | What works |
+|---|---|---|
+| M0 Foundations | In progress | Desktop window, server health call and API contracts. CI for both applications, process isolation, the local test stack, and the codec and performance work are to come |
+| M1 Sign-in and study access | Planned | |
+| M2 2D viewer | Planned | |
+| M3 Measurements | Planned | |
+| M4 Multiplanar reconstruction | Planned | |
+| M5 Orchestrator core | Planned | |
+| M6 Guideline retrieval | Planned | |
+| M7 Reports and studies search | Planned | |
+| M8 Report drafts | Planned | |
+| M9 Image AI models | Planned | |
+| M10 Hardening and pilot readiness | Planned | |
+
+Release v1.0 is M0 to M5 and is for synthetic data only. Real patient data needs M10 and the institute's approval.
 
 ## Planned capabilities
 
-- Sign in with the institute's identity, search studies in its imaging system and open them; open local files for the session.
-- View images in 2D and in three planes, and take measurements.
-- An AI orchestrator using retrieval-augmented generation (RAG) and MCP: search guidelines, search reports and studies, draft reports and run image AI models, on an on-site GPU.
+- Sign in with the institute's identity, find and open studies, or open local files for the session.
+- A 2D viewer, measurements and multiplanar reconstruction (MPR).
+- AI analysis of a series and chat about the open patient, with on-site models.
+- A summary that you edit and export.
+- Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
+- Optionally, a local Ollama model. Cloud providers are optional, off unless an administrator enables them, and never used for institute studies.
 
-The first release matches the features that an existing Windows product publishes ([analysis](docs/analysis/original-app-analysis.md)), with our own code, name and design; the orchestrator functions with retrieval and further tools follow. See the [implementation plan](docs/planning/implementation-plan.md).
+The [implementation plan](docs/planning/implementation-plan.md) has the details.
 
 ## Repository layout
 
@@ -29,21 +54,11 @@ The first release matches the features that an existing Windows product publishe
 | `tools/ci/` | Scripts run by CI |
 | `.github/` | CI workflow, issue forms and pull request template |
 
-The folder `deploy/` is created when its first code lands.
-
-## Synthetic test data
-
-From the project root, into a new directory outside the repository (needs [uv](https://docs.astral.sh/uv/)):
-
-```bash
-uv run --no-project --with pydicom --with numpy python tools/phantom/make_phantom.py <OUT>
-```
-
-Geometry and ground truth are in [tools/phantom/README.md](tools/phantom/README.md). Never commit DICOM files, generated ones included.
-
 ## Develop
 
-Desktop application and API types; the server has [its own commands](services/orchestrator/README.md). Needs Node 24 or newer and pnpm 10.28.2. From the project root:
+Needs Node 24 or newer, pnpm 10.28.2 and, for the server and the contracts, [uv](https://docs.astral.sh/uv/).
+
+Desktop application, from the project root:
 
 ```bash
 pnpm install     # also downloads Electron
@@ -53,19 +68,44 @@ pnpm typecheck
 pnpm test        # unit tests
 pnpm build
 pnpm e2e         # builds, then opens the app for a launch test
-pnpm contracts:generate  # after an API change (needs uv)
-pnpm contracts:check     # fails if packages/contracts differs from the server
 ```
 
 On Ubuntu, Electron can fail to start its sandbox; see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
-## Contributing
+API contracts, from the project root:
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). To report a security or data problem, follow [SECURITY.md](SECURITY.md).
+```bash
+pnpm contracts:generate  # after an API change
+pnpm contracts:check     # fails if packages/contracts differs from the server
+```
 
-## Documentation
+Server, in `services/orchestrator` (settings and how to run it are in [its README](services/orchestrator/README.md)):
 
-Start at the [documentation index](docs/README.md). Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+```bash
+uv sync --locked
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+uv run pytest
+```
+
+## Synthetic test data
+
+From the project root, into a new directory outside the repository:
+
+```bash
+uv run --no-project --with pydicom --with numpy python tools/phantom/make_phantom.py <OUT>
+```
+
+Geometry and ground truth are in [tools/phantom/README.md](tools/phantom/README.md). Never commit DICOM files, generated ones included.
+
+## Links
+
+- [Implementation plan](docs/planning/implementation-plan.md)
+- [Documentation index](docs/README.md) and [changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security](SECURITY.md): how to report a security or data problem
+- [Project board](https://github.com/users/SamyShaawat/projects/5)
 
 ## Licence
 

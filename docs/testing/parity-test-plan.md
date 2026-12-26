@@ -4,7 +4,7 @@ Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
 Additions from the recorded session approved by the owner on 2026-12-26.
 
-Date: 2026-12-26. "AI DICOM Reader" is a working title only.
+Date: 2026-12-26. Product name: Baseerah.
 
 ## What is tested against what
 

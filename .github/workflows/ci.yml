@@ -27,6 +27,8 @@ jobs:
           globs: "**/*.md"
       - name: Relative links
         run: python3 tools/ci/check_links.py
+      - name: README is current
+        run: python3 tools/ci/check_readme.py
       - name: Secret scan
         run: bash tools/ci/secret_scan.sh
       - name: No DICOM files

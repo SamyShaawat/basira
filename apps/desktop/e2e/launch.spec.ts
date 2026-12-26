@@ -15,7 +15,7 @@ test('opens a locked-down window with the title and notice', async () => {
     expect(await app.evaluate(() => process.argv)).not.toContain('--no-sandbox')
 
     const page = await app.firstWindow()
-    await expect(page).toHaveTitle('AI DICOM Reader (working title)')
+    await expect(page).toHaveTitle('Baseerah')
     await expect(page.getByText('Not for diagnostic use')).toBeVisible()
     expect(await page.evaluate(() => [typeof require, typeof process])).toEqual([
       'undefined',
