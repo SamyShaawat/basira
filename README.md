@@ -16,7 +16,7 @@ No clinical features yet.
 
 | Milestone | State | What works |
 |---|---|---|
-| M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The local test stack, and the codec and performance work are to come |
+| M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Codec and performance work are next |
 | M1 Sign-in and study access | Planned | |
 | M2 2D viewer | Planned | |
 | M3 Measurements | Planned | |
@@ -50,6 +50,7 @@ The [implementation plan](docs/planning/implementation-plan.md) has the details.
 | [`services/orchestrator/`](services/orchestrator/README.md) | Server (skeleton) |
 | `packages/contracts/` | OpenAPI description and the TypeScript types generated from it |
 | `docs/` | Analysis, requirements, architecture, plan, test plan, workflow and benchmark screenshots |
+| [`deploy/test-stack/`](docs/slices/M0-6-test-stack.md) | Offline synthetic test stack and instructions |
 | `tools/phantom/` | Generator of synthetic CT test data |
 | `tools/ci/` | Scripts run by CI |
 | `.github/` | CI workflow, issue forms and pull request template |

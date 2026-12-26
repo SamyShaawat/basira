@@ -546,7 +546,7 @@ Limits (**Assumptions**): image memory cache 1 GB, volume up to 512x512x1000, 9 
 
 | Environment | Content |
 |---|---|
-| Development and CI | Compose test stack: PostgreSQL with pgvector, Keycloak, Orthanc with phantom studies, synthetic FHIR server, fake model |
+| Development and CI | Compose test stack: PostgreSQL with pgvector, Keycloak, Orthanc with phantom studies, fake model. Synthetic FHIR comes with the connector |
 | Pilot | Compose on institute servers; GPU server separate |
 
 - Releases are a signed bundle of container images, desktop installers, models and licence notices, verified before loading. No component downloads anything at run time.
