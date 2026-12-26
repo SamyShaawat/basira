@@ -1,5 +1,47 @@
-import { app, BrowserWindow, Menu, session } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, session } from 'electron'
 import { join } from 'node:path'
+import { channels } from '../shared/ipc'
+import { appOrigin } from './app-path'
+import { readConfig, type Config } from './config'
+import { handle } from './ipc'
+import { lock } from './network'
+import { handleProtocols, registerSchemes } from './protocols'
+import { serverStatus } from './server-status'
+
+let config: Config
+try {
+  config = readConfig(process.env)
+} catch (error) {
+  console.error((error as Error).message)
+  process.exit(1)
+}
+
+const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
+const pageOrigin = devUrl ? new URL(devUrl).origin : appOrigin
+
+registerSchemes()
+
+function lockSessions(): void {
+  // The window's session reaches the app's own schemes and, in development, the dev server
+  // and DevTools.
+  const dev = devUrl ? new URL(devUrl).host : undefined
+  lock(session.defaultSession, ({ protocol, host }) =>
+    ['app:', 'dicom:'].includes(protocol) ||
+    (!!dev && (protocol === 'devtools:' || (host === dev && ['http:', 'ws:'].includes(protocol)))),
+  )
+
+  // Main's own session, held in memory, is the only way to a server.
+  const server = session.fromPartition('server')
+  const origins = [config.orchestrator, config.identityProvider].map((url) => url?.origin)
+  lock(server, ({ origin }) => origins.includes(origin))
+  handle(
+    ipcMain,
+    channels.serverStatus,
+    pageOrigin,
+    (args) => args.length === 0,
+    () => serverStatus(config.orchestrator, (url, init) => server.fetch(url, init)),
+  )
+}
 
 function createWindow(): void {
   // Shown at once: without a GPU, ready-to-show may never fire.
@@ -14,18 +56,16 @@ function createWindow(): void {
       nodeIntegration: false,
       webSecurity: true,
       spellcheck: false,
+      preload: join(import.meta.dirname, '../preload/index.cjs'),
     },
   })
 
-  const devUrl = process.env['ELECTRON_RENDERER_URL']
-  if (!app.isPackaged && devUrl) {
-    void window.loadURL(devUrl)
-  } else {
-    void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
-  }
+  void window.loadURL(devUrl ?? `${appOrigin}/`)
 }
 
 app.on('web-contents-created', (_event, contents) => {
+  // WebRTC goes past the request filter. No UDP here; TCP ends at the dead proxy below.
+  contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   // A reload of the current page is allowed (dev server); anything else is not.
   contents.on('will-navigate', (event) => {
@@ -43,14 +83,17 @@ if (app.requestSingleInstanceLock()) {
     window?.focus()
   })
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     // The default menu links to external sites.
     Menu.setApplicationMenu(null)
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
-      callback(false),
-    )
-    session.defaultSession.setPermissionCheckHandler(() => false)
-    session.defaultSession.setDevicePermissionHandler(() => false)
+    handleProtocols(join(import.meta.dirname, '../renderer'))
+    lockSessions()
+    // Nothing listens there, so the window's session has no way out. Development needs one.
+    if (!devUrl)
+      await session.defaultSession.setProxy({
+        proxyRules: 'http://127.0.0.1:9',
+        proxyBypassRules: '<-loopback>',
+      })
     createWindow()
   })
 } else {

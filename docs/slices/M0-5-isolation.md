@@ -1,0 +1,110 @@
+# M0-5: process isolation and network lock
+
+Covers NFR-SEC-01. It covers the desktop part of NFR-PRIV-01 for a start of the application and one status call; SP-04 over the whole suite comes later.
+
+## Scope
+
+In: the `app:` and `dicom:` protocols, the content security policy, the network lock, a typed preload with one call (server status), IPC sender and payload checks, two configuration variables, lint rules and tests.
+
+Out: instance registration (M1-4), sign-in, institute certificate authorities, packaging, Electron fuses and any change to what the window shows.
+
+## Decisions
+
+| Decision | Reason |
+|---|---|
+| The page is `app://baseerah/`, served from the built renderer with a CSP and `nosniff` | A `file:` page has no headers and no useful origin |
+| The handler refuses any spelling of a path escape and reads with `node:fs` | The built files need no escapes, and the lock would cancel a `file:` fetch |
+| `dicom://instance/<uuid>` answers 404, everything else 400 | Nothing registers instances until M1-4 |
+| The window's session cancels all requests but `app:` and `dicom:` | The CSP is not the only layer |
+| In development it also allows the dev server, its socket and `devtools:`, and has no dead proxy | The dev server and DevTools must work |
+| Main reaches servers through its own in-memory session, limited to the two configured origins, with redirects refused | A server cannot send the application elsewhere |
+| WebRTC: IP handling policy `disable_non_proxied_udp` and a proxy where nothing listens (`127.0.0.1:9`) | It goes past the CSP and the filter; the policy stops UDP, the proxy stops TCP, and neither alone was enough. `webrtc 'block'` in the CSP had no effect |
+| Each session gets an empty spellchecker language list | Chromium otherwise downloads dictionaries from Google past the filter, even with spellcheck off in the window |
+| Lint forbids Node's network modules, `undici`, global `fetch` and `WebSocket` in `src` | Node networking goes past the session filters |
+| One wrapper around `ipcMain.handle` checks the frame, its origin and the arguments | Every channel gets the same checks |
+| Refusals say only `refused` | The payload is not echoed |
+| `shared/` holds channel names and types only | Main, preload and renderer agree without importing each other |
+| The preload is CommonJS | A sandboxed preload must be |
+
+## How to configure
+
+Both variables are optional.
+
+| Variable | Server |
+|---|---|
+| `BASEERAH_ORCHESTRATOR_URL` | The orchestrator, asked for `/health` under this address |
+| `BASEERAH_IDENTITY_PROVIDER_URL` | The identity provider, allowed but not used yet |
+
+Each must be `https`, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password. Otherwise the application names the variable on stderr and exits with code 1 before any window.
+
+## How to run
+
+From the project root, on Linux without opening windows on your screen:
+
+```bash
+env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 xvfb-run -a --server-args="-screen 0 1920x1080x24" pnpm gate
+```
+
+`xvfb-run` alone keeps `WAYLAND_DISPLAY`, and Electron then opens on the desktop.
+
+## Limits
+
+- The network log covers Chromium, not Node sockets. The lint rule covers those, and it reads only `src`, not the code of dependencies.
+- The session filter does not see Chromium's own requests. The network log test is what finds them.
+- Chromium still connects one UDP socket to `2001:4860:4860::8888` to ask the system for an IPv6 route. It sends nothing. The network log test allows exactly this.
+- Environment variables are for development. The installer slice decides where an institute's configuration lives.
+- Electron fuses belong to packaging.
+- The WebRTC proxy assumes that nothing listens on `127.0.0.1:9`.
+
+## Test plan and results
+
+Run on Linux (Ubuntu) on 2026-12-26. All servers in the tests are on `127.0.0.1`, and the launched application cannot resolve any name.
+
+| Check | Result |
+|---|---|
+| `pnpm gate`, run as above | pass |
+| `pnpm dev` under `xvfb-run`: page loads, dev server connects, the bridge returns the version of a fake server | pass (run by hand) |
+| CI on Linux | pending |
+| CI on Windows | pending |
+
+| Plan row | Test |
+|---|---|
+| SP-01 | No Node globals; fetch, XHR, WebSocket, beacon, image, script, stylesheet, iframe, form and prefetch send nothing; WebRTC sends nothing; CSP and filter each proved alone; `app:` and `dicom:` refusals. Navigation and new windows stay as tested in M0-4 |
+| SP-02 | Another origin, a payload and an unknown channel are refused; the sender check also in unit tests |
+| SP-04 (part) | The network log of one launch with a status call names only the fake orchestrator |
+
+Each guard was removed or broken once, the tests were run, and the file was restored.
+
+| Fault put in | Tests that failed |
+|---|---|
+| No CSP header | Page headers; CSP alone |
+| Window session allows everything | Filter alone |
+| Main's session allows everything | Configured origins only |
+| No WebRTC policy | WebRTC |
+| No dead proxy | WebRTC |
+| Dictionary download not stopped | Network log |
+| No sender check | SP-02; unit |
+| No payload check | SP-02; unit |
+| No path check | `app:` refusals; unit |
+| No host check | `app:` refusals; unit |
+| No `dicom:` id check | `dicom:` refusals |
+| Redirects followed | Server status; unit |
+| No configuration check | Invalid address, both variables; unit |
+| No containment check after the path check | none: the path check already refuses every input that would escape |
+
+## Findings
+
+- The first network log of this slice showed a dictionary download from `redirector.gvt1.com` at startup. The test made a real connection to Google that time, with no application data in it. Tests now resolve no names.
+- The WebRTC test failed in a run of several faults in a row and passed in every later run. Taking the network away reproduces a failure of its control half, so a short loss of network is the likely cause. It cannot pass wrongly this way.
+
+## Not tested
+
+- Windows, until CI runs.
+- A packaged application.
+- DevTools has no committed test; it was seen to load once in development mode under `xvfb-run`.
+- An orchestrator over `https`.
+
+## Reviews
+
+Code review: pending.
+Plan review: not done; the approach was fixed before the work started.

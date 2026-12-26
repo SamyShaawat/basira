@@ -126,7 +126,10 @@ Desktop rules:
 
 - The renderer has no network and sees no token. It asks for images as `dicom://instance/<opaque id>`; main resolves the id, fetches over TLS or reads the cache.
 - The app is served from a custom protocol. Navigation, new windows, permission requests and the spellchecker are off (**Verified**, Electron docs: the spellchecker otherwise downloads dictionaries on Windows and Linux).
-- CSP starting point (**Assumption** until M0): `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' dicom:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'`.
+- CSP, sent by the `app:` protocol (**Verified**, M0-5 end-to-end tests): `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' dicom:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. That `'wasm-unsafe-eval'` and `blob:` workers are enough for the image codecs is an **Assumption** until M0-7.
+- Behind the CSP, the window's session cancels every request but `app:` and `dicom:`. Main reaches the configured servers through its own session, held in memory, and follows no redirect.
+- WebRTC goes past both (**Verified**, M0-5). It needs two settings: the IP handling policy `disable_non_proxied_udp` for UDP, and a proxy where nothing listens for TCP. The CSP directive `webrtc 'block'` had no effect.
+- Chromium downloads spellchecker dictionaries from Google past the request filter, even with spellcheck off in the window (**Verified**, M0-5 network log). Each session gets an empty spellchecker language list, which stops it.
 - No local database. Preferences hold no patient data.
 - Local files open for the session only. The files never leave the PC; rendered images leave only when the user starts an AI request (section 17).
 - The desktop is the only renderer of images sent to a model, for every study ([ADR 0013](../adr/0013-desktop-renders-model-images.md)).
