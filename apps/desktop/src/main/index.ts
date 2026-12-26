@@ -1,9 +1,12 @@
-import { app, BrowserWindow, ipcMain, Menu, session } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, session } from 'electron'
 import { join } from 'node:path'
+import iconIco from '../../resources/icon.ico?asset'
+import iconPng from '../../resources/icon.png?asset'
 import { channels } from '../shared/ipc'
 import { appOrigin } from './app-path'
 import { readConfig, type Config } from './config'
 import { handle } from './ipc'
+import { appId, writeLauncher } from './launcher'
 import { lock } from './network'
 import { handleProtocols, registerSchemes } from './protocols'
 import { fixedProxy } from './proxy'
@@ -25,6 +28,12 @@ try {
 const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
 const pageOrigin = devUrl ? new URL(devUrl).origin : appOrigin
 
+// The taskbar groups windows and picks their icon by this id (Windows only).
+app.setAppUserModelId(appId)
+// `pnpm dev` only: not tests, which run the built files, nor CI.
+if (process.platform === 'linux' && devUrl && !process.env['CI'])
+  writeLauncher(process.env, iconPng, [process.execPath, app.getAppPath()])
+
 registerSchemes()
 
 async function lockSessions(): Promise<void> {
@@ -38,9 +47,10 @@ async function lockSessions(): Promise<void> {
 
   // Main's own session, held in memory, is the only way to a server.
   const server = session.fromPartition('server')
-  if (proxy) await server.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
+  // Locked before any await, or a spelling dictionary download can use the proxy first.
   const origins = [config.orchestrator, config.identityProvider].map((url) => url?.origin)
   lock(server, ({ origin }) => origins.includes(origin))
+  if (proxy) await server.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
   handle(
     ipcMain,
     channels.serverStatus,
@@ -57,6 +67,10 @@ function createWindow(): void {
     height: 900,
     minWidth: 1024,
     minHeight: 700,
+    // Windows and X11. Wayland ignores it and reads the .desktop file.
+    // On X11, 256 pixels and more arrived as an empty icon, so 128.
+    icon:
+      process.platform === 'win32' ? iconIco : nativeImage.createFromPath(iconPng).resize({ width: 128 }),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
