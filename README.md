@@ -14,10 +14,12 @@ You need Node 24 or newer and pnpm 10.28.2. From the project root:
 
 ```bash
 pnpm install   # also downloads Electron
-pnpm dev
+nx serve basira
 ```
 
-`pnpm dev` reloads the window when the interface code changes. On Linux it also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` and a copy of the logo in `~/.local/share/io.github.samyshaawat.Basira/` (both under `XDG_DATA_HOME` if set) so that the dock and the overview show the logo; delete that file and that folder to remove them.
+`nx serve basira` needs `npm install -g nx` once; `npx nx serve basira` or `pnpm dev` work without it. Code changes then show without a restart: interface changes update in place, preload changes reload the window, and main process changes relaunch it, which closes the open study. After dependencies change, stop it, run `pnpm install` and start it again.
+
+On Linux the app started this way also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` and a copy of the logo in `~/.local/share/io.github.samyshaawat.Basira/` (both under `XDG_DATA_HOME` if set) so that the dock and the overview show the logo; delete that file and that folder to remove them.
 
 ![Basira start page in the light theme: the menu bar, the top bar, a banner that invites you to open a study, three cards for opening a folder, a DICOMDIR or the sample studies, and a status bar with the non-diagnostic notice](docs/screenshots/M1-12/start.png)
 
@@ -94,7 +96,8 @@ Desktop application, from the project root:
 pnpm install     # see Run it
 # Cache test-only encoders before pnpm e2e or pnpm gate
 uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
-pnpm dev         # run with reload
+nx serve basira  # run, applying code changes; see Run it
+pnpm dev         # the same
 pnpm lint
 pnpm typecheck
 pnpm test        # unit tests
