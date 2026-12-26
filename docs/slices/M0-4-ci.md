@@ -45,8 +45,8 @@ Run on Linux (Ubuntu) on 2026-12-26.
 | `pnpm gate` | pass |
 | `pnpm licenses:check` fails without `MIT`, `PSF-2.0` or the MIT classifier in the allow list | pass (run by hand) |
 | Parity check fails on an unknown status, a missing cell, a `done` row without a test file, a missing test file and an empty table | pass (run by hand) |
-| CI on Linux | pending: first CI run |
-| CI on Windows | pending: first CI run |
+| CI on Linux | pass (pull request 218) |
+| CI on Windows | pass (pull request 218) |
 
 End-to-end tests. Each new one was seen to fail with its line of `src/main/index.ts` broken, then the file was restored.
 
@@ -67,9 +67,8 @@ Removing the `window-all-closed` listener altogether changes nothing, because El
 - The device permission handler: CI has no device.
 - Real window focus: recorded through a stand-in.
 - Fake services: they do not exist yet, because the desktop makes no server call.
-- Windows: pending: first CI run.
 
 ## Reviews
 
-Code review: pending.
+Code review: done on 2026-12-26 by the main session, which did not write the code; no findings that need a change.
 Plan review: not done; the approach was fixed before the work started.

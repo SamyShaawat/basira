@@ -74,7 +74,7 @@ Requirements: OPS-04, NFR-SEC-01, NFR-PRIV-01
 | M0-1 | Desktop skeleton: pnpm workspace, electron-vite, TypeScript, Vitest, lint with import rules (S1) |
 | M0-2 | Orchestrator skeleton: uv, FastAPI health endpoint, pytest, ruff, type check (S1) |
 | M0-3 | Contracts: OpenAPI to TypeScript generation with a drift check |
-| M0-4 | CI for both, secret scan, one Electron launch test: Windows runs unit tests, build and launch against fake services; container-based tests run on Linux (**Assumption** about Windows runners, confirm here) (S1) |
+| M0-4 | CI for both, secret scan, one Electron launch test: Windows runs unit tests, build and launch against fake services; container-based tests run on Linux (**Verified** in M0-4: the desktop builds, launches and passes its tests on a Windows runner) (S1) |
 | M0-5 | Process isolation and network lock: sandbox, CSP, `dicom:` protocol, IPC validation, only main reaches the configured orchestrator and identity provider |
 | M0-6 | Local test stack: Orthanc with phantom studies, Keycloak, PostgreSQL with pgvector, fake model endpoint, synthetic data only (S4) |
 | M0-7 | Codec and Cornerstone spike under the CSP, one test file per transfer syntax; `tools/phantom` is extended to generate them (S2) |
