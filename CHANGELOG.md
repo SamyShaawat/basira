@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Architecture decision records in `docs/adr`, with a rule to add or supersede one when the architecture changes.
 - Reference analysis, UI inventory, requirements, architecture, implementation plan, test plan and delivery workflow.
 - Synthetic CT phantom generator.
 - Repository foundation: README, contributing and security guides, issue forms, pull request template and CI checks.

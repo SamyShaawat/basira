@@ -97,6 +97,7 @@ Written and complete before code:
 
 ## 6. Merge
 
+- A pull request that changes the architecture adds an [ADR](../adr/README.md) or supersedes one.
 - Every change lands in `dev` through a pull request with a clear description: what changed, why, requirement IDs, how it was verified, what was not tested.
 - All gates and CI are green on the exact commit that lands. If `dev` moved, test the merged tree first.
 - Once gates and CI are green, merge the pull request without asking again (owner's rule). This does not cover releases (step 7).

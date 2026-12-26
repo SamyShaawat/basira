@@ -548,17 +548,13 @@ Limits (**Assumptions**): image memory cache 1 GB, volume up to 512x512x1000, 9 
 
 ## 22. Decisions log
 
+Architecture decisions are recorded in [docs/adr](../adr/README.md). Decisions without a record are listed here.
+
 | Date | Decision | Reason |
 |---|---|---|
 | 2026-12-26 | Redesigned from a single-user desktop viewer to a desktop client with an on-premises AI orchestrator. Real patients; AI only inside the data centre; data stays in institute systems | Owner |
-| 2026-12-26 | Desktop app on staff PCs, central servers, monorepo | Owner; one team, shared contracts |
-| 2026-12-26 | One orchestrator service; PostgreSQL as store and queue | Fewest moving parts |
-| 2026-12-26 | MCP tools for AI, REST for the viewer, one connector library | One authorization rule |
 | 2026-12-26 | Read-only towards sources in v1 | Smallest risk |
-| 2026-12-26 | Reports searched live, no persistent index | No copy of source data |
 | 2026-12-26 | Owner approved the design and the start of M0 | Owner |
-| 2026-12-26 | Patients linked across sources only by exact identifier and issuer, or the institute mapping | A wrong link shows another patient's data |
-| 2026-12-26 | A service-account source stays disabled without a per-user permission feed | Deny by default |
 | 2026-12-26 | Audit log from M1; v1.0 is for synthetic data only | Every patient data access must be recorded; hardening comes in M10 |
 
 ## 23. Open questions

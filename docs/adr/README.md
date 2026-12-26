@@ -1,0 +1,27 @@
+# Architecture decision records
+
+One file per decision. The current design is in [system-architecture.md](../architecture/system-architecture.md).
+
+| ADR | Title | Status | Date |
+|---|---|---|---|
+| [0001](0001-independent-build-ohif-benchmark.md) | Build independently, with OHIF as the viewer benchmark | accepted | 2026-12-26 |
+| [0002](0002-desktop-client-central-servers.md) | Desktop client with central servers instead of a web app | accepted | 2026-12-26 |
+| [0003](0003-electron-cornerstone3d.md) | Electron and Cornerstone3D for the desktop viewer | accepted | 2026-12-26 |
+| [0004](0004-single-python-orchestrator.md) | One Python orchestrator service instead of microservices | accepted | 2026-12-26 |
+| [0005](0005-postgresql-pgvector.md) | PostgreSQL with pgvector as store, search index and job queue | accepted | 2026-12-26 |
+| [0006](0006-mcp-for-ai-rest-for-viewer.md) | MCP tools for the AI, REST for the viewer | accepted | 2026-12-26 |
+| [0007](0007-signed-scope-outside-model.md) | Signed user and patient scope outside the model | accepted | 2026-12-26 |
+| [0008](0008-on-site-models-only.md) | On-site models only, behind an OpenAI-compatible endpoint | accepted | 2026-12-26 |
+| [0009](0009-query-sources-live.md) | Query sources live, keep no permanent copy | accepted | 2026-12-26 |
+| [0010](0010-exact-patient-identifier-linking.md) | Link patients across systems by exact identifier and issuer only | accepted | 2026-12-26 |
+| [0011](0011-disable-sources-without-user-permissions.md) | Keep sources without per-user permissions disabled | accepted | 2026-12-26 |
+| [0012](0012-monorepo-generated-contracts.md) | Monorepo with generated API contracts | accepted | 2026-12-26 |
+
+## How to add one
+
+1. Copy [template.md](template.md) to `NNNN-short-title.md` with the next number.
+2. Keep it readable in two minutes. Label claims **Verified**, **Assumption** or **Unknown**.
+3. Set the status to `proposed`, and to `accepted` when the owner approves.
+4. Add a row to the table above.
+
+Do not rewrite an accepted record. Write a new one and set the old status to `superseded by NNNN`.

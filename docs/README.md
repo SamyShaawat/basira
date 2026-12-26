@@ -8,6 +8,7 @@ The documents below describe the desktop application and the servers in an insti
 | [analysis/ui-inventory.md](analysis/ui-inventory.md) | Screen-by-screen inventory of the benchmark viewer and our planned screens |
 | [requirements/functional-requirements.md](requirements/functional-requirements.md) | Requirements, priorities and milestones |
 | [architecture/system-architecture.md](architecture/system-architecture.md) | System architecture |
+| [adr/](adr/README.md) | Architecture decision records |
 | [planning/implementation-plan.md](planning/implementation-plan.md) | Milestones and slices |
 | [testing/parity-test-plan.md](testing/parity-test-plan.md) | Test, safety and parity plan |
 | [process/workflow.md](process/workflow.md) | Delivery workflow and gates |
