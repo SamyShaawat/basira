@@ -53,7 +53,10 @@ export const test = base.extend<{
     await app.close()
   },
   page: async ({ app }, use) => {
-    await use(await app.firstWindow())
+    const page = await app.firstWindow()
+    // The title is in the head, so it can show before the body exists.
+    await page.waitForLoadState('domcontentloaded')
+    await use(page)
   },
 })
 

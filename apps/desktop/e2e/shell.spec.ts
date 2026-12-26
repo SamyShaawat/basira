@@ -285,7 +285,10 @@ test('changes the theme and keeps it after a restart', async ({ userData }) => {
   const run = async (body: (page: Page) => Promise<void>) => {
     const app = await launch(userData)
     try {
-      await body(await app.firstWindow())
+      const page = await app.firstWindow()
+      // data-theme is set from the head, so it can show before the body exists.
+      await page.waitForLoadState('domcontentloaded')
+      await body(page)
     } finally {
       await app.close()
     }
