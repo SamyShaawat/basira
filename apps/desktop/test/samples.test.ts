@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { NODULE, sampleStudies, type SampleFile } from '../src/core/samples'
+import { index, type IndexRequest, type IndexResult } from '../src/indexer/read'
+import { studySession, type Helper } from '../src/main/open'
+import type { OpenResult } from '../src/shared/ipc'
 
 interface Parsed { name: string; text: (tag: string) => string; numbers: (tag: string) => number[]; u16: (tag: string) => number; pixels: Uint8Array }
 
@@ -146,4 +149,74 @@ describe('sample studies (APP-04)', () => {
   it('gives the same bytes every time', () => {
     expect(digest(sampleStudies())).toEqual(digest(files))
   }, 30_000)
+})
+
+/** A reading process that runs what the real one runs, when the test says so. */
+function reader() {
+  const listeners: Record<string, (message?: unknown) => void> = {}
+  let request: IndexRequest
+  const helper: Helper = {
+    postMessage: (message) => void (request = message as IndexRequest),
+    on: (event: string, listener: (message: never) => void) =>
+      void (listeners[event] = listener as (message?: unknown) => void),
+    kill: vi.fn(() => true),
+  }
+  return {
+    helper,
+    // The copy is what crossing the process boundary does.
+    finish: async () => {
+      const result: IndexResult = await index(request, () => {})
+      listeners['message']!({ result: structuredClone(result) })
+    },
+    exit: () => listeners['exit']!(),
+  }
+}
+
+describe('opening the samples (APP-04)', () => {
+  type Done = Extract<OpenResult, { state: 'done' }>
+  const series = (done: Done) => done.studies.flatMap((study) => study.series)
+  const ids = (done: Done) => series(done).flatMap((one) => one.instances)
+
+  it('starts the CT at the top of the chest and the MR at the midbrain', async () => {
+    const { studies } = await index('samples', () => {})
+    const axial = studies[0]!.series[1]!.instances
+    expect(axial[0]).toBe('ct-1-2-01.dcm')
+    // The file of the nodule.
+    expect(axial[4]).toBe('ct-1-2-05.dcm')
+    expect(studies[2]!.series[0]!.instances[0]).toBe('mr-3-1-01.dcm')
+  }, 30_000)
+
+  it('goes through the helper, gives ids only, and keeps the bytes until close or replacement', async () => {
+    let last = reader()
+    const session = studySession(() => (last = reader()).helper)
+    const open = async (act: (r: ReturnType<typeof reader>) => unknown) => {
+      const result = session.open('samples', () => {})
+      await act(last)
+      return result
+    }
+
+    const done = (await open((r) => r.finish())) as Done
+    expect(done).toMatchObject({ state: 'done', sample: true, opened: 21, skipped: [], skippedTotal: 0 })
+    expect(last.helper.kill).toHaveBeenCalled()
+    expect(done.studies).toHaveLength(3)
+    expect(series(done)).toHaveLength(5)
+    expect(ids(done)).toHaveLength(21)
+    expect(JSON.stringify(done)).not.toContain('.dcm')
+    const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+    expect(ids(done).map((id) => hash(session.source(id) as Uint8Array)).sort()).toEqual(
+      sampleStudies().map((file) => hash(file.bytes)).sort(),
+    )
+
+    const first = ids(done)[0]!
+    expect(await open((r) => r.exit())).toEqual({ state: 'failed', reason: 'stopped' })
+    expect(await open(() => session.cancel())).toEqual({ state: 'cancelled' })
+    expect(session.source(first)).toBeInstanceOf(Uint8Array)
+
+    const again = (await open((r) => r.finish())) as Done
+    expect(session.source(first)).toBeUndefined()
+    const second = ids(again)[0]!
+    expect(session.source(second)).toBeInstanceOf(Uint8Array)
+    session.close()
+    expect(session.source(second)).toBeUndefined()
+  }, 60_000)
 })

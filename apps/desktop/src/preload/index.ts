@@ -13,6 +13,7 @@ const bridge: Bridge = {
       ? ipcRenderer.invoke(channels.openDropped, paths)
       : { state: 'cancelled' }
   },
+  openSamples: () => ipcRenderer.invoke(channels.openSamples),
   cancelOpen: () => ipcRenderer.invoke(channels.cancelOpen),
   closeStudy: () => ipcRenderer.invoke(channels.closeStudy),
   onProgress: (listener) => {

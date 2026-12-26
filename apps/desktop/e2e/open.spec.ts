@@ -1,10 +1,20 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
-import { appDir, expect, launch, lowContrast, test as base } from './app'
+import {
+  appDir,
+  choose,
+  connections,
+  expect,
+  fetchInstance,
+  indexer,
+  launch,
+  lowContrast,
+  test as base,
+} from './app'
 import { serve } from './servers'
 
 const test = base.extend<{ data: string }>({
@@ -44,15 +54,6 @@ const chest = (root: string) => {
   })
 }
 
-/** The native dialog cannot be driven: main's call to it is answered here. */
-const choose = (app: ElectronApplication, path: string | null) =>
-  app.evaluate(({ dialog }, path) => {
-    dialog.showOpenDialog = (async (_window: unknown, options: unknown) => {
-      Object.assign(globalThis, { asked: options })
-      return { canceled: !path, filePaths: path ? [path] : [] }
-    }) as typeof dialog.showOpenDialog
-  }, path)
-
 async function openFolder(app: ElectronApplication, page: Page, path: string | null) {
   await choose(app, path)
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
@@ -79,12 +80,6 @@ const firstId = (page: Page) =>
       .seen
     return seen.studies[0]!.series[0]!.instances[0]!
   })
-const fetchInstance = (page: Page, id: string) =>
-  page.evaluate(async (id) => {
-    const response = await fetch(`dicom://instance/${id}`)
-    return { status: response.status, bytes: [...new Uint8Array(await response.arrayBuffer())] }
-  }, id)
-
 /** Opens through the bridge and keeps what the page got; the window does not change. */
 async function openBehind(app: ElectronApplication, page: Page, path: string) {
   await choose(app, path)
@@ -95,11 +90,6 @@ async function openBehind(app: ElectronApplication, page: Page, path: string) {
     return seen
   })
 }
-
-const indexer = (app: ElectronApplication) =>
-  app.evaluate(({ app }) =>
-    app.getAppMetrics().find((process) => process.name === 'basira-indexer')?.pid,
-  )
 
 test('opens a nested folder by content and lists its series', async ({ app, page, data }) => {
   await chest(data)
@@ -494,15 +484,5 @@ test('opening and reading files connects nowhere', async ({ userData, data }) =>
   } finally {
     await app.close()
   }
-  const log = JSON.parse(await readFile(file, 'utf8')) as {
-    constants: { logEventTypes: Record<string, number> }
-    events: { type: number; params?: Record<string, unknown> }[]
-  }
-  const names = new Map(Object.entries(log.constants.logEventTypes).map(([k, v]) => [v, k]))
-  const targets = log.events.flatMap(({ type, params }) => {
-    const target = params?.['address'] ?? params?.['host']
-    return /CONNECT|HOST_RESOLVER|DNS/.test(names.get(type)!) && target ? [String(target)] : []
-  })
-  // Chromium's IPv6 route check connects a UDP socket to this address and sends nothing.
-  expect(targets.filter((target) => target !== '[2001:4860:4860::8888]:443')).toEqual([])
+  expect(await connections(file)).toEqual([])
 })

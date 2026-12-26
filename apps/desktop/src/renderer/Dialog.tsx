@@ -50,10 +50,12 @@ function Dialog({ title, onClose, children, actions }: Props) {
   )
 }
 
-export function Progress({ files, onCancel }: { files: number; onCancel: () => void }) {
+type ProgressProps = { files: number | 'samples'; onCancel: () => void }
+
+export function Progress({ files, onCancel }: ProgressProps) {
   return (
     <Dialog
-      title="Reading files"
+      title={files === 'samples' ? 'Sample studies' : 'Reading files'}
       onClose={onCancel}
       actions={
         <button type="button" className="button" onClick={onCancel}>
@@ -62,7 +64,13 @@ export function Progress({ files, onCancel }: { files: number; onCancel: () => v
       }
     >
       <div className="dialog-body">
-        <p className="dialog-text">{files === 1 ? '1 file read' : `${files} files read`}</p>
+        <p className="dialog-text">
+          {files === 'samples'
+            ? 'Preparing the sample studies'
+            : files === 1
+              ? '1 file read'
+              : `${files} files read`}
+        </p>
       </div>
     </Dialog>
   )

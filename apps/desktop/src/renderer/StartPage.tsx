@@ -10,9 +10,11 @@ const cards = [
   ],
 ] as const
 
-type Props = { onOpenFolder: () => void; onReturn?: () => void }
+type Props = { onOpenFolder: () => void; onOpenSamples: () => void; onReturn?: () => void }
 
-export function StartPage({ onOpenFolder, onReturn }: Props) {
+export function StartPage({ onOpenFolder, onOpenSamples, onReturn }: Props) {
+  // What each card does; the DICOMDIR does not work yet.
+  const run = [onOpenFolder, undefined, onOpenSamples]
   return (
     <main className="start">
       <div className="column">
@@ -27,7 +29,7 @@ export function StartPage({ onOpenFolder, onReturn }: Props) {
             <button type="button" className="primary" disabled>
               Take the guided tour
             </button>
-            <button type="button" className="secondary" disabled>
+            <button type="button" className="secondary" onClick={onOpenSamples}>
               Open the sample study
             </button>
           </div>
@@ -40,13 +42,12 @@ export function StartPage({ onOpenFolder, onReturn }: Props) {
         <h3>Start</h3>
         <div className="cards">
           {cards.map(([title, text], index) => (
-            // Only the first card works yet.
             <button
               key={title}
               type="button"
               className="card"
-              disabled={index > 0}
-              onClick={onOpenFolder}
+              disabled={!run[index]}
+              onClick={run[index]}
             >
               <strong>{title}</strong>
               <span>{text}</span>

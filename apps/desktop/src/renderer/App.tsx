@@ -18,8 +18,10 @@ export function App() {
   const [studies, setStudies] = useState<Study[]>([])
   const [selected, setSelected] = useState('')
   const [onStart, setOnStart] = useState(false)
-  // Files read so far, while files are being read.
-  const [reading, setReading] = useState<number | null>(null)
+  // Files read so far, while files are being read; the sample studies report no count.
+  const [reading, setReading] = useState<number | 'samples' | null>(null)
+  // The open study is the bundled samples.
+  const [sample, setSample] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const busy = useRef(false)
 
@@ -32,10 +34,11 @@ export function App() {
     [],
   )
 
-  async function load(call: () => Promise<OpenResult>) {
+  async function load(call: () => Promise<OpenResult>, waiting: 'samples' | null = null) {
     if (busy.current) return
     busy.current = true
     setNotice(null)
+    setReading(waiting)
     let result: OpenResult
     try {
       result = await call()
@@ -48,12 +51,17 @@ export function App() {
     if (result.state === 'failed') return setNotice(result)
     if (result.opened) {
       setStudies(result.studies)
-      setSelected(result.studies[0]!.series[0]!.id)
+      setSample(!!result.sample)
+      // The samples open on the series with the most images, files on the first one.
+      const [first, ...rest] = result.studies[0]!.series
+      const longest = rest.reduce((a, b) => (b.instances.length > a.instances.length ? b : a), first!)
+      setSelected(result.sample ? longest.id : first!.id)
       setOnStart(false)
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
   }
   const openFolder = () => void load(() => window.basira.openFolder())
+  const openSamples = () => void load(() => window.basira.openSamples(), 'samples')
 
   function closeStudy() {
     void window.basira.closeStudy()
@@ -81,7 +89,7 @@ export function App() {
   const openEntries: Entry[] = [
     { label: 'Open folder...', keys: 'Ctrl+O', run: openFolder },
     { label: 'Open DICOMDIR...', keys: 'Ctrl+Shift+O' },
-    { label: 'Open sample study' },
+    { label: 'Open sample study', run: openSamples },
   ]
   const openList: Entry[] = [...openEntries, '-', recent]
   const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'
@@ -119,7 +127,7 @@ export function App() {
       { label: 'Interactive tour', keys: 'F1' },
       { label: 'Welcome and tutorial...' },
       { label: "What's new" },
-      { label: 'Open sample study' },
+      { label: 'Open sample study', run: openSamples },
       { label: 'Keyboard shortcuts', keys: 'Ctrl+/' },
       '-',
       { label: 'About and terms' },
@@ -205,7 +213,11 @@ export function App() {
           Open
         </Menu>
         <span className="study">
-          {study ? study.description || 'Unnamed study' : 'No study open'}
+          {!study
+            ? 'No study open'
+            : sample
+              ? 'Sample study · synthetic CT, X-ray and MRI'
+              : study.description || 'Unnamed study'}
         </span>
         <button type="button" className="button model" disabled>
           No AI model
@@ -225,7 +237,11 @@ export function App() {
           </main>
         </div>
       ) : (
-        <StartPage onOpenFolder={openFolder} onReturn={series && (() => setOnStart(false))} />
+        <StartPage
+          onOpenFolder={openFolder}
+          onOpenSamples={openSamples}
+          onReturn={series && (() => setOnStart(false))}
+        />
       )}
       {reading !== null && (
         <Progress files={reading} onCancel={() => void window.basira.cancelOpen()} />
@@ -234,7 +250,9 @@ export function App() {
       <footer className="statusbar">
         <span role="status">
           {reading !== null
-            ? `Reading files: ${reading}`
+            ? reading === 'samples'
+              ? 'Preparing the sample studies'
+              : `Reading files: ${reading}`
             : series
               ? `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
               : 'Ready'}

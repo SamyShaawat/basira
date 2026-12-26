@@ -46,9 +46,9 @@ test('orders by position along the normal, then by instance number', () => {
   const axial = [1, 0, 0, 0, 1, 0]
   const at = (path: string, z: number, instanceNumber: number) =>
     instance({ path, position: [0, 0, z], orientation: axial, instanceNumber })
-  // The numbers run against the positions, so the positions must win.
+  // The positions give the order, the numbers only its direction: here against the normal.
   expect(group([at('c', 30, 1), at('a', -5, 3), at('b', 10, 2)]).studies[0]!.series[0]!.instances)
-    .toEqual(['a', 'b', 'c'])
+    .toEqual(['c', 'b', 'a'])
   // A flipped orientation turns the normal round.
   const flipped = [0, 1, 0, 1, 0, 0]
   expect(
@@ -70,6 +70,31 @@ test('orders by position along the normal, then by instance number', () => {
     group([at('two', 0, 2), instance({ path: 'one', instanceNumber: 1 })]).studies[0]!.series[0]!
       .instances,
   ).toEqual(['one', 'two'])
+})
+
+test('takes the direction along the normal from the instance numbers', () => {
+  const orientation = [1, 0, 0, 0, 1, 0]
+  const at = (path: string, z: number, instanceNumber?: number) =>
+    instance({ path, position: [0, 0, z], orientation, instanceNumber })
+  const paths = (...made: Instance[]) => group(made).studies[0]!.series[0]!.instances
+
+  // With the normal.
+  expect(paths(at('c', 30, 3), at('a', -5, 1), at('b', 10, 2))).toEqual(['a', 'b', 'c'])
+  // Against it.
+  expect(paths(at('a', -5, 3), at('c', 30, 1), at('b', 10, 2))).toEqual(['c', 'b', 'a'])
+  // Numbers out of step never move an image away from its place.
+  expect(paths(at('a', -5, 1), at('b', 10, 3), at('c', 30, 2))).toEqual(['a', 'b', 'c'])
+  expect(paths(at('a', -5, 2), at('b', 10, 3), at('c', 30, 1))).toEqual(['c', 'b', 'a'])
+  // Without a number at both ends the order along the normal stays.
+  expect(paths(at('c', 30), at('a', -5), at('b', 10))).toEqual(['a', 'b', 'c'])
+  expect(paths(at('c', 30, 1), at('a', -5), at('b', 10, 2))).toEqual(['a', 'b', 'c'])
+  expect(paths(at('c', 30), at('a', -5, 3), at('b', 10, 2))).toEqual(['a', 'b', 'c'])
+  // Images in one place stay in the order of their numbers when the direction turns.
+  expect(paths(at('low', 0, 3), at('second', 10, 2), at('first', 10, 1))).toEqual([
+    'first',
+    'second',
+    'low',
+  ])
 })
 
 test('groups studies newest first and series by number, and sets repeats apart', () => {
@@ -255,17 +280,17 @@ test('keeps the open study unless an open succeeds, and ends the helper', async 
   expect(last.helper.kill).toHaveBeenCalled()
   const id = (first as { studies: ReturnType<typeof publish>['studies'] }).studies[0]!.series[0]!
     .instances[0]!
-  expect(session.path(id)).toBe('/kept')
+  expect(session.source(id)).toBe('/kept')
 
   expect(await run((f) => f.send(found('')))).toMatchObject({ opened: 0 })
   expect(await run((f) => f.exit())).toEqual({ state: 'failed', reason: 'stopped' })
   expect(await run(() => session.cancel())).toEqual({ state: 'cancelled' })
-  expect(session.path(id)).toBe('/kept')
+  expect(session.source(id)).toBe('/kept')
 
   await run((f) => f.send(found('/new')))
-  expect(session.path(id)).toBeUndefined()
+  expect(session.source(id)).toBeUndefined()
   session.close()
-  expect(session.path(id)).toBeUndefined()
+  expect(session.source(id)).toBeUndefined()
 })
 
 test('stops a helper that goes silent, not one that keeps reporting', async () => {

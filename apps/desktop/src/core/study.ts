@@ -38,9 +38,14 @@ function sortInstances(instances: Instance[]): Instance[] {
     const normal = [b * f - c * e, c * d - a * f, a * e - b * d]
     along = ({ position }) => position!.reduce((sum, v, i) => sum + v * normal[i]!, 0)
   }
-  return instances.sort(
-    (a, b) => along(a) - along(b) || order(a.instanceNumber, b.instanceNumber),
-  )
+  const sort = (direction: number) =>
+    instances.sort(
+      (a, b) => direction * (along(a) - along(b)) || order(a.instanceNumber, b.instanceNumber),
+    )
+  sort(1)
+  const [first, last] = [instances[0]!.instanceNumber, instances.at(-1)!.instanceNumber]
+  // The numbers give the direction. Sorted again, not reversed: that would turn ties round.
+  return first !== undefined && last !== undefined && first > last ? sort(-1) : instances
 }
 
 function groupBy(instances: Instance[], key: (instance: Instance) => string): Instance[][] {
