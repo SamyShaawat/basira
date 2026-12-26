@@ -69,11 +69,45 @@ Test files are built as bytes by `test/dicom.ts` into temporary folders; none is
 - `test/open.test.ts`: order, grouping, repeats, character sets, plain text, header reading, every skip reason, links and pipes, the limits, the open study after success, failure and cancel, and a silent or ended helper (fake process and fake timers).
 - `e2e/open.spec.ts`: nesting and renamed files, the skip summary and its keyboard behaviour, empty and text-only folders, cancelled and failed opens, a link loop, real drops of folders and files through the DevTools protocol, progress and Cancel with 8,000 files, a killed helper, hostile text, `dicom:` before and after replacement and close, no path in what the page gets, the start page and Close study, both sizes and themes with contrast, refused IPC calls, and a network log without any connection. The folder dialog is answered by replacing `dialog.showOpenDialog` in main.
 
-RESULTS
+Run on Linux on 2026-12-26, hidden under `xvfb-run`.
+
+| Check | Result |
+|---|---|
+| `pnpm install --frozen-lockfile` | pass |
+| `pnpm lint`, `pnpm typecheck` | pass |
+| `pnpm test` | pass, 137 tests |
+| `pnpm e2e`, three runs one after another | pass, 63 tests each time |
+| markdownlint, links, README, parity, secret and no-DICOM checks, `git diff --check` | pass |
+| `pnpm contracts:check`, `pnpm licenses:check` (with `dicom-parser`) | pass |
+
+An earlier run, before this verification, once exited 1 with an empty log. It did not happen in the three runs; its cause is not known.
+
+Each guard was broken once, `test/open.test.ts` and `e2e/open.spec.ts` were run, and the source was restored.
+
+| Broken guard | Failing tests |
+|---|---|
+| The `DICM` prefix check (`not-dicom`) | unit `names why each file is skipped`; e2e `lists skipped files by name...`, `shows hostile text...` |
+| Symbolic links followed (`stat` for `lstat`) | unit `does not follow links or open pipes`; e2e `does not follow a symbolic link...` |
+| `publish` gives paths | unit `gives the page ids...`, `keeps the open study...`; e2e `dicom: serves the open study only...`, `closes the study...`, `opening and reading files connects nowhere` |
+| A failed open replaces the study | unit `keeps the open study...`; e2e `dicom: serves the open study only...` |
+| The drop handler opens nothing | e2e `opens dropped folders and files...` |
+| `openDropped` takes any list | e2e `refuses open calls...` |
+| No `helper.kill()` | unit `keeps the open study...`, `stops a helper that goes silent...`; e2e `shows progress, and Cancel...`, `a crash of the reading process...` |
+
+Screenshots, from synthetic files, each looked at:
+
+- [Study open, light 1440x900](../screenshots/M1-6/study-light.png)
+- [Study open, dark 1024x700](../screenshots/M1-6/study-dark-1024.png): long descriptions end in an ellipsis; nothing overlaps.
+- [Skipped files](../screenshots/M1-6/skipped.png)
+- [Start page](../screenshots/M1-6/start-light.png), shown in the README: the drop hint changed.
+
+The first was compared with frame 1 of the recording; the differences are below.
 
 ## Differences from the recorded screens
 
-- No thumbnails, image, tool bar, playback bar or right panel yet; the centre says that images come later.
+- No thumbnails, image, tool bar, playback bar, pointer value line or right panel yet; the centre says that images come later.
+- The dark image area has rounded corners and a margin; the recorded one meets the tool bar.
+- The model button says "No AI model", and the product name is Basira.
 - The hint of the series panel and the message texts are ours. Dialogs have no window icon, minimise or maximise button.
 - With several studies the top bar shows the description of the selected one, not one line for all.
 - The status bar shows no path, and says "1 image", not "1 images".
@@ -91,8 +125,8 @@ RESULTS
 
 ## Plan review
 
-Pending.
+There was no separate plan review.
 
 ## Code review
 
-Pending.
+The source diff was read by a session that did not write it, on 2026-12-26. No defect found. Tests and styles were not reviewed line by line.
