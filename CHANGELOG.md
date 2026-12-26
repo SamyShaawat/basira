@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Each series in the list has a thumbnail of its middle image, with that file's own window. It is made when the row comes into view, after the image the viewer is waiting for; a series that cannot be drawn shows a mark, with the reason as its tooltip.
 - The images of a series can be moved through with the wheel, the Up, Down, Home and End keys, Previous, Next and the slider, and played with Play or Space at 10 images a second, in a loop. The image number, slider, window and picture are always those of the same image. After a study is opened the image has the keys, and Up and Down also move through the images from the slider. Zoom with Ctrl+wheel comes later.
 - File > Open recent and the Open button's list open again one of the last 8 folders and discs of this session, by name only; "Clear list" and exit empty the list, and nothing of it is written to disk.
 - The first image of the selected series is shown, fitted to the viewport with the aspect ratio of its pixel spacing and with the file's own window. A viewport that cannot show an image says why. The tool bar of the recorded screen is drawn with every control disabled; tools come later.
