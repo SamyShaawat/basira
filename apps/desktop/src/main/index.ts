@@ -111,6 +111,19 @@ function handleStudy(): void {
   handle(ipcMain, channels.openSamples, pageOrigin, none, () => study.open('samples', progress))
   handle(ipcMain, channels.cancelOpen, pageOrigin, none, () => study.cancel())
   handle(ipcMain, channels.closeStudy, pageOrigin, none, () => study.close())
+  handle(ipcMain, channels.recent, pageOrigin, none, () => study.recent.list())
+  handle(ipcMain, channels.clearRecent, pageOrigin, none, () => study.recent.clear())
+  // By id only: the page cannot name a path.
+  handle(
+    ipcMain,
+    channels.openRecent,
+    pageOrigin,
+    ([id, ...rest]) => !rest.length && typeof id === 'string' && !!study.recent.get(id),
+    (id) => {
+      const { path, kind } = study.recent.get(id as string)!
+      return study.open(kind === 'disc' ? { dicomdir: path } : [path], progress)
+    },
+  )
 }
 
 async function lockSessions(): Promise<void> {
