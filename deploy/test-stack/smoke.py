@@ -65,6 +65,8 @@ def check_database():
                 "-T",
                 "database",
                 "psql",
+                "-h",
+                "database",
                 "-U",
                 "postgres",
                 "-Atc",

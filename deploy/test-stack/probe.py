@@ -44,7 +44,14 @@ def check_model():
         assert json.loads(request(host, "/generate", prompt)) == {
             "answer": "Synthetic answer"
         }
-    for invalid in (b"{", b"{}", b'{"prompt":" "}', b'{"prompt":1}', b"x" * 4097):
+    request(host, "/generate", prompt.ljust(4096))
+    for invalid in (
+        b"{",
+        b"{}",
+        b'{"prompt":" "}',
+        b'{"prompt":1}',
+        prompt.ljust(4097),
+    ):
         request(host, "/generate", invalid, expected=400)
     request(host, "/missing", prompt, expected=404)
 

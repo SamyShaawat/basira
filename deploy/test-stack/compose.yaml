@@ -1,25 +1,25 @@
 services:
   orthanc:
-    image: orthancteam/orthanc:26.1.0
+    image: orthancteam/orthanc:26.1.0@sha256:a055ccd31f7cd1e45ce98912e1c6e8e83b6a8f262f5b8fe6c88e2b6cd060fc57
     environment:
       DICOM_WEB_PLUGIN_ENABLED: "true"
       ORTHANC__REMOTE_ACCESS_ALLOWED: "true"
       ORTHANC__AUTHENTICATION_ENABLED: "false"
       ORTHANC__DICOM_SERVER_ENABLED: "false"
   identity:
-    image: quay.io/keycloak/keycloak:26.5.5
+    image: quay.io/keycloak/keycloak:26.5.5@sha256:a7b0cb7a43a1235a61872883414d3f1d9a3ceac9df6e5907bd12202778a6265c
     command: ["start-dev", "--import-realm"]
     volumes:
       - ./synthetic-realm.json:/opt/keycloak/data/import/synthetic-realm.json:ro
   database:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
     environment:
       POSTGRES_HOST_AUTH_METHOD: trust
     volumes:
       - ./init.sql:/docker-entrypoint-initdb.d/vector.sql:ro
   model:
-    image: python:3.13-slim
-    command: ["python", "-B", "/stack/model.py"]
+    image: python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+    command: ["python", "-u", "-B", "/stack/model.py"]
     volumes:
       - .:/stack:ro
 

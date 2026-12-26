@@ -50,3 +50,21 @@ uv run --offline --no-project --with-requirements tools/ci/requirements.txt pyth
 Each invocation creates an isolated project, generates a fresh study, runs the checks and removes its own containers and volumes. No host ports are published. Only use synthetic data. Orthanc has authentication disabled, PostgreSQL trusts its isolated clients and Keycloak runs in development mode. None of these settings is for deployment.
 
 Orthanc (GPLv3+) and the DICOMweb plugin (AGPLv3) run as a separate, unmodified test service. Keycloak (Apache-2.0), PostgreSQL and pgvector (PostgreSQL Licence) and Python (PSF Licence) are development tools. The test images are never shipped.
+
+## Code review
+
+A fresh agent reviewed the branch against dev.
+
+| Finding | Decision | Reason |
+|---|---|---|
+| Buffered output can hide logged prompts | Fixed | Run the model unbuffered. A plain print exposed the marker in the container log |
+| Invalid JSON did not prove the size limit | Fixed | Valid JSON padded to 4096 bytes passes and 4097 bytes fails |
+| The database socket may answer before TCP is usable | Fixed | Connect to the database service by name over TCP |
+
+## Results on 2026-12-26
+
+- Linux CI on d641443 passed all jobs, including the first offline smoke test. Local Compose validation, Ruff, links, README and parity checks passed.
+- After review, the local offline check passed on Docker Desktop with all four images pinned by digest. QIDO matched two series of 80 instances. WADO returned the first slice's pixel bytes. The realm issuer matched. The vector distance was 5. The model returned the expected answer twice and rejected invalid requests. No marker appeared in the model logs.
+- Separate local checks caught an external network, a published port, a logged prompt, a missing instance, wrong reference pixels, a wrong issuer and a missing vector extension. Restored checks passed. The disposable projects were removed.
+- With a local HTTP server, changing the answer or error status and removing blank, type and length checks each broke the model probe. Restoring the server passed.
+- No application sign-in, connector, real model, GPU, or institute deployment was tested.
