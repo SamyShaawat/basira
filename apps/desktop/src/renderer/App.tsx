@@ -1,22 +1,88 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { OpenResult, Study } from '../shared/ipc'
+import { Message, Progress, type Notice } from './Dialog'
 import { Menu, type Entry, type Open } from './Menu'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
+import { SeriesPanel } from './SeriesPanel'
 import { useTheme } from './theme'
 
-const openEntries: Entry[] = [
-  { label: 'Open folder...', keys: 'Ctrl+O' },
-  { label: 'Open DICOMDIR...', keys: 'Ctrl+Shift+O' },
-  { label: 'Open sample study' },
-]
 const recent: Entry = { label: 'Open recent', submenu: true }
-const openList: Entry[] = [...openEntries, '-', recent]
 
 export function App() {
   const [theme, toggleTheme] = useTheme()
   const [open, setOpen] = useState<Open>(null)
   // The one tab stop of the menu bar.
   const [current, setCurrent] = useState(0)
+  const [studies, setStudies] = useState<Study[]>([])
+  const [selected, setSelected] = useState('')
+  const [onStart, setOnStart] = useState(false)
+  // Files read so far, while files are being read.
+  const [reading, setReading] = useState<number | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const busy = useRef(false)
+
+  const study = studies.find((s) => s.series.some((x) => x.id === selected))
+  const series = study?.series.find((x) => x.id === selected)
+  const images = series?.instances.length ?? 0
+
+  useEffect(
+    () => window.baseerah.onProgress((files) => busy.current && setReading(files)),
+    [],
+  )
+
+  async function load(call: () => Promise<OpenResult>) {
+    if (busy.current) return
+    busy.current = true
+    setNotice(null)
+    let result: OpenResult
+    try {
+      result = await call()
+    } catch {
+      result = { state: 'failed', reason: 'stopped' }
+    }
+    busy.current = false
+    setReading(null)
+    if (result.state === 'cancelled') return
+    if (result.state === 'failed') return setNotice(result)
+    if (result.opened) {
+      setStudies(result.studies)
+      setSelected(result.studies[0]!.series[0]!.id)
+      setOnStart(false)
+    }
+    if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
+  }
+  const openFolder = () => void load(() => window.baseerah.openFolder())
+
+  function closeStudy() {
+    void window.baseerah.closeStudy()
+    setStudies([])
+    setSelected('')
+    setOnStart(false)
+  }
+
+  // A drop opens the files; it must never load them in place of the page.
+  useEffect(() => {
+    const over = (event: DragEvent) => event.preventDefault()
+    function drop(event: DragEvent) {
+      event.preventDefault()
+      const files = [...(event.dataTransfer?.files ?? [])]
+      if (files.length) void load(() => window.baseerah.openDropped(files))
+    }
+    addEventListener('dragover', over)
+    addEventListener('drop', drop)
+    return () => {
+      removeEventListener('dragover', over)
+      removeEventListener('drop', drop)
+    }
+  })
+
+  const openEntries: Entry[] = [
+    { label: 'Open folder...', keys: 'Ctrl+O', run: openFolder },
+    { label: 'Open DICOMDIR...', keys: 'Ctrl+Shift+O' },
+    { label: 'Open sample study' },
+  ]
+  const openList: Entry[] = [...openEntries, '-', recent]
   const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'
 
   const menus: Record<string, Entry[]> = {
@@ -24,7 +90,7 @@ export function App() {
       ...openEntries,
       recent,
       '-',
-      { label: 'Close study', keys: 'Ctrl+W' },
+      { label: 'Close study', keys: 'Ctrl+W', run: series && closeStudy },
       '-',
       { label: 'Settings...', keys: 'Ctrl+,' },
       '-',
@@ -32,7 +98,7 @@ export function App() {
     ],
     View: [
       { label: themeLabel, keys: 'Ctrl+Shift+L', run: toggleTheme },
-      { label: 'Start page' },
+      { label: 'Start page', run: series && (() => setOnStart(true)) },
     ],
     Analyze: [
       { label: 'Start analysis', keys: 'Ctrl+Enter' },
@@ -66,9 +132,11 @@ export function App() {
     if (focus) setOpen({ name: names[at]!, focus: 'first' })
   }
 
-  useEffect(() => {
+  // A layout effect: a key pressed as soon as the menus show is not lost.
+  useLayoutEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.repeat) return
+      // An open dialog has the keyboard to itself.
+      if (event.repeat || document.querySelector('dialog[open]')) return
       const letter = menuLetter(event)
       if (letter) {
         const index = names.findIndex((name) => name[0] === letter)
@@ -135,7 +203,9 @@ export function App() {
         <Menu name="Open" entries={openList} open={open} setOpen={setOpen} className="button open">
           Open
         </Menu>
-        <span className="study">No study open</span>
+        <span className="study">
+          {study ? study.description || 'Unnamed study' : 'No study open'}
+        </span>
         <button type="button" className="button model" disabled>
           No AI model
         </button>
@@ -146,9 +216,28 @@ export function App() {
           {themeLabel}
         </button>
       </header>
-      <StartPage />
+      {series && !onStart ? (
+        <div className="workspace">
+          <SeriesPanel studies={studies} selected={selected} onSelect={setSelected} />
+          <main className="viewer">
+            <p>Images are shown in a later version.</p>
+          </main>
+        </div>
+      ) : (
+        <StartPage onOpenFolder={openFolder} onReturn={series && (() => setOnStart(false))} />
+      )}
+      {reading !== null && (
+        <Progress files={reading} onCancel={() => void window.baseerah.cancelOpen()} />
+      )}
+      {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
       <footer className="statusbar">
-        <span>Ready</span>
+        <span role="status">
+          {reading !== null
+            ? `Reading files: ${reading}`
+            : series
+              ? `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
+              : 'Ready'}
+        </span>
         <span className="count">Observations: 0</span>
         <strong>Not for diagnostic use. For education and reference only.</strong>
       </footer>

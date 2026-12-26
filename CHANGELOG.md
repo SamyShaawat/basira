@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A folder, or files and folders dropped on the window, can be opened for the session: DICOM files are found by their content, studies and series are listed, skipped files are named with the reason, and reading shows progress and can be cancelled. Images are not shown yet. Close study and the start page with a way back work.
 - The window has the menu bar, top bar, start page and status bar, with light and dark themes and Exit. Commands whose features do not exist yet are disabled.
 - Evidence from a recorded session of the original application: what each frame and export shows, corrections and what was not demonstrated.
 - Approved by the owner on 2026-12-26: recorded behaviour of the original and fixes to its weak points merged into the requirements, plan, stories and tests; ADR 0014 for local Ollama and optional cloud providers, which amends ADR 0008; ADR 0015 for the series list sent for the AI series choice, which amends ADR 0013.

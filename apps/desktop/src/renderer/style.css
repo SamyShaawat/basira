@@ -219,8 +219,11 @@ button:focus-visible {
 }
 
 .study {
+  min-width: 0;
   margin-left: 19px;
+  overflow: hidden;
   color: var(--text-2);
+  text-overflow: ellipsis;
 }
 
 .model {
@@ -383,4 +386,202 @@ button:focus-visible {
   margin-left: 22px;
   color: var(--danger);
   font-size: 12px;
+}
+
+.topbar > :not(.study) {
+  flex: none;
+}
+
+.card:enabled:hover {
+  border-color: var(--focus);
+}
+
+.return {
+  display: block;
+  margin-top: 18px;
+  color: #fff;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 5px;
+}
+
+.series {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 255px;
+  margin-right: 1px;
+  padding: 12px 6px 0 10px;
+  border-right: 4px solid var(--line);
+}
+
+.series h2 {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.series p {
+  margin: 4px 0 10px;
+  color: var(--muted);
+}
+
+.tree {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.tree summary,
+.row {
+  list-style: none;
+  padding: 7px 8px 7px 23px;
+}
+
+.tree summary {
+  position: relative;
+}
+
+.tree summary::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: 6px;
+  border: 4px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--muted);
+}
+
+.tree details:not([open]) summary::before {
+  transform: rotate(-90deg);
+}
+
+.tree summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.tree summary span,
+.row span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row {
+  display: block;
+  width: 100%;
+  padding-left: 48px;
+}
+
+.row[aria-current='true'] {
+  background: var(--hover);
+}
+
+/* The image area is dark in both themes. */
+.viewer {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  margin: 10px 10px 0 2px;
+  place-items: center;
+  border-radius: 10px;
+  background: #05080f;
+  color: #94a3b8;
+  font-size: 16px;
+}
+
+dialog {
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--text);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 35%);
+  min-width: 256px;
+  max-width: min(520px, calc(100vw - 40px));
+}
+
+.dialog-title {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding-left: 10px;
+  background: var(--surface);
+}
+
+.dialog-title h2 {
+  flex: 1;
+  margin-right: 24px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.dialog-title button {
+  width: 40px;
+  height: 30px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.dialog-title button:hover {
+  background: var(--hover);
+}
+
+.dialog-body {
+  display: flex;
+  gap: 22px;
+  padding: 14px 14px 0;
+}
+
+.dialog-body svg {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+
+.dialog-text {
+  flex: 1;
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.dialog-text ul {
+  max-height: 260px;
+  margin-top: 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  list-style: none;
+  user-select: text;
+}
+
+.dialog-text li {
+  padding: 5px 10px;
+  overflow-wrap: anywhere;
+}
+
+.dialog-text li span {
+  display: block;
+  color: var(--muted);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 11px 11px;
+}
+
+.dialog-actions button {
+  min-width: 46px;
+  background: var(--surface);
 }
