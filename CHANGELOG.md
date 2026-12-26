@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The permanent notice uses the recorded reference application's words: "Non-Diagnostic Viewer — For Educational & Reference Use Only".
 - Plan: parity with the recorded reference application, plus sign-in, comes first (epics R1 to R8); the right panel has four tabs.
 - The product is named Baseerah; the README is rewritten and CI checks its layout table and commands.
 - Design: a desktop client with an AI orchestrator on servers in an institute's data centre (on-site models only, read-only connectors, sign-in, audit). Requirements, architecture, plan, test plan, UI inventory, reference analysis and workflow describe it.

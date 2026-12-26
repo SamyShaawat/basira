@@ -2,13 +2,11 @@
 
 Baseerah (Arabic for "insight") is a DICOM imaging product in development.
 
+Non-Diagnostic Viewer — For Educational & Reference Use Only
+
 ## What it is
 
 A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run only there. The institute's data stays in those systems and the developers have no access to it.
-
-## Not for diagnostic use
-
-This is not a medical device. Do not use it to diagnose or treat.
 
 ## Run it
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Menu, type Entry, type Open } from './Menu'
+import { NOTICE } from './notice'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { useTheme } from './theme'
@@ -150,7 +151,7 @@ export function App() {
       <footer className="statusbar">
         <span>Ready</span>
         <span className="count">Observations: 0</span>
-        <strong>Not for diagnostic use. For education and reference only.</strong>
+        <strong>{NOTICE}</strong>
       </footer>
     </>
   )

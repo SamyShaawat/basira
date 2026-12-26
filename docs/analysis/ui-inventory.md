@@ -442,14 +442,14 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Study list of loaded files | Search of the institute's imaging system | Different | STU-01 |
 | Sorting and filters | Sorting and filtering of results | Same | STU-02 |
 | Study preview panel | Series preview | Same | STU-05 |
-| Dismissible investigational banner | Persistent "Not for diagnostic use" statement on every screen | Different | APP-01 |
+| Dismissible investigational banner | Persistent "Non-Diagnostic Viewer — For Educational & Reference Use Only" statement on every screen | Different | APP-01 |
 | Toolbar | Window/level, zoom, pan, fit, rotate, flip, invert, reset, presets. Select is the default tool; other preset values | Same | VIEW-02 to VIEW-04, VIEW-06, VIEW-07 |
 | Series panel | Thumbnails | Same | VIEW-11 |
 | Viewport, overlay, slider | Stack rendering, wheel, keys, slider, text overlay, orientation letters | Same | VIEW-05, VIEW-08 |
 | Layout menu | Grid layouts up to 3x3 | Same | VIEW-09 |
 | Cine | Cine | Same | VIEW-10 |
 | Tag browser | Tag browser with search | Same | VIEW-12 |
-| Capture dialog | Export image; the "Not for diagnostic use" mark cannot be switched off | Different | VIEW-13 |
+| Capture dialog | Export image; the "Non-Diagnostic Viewer — For Educational & Reference Use Only" mark cannot be switched off | Different | VIEW-13 |
 | MPR and crosshairs | Three planes; crosshairs | Same | MPR-01, MPR-02 |
 | Measure menu | Angle, ellipse, rectangle, probe; bidirectional and arrow note | Same | MEAS-02 to MEAS-06 |
 | Length with a tracking prompt | Length, listed without a tracking prompt | Different | MEAS-01 |

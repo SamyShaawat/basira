@@ -1,6 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
-import { appDir, expect, launch, test } from './app'
+import { NOTICE, appDir, expect, launch, test } from './app'
 import { serve } from './servers'
 
 /** Label, shortcut and state of each entry of the open menu, '-' for a separator. */
@@ -381,8 +381,14 @@ test('keeps the notice in view and nothing cut off at both sizes and themes', as
   ] as const) {
     await resize(app, page, width, height)
     for (const theme of ['first', 'second']) {
-      const notice = page.getByText('Not for diagnostic use')
+      const notice = page.getByText(NOTICE, { exact: true })
       await expect(notice).toBeVisible()
+      await expect(
+        page.getByText(
+          `${NOTICE}. This app is not a medical device and AI output is not a diagnosis.`,
+          { exact: true },
+        ),
+      ).toBeVisible()
       const box = (await notice.boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(0)
       expect(box.x + box.width).toBeLessThanOrEqual(width)
