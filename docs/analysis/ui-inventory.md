@@ -415,17 +415,19 @@ Not measured. Animation and transition timing are Unknown.
 
 A proposal for approval. Our UI is its own design: the same functional zones as common viewers, our own tokens, our own icons (Lucide, ISC licence, to be confirmed), and no OHIF logo or name. Light and dark theme (SET-04). WCAG AA contrast, full keyboard use, visible focus.
 
+Owner decision (2026-12-26): for what the recorded reference screens show, those screens are the approved design ([reference parity](../planning/implementation-plan.md#reference-parity-first)). Screens that are not recorded, and anything that differs, still need wireframes.
+
 ### Zone sizes of the viewer at 1440x900
 
 | Zone | Ours | Benchmark |
 |---|---|---|
 | Header | 48 high | 48 high (measured) |
 | Left panel (series tree) | 280 wide, collapsible | 282 wide (measured) |
-| Right panel | 340 wide, collapsible, five tabs: Measurements, Analyze, Observations, Chat, Summary | about 280 wide open, about 38 collapsed |
+| Right panel | 340 wide, collapsible, four tabs: Analyze, Observations, Chat, Summary | about 280 wide open, about 38 collapsed |
 | Viewport grid | Fills the rest (820x852 with both panels open, before any gaps) | 1115x842 with the right panel collapsed (measured) |
 | Minimum window | 1024x700 | Not defined by observation |
 
-There is no Info tab: image information is in the viewport overlay and the tag browser. The five tabs are a proposal; whether they fit in 340 px is for the wireframes to show.
+There is no Info tab: image information is in the viewport overlay and the tag browser. The right panel has the reference's four tabs; a separate Measurements tab is left out for now by the owner's decision.
 
 Proposal, subject to wireframe approval: below 1200 px window width only one side panel is open at a time, and opening one collapses the other. At 1024x700 the grid is then 684 wide with the right panel open (1024 - 340) or 744 wide with the left panel open (1024 - 280), before gaps.
 
