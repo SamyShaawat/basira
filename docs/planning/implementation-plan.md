@@ -4,6 +4,8 @@ Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
 Additions from the recorded session approved by the owner on 2026-12-26.
 
+Build order changed by the owner on 2026-12-26: [reference parity](#reference-parity-first) comes first.
+
 Date: 2026-12-26. Product name: Baseerah.
 
 ## Principles
@@ -12,11 +14,11 @@ Date: 2026-12-26. Product name: Baseerah.
 - Release v1.0 (M0 to M5) is the published feature set of the original, with on-site models in place of cloud providers and API keys, plus sign-in, study search and MPR, on synthetic data only. M6 onward adds the further orchestrator functions with retrieval and more MCP tools.
 - Features of the original are **Verified (published)**, not tested. We claim only "matches published behaviour".
 - **v1.0 (M0 to M5) is for synthetic data only. Real patient data needs M10 and the approval of the institute.**
-- One slice is one pull request. Every screen starts with an approved wireframe. Every slice ends with green gates.
+- One slice is one pull request. Every screen starts with an approved design: the recorded screen for what it shows, otherwise a wireframe. Every slice ends with green gates.
 - Development and tests use only synthetic data and a local test stack. No patient data or secrets in the repository.
 - Risky technical questions are answered early.
 - Source systems are never modified in v1.
-- Improvements (I1 to I7) are never mixed into M0 to M10. I7 may start after M5 if the owner says so.
+- Improvements (I1 to I7) are never mixed into M0 to M10. I7 may start after M5 if the owner says so; it is also part of R6 below.
 - Design and boundaries are those of `docs/architecture/system-architecture.md`.
 
 ## Milestone overview
@@ -63,6 +65,40 @@ Priorities, as in `docs/requirements/functional-requirements.md`:
 - **P2:** SRC-05, IMP-09, VIEW-14, MPR-04, MEAS-12, SET-03, SEG-01, ORC-16.
 - **P0:** every other ID listed in M0 to M10.
 
+## Reference parity (first)
+
+Owner decisions (2026-12-26):
+
+1. The first goal is that Baseerah has every screen and feature of the recorded reference application, looking and working the same, plus sign-in. This work comes before the institute features and before M0-8 (performance baseline).
+2. The recorded screens are the approved design for what they show. Wireframes are still needed for screens that are not in the recording (for example sign-in) and for anything that differs.
+3. The right panel has the reference's four tabs: Analyze, Observations, Chat and Summary. The separate Measurements tab is left out for now.
+4. Our own name, code, icons, pictures, help and legal texts, and sample data stay, as in the clean-room rules. The already approved fixes to weak points also stay.
+
+The epics are built in this order. Frame numbers refer to the [recorded evidence](../analysis/recorded-evidence.md).
+
+| Epic | Content | Slices | Frames |
+|---|---|---|---|
+| R1 | Window and start page | M1-7, M1-8, M1-10, M1-11, M1-13, M2-11, R1-1 (new) | 1-5, 45, 82-84, 129-131 |
+| R2 | Open studies from this computer | M1-6, M1-12, M1-14, R2-1 (new) | 36-43, 122-126 |
+| R3 | Viewer | M2-1, M2-2, M2-3, M2-4, M2-6, M2-9, M2-12, M2-13, M2-14 | 6-12, 23-35 |
+| R4 | Measurements on the image | M3-1, M3-2, M3-7 | 20-22, 27 |
+| R5 | Settings | M2-7, M2-15, M5-13, R5-1 (new), R5-2 (new) | 59-71 |
+| R6 | AI analysis | M5-9, M5-10, M5-14, M5-16, I7, R6-1 (new) | 72-81, 85-89, 100-105 |
+| R7 | Chat and summary | M5-4, M5-11 | 106-121 |
+| R8 | Tour and help | M5-12, M5-15 | 44, 46, 47, 50-55, 90-99 |
+
+New slices:
+
+| Slice | Content |
+|---|---|
+| R1-1 | Keyboard shortcuts list |
+| R2-1 | Series tree with thumbnails, taken out of M2-5, which keeps grid layouts |
+| R5-1 | AI providers tab with stored keys and key test |
+| R5-2 | Custom models tab |
+| R6-1 | Provider connection with streaming and stop; an ADR decides before code whether it runs in the desktop or the orchestrator |
+
+After R1 to R8, sign-in and institute work continue in M1 to M10 with the slices that are left. Sign-in itself (M1-1) is part of the first goal and needs approved wireframes. Inside R1 to R8 the order of this table applies; the "Depends on" entries below apply to the slices that are left.
+
 ## M0: Foundations
 
 **Goal:** a desktop and server skeleton that build, test and run against a local synthetic stack, with the main technical risks answered.
@@ -80,7 +116,7 @@ Requirements: OPS-04, NFR-SEC-01, NFR-PRIV-01
 | M0-7 | Codec and Cornerstone spike under the CSP, one test file per transfer syntax; `tools/phantom` is extended to generate them (S2) |
 | M0-8 | WebGL and performance baseline on a development machine (S3) |
 
-**Depends on:** Owner approval (given 2026-12-26). **Wireframes:** none (blank window).
+**Depends on:** Owner approval (given 2026-12-26); M0-8 runs after R1 to R8. **Wireframes:** none (blank window).
 
 **Exit criteria**
 
@@ -145,7 +181,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 | M2-2 | Grayscale and windowing: rescale, file window and VOI LUT, MONOCHROME1, signed pixels, drag and presets |
 | M2-3 | View manipulation: zoom, pan, fit, rotate, flip, invert, reset |
 | M2-4 | Slice scrolling by wheel, keys and slider, with overlay and orientation letters |
-| M2-5 | Thumbnails, series switching and grid layouts up to 3x3 |
+| M2-5 | Grid layouts up to 3x3 (the series tree with thumbnails is R2-1) |
 | M2-6 | Compressed transfer syntaxes, one test file each |
 | M2-7 | Preferences and editable shortcuts with conflict check |
 | M2-8 | Tag browser with search |
@@ -157,7 +193,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 | M2-14 | Tool bar with one active tool and keyboard shortcuts that work from any focus except text fields |
 | M2-15 | Viewer settings: default window, overlay on or off, playback speed |
 
-**Depends on:** M1; M0 codec spike. **Wireframes:** viewer at 1440x900 and 1024x700, layout and preset menus, tag browser, preferences, export, decode error, light and dark themes, status bar, pointer line, tool bar, viewer settings.
+**Depends on:** M0 codec spike; M1 for institute studies. **Wireframes:** viewer at 1440x900 and 1024x700, layout and preset menus, tag browser, preferences, export, decode error, light and dark themes, status bar, pointer line, tool bar, viewer settings.
 
 **Exit criteria**
 
@@ -187,7 +223,7 @@ Requirements: MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-06, MEAS-07, MEA
 | M3-6 | CSV export |
 | M3-7 | Clear on the current image with undo, and the question before unsaved work of a local study is lost |
 
-**Depends on:** M2. **Wireframes:** tool menu, measurements tab, on-image labels, export dialog, Clear, unsaved work question.
+**Depends on:** M2. **Wireframes:** tool menu, on-image labels, export dialog, Clear, unsaved work question.
 
 **Exit criteria**
 
@@ -251,7 +287,7 @@ Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, OR
 | M5-15 | Welcome dialog, What's new and About |
 | M5-16 | Let the AI choose the series: on-site models only, the sent list shown first and the choice confirmed by the user |
 
-**Depends on:** M2, M3; M5-14 also on ADR 0014 accepted. **Wireframes:** assistant panel states, context panel, approval card, history, right panel tabs (Measurements, Analyze, Observations, Chat, Summary), summary and print preview, send confirmation with burned-in text warning, summary approval, guided tour, analysis and summary settings, local models dialog, welcome, What's new, About, AI series choice.
+**Depends on:** M2, M3; M5-14 also on ADR 0014 accepted. **Wireframes:** assistant panel states, context panel, approval card, history, right panel tabs (Analyze, Observations, Chat, Summary), summary and print preview, send confirmation with burned-in text warning, summary approval, guided tour, analysis and summary settings, local models dialog, welcome, What's new, About, AI series choice.
 
 **Exit criteria**
 
@@ -483,12 +519,12 @@ Owner actions:
 | Action | Needed before |
 |---|---|
 | Approval of the design and documents | M0: done 2026-12-26 |
-| Wireframe approval per milestone | Each milestone |
+| Wireframe approval for screens that are not recorded or that differ | Before the code of each such screen |
 | Put the questions above to the institute | M1 |
 
 ## Definition of done
 
-A slice is done when all gates in `docs/process/workflow.md` are green: approved wireframe for visible changes, written plan, plan review, small commits, independent code review, verification, merge gates and recorded lessons. Releases need the owner's permission each time.
+A slice is done when all gates in `docs/process/workflow.md` are green: approved design for visible changes (recorded screen or wireframe), written plan, plan review, small commits, independent code review, verification, merge gates and recorded lessons. Releases need the owner's permission each time.
 
 A milestone is done when its slices are done, its exit criteria are met with recorded evidence, CI is green on Linux and Windows, and its rows in `docs/testing/parity-test-plan.md` have a recorded result.
 
@@ -508,7 +544,7 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | M1-S7 | As a new user, I want a start page and sample studies, so that I can try the viewer without institute data | APP-03, APP-04 | M1-10, M1-11 |
 | M1-S8 | As a keyboard user, I want a menu bar with the main commands, so that I can reach them without the mouse | APP-06 | M1-13 |
 | M2-S1 | As a clinician, I want to window, zoom and scroll images, so that I can read a series | VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIEW-08, VIEW-16, NFR-PERF-02, NFR-PERF-03, VIEW-18 | M2-1, M2-2, M2-3, M2-4, M2-14 |
-| M2-S2 | As a clinician, I want several series side by side and any common encoding, so that I can compare | VIEW-01, VIEW-09, VIEW-11 | M2-5, M2-6 |
+| M2-S2 | As a clinician, I want several series side by side and any common encoding, so that I can compare | VIEW-01, VIEW-09, VIEW-11 | M2-5, M2-6, R2-1 |
 | M2-S3 | As a clinician, I want preferences, tags, cine and export, so that the viewer fits my work | SET-01, SET-02, VIEW-10, VIEW-12, VIEW-13, VIEW-15, SET-05 | M2-7, M2-8, M2-9, M2-10, M2-15 |
 | M2-S4 | As a user, I want a light or dark theme, so that the screen suits my room | SET-04 | M2-11 |
 | M2-S5 | As a clinician, I want image counts and the value under the pointer, so that I know what is loaded and what I am looking at | APP-07, VIEW-17 | M2-12, M2-13 |

@@ -253,6 +253,11 @@ These are the points where the frames disagree with the recorded spec or with th
 | Errors | 122, 124 | The DICOMDIR error dialog is titled "Error"; the app stays in the three-panel layout with "Open a study to view images"; tool buttons are not greyed. |
 | Errors | 123, 125, 126 | The folder picker is titled "Select DICOM Folder" and the empty result "No DICOM Files"; while the dialog is up the status bar shows the full path. |
 
+## Second capture folder
+
+A second capture folder of the same session holds 332 screenshots and a list of controls with some
+tooltips. It was sampled on 2026-12-26 and not reviewed frame by frame.
+
 ## Not demonstrated
 
 From section 12 of the recorded spec:
@@ -279,3 +284,11 @@ Not found in the session:
 - MPR screen.
 - Metadata or tag screen.
 - A right-click menu on the image (none appears in frame 29).
+
+Missing in the second capture folder too, as far as sampled:
+
+- Progress while opening a large folder.
+- A saved custom model and its row actions.
+- Key images in an export (the setting is on but no export has any).
+- A print button in the print preview.
+- Small window sizes.

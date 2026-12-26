@@ -10,23 +10,51 @@ A desktop application for Windows and Linux, joined to servers in a national ins
 
 This is not a medical device. Do not use it to diagnose or treat.
 
+## Run it
+
+You need Node 24 or newer and pnpm 10.28.2. From the project root:
+
+```bash
+pnpm install   # also downloads Electron
+pnpm dev
+```
+
+`pnpm dev` reloads the window when the interface code changes.
+
+Today this opens a window with the product name and the notice "Not for diagnostic use", nothing more. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
+
 ## Status
 
 No clinical features yet.
 
-| Milestone | State | What works |
+The first goal is every screen and feature of a recorded reference application, plus sign-in (R1 to R8, and sign-in from M1). The table is in build order.
+
+| Step | State | What works |
 |---|---|---|
-| M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. Performance work is next |
-| M1 Sign-in and study access | Planned | |
-| M2 2D viewer | Planned | |
-| M3 Measurements | Planned | |
-| M4 Multiplanar reconstruction | Planned | |
-| M5 Orchestrator core | Planned | |
-| M6 Guideline retrieval | Planned | |
-| M7 Reports and studies search | Planned | |
-| M8 Report drafts | Planned | |
-| M9 Image AI models | Planned | |
-| M10 Hardening and pilot readiness | Planned | |
+| M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. The performance baseline waits until after R1 to R8 |
+| R1 Window and start page | In progress | |
+| R2 Open studies from this computer | Planned | |
+| R3 Viewer | Planned | |
+| R4 Measurements on the image | Planned | |
+| R5 Settings | Planned | |
+| R6 AI analysis | Planned | |
+| R7 Chat and summary | Planned | |
+| R8 Tour and help | Planned | |
+
+After R1 to R8, the institute work that is left:
+
+| Milestone | State |
+|---|---|
+| M1 Sign-in and study access | Planned |
+| M2 2D viewer | Planned |
+| M3 Measurements | Planned |
+| M4 Multiplanar reconstruction | Planned |
+| M5 Orchestrator core | Planned |
+| M6 Guideline retrieval | Planned |
+| M7 Reports and studies search | Planned |
+| M8 Report drafts | Planned |
+| M9 Image AI models | Planned |
+| M10 Hardening and pilot readiness | Planned |
 
 Release v1.0 is M0 to M5 and is for synthetic data only. Real patient data needs M10 and the institute's approval.
 
@@ -62,7 +90,7 @@ Needs Node 24 or newer, pnpm 10.28.2 and, for desktop end-to-end tests, the serv
 Desktop application, from the project root:
 
 ```bash
-pnpm install     # also downloads Electron
+pnpm install     # see Run it
 # Cache test-only encoders before pnpm e2e or pnpm gate
 uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
 pnpm dev         # run with reload
@@ -81,8 +109,6 @@ The desktop reads two optional variables. Each is an `https` address, or `http` 
 | `BASEERAH_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
 
 The desktop disables proxy discovery and scripts. For HTTPS, set `HTTPS_PROXY` (or `https_proxy`) to one HTTP or HTTPS proxy address without credentials. An empty value selects direct connections. When unset, Windows uses the current user's manual Internet Settings proxy for HTTPS. Linux uses direct connections. Loopback stays direct. System bypass lists and proxy authentication are unsupported. See [ADR 0016](docs/adr/0016-fixed-desktop-proxy.md).
-
-On Ubuntu, Electron can fail to start its sandbox; see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
 API contracts, from the project root:
 

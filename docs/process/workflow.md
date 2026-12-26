@@ -19,17 +19,19 @@ A folder is created only when its first code lands.
 
 ## 0. Wireframe first (any visible change)
 
-- Publish one wireframe of every new or changed screen, including empty, loading and error states, at 1440x900 and 1024x700 (the minimum window), with the rules written next to each screen.
+The [recorded screens](../analysis/recorded-evidence.md) are the approved design for what they show (owner, 2026-12-26). A wireframe is needed for screens that are not recorded and for anything that differs.
+
+- Publish one wireframe of every such screen, including empty, loading and error states, at 1440x900 and 1024x700 (the minimum window), with the rules written next to each screen.
 - Wait for the owner's explicit OK before writing code. "Implement all" after a discussion approves rules, not screens the owner never saw.
 - Anything the owner did not ask for is marked **new** and named in one line each before approval.
 - Only work with no visible change skips this step.
-- Each milestone starts with approved wireframes for its screens.
+- Each milestone starts with approved designs for its screens: recorded screens or approved wireframes.
 
 ## 1. Slice plan: `docs/slices/<slice id>-<name>.md`
 
 Written and complete before code:
 
-- Scope, in and out, from the approved wireframes.
+- Scope, in and out, from the approved design.
 - Requirement IDs from [functional-requirements.md](../requirements/functional-requirements.md).
 - Affected modules.
 - API contract, IPC contract, MCP tool schema and database schema changes (with the migration).
@@ -88,7 +90,7 @@ Written and complete before code:
 ## 5. Verify in the running app
 
 - Run the Playwright suite against the Electron app and the local test stack, on Linux in CI, and the desktop suite on Windows.
-- Capture a screenshot of every screen touched and compare it with the approved wireframes. Linux and Windows keep separate visual baselines.
+- Capture a screenshot of every screen touched and compare it with the approved design. Linux and Windows keep separate visual baselines.
 - Look at the screenshots, not only at the test results. Passing assertions can still hide a wrong screen.
 - Check correctness against the synthetic phantom: geometry, ROI statistics, window presets and orientation letters.
 - Check viewport pixels apart from the UI chrome.
