@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Plan: parity with the recorded reference application, plus sign-in, comes first (epics R1 to R8); the right panel has four tabs.
-- The product is named Baseerah; the README is rewritten and CI checks its layout table and commands.
+- The product is named Basira; the README is rewritten and CI checks its layout table and commands.
 - Design: a desktop client with an AI orchestrator on servers in an institute's data centre (on-site models only, read-only connectors, sign-in, audit). Requirements, architecture, plan, test plan, UI inventory, reference analysis and workflow describe it.
 - Documents moved to `docs/` under lower-case names.
 - Corrected: the original application does have official pages, which an earlier search missed. Claims about it are limited to published behaviour.
@@ -33,6 +33,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - End-to-end tests of the desktop window, navigation and permission refusals, the second launch and quitting.
 - API contracts: the OpenAPI description and TypeScript types generated from the server, with a drift check.
 - Process isolation and network lock in the desktop: the page is served by an `app:` protocol with a strict content security policy, its session reaches no server, main reaches only the two configured addresses, WebRTC and dictionary downloads are stopped, and IPC checks the sender and the payload. HTTPS supports a fixed proxy. Automatic discovery and proxy scripts are disabled.
-- A server status call from the page through a typed preload, and the `BASEERAH_ORCHESTRATOR_URL` and `BASEERAH_IDENTITY_PROVIDER_URL` variables.
+- A server status call from the page through a typed preload, and the `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` variables.
 - A disposable, isolated Docker Compose stack for synthetic CT studies, OIDC discovery, vector queries and deterministic model responses. Linux CI runs its offline smoke test.
 - Test-only Cornerstone spike for seven transfer syntaxes over the isolated desktop protocols. Desktop end-to-end tests now need the encoder cache described in the README.

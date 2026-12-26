@@ -12,7 +12,7 @@ Out: instance registration (M1-4), sign-in, institute certificate authorities, p
 
 | Decision | Reason |
 |---|---|
-| The page is `app://baseerah/`, served from the built renderer with a CSP and `nosniff` | A `file:` page has no headers and no useful origin |
+| The page is `app://basira/`, served from the built renderer with a CSP and `nosniff` | A `file:` page has no headers and no useful origin |
 | The handler refuses any spelling of a path escape and reads with `node:fs` | The built files need no escapes, and the lock would cancel a `file:` fetch |
 | `dicom://instance/<uuid>` answers 404, everything else 400 | Nothing registers instances until M1-4 |
 | The window's session cancels all requests but `app:` and `dicom:` | The CSP is not the only layer |
@@ -43,8 +43,8 @@ Both server variables are optional. For fixed proxy settings see the [README](..
 
 | Variable | Server |
 |---|---|
-| `BASEERAH_ORCHESTRATOR_URL` | The orchestrator, asked for `/health` under this address |
-| `BASEERAH_IDENTITY_PROVIDER_URL` | The identity provider, allowed but not used yet |
+| `BASIRA_ORCHESTRATOR_URL` | The orchestrator, asked for `/health` under this address |
+| `BASIRA_IDENTITY_PROVIDER_URL` | The identity provider, allowed but not used yet |
 
 Each must be `https`, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password. Otherwise the application names the variable on stderr and exits with code 1 before any window.
 
