@@ -64,8 +64,9 @@ Linux, 2026-12-27, on the slice branch, hidden under `xvfb-run`. The viewer rend
 | `pnpm e2e --workers=4`, second run, same code | pass, 202 tests |
 | `pnpm contracts:check`, `pnpm licenses:check` | pass |
 | markdownlint on all documents, links, README, parity and no-DICOM checks, `git diff --check` | pass |
+| After merging M2-13 and its test fixes, and reading the measurement's value in `undo.spec.ts` only once it is finished: lint, typecheck, unit tests, markdownlint, `git diff --check`; `pnpm e2e --workers=4`, once | pass, 202 end-to-end tests |
 
-The failed test was `Keyboard shortcuts keeps the keyboard to itself and leaves the open study alone` in `e2e/shell.spec.ts`: the line under the playback bar had a pixel value before and the hint after. That test leaves its window under the one pointer that all windows of a run share, so the cause is taken to be that pointer (a guess). It then passed 10 times of 10 alone and in the second run. The test is not changed here.
+The failed test was `Keyboard shortcuts keeps the keyboard to itself and leaves the open study alone` in `e2e/shell.spec.ts`: the real pointer of the shared screen read a pixel before the line under the playback bar was compared around the dialog. The cause and the fix of that test are in [M2-13](M2-13-pointer-line.md).
 
 Each guard was broken once, `e2e/undo.spec.ts` was run, a test failed, and the source was restored.
 
@@ -91,4 +92,4 @@ By the delegating session.
 
 ## Code review
 
-Pending.
+Read by the session that planned the task; no defect found.

@@ -81,7 +81,10 @@ for (const { name, key, make, drawn, pointer } of [
     await make(page, await fitted(page))
     const count = name === 'Angle' ? 2 : 1
     await expect(drawn(page)).toHaveCount(count)
-    const line = (await readout(page).textContent())!
+    // The value of the finished drawing, not what the line happens to hold.
+    await expect(announced(page)).toHaveText(/\S/)
+    const line = (await announced(page).textContent())!
+    await expect(readout(page)).toHaveText(line)
     const [value] = await values(page, 1)
 
     await undo(page)
