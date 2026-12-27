@@ -1,6 +1,7 @@
 // The centre column: the tool bar, the image and the playback bar.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { change, type History, redo, undo } from '../core/history'
 import { angle, angleText, length, lengthText, type MeasureText, type Point, roiText } from '../core/measure'
 import type { Series } from '../shared/ipc'
 import { type Drawing, Drawings, type Measurement } from './Drawings'
@@ -86,8 +87,9 @@ export function message(error: unknown): string {
     : 'This image cannot be shown.'
 }
 
-/** The measurements of the open study, in image points, by instance. */
-export type Measurements = Record<string, Measurement[]>
+/** The measurements of the open study, in image points, with their undo history, by instance. */
+export type Measurements = Record<string, History<Measurement[]>>
+const none: History<Measurement[]> = { past: [], now: [], future: [] }
 
 type Props = {
   series: Series
@@ -120,6 +122,8 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
   const [refused, setRefused] = useState('')
   /** Read out once a measurement is finished, not at each step of its drawing. */
   const [finished, setFinished] = useState('')
+  /** Undos and redos so far: each one is read out, also when its word is the last one again. */
+  const [steps, setSteps] = useState(0)
   /** The pointer's place in the image area, while it is there. */
   const [pointer, setPointer] = useState<[number, number]>()
   /** The image whose new measurement, or refusal, keeps the line until the pointer moves. */
@@ -186,9 +190,9 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
   }, [playing])
 
   // The listeners below are set once: what they ask of the latest render.
-  const now = useRef({ shown, onTool, pick, fit })
+  const now = useRef({ shown, onTool, pick, fit, step })
   useLayoutEffect(() => {
-    now.current = { shown, onTool, pick, fit }
+    now.current = { shown, onTool, pick, fit, step }
   })
 
   useEffect(() => {
@@ -197,17 +201,24 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
     function onKeyDown(event: KeyboardEvent) {
       const { key, ctrlKey, altKey, metaKey, shiftKey } = event
       // By the physical key on layouts without Latin letters, as the menu shortcuts are.
-      const tool = toolKeys[shortcut(event) ?? '']
-      const isFit = shortcut(event) === 'F'
+      const pressed = shortcut(event) ?? ''
+      const tool = toolKeys[pressed]
+      const isFit = pressed === 'F'
+      const way =
+        pressed === 'Ctrl+Z' ? undo : /^Ctrl\+(Y|Shift\+Z)$/.test(pressed) ? redo : undefined
       const preset = series.modality === 'CT' ? presets[Number(key) - 1] : undefined
       const selector =
-        tool || isFit || preset ? 'input:not([type=range]), textarea, [contenteditable]' : takes[key]
-      if (!selector || event.defaultPrevented || ctrlKey || altKey || metaKey || shiftKey) return
+        tool || isFit || preset || way
+          ? 'input:not([type=range]), textarea, [contenteditable]'
+          : takes[key]
+      if (!selector || event.defaultPrevented || metaKey) return
+      if (!way && (ctrlKey || altKey || shiftKey)) return
       if (document.querySelector('dialog[open], [role="menu"]')) return
       if ((event.target as Element).closest(selector)) return
       event.preventDefault()
-      const { shown, onTool, pick, fit } = now.current
-      if (tool) onTool(tool)
+      const { shown, onTool, pick, fit, step } = now.current
+      if (way) step(way)
+      else if (tool) onTool(tool)
       else if (isFit || preset) {
         if (!shown) return
         if (preset) pick(preset[0])
@@ -397,7 +408,10 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
     discard()
     const text = textOf(measurement, onScreen!)
     if (!text) return
-    onMeasurements((all) => ({ ...all, [instance]: [...(all[instance] ?? []), measurement] }))
+    onMeasurements((all) => {
+      const history = all[instance] ?? none
+      return { ...all, [instance]: change(history, [...history.now, measurement]) }
+    })
     setFinished(text.line)
     setHeld(instance)
   }
@@ -410,7 +424,7 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
     const degrees = c && angle(b, a, c, calibration)
     return degrees === undefined ? undefined : angleText(degrees)
   }
-  const kept = (onScreen && measurements[onScreen.instance]) ?? []
+  const kept = (onScreen && measurements[onScreen.instance]?.now) ?? []
   const drawing = draft && draft.instance === onScreen?.instance ? draft : undefined
   const all = drawing ? [...kept, drawing] : kept
   const drawings: Drawing[] = onScreen
@@ -435,13 +449,28 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
   function clear() {
     if (!onScreen || !kept.length) return
     drop()
-    onMeasurements((all) => {
-      const rest = { ...all }
-      delete rest[onScreen.instance]
-      return rest
-    })
+    const { instance } = onScreen
+    onMeasurements((all) => ({ ...all, [instance]: change(all[instance]!, []) }))
     setFinished('')
     setRefused('')
+  }
+  /** Undo or redo on the image on the screen; a drawing that is not finished goes first. */
+  function step(way: typeof undo) {
+    if (!onScreen) return
+    if (pending.current || drag.current?.instance) {
+      if (way === undo) drop()
+      return
+    }
+    const { instance } = onScreen
+    const history = measurements[instance]
+    const next = history && way(history)
+    if (!next || next === history) return
+    onMeasurements((all) => ({ ...all, [instance]: next }))
+    // A measurement that is back by redo is shown as a new one; otherwise the line's usual rules.
+    setHeld(way === redo && next.now.length > history.now.length ? instance : '')
+    setRefused('')
+    setFinished(way === undo ? 'Undone' : 'Redone')
+    setSteps((n) => n + 1)
   }
   // The mouse was used on the preset list: its choice gives the keys back to the image.
   const byMouse = useRef(false)
@@ -579,7 +608,8 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
       {/* The pointer's position and value, or a measurement. Not read out: it changes with each move. */}
       <p className="readout">{readout}</p>
       <span className="announce" aria-live="polite">
-        {refused && refused === onScreen?.instance ? COLOUR : finished}
+        {/* A new element for each undo and redo, so that it is read again. */}
+        <span key={steps}>{refused && refused === onScreen?.instance ? COLOUR : finished}</span>
       </span>
     </main>
   )

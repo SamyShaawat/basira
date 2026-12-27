@@ -462,6 +462,7 @@ const listed = [
   ['Space', 'Play or pause the images'],
   ['M', 'Measure a distance'],
   ['A', 'Measure an angle'],
+  ['Ctrl+Z, Ctrl+Y', 'Undo or redo a measurement'],
   ['C', 'Drag to adjust contrast'],
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
