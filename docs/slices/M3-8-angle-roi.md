@@ -92,6 +92,8 @@ The screenshot, from the sample study, was looked at and compared with frame 22:
 
 After a click on the image and then a key, Chromium draws its focus ring around the image area: Cornerstone's element takes the focus. This comes from the earlier tool slices and is not changed here.
 
+CI on Windows once did not have the sample study open within 5 s (9.5 minutes for the run, 5.7 in the one before). The tests now wait up to 20 s for the samples, shown with a delayed open; the cause is inferred, since CI keeps no picture of a failure.
+
 ## Plan review
 
 By the delegating session.

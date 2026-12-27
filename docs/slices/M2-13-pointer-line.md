@@ -64,6 +64,7 @@ Linux, 2026-12-27, on the slice branch, hidden under `xvfb-run`. The viewer rend
 | `pnpm e2e --workers=4` (build, then all files), once | pass, 191 tests |
 | `pnpm contracts:check`, `pnpm licenses:check` | pass |
 | markdownlint on all documents, links, README, parity and no-DICOM checks, `git diff --check` | pass |
+| After merging the sample-study waits of M3-8: lint, typecheck, unit tests, markdownlint, `git diff --check`; `pointer`, `regions`, `measure`, `viewer` and `samples` specs once, 4 workers | pass, 91 end-to-end tests |
 
 Each guard was broken once, `e2e/pointer.spec.ts` was run, a test failed, and the source was restored.
 
@@ -98,3 +99,5 @@ The screenshot, from the sample study, was looked at: [the position and value on
 By the delegating session.
 
 ## Code review
+
+Read by the session that planned the task; no defect found.

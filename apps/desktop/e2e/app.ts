@@ -77,6 +77,10 @@ export const choose = (app: ElectronApplication, path: string | null) =>
     }) as typeof dialog.showOpenDialog
   }, path)
 
+/** The samples are generated at each open; slow machines need longer than the default to finish. */
+export const prepared = (page: Page) =>
+  expect(page.getByText('Loaded 12 images')).toBeVisible({ timeout: 20_000 })
+
 export async function openFolder(app: ElectronApplication, page: Page, path: string | null) {
   await choose(app, path)
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
