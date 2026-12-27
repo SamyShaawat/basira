@@ -101,8 +101,8 @@ test('opens by menu and key, with and without a study, and gives the focus back'
         await open()
         await expect(dialog(page)).toBeVisible()
         // Without advanced settings only the tab that works is there.
-        await expect(tabs(page)).toHaveText(['Appearance'])
-        await expect(tab(page, 'Appearance')).toBeFocused()
+        await expect(tabs(page)).toHaveText(['AI providers', 'Appearance'])
+        await expect(tab(page, 'AI providers')).toBeFocused()
         await expect(advanced(page)).not.toBeChecked()
         await close()
         await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -120,7 +120,7 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
 }) => {
   await show(page)
   await advanced(page).check()
-  await expect(tabs(page)).toHaveText(['Viewer', 'Appearance'])
+  await expect(tabs(page)).toHaveText(['AI providers', 'Viewer', 'Appearance'])
   // Checking does not move away from the tab in view.
   const selected = async (name: string) => {
     await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
@@ -129,35 +129,43 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
     await expect(dialog(page).getByRole('tabpanel', { name })).toBeVisible()
     await expect(tab(page, name)).toHaveAttribute('tabindex', '0')
   }
-  await selected('Appearance')
+  await selected('AI providers')
   await expect(tab(page, 'Viewer')).toHaveAttribute('tabindex', '-1')
-  await tab(page, 'Appearance').focus()
+  await tab(page, 'AI providers').focus()
   for (const [key, name] of [
     ['ArrowRight', 'Viewer'],
     ['ArrowRight', 'Appearance'],
-    ['ArrowLeft', 'Viewer'],
+    ['ArrowRight', 'AI providers'],
     ['ArrowLeft', 'Appearance'],
-    ['Home', 'Viewer'],
+    ['ArrowLeft', 'Viewer'],
+    ['Home', 'AI providers'],
     ['End', 'Appearance'],
   ] as const) {
     await page.keyboard.press(key)
     await selected(name)
     await expect(tab(page, name)).toBeFocused()
   }
-  await page.keyboard.press('Home')
+  await tab(page, 'Viewer').click()
   await expectValues(page, ['400', '40', '10'])
   await advanced(page).uncheck()
-  await expect(tabs(page)).toHaveText(['Appearance'])
+  await expect(tabs(page)).toHaveText(['AI providers', 'Appearance'])
   await selected('Appearance')
   await advanced(page).check()
   await selected('Appearance')
+  // Unchecking moves only away from the tab that goes.
+  await tab(page, 'AI providers').click()
+  await advanced(page).uncheck()
+  await selected('AI providers')
+  await advanced(page).check()
 
-  // Kept with the settings: the Viewer tab is then first, and has the focus at the start.
+  // Kept with the settings; the providers are again shown first.
+  await tab(page, 'Appearance').click()
   await save(page)
   await show(page)
   await expect(advanced(page)).toBeChecked()
-  await selected('Viewer')
-  await expect(tab(page, 'Viewer')).toBeFocused()
+  await expect(tabs(page)).toHaveText(['AI providers', 'Viewer', 'Appearance'])
+  await selected('AI providers')
+  await expect(tab(page, 'AI providers')).toBeFocused()
 })
 
 test('changes nothing before Save, and nothing at Cancel, Escape and the close button', async ({
@@ -246,6 +254,7 @@ test('fills every field with the defaults, which still need Save', async ({ page
 
   await show(page)
   const before = await stored(page)
+  await tab(page, 'Viewer').click()
   await rate(page).fill('99')
   await button(page, 'Save').click()
   await expect(dialog(page).getByRole('alert')).toBeVisible()
@@ -321,6 +330,7 @@ test('keeps the theme of the settings and of the button in step', async ({ page 
   await page.keyboard.press('Control+Shift+L')
   await show(page)
   await expect(theme(page)).toHaveValue('light')
+  await tab(page, 'Appearance').click()
   await theme(page).selectOption('dark')
   await save(page)
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
@@ -347,7 +357,7 @@ test('keeps its keys from the viewer', async ({ app, page }) => {
   const keys = ['2', 'p', 'c', 'f', 'ArrowDown', 'End', 'Space', 'Control+o', 'Control+w']
   await tab(page, 'Appearance').focus()
   for (const key of keys) await page.keyboard.press(key)
-  await tab(page, 'Appearance').press('Home')
+  await tab(page, 'Appearance').press('ArrowLeft')
   await width(page).fill('')
   await width(page).pressSequentially('12345')
   await expect(width(page)).toHaveValue('12345')
@@ -401,6 +411,7 @@ test('gives a running playback the new speed at once', async ({ app, page, data 
   await playback(page).getByRole('button', { name: 'Play' }).click()
   await expect(playback(page).getByRole('button', { name: 'Pause' })).toBeVisible()
   await show(page)
+  await tab(page, 'Viewer').click()
   await rate(page).fill('5')
   await save(page)
   await page.clock.runFor(250)
@@ -563,7 +574,7 @@ test('is readable in both themes and fits a narrow window', async ({ app, page }
     await showViewer(page)
     await rate(page).fill('61')
     await button(page, 'Save').click()
-    for (const shown of ['Viewer', 'Appearance']) {
+    for (const shown of ['AI providers', 'Viewer', 'Appearance']) {
       await tab(page, shown).click()
       expect(await page.evaluate(lowContrast), `${shown}, ${name}`).toEqual([])
       const cut = await dialog(page).evaluate((element) => {

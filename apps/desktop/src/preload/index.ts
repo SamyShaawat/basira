@@ -25,5 +25,10 @@ const bridge: Bridge = {
     ipcRenderer.on(channels.progress, forward)
     return () => void ipcRenderer.removeListener(channels.progress, forward)
   },
+  providerKeys: () => ipcRenderer.invoke(channels.providerKeys),
+  saveKey: (provider, key) => ipcRenderer.invoke(channels.saveKey, provider, key),
+  removeKey: (provider) => ipcRenderer.invoke(channels.removeKey, provider),
+  testKey: (provider, key) =>
+    ipcRenderer.invoke(channels.testKey, provider, ...(key === undefined ? [] : [key])),
 }
 contextBridge.exposeInMainWorld('basira', bridge)

@@ -873,9 +873,9 @@ dialog:has(.settings) {
   color: var(--active);
 }
 
-/* As high as the higher tab, so that the buttons do not move. */
+/* As high as the highest tab, so that the buttons do not move. */
 [role='tabpanel'] {
-  min-height: 190px;
+  min-height: 420px;
   padding: 14px 12px 0;
 }
 
@@ -909,6 +909,45 @@ dialog:has(.settings) {
 .field p {
   grid-column: 2;
   color: var(--danger);
+}
+
+.key {
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.key .button {
+  margin: 0 8px 0 0;
+  background: var(--surface);
+}
+
+.key > div,
+.key p {
+  grid-column: 2 / -1;
+}
+
+.key p:empty {
+  margin-top: -6px;
+}
+
+.key [role='alert'] {
+  color: var(--danger);
+}
+
+#setting-provider {
+  justify-self: start;
+  min-width: 145px;
+}
+
+.settings fieldset > p {
+  margin-bottom: 10px;
+}
+
+.model-id {
+  color: var(--muted);
 }
 
 .settings fieldset {

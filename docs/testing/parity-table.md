@@ -55,8 +55,8 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Summary editor with preview and observations tab | 111-113, 120 | ORC-14 | M5 | not done | same | PT-99 |
 | Export as PDF, Word, HTML and text | 114-118 | ORC-14 | M5 | not done | same | PT-99; the recorded exports contained no image although include key images was on |
 | Print preview | 119 | ORC-14 | M5 | not done | same | PT-99 |
-| Provider settings and API keys | 59-64 | ORC-16 | I7 | not done | different by design | PT-123 |
-| Patient details in AI requests, off unless turned on | 59 | ORC-11, ORC-16 | M5, I7 | not done | different by design | PT-96, PT-123 |
+| Provider settings and API keys | 59-64 | ORC-16 | I7 | partly | different by design | PT-123; `apps/desktop/e2e/providers.spec.ts` (the four cloud providers, their models, keys and the key test), `apps/desktop/test/providers.test.ts`; Ollama and Custom are not shown, nothing is sent for analysis and there is no switch to turn providers off; [screenshot](../screenshots/R5-1/providers.png) |
+| Patient details in AI requests, off unless turned on | 59 | ORC-11, ORC-16 | M5, I7 | not done | different by design | PT-96, PT-123; the Settings window says that name, ID and birth date are never sent and has no box for it (ADR 0017); no AI request exists yet |
 | Custom models | 66, 71, 72 | ORC-12 | M5 | not done | different by design | PT-120 |
 | Analysis settings and summary language | 65, 67 | SET-06 | M5 | not done | same | PT-121 |
 | AI auto-measurements option | 67 | - | - | not done | same | waits for a recording (issue #198) |

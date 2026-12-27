@@ -283,7 +283,7 @@ AI works on local folders, DICOMDIR media and sample studies too, under ORC-01, 
 |---|---|---|---|---|---|
 | NFR-SEC-01 | The desktop renderer is isolated and every message to the main process is checked. | Sandbox and context isolation on, Node integration off, strict CSP, navigation and new windows blocked, no renderer network. IPC rejects an unknown sender, a bad payload and an unknown ID. | P0 | M0 | own decision |
 | NFR-SEC-02 | A malformed file or response cannot crash the application or freeze the interface. | Truncated and fuzzed DICOM from disk or server gives skip reasons or viewport errors. The window stays responsive and recovers if a helper process dies. | P0 | M1 | own decision |
-| NFR-PRIV-01 | No connection is made beyond the configured institute systems, and there is no telemetry. | A capture over a full test run shows the desktop contacting only the orchestrator and the identity provider, directly or through one [configured fixed proxy](../adr/0016-fixed-desktop-proxy.md) without automatic discovery or scripts, and servers contacting only configured hosts. No cloud provider is delivered yet; the pull request that delivers one adds it here (ORC-16). | P0 | M0 | own decision |
+| NFR-PRIV-01 | No connection is made beyond the configured institute systems, and there is no telemetry. | A capture over a full test run shows the desktop contacting only the orchestrator and the identity provider, directly or through one [configured fixed proxy](../adr/0016-fixed-desktop-proxy.md) without automatic discovery or scripts, and servers contacting only configured hosts. Of the cloud providers (ORC-16) only a key test that the user starts is delivered ([R5-1](../slices/R5-1-providers.md)): one request with that provider's key and no study data to `api.openai.com`, `generativelanguage.googleapis.com`, `api.anthropic.com` or `openrouter.ai` over HTTPS. A full test run reaches fakes of them only. | P0 | M0 | own decision |
 | NFR-DATA-01 | Source systems and local files are never modified. | Checksums of test files and of the test servers' data are identical before and after the full test run. | P0 | M1 | own decision |
 | NFR-PERF-02 | A study opens quickly over the network. | The first image appears in under 2 s after opening the phantom study (Assumption until measured). | P0 | M2 | own decision |
 | NFR-PERF-03 | Scrolling is smooth. | A cached slice change takes under 50 ms at the 95th percentile (Assumption). | P0 | M2 | own decision |
@@ -362,7 +362,7 @@ Error paths: skipped files are listed with reasons; cancel stops reading.
 - Diagnosis without a clinician, and any compliance or certification claim.
 - Kubernetes, macOS, a mobile or web client.
 
-ADR 0014 and ADR 0017 changed the first item. No provider is delivered yet. The pull request that delivers one (ORC-15 or ORC-16) updates NFR-PRIV-01, the isolation rows and SP-04.
+ADR 0014 and ADR 0017 changed the first item. So far only the key test of ORC-16 is delivered ([R5-1](../slices/R5-1-providers.md)); nothing from a study is sent to a provider. NFR-PRIV-01, the isolation rows and SP-04 name what is delivered.
 
 ## 24. Open questions
 
