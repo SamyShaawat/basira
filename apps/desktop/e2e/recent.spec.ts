@@ -2,7 +2,7 @@ import type { ElectronApplication, Page } from '@playwright/test'
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { dicom, dicomdir } from '../test/dicom'
-import { appDir, choose, drop, expect, launch, lowContrast, test, write } from './app'
+import { appDir, choose, drop, expect, launch, lowContrast, test, write, prepared } from './app'
 import { serve } from './servers'
 
 const top = (page: Page) => page.locator('.study')
@@ -159,7 +159,7 @@ test('lists nothing that was not opened, and no samples or files', async ({ app,
     await dialog(page).getByRole('button', { name: /^(OK|Close)$/ }).click()
   }
   await page.getByRole('button', { name: 'Open the sample study' }).click()
-  await expect(page.getByText('Loaded 12 images')).toBeVisible()
+  await prepared(page)
   await drop(page, [one])
   await expect(top(page)).toHaveText('one')
   await drop(page, [two, one])

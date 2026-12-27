@@ -1,9 +1,9 @@
 // The centre column: the tool bar, the image and the playback bar.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { length, lengthText, type Point } from '../core/measure'
+import { angle, angleText, length, lengthText, type MeasureText, type Point, roiText } from '../core/measure'
 import type { Series } from '../shared/ipc'
-import { Drawings, type Line } from './Drawings'
+import { type Drawing, Drawings, type Measurement } from './Drawings'
 import { shortcut } from './shortcut'
 import type { View, Voi } from './viewport'
 
@@ -21,9 +21,23 @@ export const dropImages = () =>
 /** Runs with the viewer module, once a first series has loaded it. */
 const withViewport = (act: (loaded: typeof import('./viewport')) => void) => void viewport?.then(act)
 
-const tools = ['Select', 'Pan', 'Measure', 'Angle', 'ROI', 'Contrast']
-export type Tool = 'Select' | 'Pan' | 'Measure' | 'Contrast'
-const toolKeys: Record<string, Tool> = { Escape: 'Select', P: 'Pan', M: 'Measure', C: 'Contrast' }
+const tools = ['Select', 'Pan', 'Measure', 'Angle', 'ROI', 'Contrast'] as const
+export type Tool = (typeof tools)[number]
+const toolKeys: Record<string, Tool> = {
+  Escape: 'Select',
+  P: 'Pan',
+  M: 'Measure',
+  A: 'Angle',
+  R: 'ROI',
+  C: 'Contrast',
+}
+/** What a drag or a click with the tool draws. */
+const kinds: Partial<Record<Tool, Measurement['kind']>> = {
+  Measure: 'length',
+  Angle: 'angle',
+  ROI: 'roi',
+}
+const COLOUR = 'ROI needs a greyscale image.'
 
 /** The CT presets as name, width and level, in the order of their keys 1 to 5. */
 const presets = [
@@ -72,7 +86,7 @@ export function message(error: unknown): string {
 }
 
 /** The measurements of the open study, in image points, by instance. */
-export type Measurements = Record<string, Line[]>
+export type Measurements = Record<string, Measurement[]>
 
 type Props = {
   series: Series
@@ -95,9 +109,15 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
   // Drawings show only with their own image, which is the one on the screen.
   const onScreen =
     shown && view?.instance === series.instances[drawn.index] ? view : undefined
-  /** The line that is being drawn. */
-  const [draft, setDraft] = useState<Line & { instance: string }>()
-  /** Read out once a line is finished, not at each step of its drag. */
+  /** The measurement that is being drawn: the ref for the events, the state for the picture. */
+  const pending = useRef<Measurement & { instance: string }>(undefined)
+  const [draft, setDraft] = useState(pending.current)
+  const sketch = (next: typeof pending.current) => setDraft((pending.current = next))
+  /** The animation frame in which the statistics of a dragged region are computed. */
+  const frame = useRef(0)
+  /** The colour image on which a region was asked for. */
+  const [refused, setRefused] = useState('')
+  /** Read out once a measurement is finished, not at each step of its drawing. */
   const [finished, setFinished] = useState('')
 
   /** A move by hand, which stops the playback. */
@@ -232,23 +252,40 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
     start: Voi
     /** Window units for each pixel: our assumption. */
     step: number
-    /** With Measure: the line, in image points. */
-    line?: Line & { instance: string }
+    /** With a measuring tool: the image that was pressed. */
+    instance?: string
   }>(undefined)
+  function discard() {
+    cancelAnimationFrame(frame.current)
+    frame.current = 0
+    sketch(undefined)
+  }
+  // Pointer capture ends with each click: a half-finished angle waits for the next one.
+  function release() {
+    drag.current = undefined
+    if (pending.current?.kind !== 'angle') discard()
+  }
   function drop() {
     drag.current = undefined
-    setDraft(undefined)
+    discard()
   }
-  // A line stays on the image it was started on: when another is asked for, it is dropped.
+  // A drawing stays on the image it was started on: when another is asked for, it is dropped.
   useEffect(() => {
-    const line = drag.current?.line
-    if (line && line.instance !== series.instances[index]) drop()
+    const instance = drag.current?.instance ?? pending.current?.instance
+    if (instance && instance !== series.instances[index]) drop()
   }, [series, index])
+  useEffect(() => {
+    const clicking = pending.current?.kind === 'angle' || drag.current?.tool === 'Angle'
+    if (clicking && tool !== 'Angle') drop()
+    setRefused('')
+  }, [tool])
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
   /** The nearest point of the image: its pixels reach half a pixel around their centres. */
   const within = ({ x, y }: Point, { columns, rows }: View) => ({
     x: Math.min(columns - 0.5, Math.max(-0.5, x)),
     y: Math.min(rows - 0.5, Math.max(-0.5, y)),
   })
+  const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y
   const place = (event: React.PointerEvent): [number, number] => {
     const { left, top } = element.current!.getBoundingClientRect()
     return [event.clientX - left, event.clientY - top]
@@ -256,26 +293,36 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
   function onPointerDown(event: React.PointerEvent) {
     if (event.button !== 0 || tool === 'Select' || !shown) return
     const at = place(event)
-    let line
-    if (tool === 'Measure') {
-      // An image that is on its way would take the line's place: no line is started.
+    const kind = kinds[tool]
+    if (kind) {
+      // An image that is on its way would take the drawing's place: none is started.
       if (!onScreen || (!playing && drawn.index !== index)) return
-      const a = onScreen.toImage(at)
-      const inside = within(a, onScreen)
-      if (inside.x !== a.x || inside.y !== a.y) return
-      line = { instance: onScreen.instance, a, b: a }
+      const point = onScreen.toImage(at)
+      // A length and an angle start on the image; the box of a region is moved onto it.
+      if (kind !== 'roi' && !pending.current && !same(point, within(point, onScreen))) return
       // Pauses, and stays on the image that was pressed.
       if (playing) move(() => drawn.index)
       setFinished('')
+      setRefused('')
+      if (kind === 'roi' && onScreen.colour) return setRefused(onScreen.instance)
+      const a = within(point, onScreen)
+      if (kind !== 'angle')
+        sketch({ kind, instance: onScreen.instance, points: [a, a] })
     }
     event.currentTarget.setPointerCapture(event.pointerId)
-    drag.current = { tool, from: at, at, start: voi!, step: drawn.window!.width / 500, line }
+    const instance = kind && onScreen!.instance
+    drag.current = { tool, from: at, at, start: voi!, step: drawn.window!.width / 500, instance }
   }
   function onPointerMove(event: React.PointerEvent) {
     const held = drag.current
-    if (!held) return
     const at = place(event)
-    if (held.line) return measureTo(at, (event.buttons & 1) === 0)
+    // Between the clicks of an angle its next arm follows the pointer.
+    if (!held) return pending.current?.kind === 'angle' ? point(at) : undefined
+    const released = (event.buttons & 1) === 0
+    if (held.instance) {
+      if (held.instance !== onScreen?.instance) return
+      return held.tool === 'Angle' ? point(at, released) : stretch(at, released)
+    }
     // Also sent when another button is pressed: without a move nothing changes.
     if (at[0] === held.at[0] && at[1] === held.at[1]) return
     if (held.tool === 'Pan') {
@@ -293,38 +340,93 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
     }
     held.at = at
   }
-  /** Moves the end of the line, and keeps the line when the button is let go. */
-  function measureTo(at: [number, number], released: boolean) {
+  /** Moves the next point of an angle, and sets it when it was clicked. */
+  function point(at: [number, number], clicked = false) {
+    const waiting = pending.current
+    if (!onScreen || (waiting ? waiting.instance !== onScreen.instance : !clicked)) return
+    const next = within(onScreen.toImage(at), onScreen)
+    const points = waiting?.points.slice(0, -1) ?? []
+    const { instance } = onScreen
+    if (!clicked) return sketch({ kind: 'angle', instance, points: [...points, next] })
+    drag.current = undefined
+    // An arm needs a length: a click on the point before it sets nothing.
+    if (points.length && same(points.at(-1)!, next)) return
+    points.push(next)
+    if (points.length < 3) return sketch({ kind: 'angle', instance, points: [...points, next] })
+    keep(instance, { kind: 'angle', points })
+  }
+  /** Moves the end of a length or region, and keeps it when the button is let go. */
+  function stretch(at: [number, number], released: boolean) {
     const held = drag.current!
-    const { instance, a } = held.line!
-    if (instance !== onScreen?.instance) return
+    const { kind, instance, points } = pending.current!
+    const a = points[0]!
     // Where the pointer has not moved the point is the same, also after a zoom.
     const moved = at[0] !== held.from[0] || at[1] !== held.from[1]
-    const b = moved ? within(onScreen.toImage(at), onScreen) : a
-    held.line = { instance, a, b }
-    if (!released) return setDraft(held.line)
-    drop()
-    if (a.x === b.x && a.y === b.y) return
-    onMeasurements((all) => ({ ...all, [instance]: [...(all[instance] ?? []), { a, b }] }))
-    setFinished(lineText({ a, b }, onScreen).line)
+    const b = moved ? within(onScreen!.toImage(at), onScreen!) : within(a, onScreen!)
+    if (released) {
+      drag.current = undefined
+      return keep(
+        instance,
+        kind === 'roi' ? { kind, points: [a, b], stats: onScreen!.roi(a, b) } : { kind, points: [a, b] },
+      )
+    }
+    sketch({ ...pending.current!, points: [a, b] })
+    // Statistics of a large region take longer than a frame: once a frame at most.
+    if (kind === 'roi' && !frame.current) {
+      const { roi } = onScreen!
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0
+        const now = pending.current
+        if (now?.kind === 'roi') sketch({ ...now, stats: roi(now.points[0]!, now.points[1]!) })
+      })
+    }
   }
-  const lineText = ({ a, b }: Line, { calibration }: View) =>
-    lengthText(length(a, b, calibration), calibration)
+  /** Adds a finished measurement; one without a value, for lack of size, is not added. */
+  function keep(instance: string, measurement: Measurement) {
+    discard()
+    const text = textOf(measurement, onScreen!)
+    if (!text) return
+    onMeasurements((all) => ({ ...all, [instance]: [...(all[instance] ?? []), measurement] }))
+    setFinished(text.line)
+  }
+  function textOf(measurement: Measurement, { calibration }: View): MeasureText | undefined {
+    const { points } = measurement
+    const [a, b, c] = points as [Point, Point, Point?]
+    if (measurement.kind === 'roi') return measurement.stats && roiText(measurement.stats, calibration)
+    if (measurement.kind === 'length')
+      return same(a, b) ? undefined : lengthText(length(a, b, calibration), calibration)
+    const degrees = c && angle(b, a, c, calibration)
+    return degrees === undefined ? undefined : angleText(degrees)
+  }
   const kept = (onScreen && measurements[onScreen.instance]) ?? []
-  // Without a move there is no line yet.
-  const drawing =
-    draft && draft.instance === onScreen?.instance && (draft.a.x !== draft.b.x || draft.a.y !== draft.b.y)
-      ? draft
-      : undefined
-  const lines = drawing ? [...kept, drawing] : kept
+  const drawing = draft && draft.instance === onScreen?.instance ? draft : undefined
+  const all = drawing ? [...kept, drawing] : kept
+  const drawings: Drawing[] = onScreen
+    ? all.flatMap((measurement) => {
+        const { kind, points } = measurement
+        // Without a move there is nothing yet.
+        const distinct = points.filter((p, i) => !i || !same(p, points[i - 1]!))
+        if (distinct.length < 2) return []
+        const label = textOf(measurement, onScreen)?.label
+        return [{ kind, points: distinct.map(onScreen.toCanvas), label }]
+      })
+    : []
+  // Of the last one that has a value.
+  const readout = onScreen
+    ? refused === onScreen.instance
+      ? COLOUR
+      : all.map((measurement) => textOf(measurement, onScreen)?.line).findLast(Boolean)
+    : undefined
   function clear() {
     if (!onScreen || !kept.length) return
+    drop()
     onMeasurements((all) => {
       const rest = { ...all }
       delete rest[onScreen.instance]
       return rest
     })
     setFinished('')
+    setRefused('')
   }
   // The mouse was used on the preset list: its choice gives the keys back to the image.
   const byMouse = useRef(false)
@@ -341,11 +443,9 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
             type="button"
             className="button"
             aria-pressed={name === tool}
-            disabled={!Object.values(toolKeys).includes(name as Tool)}
-            aria-disabled={!Object.values(toolKeys).includes(name as Tool)}
             // The focus stays where it is, so that the keys go on working.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onTool(name as Tool)}
+            onClick={() => onTool(name)}
           >
             {name}
           </button>
@@ -406,18 +506,11 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
         // The release has a position of its own, which no move may have told.
         onPointerUp={onPointerMove}
         // Also when the left button is let go outside, or while another one is still held.
-        onLostPointerCapture={drop}
+        onLostPointerCapture={release}
       >
         {/* Cornerstone owns the inside. Hidden until it holds an image of this series. */}
         <div ref={element} className="canvas" style={{ visibility: shown ? 'visible' : 'hidden' }} />
-        {onScreen && (
-          <Drawings
-            drawings={lines.map((line) => ({
-              ends: [onScreen.toCanvas(line.a), onScreen.toCanvas(line.b)],
-              label: lineText(line, onScreen).label,
-            }))}
-          />
-        )}
+        {onScreen && <Drawings drawings={drawings} />}
         {!drawn && <p>Loading image...</p>}
         {drawn?.error !== undefined && <p role="alert">{drawn.error}</p>}
       </div>
@@ -468,9 +561,9 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
         </span>
       </div>
       {/* The last measurement of the image; its height is kept when there is none. */}
-      <p className="readout">{onScreen && lines.length ? lineText(lines.at(-1)!, onScreen).line : ''}</p>
+      <p className="readout">{readout}</p>
       <span className="announce" aria-live="polite">
-        {finished}
+        {refused && refused === onScreen?.instance ? COLOUR : finished}
       </span>
     </main>
   )

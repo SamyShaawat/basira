@@ -30,6 +30,10 @@ export type Fields = Partial<{
   /** One compressed frame, encapsulated, instead of the values. */
   frame: Uint8Array
   signed: boolean
+  /** Three 8 bit samples for each pixel, red, green and blue, instead of one of 16. */
+  colour: boolean
+  /** Dose Grid Scaling of an RT dose file. */
+  doseScaling: number
   photometric: string
   /** Between rows, then between columns, in mm. */
   spacing: number[]
@@ -106,21 +110,25 @@ export function dicom(fields: Fields = {}): Buffer {
     e(0x00200013, 'IS', f.instanceNumber?.toString()),
     e(0x00200032, 'DS', join(f.position)),
     e(0x00200037, 'DS', join(f.orientation)),
-    e(0x00280002, 'US', 1),
-    e(0x00280004, 'CS', f.photometric ?? 'MONOCHROME2'),
+    e(0x00280002, 'US', f.colour ? 3 : 1),
+    e(0x00280004, 'CS', f.colour ? 'RGB' : (f.photometric ?? 'MONOCHROME2')),
+    e(0x00280006, 'US', f.colour ? 0 : undefined),
     e(0x00280010, 'US', f.rows),
     e(0x00280011, 'US', f.columns),
     e(0x00280030, 'DS', join(f.spacing)),
-    e(0x00280100, 'US', 16),
-    e(0x00280101, 'US', 16),
-    e(0x00280102, 'US', 15),
+    e(0x00280100, 'US', f.colour ? 8 : 16),
+    e(0x00280101, 'US', f.colour ? 8 : 16),
+    e(0x00280102, 'US', f.colour ? 7 : 15),
     e(0x00280103, 'US', f.signed ? 1 : 0),
     e(0x00281050, 'DS', join(f.center)),
     e(0x00281051, 'DS', join(f.width)),
     e(0x00281052, 'DS', f.intercept?.toString()),
     e(0x00281053, 'DS', f.slope?.toString()),
     e(0x00291000, 'OB', f.padding ? new Uint8Array(f.padding) : undefined),
-    !f.pixels ? Buffer.alloc(0) : f.frame ? encapsulated(f.frame) : e(0x7fe00010, 'OW', raw(f)),
+    e(0x3004000e, 'DS', f.doseScaling?.toString()),
+    !f.pixels ? Buffer.alloc(0) : f.frame
+        ? encapsulated(f.frame)
+        : e(0x7fe00010, 'OW', f.colour ? Buffer.alloc(f.rows * f.columns * 3, 90) : raw(f)),
   ])
 }
 

@@ -1,6 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
-import { NOTICE, appDir, expect, launch, lowContrast, test } from './app'
+import { NOTICE, appDir, expect, launch, lowContrast, test, prepared } from './app'
 import { serve } from './servers'
 
 /** Label, shortcut and state of each entry of the open menu, '-' for a separator. */
@@ -457,8 +457,10 @@ const listed = [
   ['F', 'Fit the image to the window'],
   ['Esc', 'Select tool'],
   ['P', 'Pan the image'],
+  ['R', 'Measure an oval region (ROI)'],
   ['Space', 'Play or pause the images'],
   ['M', 'Measure a distance'],
+  ['A', 'Measure an angle'],
   ['C', 'Drag to adjust contrast'],
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
@@ -516,7 +518,7 @@ test('Keyboard shortcuts keeps the keyboard to itself and leaves the open study 
   page,
 }) => {
   await page.getByRole('button', { name: 'Open the sample study' }).click()
-  await expect(page.getByText('Loaded 12 images')).toBeVisible()
+  await prepared(page)
   // The image is drawn: until then the viewer still changes by itself.
   await expect(page.getByRole('main').locator('.window')).toHaveText(/^W /)
   // And so are the thumbnails.
@@ -539,7 +541,7 @@ test('Keyboard shortcuts keeps the keyboard to itself and leaves the open study 
 test('the shortcuts list names the keys that work, and no others', async ({ page }) => {
   // With a study open, so that Close study is enabled.
   await page.getByRole('button', { name: 'Open the sample study' }).click()
-  await expect(page.getByText('Loaded 12 images')).toBeVisible()
+  await prepared(page)
   const inMenus: string[] = []
   const enabled: string[] = []
   for (const name of Object.keys(menus)) {

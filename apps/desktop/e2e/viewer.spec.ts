@@ -15,6 +15,7 @@ import {
   openFolder,
   test,
   write,
+  prepared,
 } from './app'
 
 const SIZE = 64
@@ -302,7 +303,7 @@ test('keeps the aspect ratio of the pixel spacing, and fits again after a resize
   await expectImage(app, page, plainGrey, 3)
 })
 
-test('shows the bars of the recorded screen, with the later tools disabled', async ({
+test('shows the bars of the recorded screen', async ({
   app,
   page,
   data,
@@ -320,14 +321,12 @@ test('shows the bars of the recorded screen, with the later tools disabled', asy
   ])
   await expect(tools.getByRole('button', { pressed: true })).toHaveText('Select')
   await expect(tools.getByRole('combobox')).toHaveValue('Image default')
-  for (const name of ['Select', 'Pan', 'Measure', 'Contrast', 'Fit'])
+  for (const name of ['Select', 'Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit'])
     await expect(tools.getByRole('button', { name })).toBeEnabled()
-  for (const name of ['Angle', 'ROI', 'Clear'])
-    await expect(tools.getByRole('button', { name })).toBeDisabled()
-  // Greyed, unlike the working ones beside them: Clear while there is no line.
-  for (const name of ['Angle', 'ROI', 'Clear'])
-    await expect(tools.getByRole('button', { name })).toHaveCSS('color', 'rgb(148, 163, 184)')
-  for (const name of ['Pan', 'Measure', 'Contrast', 'Fit'])
+  // Clear has nothing to remove: it alone is greyed.
+  await expect(tools.getByRole('button', { name: 'Clear' })).toBeDisabled()
+  await expect(tools.getByRole('button', { name: 'Clear' })).toHaveCSS('color', 'rgb(148, 163, 184)')
+  for (const name of ['Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit'])
     await expect(tools.getByRole('button', { name })).toHaveCSS('color', 'rgb(23, 32, 51)')
   await expect(tools.getByRole('combobox')).toBeEnabled()
   await expect(playback(page).getByRole('button')).toHaveText(['Play', 'Previous', 'Next'])
@@ -432,7 +431,8 @@ test('drops the images when the study is closed or replaced', async ({ app, page
     await expectImage(app, page, plainGrey)
     // A thumbnail reads a file too, and drops it: the viewer may then ask for it again.
     const both = [...new Set(ids)]
-    expect(await held(page, both)).toEqual({
+    // A thumbnail that is still being made holds its file for a moment.
+    await expect.poll(() => held(page, both)).toEqual({
       bytes: 2 * SIZE * SIZE * 2,
       limit: 1024 ** 3,
       images: 2,
@@ -583,6 +583,7 @@ function alike(taken: Shot, points: ReturnType<typeof sampled>) {
 test('shows every series of the sample study, the axial chest first', async ({ app, page }) => {
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Open sample study' }).click()
+  await prepared(page)
   await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true')
   await expect(rows(page).nth(1)).toContainText('Axial chest')
   await expect(windowText(page)).toHaveText('W 1700 · L -200')
@@ -647,6 +648,8 @@ test('moves by wheel, keys, buttons and slider, and stops at both ends', async (
   page,
   data,
 }) => {
+  // Some thirty image comparisons: a slow machine can pass 30 s.
+  test.slow()
   await write(data, slices(5))
   await openFolder(app, page, data)
   const at = (n: number) => expectSlice(app, page, n, 5)
@@ -746,8 +749,11 @@ test('moves by wheel, keys, buttons and slider, and stops at both ends', async (
 })
 
 test('moves through the sample CT, whose images all differ', async ({ app, page }) => {
+  // Generates the samples and compares images: a slow machine can pass 30 s.
+  test.slow()
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Open sample study' }).click()
+  await prepared(page)
   const at = async (n: number) => {
     await expect(playback(page)).toContainText(`W 1700 · L -200Image ${n} of 12`)
     const file = (n: number) => `ct-1-2-${String(n).padStart(2, '0')}.dcm`
@@ -1157,11 +1163,13 @@ test('moves no image at Ctrl+wheel, and never scrolls or zooms the page', async 
   await page.mouse.wheel(0, -100)
   await page.mouse.wheel(0, 300)
   await page.keyboard.up('Control')
+  // The calls return before the page has the events.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { prevented: boolean[] }).prevented))
+    .toEqual([true, true])
   await settle(page)
   await expect(playback(page)).toContainText('Image 1 of 5')
   expect(await size()).toEqual(before)
-  expect(await page.evaluate(() => (window as unknown as { prevented: boolean[] }).prevented))
-    .toEqual([true, true])
 })
 
 test('holds no more than the cache allows, and nothing after a close', async ({
@@ -1244,7 +1252,9 @@ test('gives the image the keys when the sample study is opened from a menu', asy
   for (const open of [byKeyboard, byMouse]) {
     await expect(file).toBeVisible()
     await open()
-    await expect(playback(page)).toContainText('Image 1 of 12')
+    await prepared(page)
+    // The second time the status above was there already; this is what shows that open finished.
+    await expect(playback(page)).toContainText('Image 1 of 12', { timeout: 20_000 })
     await expect(imageArea(page)).toBeFocused()
     await expect(imageArea(page)).toHaveCSS('outline-style', 'none')
     await page.keyboard.press('ArrowDown')
@@ -1439,6 +1449,7 @@ test('shows the thumbnail of every series of the sample study, the CT mid-chest'
 }) => {
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Open sample study' }).click()
+  await prepared(page)
   await expect(thumbs(page)).toHaveCount(5)
   const sources = await thumbs(page).evaluateAll((all) => all.map((i) => i.getAttribute('src')!))
   expect(new Set(sources).size).toBe(5)
@@ -1546,6 +1557,20 @@ test('reads a thumbnail only when its row comes into view', async ({ app, page, 
   const ids = requested(page)
   await openFolder(app, page, data)
   await expect(rows(page).first().locator('img')).toBeVisible()
+  // Thumbnails are made one at a time: all the rows in view have theirs before they are counted.
+  const undrawn = () =>
+    rows(page).evaluateAll(
+      (all) =>
+        new Promise<number>((done) => {
+          // Which rows are in view, as the application asks it.
+          const observer = new IntersectionObserver((entries) => {
+            observer.disconnect()
+            done(entries.filter((e) => e.isIntersecting && !e.target.querySelector('img')).length)
+          })
+          for (const row of all) observer.observe(row)
+        }),
+    )
+  await expect.poll(undrawn).toBe(0)
   await settle(page)
   const seen = await thumbs(page).count()
   expect(seen).toBeLessThan(25)

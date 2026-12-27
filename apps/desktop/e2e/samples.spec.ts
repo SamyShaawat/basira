@@ -14,6 +14,7 @@ import {
   indexer,
   launch,
   test,
+  prepared,
 } from './app'
 import { serve } from './servers'
 
@@ -33,6 +34,7 @@ async function menu(page: Page, name: string, entry: string) {
 
 /** The recorded state: the three studies, and the axial series selected. */
 async function opened(page: Page) {
+  await prepared(page)
   await expect(rows(page)).toHaveText([
     'ScoutCT · 1 image',
     'Axial chest 5 mm (12 key levels)CT · 12 images',
@@ -60,6 +62,8 @@ const openBehind = (page: Page) =>
   })
 
 test('each of the five entry points opens the samples', async ({ page }) => {
+  // Five opens in one test can pass 30 s on a slow machine.
+  test.slow()
   const entries: [string, () => Promise<unknown>][] = [
     ['File menu', () => menu(page, 'File', 'Open sample study')],
     [

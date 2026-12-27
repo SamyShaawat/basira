@@ -11,7 +11,14 @@ import {
 } from '@cornerstonejs/core'
 import { init as initLoader } from '@cornerstonejs/dicom-image-loader'
 import { Enums as MetadataEnums, utilities } from '@cornerstonejs/metadata'
-import { type Calibration, calibrationOf, type Point as ImagePoint } from '../core/measure'
+import {
+  type Calibration,
+  calibrationOf,
+  ellipse,
+  type Image,
+  type Point as ImagePoint,
+  type RoiStats,
+} from '../core/measure'
 
 init()
 initLoader()
@@ -66,6 +73,10 @@ export type View = {
   rows: number
   columns: number
   calibration: Calibration
+  /** A colour image has no values to take statistics of. */
+  colour: boolean
+  /** The statistics of the oval region between two corners. */
+  roi: (a: ImagePoint, b: ImagePoint) => RoiStats | undefined
   toCanvas: (point: ImagePoint) => Types.Point2
   toImage: (at: Types.Point2) => ImagePoint
 }
@@ -76,11 +87,33 @@ let listening: AbortController | undefined
 /** Is told after each draw: another image, zoom, pan, Fit or size. */
 export const watch = (listener: (view: View) => void) => void (watcher = listener)
 
-/** The two Spacing attributes as the file has them: numbers or text, one value or several. */
+/** What the file says, not Cornerstone's defaults: numbers or text, one value or several. */
+const numbers = (value: unknown) => [value].flat().map(Number)
+const fileOf = (imageId: string) =>
+  utilities.getCacheData(FILES, imageId) as Record<string, unknown> | undefined
+
 function calibration(imageId: string): Calibration {
-  const file = utilities.getCacheData(FILES, imageId) as Record<string, unknown> | undefined
-  const numbers = (value: unknown) => [value].flat().map(Number)
+  const file = fileOf(imageId)
   return calibrationOf(numbers(file?.PixelSpacing), numbers(file?.ImagerPixelSpacing))
+}
+
+/** The pixels of the image for core's statistics, so that no value is rescaled twice. */
+function values(image: Types.IImage, file: Record<string, unknown> | undefined): Image {
+  const [slope] = numbers(file?.RescaleSlope)
+  const [intercept] = numbers(file?.RescaleIntercept)
+  const rescale = Number.isFinite(slope) && Number.isFinite(intercept) && slope !== 0
+  let pixels: ArrayLike<number> = image.getPixelData()
+  const plane = { rows: image.rows, columns: image.columns, modality: String(file?.Modality) }
+  // As a rule the loader has rescaled the values while it decoded them.
+  if (!image.preScale?.scaled) return { pixels, ...plane, slope, intercept }
+  // On PET and dose images it may have multiplied them further: that is taken back.
+  const { suvbw, doseGridScaling } = (image.preScale.scalingParameters ?? {}) as {
+    suvbw?: number
+    doseGridScaling?: number
+  }
+  const factor = suvbw || doseGridScaling
+  if (factor) pixels = Float64Array.from(pixels, (value) => value / factor)
+  return { pixels, ...plane, ...(rescale && { slope: 1, intercept: 0 }) }
 }
 
 function report(target: Types.IStackViewport): void {
@@ -90,11 +123,15 @@ function report(target: Types.IStackViewport): void {
   // Our points have the centre of the first pixel at (0, 0), as the image data has. The
   // rendering without a GPU counts from the corner of that pixel.
   const half = target['useCPURendering'] ? 0.5 : 0
+  const spacing = calibration(image.imageId)
+  const file = fileOf(image.imageId)
   watcher?.({
     instance: image.imageId.slice(toImageId('').length),
     rows: image.rows,
     columns: image.columns,
-    calibration: calibration(image.imageId),
+    calibration: spacing,
+    colour: image.numberOfComponents! > 1,
+    roi: (a, b) => ellipse(values(image, file), a, b, spacing),
     toCanvas: ({ x, y }) =>
       target.worldToCanvas(data.indexToWorld!([x + half, y + half, 0]) as Types.Point3),
     toImage: (at) => {
