@@ -38,6 +38,7 @@ const kinds: Partial<Record<Tool, Measurement['kind']>> = {
   ROI: 'roi',
 }
 const COLOUR = 'ROI needs a greyscale image.'
+const HINT = 'Point at the image to see the position and value.'
 
 /** The CT presets as name, width and level, in the order of their keys 1 to 5. */
 const presets = [
@@ -119,6 +120,10 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
   const [refused, setRefused] = useState('')
   /** Read out once a measurement is finished, not at each step of its drawing. */
   const [finished, setFinished] = useState('')
+  /** The pointer's place in the image area, while it is there. */
+  const [pointer, setPointer] = useState<[number, number]>()
+  /** The image whose new measurement, or refusal, keeps the line until the pointer moves. */
+  const [held, setHeld] = useState('')
 
   /** A move by hand, which stops the playback. */
   const move = (to: (from: number) => number) =>
@@ -304,7 +309,10 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
       if (playing) move(() => drawn.index)
       setFinished('')
       setRefused('')
-      if (kind === 'roi' && onScreen.colour) return setRefused(onScreen.instance)
+      if (kind === 'roi' && onScreen.colour) {
+        setHeld(onScreen.instance)
+        return setRefused(onScreen.instance)
+      }
       const a = within(point, onScreen)
       if (kind !== 'angle')
         sketch({ kind, instance: onScreen.instance, points: [a, a] })
@@ -314,22 +322,25 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
     drag.current = { tool, from: at, at, start: voi!, step: drawn.window!.width / 500, instance }
   }
   function onPointerMove(event: React.PointerEvent) {
-    const held = drag.current
+    const dragged = drag.current
     const at = place(event)
+    setPointer(at)
+    // A release is not a move, nor is the drag after a refused press.
+    if (event.type === 'pointermove' && (dragged || !(event.buttons & 1))) setHeld('')
     // Between the clicks of an angle its next arm follows the pointer.
-    if (!held) return pending.current?.kind === 'angle' ? point(at) : undefined
+    if (!dragged) return pending.current?.kind === 'angle' ? point(at) : undefined
     const released = (event.buttons & 1) === 0
-    if (held.instance) {
-      if (held.instance !== onScreen?.instance) return
-      return held.tool === 'Angle' ? point(at, released) : stretch(at, released)
+    if (dragged.instance) {
+      if (dragged.instance !== onScreen?.instance) return
+      return dragged.tool === 'Angle' ? point(at, released) : stretch(at, released)
     }
     // Also sent when another button is pressed: without a move nothing changes.
-    if (at[0] === held.at[0] && at[1] === held.at[1]) return
-    if (held.tool === 'Pan') {
-      const before = held.at
+    if (at[0] === dragged.at[0] && at[1] === dragged.at[1]) return
+    if (dragged.tool === 'Pan') {
+      const before = dragged.at
       withViewport((loaded) => loaded.pan(before, at))
     } else {
-      const { start, step, from } = held
+      const { start, step, from } = dragged
       // Whole units, unless a pixel is less than one.
       const by = (pixels: number) => (step < 1 ? pixels * step : Math.round(pixels * step))
       choose({
@@ -338,7 +349,7 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
         center: start.center + by(at[1] - from[1]),
       })
     }
-    held.at = at
+    dragged.at = at
   }
   /** Moves the next point of an angle, and sets it when it was clicked. */
   function point(at: [number, number], clicked = false) {
@@ -388,6 +399,7 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
     if (!text) return
     onMeasurements((all) => ({ ...all, [instance]: [...(all[instance] ?? []), measurement] }))
     setFinished(text.line)
+    setHeld(instance)
   }
   function textOf(measurement: Measurement, { calibration }: View): MeasureText | undefined {
     const { points } = measurement
@@ -411,12 +423,15 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
         return [{ kind, points: distinct.map(onScreen.toCanvas), label }]
       })
     : []
-  // Of the last one that has a value.
-  const readout = onScreen
-    ? refused === onScreen.instance
-      ? COLOUR
-      : all.map((measurement) => textOf(measurement, onScreen)?.line).findLast(Boolean)
-    : undefined
+  /** The line under the playback bar. */
+  function lineText(view: View): string {
+    // Of the last one that has a value.
+    const last = all.map((measurement) => textOf(measurement, view)?.line).findLast(Boolean)
+    const fresh = held === view.instance ? (refused === view.instance ? COLOUR : last) : undefined
+    const drawn = drawing && textOf(drawing, view)?.line
+    return drawn ?? fresh ?? (pointer && view.read(pointer)) ?? last ?? HINT
+  }
+  const readout = onScreen ? lineText(onScreen) : HINT
   function clear() {
     if (!onScreen || !kept.length) return
     drop()
@@ -505,6 +520,7 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
         onPointerMove={onPointerMove}
         // The release has a position of its own, which no move may have told.
         onPointerUp={onPointerMove}
+        onPointerLeave={() => setPointer(undefined)}
         // Also when the left button is let go outside, or while another one is still held.
         onLostPointerCapture={release}
       >
@@ -560,7 +576,7 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
           Image {at + 1} of {images}
         </span>
       </div>
-      {/* The last measurement of the image; its height is kept when there is none. */}
+      {/* The pointer's position and value, or a measurement. Not read out: it changes with each move. */}
       <p className="readout">{readout}</p>
       <span className="announce" aria-live="polite">
         {refused && refused === onScreen?.instance ? COLOUR : finished}

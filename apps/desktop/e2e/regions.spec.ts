@@ -11,6 +11,7 @@ import {
   draw,
   ends,
   fitted,
+  HINT,
   labels,
   lines,
   moveTo,
@@ -119,7 +120,8 @@ test('builds an angle click by click: arms follow, and a click on the last point
   await moveTo(page, corner)
   await expect(lines(page)).toHaveCount(1)
   await expect(labels(page)).toHaveCount(0)
-  await expect(readout(page)).toHaveText('')
+  // Nothing to measure yet: the pointer is read.
+  await expect(readout(page)).toHaveText('x 20, y 32 · value 1000.0')
   await expect(clear(page)).toBeDisabled()
 
   await click(page, corner)
@@ -133,11 +135,10 @@ test('builds an angle click by click: arms follow, and a click on the last point
   await click(page, last)
   await expect(announced(page)).toHaveText(/^Angle: /)
   await expect(clear(page)).toBeEnabled()
-  // Finished: the pointer moves nothing.
-  const shown = await readout(page).textContent()
+  // Finished: the pointer moves no arm, and is read again.
   await moveTo(page, canvas(home, 60, 60))
   await expect(lines(page)).toHaveCount(2)
-  await expect(readout(page)).toHaveText(shown!)
+  await expect(readout(page)).toHaveText('x 60, y 60 · value 1000.0')
 
   // Later points outside the image are moved onto it.
   await clear(page).click()
@@ -439,20 +440,22 @@ test('keeps both corners of a region on the image, and adds none without a pixel
   const box = (await area(page).boundingBox())!
   const side = Math.min(box.width, box.height)
   const home = { left: (box.width - side) / 2, top: (box.height - side) / 2, dx: side / 8, dy: side / 8 }
-  for (const [from, to] of [
-    [canvas(home, 2, 2), canvas(home, 2, 2)],
+  // Each drag, and the line where it ends.
+  const at = (x: number, y: number) => `x ${x}, y ${y} · value 1000.0`
+  for (const [from, to, line] of [
+    [canvas(home, 2, 2), canvas(home, 2, 2), at(2, 2)],
     // No height, no width.
-    [canvas(home, 1, 2), canvas(home, 5, 2)],
-    [canvas(home, 2, 1), canvas(home, 2, 5)],
+    [canvas(home, 1, 2), canvas(home, 5, 2), at(5, 2)],
+    [canvas(home, 2, 1), canvas(home, 2, 5), at(2, 5)],
     // Between pixel centres.
-    [canvas(home, 2.2, 2.2), canvas(home, 2.8, 2.8)],
+    [canvas(home, 2.2, 2.2), canvas(home, 2.8, 2.8), at(3, 3)],
     // Both corners beside the image: they are moved onto one edge.
-    [[home.left - 40, 20], [home.left - 10, 200]],
+    [[home.left - 40, 20], [home.left - 10, 200], HINT],
   ] as const) {
     await draw(page, from, to)
     await expect(ovals(page)).toHaveCount(0)
     await expect(clear(page)).toBeDisabled()
-    await expect(readout(page)).toHaveText('')
+    await expect(readout(page)).toHaveText(line)
   }
   // Started and ended outside: the whole image, 8 by 8 pixels of 1 mm.
   await draw(page, [home.left - 20, 1], [box.width + 100, box.height + 100])
@@ -494,14 +497,14 @@ test('takes no region of a colour image, and says why', async ({ app, page, data
   await expect(clear(page)).toBeDisabled()
   // Another tool: the reason goes, and a length works on it.
   await page.keyboard.press('m')
-  await expect(readout(page)).toHaveText('')
+  await expect(readout(page)).toHaveText('x 40, y 40 · value 90, 90, 90')
   await draw(page, canvas(home, 10, 10), canvas(home, 40, 40))
   await expect(readout(page)).toHaveText(/^Distance: /)
   await page.keyboard.press('r')
   await draw(page, canvas(home, 10, 10), canvas(home, 40, 40))
   await expect(readout(page)).toHaveText('ROI needs a greyscale image.')
   await rows(page).nth(1).click()
-  await expect(readout(page)).toHaveText('')
+  await expect(readout(page)).toHaveText(HINT)
   expect(errors).toEqual([])
 })
 
@@ -523,16 +526,20 @@ test('keeps the three kinds together, the line below of the last, and Clear remo
   await expect(readout(page)).toHaveText(/^Distance: /)
   await expect(labels(page)).toHaveText([/^Mean /, / deg$/, / mm$/])
   await page.keyboard.press('ArrowDown')
-  await expect(readout(page)).toHaveText('')
+  await expect(readout(page)).toHaveText('x 48, y 55 · value 1000.0')
   await draw(page, canvas(home, 8, 8), canvas(home, 48, 8))
   await page.keyboard.press('ArrowUp')
   await expect(labels(page)).toHaveCount(3)
+  // Beside the image again: the last of the three.
+  await expect(readout(page)).toHaveText('x 48, y 8 · value 1000.0')
+  await clear(page).focus()
+  await moveTo(page, [3, 3])
   await expect(readout(page)).toHaveText(/^Distance: /)
   await clear(page).click()
   await expect(labels(page)).toHaveCount(0)
   await expect(ovals(page)).toHaveCount(0)
   await expect(lines(page)).toHaveCount(0)
-  await expect(readout(page)).toHaveText('')
+  await expect(readout(page)).toHaveText(HINT)
   await page.keyboard.press('ArrowDown')
   await expect(labels(page)).toHaveCount(1)
   // Another study's opening drops them.

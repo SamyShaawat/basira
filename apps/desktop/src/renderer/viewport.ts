@@ -17,6 +17,7 @@ import {
   ellipse,
   type Image,
   type Point as ImagePoint,
+  pointText,
   type RoiStats,
 } from '../core/measure'
 
@@ -77,6 +78,8 @@ export type View = {
   colour: boolean
   /** The statistics of the oval region between two corners. */
   roi: (a: ImagePoint, b: ImagePoint) => RoiStats | undefined
+  /** The position and value at a place of the canvas; nothing outside the image. */
+  read: (at: Types.Point2) => string | undefined
   toCanvas: (point: ImagePoint) => Types.Point2
   toImage: (at: Types.Point2) => ImagePoint
 }
@@ -97,23 +100,27 @@ function calibration(imageId: string): Calibration {
   return calibrationOf(numbers(file?.PixelSpacing), numbers(file?.ImagerPixelSpacing))
 }
 
-/** The pixels of the image for core's statistics, so that no value is rescaled twice. */
+/** The pixels of the image for core's statistics and pointer line, so that no value is rescaled twice. */
 function values(image: Types.IImage, file: Record<string, unknown> | undefined): Image {
   const [slope] = numbers(file?.RescaleSlope)
   const [intercept] = numbers(file?.RescaleIntercept)
   const rescale = Number.isFinite(slope) && Number.isFinite(intercept) && slope !== 0
-  let pixels: ArrayLike<number> = image.getPixelData()
-  const plane = { rows: image.rows, columns: image.columns, modality: String(file?.Modality) }
+  const plane = {
+    pixels: image.getPixelData(),
+    components: image.numberOfComponents,
+    rows: image.rows,
+    columns: image.columns,
+    modality: String(file?.Modality),
+  }
   // As a rule the loader has rescaled the values while it decoded them.
-  if (!image.preScale?.scaled) return { pixels, ...plane, slope, intercept }
+  if (!image.preScale?.scaled) return { ...plane, slope, intercept }
   // On PET and dose images it may have multiplied them further: that is taken back.
   const { suvbw, doseGridScaling } = (image.preScale.scalingParameters ?? {}) as {
     suvbw?: number
     doseGridScaling?: number
   }
-  const factor = suvbw || doseGridScaling
-  if (factor) pixels = Float64Array.from(pixels, (value) => value / factor)
-  return { pixels, ...plane, ...(rescale && { slope: 1, intercept: 0 }) }
+  const factor = suvbw || doseGridScaling || 1
+  return { ...plane, factor, ...(rescale && { slope: 1, intercept: 0 }) }
 }
 
 function report(target: Types.IStackViewport): void {
@@ -125,6 +132,10 @@ function report(target: Types.IStackViewport): void {
   const half = target['useCPURendering'] ? 0.5 : 0
   const spacing = calibration(image.imageId)
   const file = fileOf(image.imageId)
+  const toImage = (at: Types.Point2) => {
+    const [x, y] = data.worldToIndex!(target.canvasToWorld(at))
+    return { x: x! - half, y: y! - half }
+  }
   watcher?.({
     instance: image.imageId.slice(toImageId('').length),
     rows: image.rows,
@@ -132,12 +143,10 @@ function report(target: Types.IStackViewport): void {
     calibration: spacing,
     colour: image.numberOfComponents! > 1,
     roi: (a, b) => ellipse(values(image, file), a, b, spacing),
+    read: (at) => pointText(values(image, file), toImage(at)),
     toCanvas: ({ x, y }) =>
       target.worldToCanvas(data.indexToWorld!([x + half, y + half, 0]) as Types.Point3),
-    toImage: (at) => {
-      const [x, y] = data.worldToIndex!(target.canvasToWorld(at))
-      return { x: x! - half, y: y! - half }
-    },
+    toImage,
   })
 }
 
