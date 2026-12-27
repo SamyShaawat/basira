@@ -1595,7 +1595,9 @@ test('adds a custom model in a second window, as recorded, by the keyboard alone
   await expect(dialog(page).getByRole('tab')).toHaveText([
     'AI providers',
     'Custom models',
+    'Analysis',
     'Viewer',
+    'Summary',
     'Appearance',
   ])
   await tab(page, 'AI providers').focus()

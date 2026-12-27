@@ -47,7 +47,7 @@ No IPC, preload, API, database, MCP, CSP or dependency change.
 
 Compared with frame 68:
 
-- Only the tabs that work are shown: no Analysis or Summary.
+- The Analysis and Summary tabs came later, with [M5-13](M5-13-analysis-summary.md).
 - The window is narrower, and has no minimise or maximise button.
 - "Reset to defaults" is our addition.
 - The number fields show the system's spin buttons only at the pointer or focus, and all fields are a little lower than the recorded ones.

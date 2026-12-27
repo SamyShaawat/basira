@@ -1,6 +1,17 @@
 // The settings and their limits. What is stored is not trusted.
 import { MODEL_ID, otherLine, providerIds, providers, type ProviderId } from './providers'
 
+/** The languages a summary can be written in. */
+export const languages = {
+  en: 'English',
+  es: 'Spanish',
+  fr: 'French',
+  de: 'German',
+  zh: 'Chinese',
+  ja: 'Japanese',
+  ar: 'Arabic',
+} as const
+
 /** A model the user added: `model` is its exact id. */
 export type Custom = { provider: ProviderId; name: string; model: string }
 
@@ -18,6 +29,21 @@ export type Settings = {
   /** A line, or '=' and the id of a custom model. */
   models: Record<ProviderId, string>
   custom: Custom[]
+  /** The Analysis and Summary tabs. Kept for analysis and summaries, which do not exist yet. */
+  auto: boolean
+  measure: boolean
+  sample: boolean
+  percent: number
+  min: number
+  max: number
+  score: boolean
+  threshold: number
+  batch: number
+  delay: number
+  language: keyof typeof languages
+  tokens: number
+  withMeasurements: boolean
+  withImages: boolean
 }
 
 const models = (pick: (provider: (typeof providers)[number]) => string) =>
@@ -32,6 +58,20 @@ export const defaults: Settings = {
   provider: 'openai',
   models: models((p) => p.models[0].id),
   custom: [],
+  auto: false,
+  measure: false,
+  sample: false,
+  percent: 10,
+  min: 6,
+  max: 30,
+  score: false,
+  threshold: 0.15,
+  batch: 10,
+  delay: 500,
+  language: 'en',
+  tokens: 4096,
+  withMeasurements: true,
+  withImages: true,
 }
 
 /** The lowest and the highest whole number of each. */
@@ -39,10 +79,21 @@ export const limits = {
   width: [1, 65535],
   center: [-32768, 32767],
   rate: [1, 60],
+  percent: [1, 100],
+  // 32 is the most images a sampled analysis sends (ORC-11).
+  min: [1, 32],
+  max: [1, 32],
+  batch: [1, 50],
+  delay: [0, 10000],
+  tokens: [256, 32768],
 } as const
 
 export const within = (value: unknown, [min, max]: readonly [number, number]): value is number =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max
+
+/** The content score threshold: 0 to 1, with at most two decimals. */
+export const fraction = (value: unknown): value is number =>
+  typeof value === 'number' && value >= 0 && value <= 1 && Number(value.toFixed(2)) === value
 
 export const MAX_CUSTOM = 100
 
@@ -81,6 +132,11 @@ export function parseSettings(text: string | null): Settings {
   const number = (key: keyof typeof limits) =>
     within(stored[key], limits[key]) ? (stored[key] as number) : defaults[key]
   const custom = customModels(stored.custom)
+  // Only the opposite of the default, exactly, changes a box.
+  const box = (key: 'auto' | 'measure' | 'sample' | 'score' | 'withMeasurements' | 'withImages') =>
+    stored[key] === !defaults[key] ? !defaults[key] : defaults[key]
+  // Two numbers that contradict each other are both unusable.
+  const ordered = number('min') <= number('max')
   return {
     width: number('width'),
     center: number('center'),
@@ -100,5 +156,21 @@ export function parseSettings(text: string | null): Settings {
       return typeof id === 'string' && otherLine.test(id) ? id : defaults.models[p.id]
     }),
     custom,
+    auto: box('auto'),
+    measure: box('measure'),
+    sample: box('sample'),
+    percent: number('percent'),
+    min: ordered ? number('min') : defaults.min,
+    max: ordered ? number('max') : defaults.max,
+    score: box('score'),
+    threshold: fraction(stored.threshold) ? stored.threshold : defaults.threshold,
+    batch: number('batch'),
+    delay: number('delay'),
+    language:
+      (Object.keys(languages) as Settings['language'][]).find((id) => id === stored.language) ??
+      defaults.language,
+    tokens: number('tokens'),
+    withMeasurements: box('withMeasurements'),
+    withImages: box('withImages'),
   }
 }

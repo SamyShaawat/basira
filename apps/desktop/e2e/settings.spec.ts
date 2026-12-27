@@ -1,5 +1,5 @@
 // The Settings window and what its values change. Grey values are computed here and read back.
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { dicom, type Fields } from '../test/dicom'
 import { expect, launch, lowContrast, openFolder, prepared, test, write } from './app'
@@ -19,7 +19,7 @@ import {
   tools,
 } from './drawing'
 
-const SHOWN = ['AI providers', 'Custom models', 'Viewer', 'Appearance']
+const SHOWN = ['AI providers', 'Custom models', 'Analysis', 'Viewer', 'Summary', 'Appearance']
 const html = (page: Page) => page.locator('html')
 const menu = (page: Page, name: string) =>
   page.getByRole('menubar').getByRole('menuitem', { name, exact: true })
@@ -137,11 +137,15 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
   await tab(page, 'AI providers').focus()
   for (const [key, name] of [
     ['ArrowRight', 'Custom models'],
+    ['ArrowRight', 'Analysis'],
     ['ArrowRight', 'Viewer'],
+    ['ArrowRight', 'Summary'],
     ['ArrowRight', 'Appearance'],
     ['ArrowRight', 'AI providers'],
     ['ArrowLeft', 'Appearance'],
+    ['ArrowLeft', 'Summary'],
     ['ArrowLeft', 'Viewer'],
+    ['ArrowLeft', 'Analysis'],
     ['ArrowLeft', 'Custom models'],
     ['Home', 'AI providers'],
     ['End', 'Appearance'],
@@ -157,6 +161,12 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
   await selected('Appearance')
   await advanced(page).check()
   await selected('Appearance')
+  for (const gone of ['Custom models', 'Analysis', 'Viewer', 'Summary']) {
+    await tab(page, gone).click()
+    await advanced(page).uncheck()
+    await selected('Appearance')
+    await advanced(page).check()
+  }
   // Unchecking moves only away from the tab that goes.
   await tab(page, 'AI providers').click()
   await advanced(page).uncheck()
@@ -380,6 +390,7 @@ test('keeps its keys from the viewer', async ({ app, page }) => {
   await tab(page, 'Appearance').focus()
   for (const key of keys) await page.keyboard.press(key)
   await tab(page, 'Appearance').press('ArrowLeft')
+  await tab(page, 'Summary').press('ArrowLeft')
   await width(page).fill('')
   await width(page).pressSequentially('12345')
   await expect(width(page)).toHaveValue('12345')
@@ -424,6 +435,379 @@ test('draws no text on the image, with the metadata overlay on or off', async ({
   await overlay(page).uncheck()
   await save(page)
   expect((await looks()).equals(on)).toBe(true)
+})
+
+// The Analysis and Summary tabs, written out as recorded.
+const BOXES = {
+  auto: 'Auto-analyze on open',
+  measure: 'Enable AI auto-measurements (approximate)',
+  sample: 'Use representative slices (fast)',
+  score: 'Use content-aware scoring (skip air/background slices)',
+  withMeasurements: 'Include measurements in summary',
+  withImages: 'Include key images in summary',
+} as const
+/** Text, default, limits and another good value of each number field. */
+const NUMBERS = {
+  percent: ['Representative sample percent:', '10', 1, 100, '25'],
+  min: ['Representative min slices:', '6', 1, 32, '4'],
+  max: ['Representative max slices:', '30', 1, 32, '20'],
+  threshold: ['Content score threshold:', '0.15', 0, 1, '0.4'],
+  batch: ['Slides per batch:', '10', 1, 50, '5'],
+  delay: ['Delay between slides (ms):', '500', 0, 10000, '250'],
+  tokens: ['Max tokens:', '4096', 256, 32768, '2000'],
+} as const
+type Numbered = keyof typeof NUMBERS
+const box = (page: Page, key: keyof typeof BOXES) =>
+  dialog(page).getByRole('checkbox', { name: BOXES[key], exact: true })
+const numberField = (page: Page, key: Numbered) =>
+  dialog(page).getByLabel(NUMBERS[key][0], { exact: true })
+const language = (page: Page) => dialog(page).getByLabel('Summary language:')
+const analysis = (page: Page) => dialog(page).getByRole('tabpanel', { name: 'Analysis' })
+
+async function showTab(page: Page, name: string) {
+  await show(page)
+  await advanced(page).check()
+  await tab(page, name).click()
+}
+
+async function expectAnalysisDefaults(page: Page) {
+  await tab(page, 'Analysis').click()
+  for (const key of ['auto', 'measure', 'sample', 'score'] as const)
+    await expect(box(page, key)).not.toBeChecked()
+  for (const key of Object.keys(NUMBERS) as Numbered[])
+    await expect(numberField(page, key)).toHaveValue(NUMBERS[key][1])
+  await expect(language(page)).toHaveValue('en')
+  await tab(page, 'Summary').click()
+  await expect(box(page, 'withMeasurements')).toBeChecked()
+  await expect(box(page, 'withImages')).toBeChecked()
+}
+
+/** Every value of both tabs, away from its default. */
+async function changeAll(page: Page) {
+  await tab(page, 'Analysis').click()
+  for (const key of ['auto', 'measure', 'sample', 'score'] as const) await box(page, key).check()
+  for (const key of Object.keys(NUMBERS) as Numbered[])
+    await numberField(page, key).fill(NUMBERS[key][4])
+  await language(page).selectOption('Arabic')
+  await tab(page, 'Summary').click()
+  await box(page, 'withMeasurements').uncheck()
+  await box(page, 'withImages').uncheck()
+}
+
+async function expectChanged(page: Page) {
+  await tab(page, 'Analysis').click()
+  for (const key of ['auto', 'measure', 'sample', 'score'] as const)
+    await expect(box(page, key)).toBeChecked()
+  for (const key of Object.keys(NUMBERS) as Numbered[])
+    await expect(numberField(page, key)).toHaveValue(NUMBERS[key][4])
+  await expect(language(page)).toHaveValue('ar')
+  await tab(page, 'Summary').click()
+  await expect(box(page, 'withMeasurements')).not.toBeChecked()
+  await expect(box(page, 'withImages')).not.toBeChecked()
+}
+
+test('shows the Analysis and Summary tabs as recorded, with their defaults', async ({ page }) => {
+  await showTab(page, 'Analysis')
+  await expect(analysis(page).locator('label')).toHaveText([
+    BOXES.auto,
+    BOXES.measure,
+    BOXES.sample,
+    NUMBERS.percent[0],
+    NUMBERS.min[0],
+    NUMBERS.max[0],
+    BOXES.score,
+    NUMBERS.threshold[0],
+    NUMBERS.batch[0],
+    NUMBERS.delay[0],
+    'Summary language:',
+    NUMBERS.tokens[0],
+  ])
+  await expect(language(page).locator('option')).toHaveText([
+    'English',
+    'Spanish',
+    'French',
+    'German',
+    'Chinese',
+    'Japanese',
+    'Arabic',
+  ])
+  expect(
+    await language(page)
+      .locator('option')
+      .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)),
+  ).toEqual(['en', 'es', 'fr', 'de', 'zh', 'ja', 'ar'])
+  await expectAnalysisDefaults(page)
+  await expect(dialog(page).getByRole('tabpanel', { name: 'Summary' }).locator('label')).toHaveText([
+    BOXES.withMeasurements,
+    BOXES.withImages,
+  ])
+
+  // By the keyboard, in the order shown; the disabled box is passed over.
+  await tab(page, 'Analysis').click()
+  const tabbed = async (targets: Locator[]) => {
+    for (const target of targets) {
+      await page.keyboard.press('Tab')
+      await expect(target).toBeFocused()
+    }
+  }
+  await tabbed([
+    box(page, 'auto'),
+    box(page, 'measure'),
+    box(page, 'sample'),
+    numberField(page, 'percent'),
+    numberField(page, 'min'),
+    numberField(page, 'max'),
+    numberField(page, 'threshold'),
+    numberField(page, 'batch'),
+    numberField(page, 'delay'),
+    language(page),
+    numberField(page, 'tokens'),
+  ])
+  await tab(page, 'Summary').click()
+  await tabbed([box(page, 'withMeasurements'), box(page, 'withImages')])
+})
+
+test('offers content scoring only with representative slices, and keeps its value', async ({
+  page,
+}) => {
+  await showTab(page, 'Analysis')
+  await expect(box(page, 'score')).toBeDisabled()
+  // As recorded, the threshold is not.
+  await expect(numberField(page, 'threshold')).toBeEnabled()
+  await box(page, 'sample').check()
+  await box(page, 'score').check()
+  await box(page, 'sample').uncheck()
+  await expect(box(page, 'score')).toBeDisabled()
+  await expect(box(page, 'score')).toBeChecked()
+  await save(page)
+  await showTab(page, 'Analysis')
+  await expect(box(page, 'score')).toBeDisabled()
+  await expect(box(page, 'score')).toBeChecked()
+  await box(page, 'sample').check()
+  await expect(box(page, 'score')).toBeEnabled()
+  await expect(box(page, 'score')).toBeChecked()
+})
+
+test('refuses a wrong value of the Analysis tab at its field', async ({ page }) => {
+  await showTab(page, 'Analysis')
+  const whole = (key: Numbered) => `Enter a whole number from ${NUMBERS[key][2]} to ${NUMBERS[key][3]}.`
+  const share = 'Enter a number from 0 to 1, with at most two decimals.'
+  const refused = async (key: Numbered, message: string) => {
+    await button(page, 'Save').click()
+    await expect(dialog(page).getByRole('alert')).toHaveText(message)
+    await expect(numberField(page, key)).toBeFocused()
+    await expect(numberField(page, key)).toHaveAttribute('aria-invalid', 'true')
+    await expect(numberField(page, key)).toHaveAccessibleDescription(message)
+    expect(await stored(page)).toBeNull()
+  }
+  for (const key of Object.keys(NUMBERS) as Numbered[]) {
+    const [, good, low, high] = NUMBERS[key]
+    const [wrong, message] =
+      key === 'threshold'
+        ? [['', '-0.01', '1.01', '0.155'], share]
+        : [['', String(low - 1), String(high + 1), `${low + 1}.5`], whole(key)]
+    for (const value of wrong) {
+      await numberField(page, key).fill(value)
+      await refused(key, message)
+    }
+    // What is no number at all.
+    await numberField(page, key).fill('')
+    await numberField(page, key).pressSequentially('1e')
+    await refused(key, message)
+    await numberField(page, key).fill(good)
+    await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+  }
+
+  // A minimum above the maximum; the message goes when either changes.
+  for (const mended of ['min', 'max'] as const) {
+    await numberField(page, 'min').fill('21')
+    await numberField(page, 'max').fill('20')
+    await refused('max', 'Enter at least the minimum of 21.')
+    await numberField(page, mended).fill(mended === 'min' ? '20' : '21')
+    await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+    await expect(numberField(page, 'max')).toHaveAttribute('aria-invalid', 'false')
+  }
+
+  // From another tab, also a hidden one; the Analysis tab comes before the Viewer tab.
+  await numberField(page, 'tokens').fill('1')
+  await tab(page, 'Viewer').click()
+  await rate(page).fill('61')
+  for (const from of ['Viewer', 'Summary', 'Appearance']) {
+    await tab(page, from).click()
+    if (from === 'Appearance') await advanced(page).uncheck()
+    await button(page, 'Save').click()
+    await expect(tab(page, 'Analysis')).toHaveAttribute('aria-selected', 'true')
+    await expect(numberField(page, 'tokens')).toBeFocused()
+    await expect(dialog(page).getByRole('alert')).toHaveText(whole('tokens'))
+  }
+  await numberField(page, 'tokens').fill('256')
+  await button(page, 'Save').click()
+  await expect(tab(page, 'Viewer')).toHaveAttribute('aria-selected', 'true')
+  await expect(rate(page)).toBeFocused()
+  await rate(page).fill('10')
+
+  // Both ends of each range are taken.
+  for (const end of [2, 3] as const) {
+    await tab(page, 'Analysis').click()
+    for (const key of Object.keys(NUMBERS) as Numbered[])
+      await numberField(page, key).fill(String(NUMBERS[key][end]))
+    await save(page)
+    await showTab(page, 'Analysis')
+    for (const key of Object.keys(NUMBERS) as Numbered[])
+      await expect(numberField(page, key)).toHaveValue(String(NUMBERS[key][end]))
+  }
+  await numberField(page, 'threshold').fill('0.15')
+  await save(page)
+  expect(JSON.parse((await stored(page))!)).toMatchObject({ threshold: 0.15, min: 32, max: 32 })
+})
+
+test('keeps the Analysis and Summary values only at Save, and Reset gives the defaults', async ({
+  page,
+}) => {
+  await expect(menu(page, 'File')).toBeVisible()
+  const requests: string[] = []
+  page.on('request', (request) => requests.push(request.url()))
+  for (const close of [
+    () => page.keyboard.press('Escape'),
+    () => button(page, 'Cancel').click(),
+  ]) {
+    await showTab(page, 'Analysis')
+    await changeAll(page)
+    await close()
+    expect(await stored(page)).toBeNull()
+    await showTab(page, 'Analysis')
+    await expectAnalysisDefaults(page)
+    await page.keyboard.press('Escape')
+  }
+  await showTab(page, 'Analysis')
+  await changeAll(page)
+  await save(page)
+  await showTab(page, 'Analysis')
+  await expectChanged(page)
+
+  const before = await stored(page)
+  await button(page, 'Reset to defaults').click()
+  await expectAnalysisDefaults(page)
+  expect(await stored(page)).toBe(before)
+  await save(page)
+  await showTab(page, 'Analysis')
+  await expectAnalysisDefaults(page)
+  expect(requests).toEqual([])
+})
+
+test('keeps the Analysis and Summary values over a restart, and reads what is damaged or old', async ({
+  userData,
+}) => {
+  const run = async (act: (page: Page) => Promise<void>) => {
+    const app = await launch(userData)
+    try {
+      const page = await app.firstWindow()
+      await page.waitForLoadState('domcontentloaded')
+      await act(page)
+    } finally {
+      await app.close()
+    }
+  }
+  const put = (page: Page, value: object) =>
+    page.evaluate((text) => localStorage.setItem('settings', text), JSON.stringify(value))
+  await run(async (page) => {
+    await showTab(page, 'Analysis')
+    await changeAll(page)
+    await save(page)
+  })
+  await run(async (page) => {
+    await showTab(page, 'Analysis')
+    await expectChanged(page)
+    await put(page, {
+      advanced: true,
+      auto: 'true',
+      measure: 1,
+      sample: null,
+      percent: 101,
+      min: 20,
+      max: 10,
+      score: 'yes',
+      threshold: 0.155,
+      batch: '5',
+      delay: -1,
+      language: 'it',
+      tokens: 255,
+      withMeasurements: 0,
+      withImages: 'false',
+    })
+  })
+  await run(async (page) => {
+    await show(page)
+    await expectAnalysisDefaults(page)
+    // As the release before stored it, without these keys.
+    await put(page, { width: 1500, center: -600, rate: 30, advanced: true, overlay: false })
+  })
+  await run(async (page) => {
+    await show(page)
+    await expectAnalysisDefaults(page)
+    await tab(page, 'Viewer').click()
+    await expectValues(page, ['1500', '-600', '30'])
+    await expect(overlay(page)).not.toBeChecked()
+  })
+})
+
+test('keeps one height of all tabs, and scrolls where the page is low', async ({ app, page }) => {
+  const size = async (width: number, height: number) => {
+    await app.evaluate(
+      ({ BrowserWindow }, [width, height]) =>
+        BrowserWindow.getAllWindows()[0]!.setContentSize(width!, height!),
+      [width, height],
+    )
+    await expect.poll(() => page.evaluate(() => innerHeight)).toBe(height)
+  }
+  await size(1440, 900)
+  await showTab(page, 'Analysis')
+  const measure = async () => {
+    const found = []
+    for (const name of SHOWN) {
+      await tab(page, name).click()
+      const panel = await dialog(page)
+        .getByRole('tabpanel')
+        .evaluate((element) => [element.clientHeight, element.scrollHeight])
+      found.push({ name, box: (await dialog(page).boundingBox())!.height, fits: panel[1]! <= panel[0]! })
+    }
+    return found
+  }
+  const tall = await measure()
+  expect(new Set(tall.map((t) => t.box)).size).toBe(1)
+  expect(tall.filter((t) => !t.fits)).toEqual([])
+  // The tab names are in one row, each on one line.
+  const names = await tabs(page).evaluateAll((all) =>
+    all.map((one) => {
+      const text = document.createRange()
+      text.selectNodeContents(one)
+      return { top: one.getBoundingClientRect().top, lines: text.getClientRects().length }
+    }),
+  )
+  expect(new Set(names.map((name) => name.top)).size).toBe(1)
+  expect(names.map((name) => name.lines)).toEqual(SHOWN.map(() => 1))
+
+  // All of it still fits at the smallest window.
+  await size(1024, 700)
+  expect((await measure()).filter((t) => !t.fits)).toEqual([])
+  // Zoomed there, the page is lower than the tab, which scrolls.
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]!.webContents.setZoomFactor(1.25),
+  )
+  await expect.poll(() => page.evaluate(() => innerHeight)).toBe(560)
+  const low = await measure()
+  expect(new Set(low.map((t) => t.box)).size).toBe(1)
+  expect(low.find((t) => t.name === 'Analysis')!.fits).toBe(false)
+  await tab(page, 'Analysis').click()
+  await numberField(page, 'tokens').focus()
+  for (const target of [
+    numberField(page, 'tokens'),
+    button(page, 'Save'),
+    button(page, 'Cancel'),
+    advanced(page),
+    tab(page, 'Analysis'),
+  ])
+    await expect(target).toBeInViewport({ ratio: 1 })
 })
 
 /** Notes when each image number is shown. */

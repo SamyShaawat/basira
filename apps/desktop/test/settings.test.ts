@@ -11,6 +11,20 @@ test('reads what was stored', () => {
     provider: 'gemini',
     models: { ...defaults.models, gemini: '=gemini-9-mine' },
     custom: [{ provider: 'gemini', name: 'Mine', model: 'gemini-9-mine' }],
+    auto: true,
+    measure: true,
+    sample: true,
+    percent: 100,
+    min: 32,
+    max: 32,
+    score: true,
+    threshold: 0.07,
+    batch: 50,
+    delay: 0,
+    language: 'ja',
+    tokens: 32768,
+    withMeasurements: false,
+    withImages: false,
   }
   expect(parseSettings(JSON.stringify(stored))).toEqual(stored)
 })
@@ -21,10 +35,14 @@ test('gives the defaults for nothing and for damaged text', () => {
 })
 
 test('keeps both ends of each limit, and refuses what lies outside or is no whole number', () => {
-  for (const key of ['width', 'center', 'rate'] as const) {
+  for (const key of Object.keys(limits) as (keyof typeof limits)[]) {
     const [min, max] = limits[key]
-    for (const value of [min, max])
-      expect(parseSettings(JSON.stringify({ [key]: value }))[key]).toBe(value)
+    // A minimum or maximum alone at an end would contradict the other's default.
+    const also = key === 'min' ? { max } : key === 'max' ? { min } : {}
+    for (const value of [min, max]) {
+      const other = key === 'min' || key === 'max' ? { min: value, max: value } : also
+      expect(parseSettings(JSON.stringify({ ...other, [key]: value }))[key]).toBe(value)
+    }
     for (const value of [min - 1, max + 1, min + 0.5, String(min + 1), null, true])
       expect(parseSettings(JSON.stringify({ [key]: value }))[key], `${key} ${value}`).toBe(
         defaults[key],
@@ -99,4 +117,39 @@ test('takes a custom model as the default only of the provider that has it', () 
   expect(custom([mine], { gemini: chosen }).models.gemini).toBe('flash')
   expect(custom([], { openai: chosen }).models.openai).toBe('astra')
   expect(custom([mine], { openai: '=other' }).models.openai).toBe('astra')
+})
+
+const read = (stored: object) => parseSettings(JSON.stringify(stored))
+
+test('takes a box of the Analysis and Summary tabs only at the exact opposite of its default', () => {
+  for (const key of ['auto', 'measure', 'sample', 'score', 'withMeasurements', 'withImages'] as const) {
+    const off = defaults[key]
+    expect(off).toBe(key.startsWith('with'))
+    expect(read({ [key]: !off })[key]).toBe(!off)
+    for (const value of [off, null, 0, 1, '', 'true', 'false'])
+      expect(read({ [key]: value })[key], `${key} ${value}`).toBe(off)
+  }
+})
+
+test('takes a threshold from 0 to 1 with at most two decimals', () => {
+  for (const threshold of [0, 0.01, 0.15, 0.57, 0.99, 1])
+    expect(read({ threshold }).threshold).toBe(threshold)
+  for (const threshold of [-0.01, 1.01, 0.155, '0.5', null, true])
+    expect(read({ threshold }).threshold, String(threshold)).toBe(0.15)
+})
+
+test('gives both slice limits their defaults when the minimum is above the maximum', () => {
+  expect(read({ min: 21, max: 20 })).toMatchObject({ min: 6, max: 30 })
+  expect(read({ min: 31 })).toMatchObject({ min: 6, max: 30 })
+  expect(read({ max: 5 })).toMatchObject({ min: 6, max: 30 })
+  expect(read({ min: 20, max: 20 })).toMatchObject({ min: 20, max: 20 })
+})
+
+test('reads a known summary language, and keeps the rest of an older text', () => {
+  for (const language of ['en', 'es', 'fr', 'de', 'zh', 'ja', 'ar'])
+    expect(read({ language }).language).toBe(language)
+  for (const language of ['it', 'English', 'toString', 1, null])
+    expect(read({ language }).language, String(language)).toBe('en')
+  const older = { width: 1500, center: -600, rate: 30, advanced: true, overlay: false }
+  expect(read(older)).toEqual({ ...defaults, ...older })
 })

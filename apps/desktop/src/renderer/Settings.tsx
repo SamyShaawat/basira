@@ -1,33 +1,48 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { keyText, providers, type Models, type ProviderId } from '../core/providers'
-import { defaults, limits, type Settings as Values, within } from '../core/settings'
+import {
+  defaults,
+  fraction,
+  languages,
+  limits,
+  type Settings as Values,
+  within,
+} from '../core/settings'
 import { Dialog } from './Dialog'
 import { CustomModels } from './CustomModels'
 import { badKey, type KeyDraft, Providers } from './Providers'
 import type { Theme } from './theme'
 import type { KeyList } from '../shared/ipc'
 
-const fields = [
-  ['width', 'Default window width:'],
-  ['center', 'Default window level:'],
-  ['rate', 'Playback speed (images per second):'],
-] as const
-type Field = (typeof fields)[number][0]
+/** The number fields, their tab and their text, in the order Save checks them. */
+const fields = {
+  percent: ['Analysis', 'Representative sample percent:'],
+  min: ['Analysis', 'Representative min slices:'],
+  max: ['Analysis', 'Representative max slices:'],
+  threshold: ['Analysis', 'Content score threshold:'],
+  batch: ['Analysis', 'Slides per batch:'],
+  delay: ['Analysis', 'Delay between slides (ms):'],
+  tokens: ['Analysis', 'Max tokens:'],
+  width: ['Viewer', 'Default window width:'],
+  center: ['Viewer', 'Default window level:'],
+  rate: ['Viewer', 'Playback speed (images per second):'],
+} as const
+type Field = keyof typeof fields
+const numbers = Object.keys(fields) as Field[]
 const titles = {
   Providers: 'AI providers',
   Custom: 'Custom models',
+  Analysis: 'Analysis',
   Viewer: 'Viewer',
+  Summary: 'Summary',
   Appearance: 'Appearance',
 }
 type Tab = keyof typeof titles
 
-/** The fields as they are typed. */
-const texts = ({ width, center, rate }: Values) => ({
-  width: String(width),
-  center: String(center),
-  rate: String(rate),
-})
+/** The number fields as they are typed. */
+const texts = (values: Values) =>
+  Object.fromEntries(numbers.map((key) => [key, String(values[key])])) as Record<Field, string>
 
 type Props = {
   settings: Values
@@ -38,16 +53,13 @@ type Props = {
 
 /** Nothing changes until Save, the keys included. */
 export function Settings({ settings, theme, onSave, onClose }: Props) {
-  const [draft, setDraft] = useState(() => {
-    const { advanced, overlay, provider, models, custom } = settings
-    return { ...texts(settings), theme, advanced, overlay, provider, models, custom }
-  })
+  const [draft, setDraft] = useState(() => ({ ...settings, ...texts(settings), theme }))
   const tabs: Tab[] = draft.advanced
-    ? ['Providers', 'Custom', 'Viewer', 'Appearance']
+    ? ['Providers', 'Custom', 'Analysis', 'Viewer', 'Summary', 'Appearance']
     : ['Providers', 'Appearance']
   const [tab, setTab] = useState<Tab>('Providers')
-  /** The first field that Save refused. */
-  const [wrong, setWrong] = useState<Field>()
+  /** The first field that Save refused, and why. */
+  const [wrong, setWrong] = useState<{ key: Field; message: string }>()
   const [keys, setKeys] = useState<KeyDraft>({ typed: {}, removed: {} })
   const [list, setList] = useState<KeyList>()
   const [keyError, setKeyError] = useState<string>()
@@ -110,17 +122,28 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
     document.getElementById(`tab-${next}`)!.focus()
   }
 
+  /** What is wrong with a number field, if anything. */
+  function problem(key: Field) {
+    const value = draft[key]
+    if (key === 'threshold')
+      return value && fraction(Number(value))
+        ? undefined
+        : 'Enter a number from 0 to 1, with at most two decimals.'
+    if (!value || !within(Number(value), limits[key]))
+      return `Enter a whole number from ${limits[key][0]} to ${limits[key][1]}.`
+    if (key === 'max' && Number(value) < Number(draft.min))
+      return `Enter at least the minimum of ${draft.min}.`
+  }
+
   async function save() {
     if (storing.current) return
-    const bad = fields.find(
-      ([key]) => !draft[key] || !within(Number(draft[key]), limits[key]),
-    )?.[0]
+    const bad = numbers.find(problem)
     if (bad) {
       // The field is shown before it takes the focus.
       flushSync(() => {
         setDraft((d) => ({ ...d, advanced: true }))
-        setTab('Viewer')
-        setWrong(bad)
+        setTab(fields[bad][0])
+        setWrong({ key: bad, message: problem(bad)! })
       })
       return document.getElementById(`setting-${bad}`)!.focus()
     }
@@ -131,12 +154,62 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
       storing.current = false
       if (!done) return
     }
-    const { width, center, rate, advanced, overlay, provider, models, custom } = draft
-    onSave(
-      { width: +width, center: +center, rate: +rate, advanced, overlay, provider, models, custom },
-      draft.theme,
+    const { theme: chosen, ...values } = draft
+    const typed = Object.fromEntries(numbers.map((key) => [key, Number(draft[key])]))
+    onSave({ ...values, ...(typed as Record<Field, number>) }, chosen)
+  }
+
+  function number(key: Field) {
+    const refused = wrong?.key === key
+    const [min, max] = key === 'threshold' ? [0, 1] : limits[key]
+    return (
+      <div className="field">
+        <label htmlFor={`setting-${key}`}>{fields[key][1]}</label>
+        <input
+          id={`setting-${key}`}
+          type="number"
+          min={min}
+          max={max}
+          step={key === 'threshold' ? 0.01 : 1}
+          value={draft[key]}
+          aria-invalid={refused}
+          aria-describedby={refused ? 'setting-error' : undefined}
+          onChange={(event) => {
+            setDraft({ ...draft, [key]: event.target.value })
+            // The message at the maximum is about the minimum too.
+            if (refused || (key === 'min' && wrong?.key === 'max')) setWrong(undefined)
+          }}
+        />
+        {refused && (
+          <p id="setting-error" role="alert">
+            {wrong.message}
+          </p>
+        )}
+      </div>
     )
   }
+
+  type Box =
+    | 'auto'
+    | 'measure'
+    | 'sample'
+    | 'score'
+    | 'overlay'
+    | 'withMeasurements'
+    | 'withImages'
+  const check = (key: Box, label: string, disabled = false) => (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={draft[key]}
+        disabled={disabled}
+        onChange={(event) => setDraft({ ...draft, [key]: event.target.checked })}
+      />
+      {label}
+    </label>
+  )
+  /** A checkbox in the column of the inputs. */
+  const column = (...box: Parameters<typeof check>) => <div className="field">{check(...box)}</div>
 
   return (
     <Dialog
@@ -152,9 +225,7 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
               onChange={(event) => {
                 const advanced = event.target.checked
                 setDraft({ ...draft, advanced })
-                if (!advanced && (tab === 'Custom' || tab === 'Viewer')) {
-                  setTab('Appearance')
-                }
+                if (!advanced && tab !== 'Providers') setTab('Appearance')
               }}
             />
             Show advanced settings
@@ -163,8 +234,9 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
             type="button"
             className="button"
             onClick={() => {
-              const { overlay, provider, models } = defaults
-              setDraft({ ...draft, ...texts(defaults), overlay, provider, models, theme: 'light' })
+              // Custom models are kept: the button does not announce their loss.
+              const { advanced, custom } = draft
+              setDraft({ ...defaults, ...texts(defaults), advanced, custom, theme: 'light' })
               setWrong(undefined)
             }}
           >
@@ -196,100 +268,121 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
             </button>
           ))}
         </div>
-        <div
-          id="panel-Providers"
-          role="tabpanel"
-          aria-labelledby="tab-Providers"
-          hidden={tab !== 'Providers'}
-        >
-          <Providers
-            choice={draft}
-            onChoice={(choice) => setDraft({ ...draft, ...choice })}
-            draft={keys}
-            onDraft={(next) => {
-              setKeys(next)
-              setKeyError(undefined)
-            }}
-            list={list}
-            current={current}
-            error={keyError}
-          />
-        </div>
-        <div
-          id="panel-Custom"
-          role="tabpanel"
-          aria-labelledby="tab-Custom"
-          hidden={tab !== 'Custom'}
-        >
-          <CustomModels
-            custom={draft.custom}
-            models={draft.models}
-            onChange={(change) => setDraft({ ...draft, ...change })}
-          />
-        </div>
-        <div id="panel-Viewer" role="tabpanel" aria-labelledby="tab-Viewer" hidden={tab !== 'Viewer'}>
-          {fields.map(([key, label]) => (
-            <Fragment key={key}>
-              <div className="field">
-                <label htmlFor={`setting-${key}`}>{label}</label>
-                <input
-                  id={`setting-${key}`}
-                  type="number"
-                  min={limits[key][0]}
-                  max={limits[key][1]}
-                  value={draft[key]}
-                  aria-invalid={wrong === key}
-                  aria-describedby={wrong === key ? 'setting-error' : undefined}
-                  onChange={(event) => {
-                    setDraft({ ...draft, [key]: event.target.value })
-                    if (wrong === key) setWrong(undefined)
-                  }}
-                />
-                {wrong === key && (
-                  <p id="setting-error" role="alert">
-                    Enter a whole number from {limits[key][0]} to {limits[key][1]}.
-                  </p>
-                )}
-              </div>
-              {key === 'center' && (
-                <div className="field">
-                  <label className="overlay">
-                    <input
-                      type="checkbox"
-                      checked={draft.overlay}
-                      onChange={(event) => setDraft({ ...draft, overlay: event.target.checked })}
-                    />
-                    Show metadata overlay
-                  </label>
-                </div>
-              )}
-            </Fragment>
-          ))}
-        </div>
-        <div
-          id="panel-Appearance"
-          role="tabpanel"
-          aria-labelledby="tab-Appearance"
-          hidden={tab !== 'Appearance'}
-        >
-          <fieldset>
-            <legend>Color theme</legend>
+        <div className="panels">
+          <div
+            id="panel-Providers"
+            role="tabpanel"
+            aria-labelledby="tab-Providers"
+            hidden={tab !== 'Providers'}
+          >
+            <Providers
+              choice={draft}
+              onChoice={(choice) => setDraft({ ...draft, ...choice })}
+              draft={keys}
+              onDraft={(next) => {
+                setKeys(next)
+                setKeyError(undefined)
+              }}
+              list={list}
+              current={current}
+              error={keyError}
+            />
+          </div>
+          <div
+            id="panel-Custom"
+            role="tabpanel"
+            aria-labelledby="tab-Custom"
+            hidden={tab !== 'Custom'}
+          >
+            <CustomModels
+              custom={draft.custom}
+              models={draft.models}
+              onChange={(change) => setDraft({ ...draft, ...change })}
+            />
+          </div>
+          <div
+            id="panel-Analysis"
+            role="tabpanel"
+            aria-labelledby="tab-Analysis"
+            hidden={tab !== 'Analysis'}
+          >
+            {column('auto', 'Auto-analyze on open')}
+            {column('measure', 'Enable AI auto-measurements (approximate)')}
+            {column('sample', 'Use representative slices (fast)')}
+            {number('percent')}
+            {number('min')}
+            {number('max')}
+            {column(
+              'score',
+              'Use content-aware scoring (skip air/background slices)',
+              !draft.sample,
+            )}
+            {number('threshold')}
+            {number('batch')}
+            {number('delay')}
             <div className="field">
-              <label htmlFor="setting-theme">Application theme:</label>
+              <label htmlFor="setting-language">Summary language:</label>
               <select
-                id="setting-theme"
-                value={draft.theme}
-                onChange={(event) => setDraft({ ...draft, theme: event.target.value as Theme })}
+                id="setting-language"
+                value={draft.language}
+                onChange={(event) =>
+                  setDraft({ ...draft, language: event.target.value as Values['language'] })
+                }
               >
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
+                {Object.entries(languages).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
               </select>
             </div>
-          </fieldset>
-          <p className="muted">
-            You can also switch themes from the View menu, with the button in the top bar or with
-            Ctrl+Shift+L.
-          </p>
+            {number('tokens')}
+          </div>
+          <div
+            id="panel-Viewer"
+            role="tabpanel"
+            aria-labelledby="tab-Viewer"
+            hidden={tab !== 'Viewer'}
+          >
+            {number('width')}
+            {number('center')}
+            {column('overlay', 'Show metadata overlay')}
+            {number('rate')}
+          </div>
+          <div
+            id="panel-Summary"
+            role="tabpanel"
+            aria-labelledby="tab-Summary"
+            hidden={tab !== 'Summary'}
+          >
+            {check('withMeasurements', 'Include measurements in summary')}
+            {check('withImages', 'Include key images in summary')}
+          </div>
+          <div
+            id="panel-Appearance"
+            role="tabpanel"
+            aria-labelledby="tab-Appearance"
+            hidden={tab !== 'Appearance'}
+          >
+            <fieldset>
+              <legend>Color theme</legend>
+              <div className="field">
+                <label htmlFor="setting-theme">Application theme:</label>
+                <select
+                  id="setting-theme"
+                  value={draft.theme}
+                  onChange={(event) => setDraft({ ...draft, theme: event.target.value as Theme })}
+                >
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </div>
+            </fieldset>
+            <p className="muted">
+              You can also switch themes from the View menu, with the button in the top bar or with
+              Ctrl+Shift+L.
+            </p>
+          </div>
         </div>
       </div>
     </Dialog>
