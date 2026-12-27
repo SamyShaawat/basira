@@ -60,7 +60,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Custom models | 66, 71, 72 | ORC-12 | M5 | not done | different by design | PT-120 |
 | Analysis settings and summary language | 65, 67 | SET-06 | M5 | not done | same | PT-121 |
 | AI auto-measurements option | 67 | - | - | not done | same | waits for a recording (issue #198) |
-| Viewer settings | 68 | SET-05 | M2 | partly | same | PT-114; `apps/desktop/e2e/settings.spec.ts`, `apps/desktop/test/settings.test.ts` (default window and playback speed; no metadata overlay yet; the default window applies to CT only); [screenshot](../screenshots/M2-15/viewer.png) |
+| Viewer settings | 68 | SET-05 | M2 | partly | same | PT-114; `apps/desktop/e2e/settings.spec.ts`, `apps/desktop/test/settings.test.ts` (default window, playback speed and the metadata overlay box, which draws nothing, as recorded; the default window applies to CT only); [screenshot](../screenshots/M2-4/viewer.png) |
 | Summary settings | 69 | SET-06 | M5 | not done | same | PT-121 |
 | Appearance setting | 70 | SET-01, SET-04 | M2 | done | same | PT-95; `apps/desktop/e2e/settings.spec.ts` (theme, kept over a restart; "Reset to defaults" is our addition); [screenshot](../screenshots/M2-15/appearance.png) |
 | Guided tour, 9 steps | 90-99 | APP-05 | M5 | not done | same | PT-94 |

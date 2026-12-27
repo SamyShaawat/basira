@@ -8,6 +8,8 @@ export type Settings = {
   /** Cine playback, in images per second. */
   rate: number
   advanced: boolean
+  /** "Show metadata overlay". Nothing is drawn, on or off, as in the recorded reference. */
+  overlay: boolean
   /** The cloud AI provider, and the default model line of each. */
   provider: ProviderId
   models: Record<ProviderId, string>
@@ -21,6 +23,7 @@ export const defaults: Settings = {
   center: 40,
   rate: 10,
   advanced: false,
+  overlay: true,
   provider: 'openai',
   models: models((p) => p.models[0].id),
 }
@@ -50,6 +53,7 @@ export function parseSettings(text: string | null): Settings {
     center: number('center'),
     rate: number('rate'),
     advanced: stored.advanced === true,
+    overlay: stored.overlay !== false,
     provider: providerIds.find((id) => id === stored.provider) ?? defaults.provider,
     models: models((p) => {
       const id = (stored.models as Partial<Settings['models']> | null | undefined)?.[p.id]

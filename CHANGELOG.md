@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Settings, Viewer tab: the "Show metadata overlay" box of the recorded reference, ticked by default and kept over a restart. Nothing is drawn over the image with it on or off, as recorded.
 - AI models keep themselves up to date: you choose a model, and the newest version that the provider lists for your key is used. New model families of a provider are offered under "Also offered by". For this the model list is requested with the stored key, about once a day when Settings is opened.
 - The default OpenAI model is now GPT Astra, which costs more per token than Sol. A saved choice is kept.
 - Settings has an AI providers tab, shown first: OpenAI, Gemini, Claude and OpenRouter, a default model for each, an API key kept encrypted by the operating system, and Test key, which sends that provider one request with the key and nothing of a study.

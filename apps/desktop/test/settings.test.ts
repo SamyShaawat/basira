@@ -7,6 +7,7 @@ test('reads what was stored', () => {
     center: -600,
     rate: 25,
     advanced: true,
+    overlay: false,
     provider: 'gemini',
     models: { ...defaults.models, gemini: 'carbon' },
   }
@@ -35,4 +36,11 @@ test('takes each field by itself, and no other', () => {
     ...defaults,
     rate: 30,
   })
+})
+
+test('has the overlay ticked unless a stored false says otherwise', () => {
+  expect(defaults.overlay).toBe(true)
+  for (const overlay of [undefined, null, 0, '', 'false', true])
+    expect(parseSettings(JSON.stringify({ overlay })).overlay, String(overlay)).toBe(true)
+  expect(parseSettings('{"overlay":false}').overlay).toBe(false)
 })

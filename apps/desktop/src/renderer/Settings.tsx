@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { keyText, providers, type Models, type ProviderId } from '../core/providers'
 import { defaults, limits, type Settings as Values, within } from '../core/settings'
@@ -33,8 +33,8 @@ type Props = {
 /** Nothing changes until Save, the keys included. */
 export function Settings({ settings, theme, onSave, onClose }: Props) {
   const [draft, setDraft] = useState(() => {
-    const { advanced, provider, models } = settings
-    return { ...texts(settings), theme, advanced, provider, models }
+    const { advanced, overlay, provider, models } = settings
+    return { ...texts(settings), theme, advanced, overlay, provider, models }
   })
   const tabs: Tab[] = draft.advanced
     ? ['Providers', 'Viewer', 'Appearance']
@@ -125,9 +125,9 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
       storing.current = false
       if (!done) return
     }
-    const { width, center, rate, advanced, provider, models } = draft
+    const { width, center, rate, advanced, overlay, provider, models } = draft
     onSave(
-      { width: +width, center: +center, rate: +rate, advanced, provider, models },
+      { width: +width, center: +center, rate: +rate, advanced, overlay, provider, models },
       draft.theme,
     )
   }
@@ -155,8 +155,8 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
             type="button"
             className="button"
             onClick={() => {
-              const { provider, models } = defaults
-              setDraft({ ...draft, ...texts(defaults), provider, models, theme: 'light' })
+              const { overlay, provider, models } = defaults
+              setDraft({ ...draft, ...texts(defaults), overlay, provider, models, theme: 'light' })
               setWrong(undefined)
             }}
           >
@@ -209,27 +209,41 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
         </div>
         <div id="panel-Viewer" role="tabpanel" aria-labelledby="tab-Viewer" hidden={tab !== 'Viewer'}>
           {fields.map(([key, label]) => (
-            <div key={key} className="field">
-              <label htmlFor={`setting-${key}`}>{label}</label>
-              <input
-                id={`setting-${key}`}
-                type="number"
-                min={limits[key][0]}
-                max={limits[key][1]}
-                value={draft[key]}
-                aria-invalid={wrong === key}
-                aria-describedby={wrong === key ? 'setting-error' : undefined}
-                onChange={(event) => {
-                  setDraft({ ...draft, [key]: event.target.value })
-                  if (wrong === key) setWrong(undefined)
-                }}
-              />
-              {wrong === key && (
-                <p id="setting-error" role="alert">
-                  Enter a whole number from {limits[key][0]} to {limits[key][1]}.
-                </p>
+            <Fragment key={key}>
+              <div className="field">
+                <label htmlFor={`setting-${key}`}>{label}</label>
+                <input
+                  id={`setting-${key}`}
+                  type="number"
+                  min={limits[key][0]}
+                  max={limits[key][1]}
+                  value={draft[key]}
+                  aria-invalid={wrong === key}
+                  aria-describedby={wrong === key ? 'setting-error' : undefined}
+                  onChange={(event) => {
+                    setDraft({ ...draft, [key]: event.target.value })
+                    if (wrong === key) setWrong(undefined)
+                  }}
+                />
+                {wrong === key && (
+                  <p id="setting-error" role="alert">
+                    Enter a whole number from {limits[key][0]} to {limits[key][1]}.
+                  </p>
+                )}
+              </div>
+              {key === 'center' && (
+                <div className="field">
+                  <label className="overlay">
+                    <input
+                      type="checkbox"
+                      checked={draft.overlay}
+                      onChange={(event) => setDraft({ ...draft, overlay: event.target.checked })}
+                    />
+                    Show metadata overlay
+                  </label>
+                </div>
               )}
-            </div>
+            </Fragment>
           ))}
         </div>
         <div
