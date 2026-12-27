@@ -78,8 +78,8 @@ Class: **Same**, **Different by design** (DbD), or "-" where there is nothing to
 | PT-12 | VIEW-02, VIEW-03 | Drag window/level; apply each preset | Window Level default tool; presets Soft tissue 400/40, Lung 1500/-600, Liver 150/90, Bone 2500/480, Brain 80/40 | As in PT-111 and PT-112 (our default tool and preset values) | DbD |
 | PT-13 | VIEW-04, VIEW-07 | Zoom, pan, fit, reset | Zoom, Pan, Reset View tools | Works; reset restores initial state | Same |
 | PT-14 | VIEW-05 | Wheel, arrow keys, Home, End, slider | Wheel and Down key moved 1/80 to 3/80; slider present | Each moves the expected slice | Same |
-| PT-15 | VIEW-06 | Rotate, flip both ways, invert | Rotate Right, Flip Horizontal, Invert in menu; keys R, L, H, V, I | Correct transform and letters | Same |
-| PT-16 | VIEW-08 | Check overlay on phantom | Date and description top left, W/L bottom left, instance and index bottom right, letters A top, R left | Same information and correct letters | Same |
+| PT-15 | VIEW-06 | Rotate, flip both ways, invert | Rotate Right, Flip Horizontal, Invert in menu; keys R, L, H, V, I | Correct transform | Same |
+| PT-16 | VIEW-08 | Look at the image with the metadata overlay box on and off | Date and description top left, W/L bottom left, instance and index bottom right, letters A top, R left | Nothing is drawn over the image, no text and no orientation letters (owner, 2026-12-27) | DbD |
 | PT-17 | VIEW-09 | Choose layouts up to 3x3, drag series in | Common presets and custom grid picker seen | Grid as chosen | Same |
 | PT-18 | VIEW-10 | Play, pause, change speed | Cine in menu; playback not observed | Plays in order | Same |
 | PT-19 | VIEW-11 | Look at thumbnails; click one | Thumbnails 135x170, two per row, list toggle | Thumbnail per series, click loads | Same |
@@ -236,7 +236,7 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-111 | VIEW-02 | Drag with Select, then with Contrast right, left, up and down | Select changes no window; right widens and up lowers the level |
 | PT-112 | VIEW-03 | Apply each preset and key on CT, open the list on MR and DX, then drag the contrast | Exact values; other modalities offer Image default and Auto only; the name changes to "Custom" |
 | PT-113 | VIEW-10 | Play a series without changing settings | 10 images per second and loops |
-| PT-114 | SET-05 | Change default window, overlay and speed; restart; open an image with and without its own window; try speed 0 and 61 | Each takes effect and is kept; the file window wins; out of range is refused; the non-diagnostic notice stays |
+| PT-114 | SET-05 | Change default window, the metadata overlay box and speed; restart; open an image with and without its own window; try speed 0 and 61 | Window and speed take effect, all are kept, the box changes nothing visible; the file window wins; out of range is refused; the non-diagnostic notice stays |
 | PT-115 | MEAS-14 | Draw on two images, Clear on one, open the list and summary, undo | Only that image's own drawings go, also from the list and summary; undo restores them |
 | PT-116 | APP-08 | Close the application and the study, and open another, with and without unsaved local work; choose Cancel | The question appears only when work would be lost; Cancel keeps everything; the idle lock does not wait |
 | PT-117 | APP-09 | Start first time, tick "do not show again", restart; open What's new and About from Help | The welcome dialog stays away; each page shows our own text with the non-diagnostic notice |
@@ -304,7 +304,6 @@ References are computed in NumPy from the stored pixels, never from the applicat
 | Probe | HU at the pixel | Exact |
 | Presets | Defined width/level pairs | Exactly equal |
 | MPR landmark | Nodule centre (-72, -20, 30) mm from grid centre | Within 1 voxel |
-| Orientation letters | Derived from ImageOrientationPatient and view transform | Correct for axial, sagittal, coronal, flipped and rotated |
 
 Endpoints for automated measurement tests are set by driving the pointer to known image coordinates.
 | Image AI overlay | Synthetic test model output against the known phantom region | Within 1 voxel |

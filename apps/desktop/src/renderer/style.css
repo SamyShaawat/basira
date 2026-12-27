@@ -968,14 +968,21 @@ dialog:has(.settings) {
   border-radius: 8px;
 }
 
-.advanced {
+.advanced,
+.overlay {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-right: auto;
 }
 
-.advanced input {
+/* In the column of the inputs, as recorded. */
+.overlay {
+  grid-column: 2;
+}
+
+.advanced input,
+.overlay input {
   width: 16px;
   height: 16px;
   accent-color: var(--focus);

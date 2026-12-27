@@ -133,6 +133,8 @@ The failed test was "takes a list that arrives late without touching what the us
 
 The new part of the test was seen to fail when Cancel was made to close Settings while the second window was open.
 
+After merging the overlay setting (M2-4): lint, typecheck, `pnpm test` (250, 1 skipped), links, README, parity, markdownlint and `git diff --check` pass; `settings.spec.ts` and `unsaved.spec.ts`, 58 of 58. The full e2e suite was left to CI.
+
 ![The question over the sample CT with three measurements](../screenshots/M3-7b/question.png)
 
 Each guard was broken once, the matching tests of `e2e/unsaved.spec.ts` were run, a test failed, and the source was restored. The first 14 rows are from an earlier run, on the same sources except for the later restore of a minimised window.

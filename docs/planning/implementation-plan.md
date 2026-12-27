@@ -181,7 +181,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 | M2-1 | Stack viewport and viewer shell fed by the `dicom:` protocol |
 | M2-2 | Grayscale and windowing: rescale, file window and VOI LUT, MONOCHROME1, signed pixels, drag and presets |
 | M2-3 | View manipulation: zoom, pan, fit, rotate, flip, invert, reset |
-| M2-4 | Slice scrolling by wheel, keys and slider, with overlay and orientation letters |
+| M2-4 | Slice scrolling by wheel, keys and slider; no text overlay and no orientation letters, as in the recorded reference; the "Show metadata overlay" setting |
 | M2-5 | Grid layouts up to 3x3 (the series tree with thumbnails is R2-1) |
 | M2-6 | Compressed transfer syntaxes, one test file each |
 | M2-7 | Preferences and editable shortcuts with conflict check |
@@ -199,7 +199,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 **Exit criteria**
 
 - Every listed transfer syntax renders with matching pixel values.
-- Grayscale files and presets give the defined values; orientation letters are correct.
+- Grayscale files and presets give the defined values.
 - First image under 2 s and cached slice change under 50 ms at p95 (Assumptions).
 - A P1 left out has a recorded blocker.
 
