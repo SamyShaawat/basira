@@ -776,11 +776,16 @@ test('keeps one height of all tabs, and scrolls where the page is low', async ({
   const tall = await measure()
   expect(new Set(tall.map((t) => t.box)).size).toBe(1)
   expect(tall.filter((t) => !t.fits)).toEqual([])
-  // Each tab name and the longest checkbox text are on one line.
-  await tab(page, 'Analysis').click()
-  for (const one of [...SHOWN.map((name) => tab(page, name)), box(page, 'score').locator('..')])
-    expect((await one.boundingBox())!.height).toBeLessThan(40)
-  expect((await box(page, 'score').locator('..').boundingBox())!.height).toBeLessThan(30)
+  // The tab names are in one row, each on one line.
+  const names = await tabs(page).evaluateAll((all) =>
+    all.map((one) => {
+      const text = document.createRange()
+      text.selectNodeContents(one)
+      return { top: one.getBoundingClientRect().top, lines: text.getClientRects().length }
+    }),
+  )
+  expect(new Set(names.map((name) => name.top)).size).toBe(1)
+  expect(names.map((name) => name.lines)).toEqual(SHOWN.map(() => 1))
 
   // All of it still fits at the smallest window.
   await size(1024, 700)

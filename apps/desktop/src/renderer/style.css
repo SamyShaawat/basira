@@ -873,11 +873,24 @@ dialog:has(.settings) {
   color: var(--active);
 }
 
-/* One height, that of the highest tab, so that the buttons do not move. In a low window it scrolls. */
+/* All panels lie in one cell, so that the highest gives the height of all and the buttons do not move. */
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* In a low window a high panel scrolls. */
 [role='tabpanel'] {
-  height: min(490px, calc(100vh - 192px));
+  grid-area: 1 / 1;
+  max-height: calc(100vh - 192px);
   overflow-y: auto;
   padding: 14px 12px 0;
+}
+
+/* Keeps its place, but not for the keyboard or a screen reader. */
+[role='tabpanel'][hidden] {
+  display: block;
+  visibility: hidden;
 }
 
 .field {

@@ -52,7 +52,7 @@ What is stored is not trusted. A missing or wrong field gives its default, a box
 
 - `src/core/settings.ts`: the values, limits and reading.
 - `src/renderer/Settings.tsx`: the two tabs; each number field knows its tab.
-- `style.css`: one height for all tabs.
+- `style.css`: one height for all tabs, that of the highest panel.
 
 ## Behaviour
 
@@ -60,11 +60,11 @@ What is stored is not trusted. A missing or wrong field gives its default, a box
 - Save goes to the first wrong field, in the order of the tabs, shows its tab and says why. A maximum below the minimum is said at the maximum.
 - "Use content-aware scoring" is disabled while representative slices are off, and keeps its value. The threshold stays enabled, as recorded, and so do the other number fields.
 - Unticking "Show advanced settings" on either tab goes to Appearance.
-- All tabs have one height, now that of the Analysis tab, so the window is higher than before. Where the page is lower than that, for example zoomed in, the tab scrolls and the tabs and buttons stay.
+- All tabs have one height, that of the highest one (now Analysis), so the window is higher than before. It comes from the content and follows the font: the panels lie in one grid cell, and the inactive ones are invisible, so they keep their place and are out of the keyboard order and the accessibility tree. A message in the highest tab makes the window higher by its line. Where the page is lower than that, for example zoomed in, the tab scrolls and the tabs and buttons stay. With a wider font the longest checkbox text takes two lines.
 
 ## Test plan
 
-`e2e/settings.spec.ts`: the tabs and their arrow keys; texts, order, defaults and keyboard order; the disabled box; every limit, one below and above, empty, not a number and not whole; minimum above maximum; the threshold; Save from other tabs; Save, Cancel and Esc; Reset; restart; damaged and older stored text; no request from the page; one height, fitting at 1440x900 and 1024x700, scrolling when zoomed; contrast and fit in both themes. `e2e/providers.spec.ts`: the list of tabs.
+`e2e/settings.spec.ts`: the tabs and their arrow keys; texts, order, defaults and keyboard order; the disabled box; every limit, one below and above, empty, not a number and not whole; minimum above maximum; the threshold; Save from other tabs; Save, Cancel and Esc; Reset; restart; damaged and older stored text; no request from the page; one height, fitting at 1440x900 and 1024x700, scrolling when zoomed, tab names in one row and each on one line; contrast and fit in both themes. `e2e/providers.spec.ts`: the list of tabs.
 
 `test/settings.test.ts`: the reading of each value.
 
@@ -74,7 +74,8 @@ What is stored is not trusted. A missing or wrong field gives its default, a box
 |---|---|
 | The limits above | No recorded ones; 32 is ORC-11's server limit |
 | The number fields stay enabled with their box off | As recorded for the threshold |
-| One fixed height for all tabs | The buttons do not move between tabs |
+| One height for all tabs | The buttons do not move between tabs |
+| The height comes from the content, not from a number | A fixed 490px held only with the font it was measured with |
 | Native inputs and select | No new dependency |
 
 ## Screenshots
@@ -86,7 +87,7 @@ Differences from frames 67 and 69:
 - The window is drawn inside the application, narrower (620 against about 760), with no minimise or maximise button.
 - The fields hold the bare number: the recorded "%" and "ms" inside the fields are not shown, and the delay's label says "(ms)".
 - The fields are a little lower, their spin buttons show only at the pointer or focus, and the list is Chromium's.
-- The inputs of Analysis start a little left of those of Viewer, so that the longest checkbox text stays on one line.
+- The inputs of Analysis start a little left of those of Viewer, so that the longest checkbox text stays on one line with this computer's font (Noto Sans).
 - "Reset to defaults" is our button, as are the range messages and Arabic in the language list.
 - The Summary tab shows no difference of its own.
 
@@ -96,6 +97,21 @@ Differences from frames 67 and 69:
 - Requests of the main process: it has no code for these values. The test watches the page only.
 
 ## Results
+
+CI of pull request 288 failed on Linux, in "keeps one height of all tabs": the Analysis tab did not fit at 1440x900 (window 626 high). Windows passed, as did 305 other tests. Cause: the panels had a fixed height of 490px, measured with Noto Sans. With DejaVu Sans, set here by a private fontconfig, the test failed the same way: the content-aware scoring text takes two lines and the content is 504px. That the CI runner uses such a font is a guess.
+
+After the fix, Linux, 2026-12-28, hidden under `xvfb-run`:
+
+| Check | Result |
+|---|---|
+| `e2e/settings.spec.ts`, `--repeat-each=5 --workers=4`, with Noto Sans and with DejaVu Sans | pass, 115 runs each |
+| `e2e/providers.spec.ts` and `e2e/unsaved.spec.ts`, with each of the two fonts | pass, 82 tests each |
+| All e2e files, after one build, in two shards at the same time with 4 workers each, Noto Sans | pass, 307 tests, 1 skipped |
+| `pnpm lint`, `pnpm typecheck` | pass |
+| `pnpm test` | pass, 254 tests, 1 skipped |
+| markdownlint, link check, `git diff --check` | pass |
+
+Broken on purpose, and restored: with inactive panels taking no room, the tabs had six heights; without the maximum height, the zoomed tab did not scroll. Both failed "keeps one height of all tabs".
 
 After the merge of `dev` with M3-7b (f78806a): Linux, 2026-12-28, hidden under `xvfb-run`.
 

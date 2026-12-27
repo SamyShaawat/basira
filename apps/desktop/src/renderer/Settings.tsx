@@ -268,110 +268,121 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
             </button>
           ))}
         </div>
-        <div
-          id="panel-Providers"
-          role="tabpanel"
-          aria-labelledby="tab-Providers"
-          hidden={tab !== 'Providers'}
-        >
-          <Providers
-            choice={draft}
-            onChoice={(choice) => setDraft({ ...draft, ...choice })}
-            draft={keys}
-            onDraft={(next) => {
-              setKeys(next)
-              setKeyError(undefined)
-            }}
-            list={list}
-            current={current}
-            error={keyError}
-          />
-        </div>
-        <div
-          id="panel-Custom"
-          role="tabpanel"
-          aria-labelledby="tab-Custom"
-          hidden={tab !== 'Custom'}
-        >
-          <CustomModels
-            custom={draft.custom}
-            models={draft.models}
-            onChange={(change) => setDraft({ ...draft, ...change })}
-          />
-        </div>
-        <div
-          id="panel-Analysis"
-          role="tabpanel"
-          aria-labelledby="tab-Analysis"
-          hidden={tab !== 'Analysis'}
-        >
-          {column('auto', 'Auto-analyze on open')}
-          {column('measure', 'Enable AI auto-measurements (approximate)')}
-          {column('sample', 'Use representative slices (fast)')}
-          {number('percent')}
-          {number('min')}
-          {number('max')}
-          {column('score', 'Use content-aware scoring (skip air/background slices)', !draft.sample)}
-          {number('threshold')}
-          {number('batch')}
-          {number('delay')}
-          <div className="field">
-            <label htmlFor="setting-language">Summary language:</label>
-            <select
-              id="setting-language"
-              value={draft.language}
-              onChange={(event) =>
-                setDraft({ ...draft, language: event.target.value as Values['language'] })
-              }
-            >
-              {Object.entries(languages).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
+        <div className="panels">
+          <div
+            id="panel-Providers"
+            role="tabpanel"
+            aria-labelledby="tab-Providers"
+            hidden={tab !== 'Providers'}
+          >
+            <Providers
+              choice={draft}
+              onChoice={(choice) => setDraft({ ...draft, ...choice })}
+              draft={keys}
+              onDraft={(next) => {
+                setKeys(next)
+                setKeyError(undefined)
+              }}
+              list={list}
+              current={current}
+              error={keyError}
+            />
           </div>
-          {number('tokens')}
-        </div>
-        <div id="panel-Viewer" role="tabpanel" aria-labelledby="tab-Viewer" hidden={tab !== 'Viewer'}>
-          {number('width')}
-          {number('center')}
-          {column('overlay', 'Show metadata overlay')}
-          {number('rate')}
-        </div>
-        <div
-          id="panel-Summary"
-          role="tabpanel"
-          aria-labelledby="tab-Summary"
-          hidden={tab !== 'Summary'}
-        >
-          {check('withMeasurements', 'Include measurements in summary')}
-          {check('withImages', 'Include key images in summary')}
-        </div>
-        <div
-          id="panel-Appearance"
-          role="tabpanel"
-          aria-labelledby="tab-Appearance"
-          hidden={tab !== 'Appearance'}
-        >
-          <fieldset>
-            <legend>Color theme</legend>
+          <div
+            id="panel-Custom"
+            role="tabpanel"
+            aria-labelledby="tab-Custom"
+            hidden={tab !== 'Custom'}
+          >
+            <CustomModels
+              custom={draft.custom}
+              models={draft.models}
+              onChange={(change) => setDraft({ ...draft, ...change })}
+            />
+          </div>
+          <div
+            id="panel-Analysis"
+            role="tabpanel"
+            aria-labelledby="tab-Analysis"
+            hidden={tab !== 'Analysis'}
+          >
+            {column('auto', 'Auto-analyze on open')}
+            {column('measure', 'Enable AI auto-measurements (approximate)')}
+            {column('sample', 'Use representative slices (fast)')}
+            {number('percent')}
+            {number('min')}
+            {number('max')}
+            {column(
+              'score',
+              'Use content-aware scoring (skip air/background slices)',
+              !draft.sample,
+            )}
+            {number('threshold')}
+            {number('batch')}
+            {number('delay')}
             <div className="field">
-              <label htmlFor="setting-theme">Application theme:</label>
+              <label htmlFor="setting-language">Summary language:</label>
               <select
-                id="setting-theme"
-                value={draft.theme}
-                onChange={(event) => setDraft({ ...draft, theme: event.target.value as Theme })}
+                id="setting-language"
+                value={draft.language}
+                onChange={(event) =>
+                  setDraft({ ...draft, language: event.target.value as Values['language'] })
+                }
               >
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
+                {Object.entries(languages).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
               </select>
             </div>
-          </fieldset>
-          <p className="muted">
-            You can also switch themes from the View menu, with the button in the top bar or with
-            Ctrl+Shift+L.
-          </p>
+            {number('tokens')}
+          </div>
+          <div
+            id="panel-Viewer"
+            role="tabpanel"
+            aria-labelledby="tab-Viewer"
+            hidden={tab !== 'Viewer'}
+          >
+            {number('width')}
+            {number('center')}
+            {column('overlay', 'Show metadata overlay')}
+            {number('rate')}
+          </div>
+          <div
+            id="panel-Summary"
+            role="tabpanel"
+            aria-labelledby="tab-Summary"
+            hidden={tab !== 'Summary'}
+          >
+            {check('withMeasurements', 'Include measurements in summary')}
+            {check('withImages', 'Include key images in summary')}
+          </div>
+          <div
+            id="panel-Appearance"
+            role="tabpanel"
+            aria-labelledby="tab-Appearance"
+            hidden={tab !== 'Appearance'}
+          >
+            <fieldset>
+              <legend>Color theme</legend>
+              <div className="field">
+                <label htmlFor="setting-theme">Application theme:</label>
+                <select
+                  id="setting-theme"
+                  value={draft.theme}
+                  onChange={(event) => setDraft({ ...draft, theme: event.target.value as Theme })}
+                >
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </div>
+            </fieldset>
+            <p className="muted">
+              You can also switch themes from the View menu, with the button in the top bar or with
+              Ctrl+Shift+L.
+            </p>
+          </div>
         </div>
       </div>
     </Dialog>
