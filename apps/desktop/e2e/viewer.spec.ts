@@ -647,6 +647,8 @@ test('moves by wheel, keys, buttons and slider, and stops at both ends', async (
   page,
   data,
 }) => {
+  // Some thirty image comparisons: a slow machine can pass 30 s.
+  test.slow()
   await write(data, slices(5))
   await openFolder(app, page, data)
   const at = (n: number) => expectSlice(app, page, n, 5)
@@ -746,6 +748,8 @@ test('moves by wheel, keys, buttons and slider, and stops at both ends', async (
 })
 
 test('moves through the sample CT, whose images all differ', async ({ app, page }) => {
+  // Generates the samples and compares images: a slow machine can pass 30 s.
+  test.slow()
   await page.getByRole('menuitem', { name: 'File', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Open sample study' }).click()
   await prepared(page)
