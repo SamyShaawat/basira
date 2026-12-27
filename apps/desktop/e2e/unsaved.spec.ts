@@ -439,6 +439,26 @@ test('lies over the Settings window and gives the focus back', async ({ app, pag
   await expect(question(page)).toHaveCount(0)
   await expect(tab).toBeFocused()
 
+  // Over the second window of the custom models too, which keeps what was typed.
+  await settings.getByRole('checkbox', { name: 'Show advanced settings' }).check()
+  await settings.getByRole('tab', { name: 'Custom models' }).click()
+  await settings.getByRole('button', { name: 'Add custom model' }).click()
+  const second = page.getByRole('dialog', { name: 'Add custom model' })
+  const name = second.getByLabel('Display name:')
+  const id = second.getByLabel('Model ID:')
+  await name.fill('My model')
+  await id.fill('my-model-1')
+  for (const keep of [() => cancel(page), () => page.keyboard.press('Escape')]) {
+    await closeWindow(app)
+    await expect(answer(page, 'Cancel')).toBeFocused()
+    await keep()
+    await expect(question(page)).toHaveCount(0)
+    await expect(second).toBeVisible()
+    await expect(name).toHaveValue('My model')
+    await expect(id).toHaveValue('my-model-1')
+    await expect(id).toBeFocused()
+  }
+
   await closeWindow(app)
   const end = ended(app)
   await discard(page)

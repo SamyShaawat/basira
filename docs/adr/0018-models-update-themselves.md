@@ -38,7 +38,7 @@ The user chooses a model line, and the application uses the newest version of it
 - Behaviour can change without a release, and without an evaluation of the new version.
 - A new family is offered without evaluation by us. Where a list does not say what a model reads (OpenAI, Gemini), it may not accept images.
 - More requests go to providers: one model list request per provider with a stored key, about once a day when Settings is opened, and no study data.
-- **Rules for the analysis (R6):** it calls the same refresh before it sends anything; it takes the model id from the main process's own list or built-in list, never from the page; and every AI output names the exact id that answered (ORC-08), since versions change by themselves.
+- **Rules for the analysis (R6):** it calls the same refresh before it sends anything; it takes the model id from the main process's own list or built-in list, never from the page; and every AI output names the exact id that answered (ORC-08), since versions change by themselves. A [custom model](../slices/R5-2-custom-models.md) is the one exception: its id comes from the page, so main checks its form again and sends it only to that provider's fixed host.
 
 ### Risks
 

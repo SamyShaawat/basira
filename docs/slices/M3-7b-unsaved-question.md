@@ -45,7 +45,7 @@ What is counted: the finished measurements on all images of the open study, thos
 
 ## Test plan
 
-`e2e/unsaved.spec.ts`, with files written by the test: each way to close or open, with and without measurements, Cancel and Discard; the count over images, undo and Clear; Cancel, Escape and the dialog's close button; a half-finished angle; a cancelled and a failed open after Discard; each way to end the application, with and without measurements; signals; a second action during the question; over Settings and over a reading; a reading that replaces the study; contrast in both themes; a minimised window, stubbed as in `e2e/launch.spec.ts`; a hung and a crashed page; a signal in development.
+`e2e/unsaved.spec.ts`, with files written by the test: each way to close or open, with and without measurements, Cancel and Discard; the count over images, undo and Clear; Cancel, Escape and the dialog's close button; a half-finished angle; a cancelled and a failed open after Discard; each way to end the application, with and without measurements; signals; a second action during the question; over Settings, also with the second window of the custom models open (what was typed and the focus stay), and over a reading; a reading that replaces the study; contrast in both themes; a minimised window, stubbed as in `e2e/launch.spec.ts`; a hung and a crashed page; a signal in development.
 
 ## Decisions
 
@@ -117,6 +117,21 @@ No code of the application handles a crashed page: Electron closes such a window
 The cause of the Windows failures was not found. The branch does not change `Viewer.tsx` or `viewport.ts`, without measurements an open starts as before, and the change in `e2e/app.ts` acts only when a test ends. The text stays empty while the first image is being read, and also if reading it failed, which the kept page would now show. A slow runner is a guess. Locally `measure.spec.ts` did not fail: 70 of 70 with `--repeat-each=5 --workers=8`, and 42 of 42 with `--repeat-each=3 --workers=8` beside 24 busy processes. The 5 second wait was not raised.
 
 After these changes, with `dev` merged: lint, typecheck, markdownlint, links and `git diff --check` pass; `e2e/unsaved.spec.ts` five times over with 4 workers, 205 of 205. The full end-to-end run and the new workflow step were not run again here.
+
+### After merging the custom models (R5-2)
+
+`dev` at 02c6a1f was merged; `CHANGELOG.md` and `README.md` had conflicts, and both sides are kept. The test over Settings now also asks over "Add custom model", with Cancel and with Escape.
+
+| Check | Result |
+|---|---|
+| lint, typecheck, `pnpm test` (249, 1 skipped), `contracts:check`, `licenses:check` | pass |
+| links, README, parity, no-DICOM, markdownlint, `git diff --check` | pass |
+| The whole e2e suite, two shards of 4 workers at once, first run | 298 passed, 1 failed, 1 skipped |
+| The same, second run, same code | pass, 299 tests, 1 skipped |
+
+The failed test was "takes a list that arrives late without touching what the user does" in `providers.spec.ts` (from R5-3): the model list did not report itself open within 5 seconds. Run alone ten times with 4 workers it passed 10 of 10. That load or another window's pointer closed the list is a guess.
+
+The new part of the test was seen to fail when Cancel was made to close Settings while the second window was open.
 
 ![The question over the sample CT with three measurements](../screenshots/M3-7b/question.png)
 
