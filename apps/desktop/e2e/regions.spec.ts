@@ -8,6 +8,7 @@ import {
   canvas,
   colour,
   ctrlWheel,
+  discard,
   draw,
   ends,
   fitted,
@@ -544,6 +545,7 @@ test('keeps the three kinds together, the line below of the last, and Clear remo
   await expect(labels(page)).toHaveCount(1)
   // Another study's opening drops them.
   await openFolder(app, page, data)
+  await discard(page)
   await expect(labels(page)).toHaveCount(0)
 })
 
