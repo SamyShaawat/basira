@@ -455,7 +455,7 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Length with a tracking prompt | Length, listed without a tracking prompt | Different | MEAS-01 |
 | Measurement panel | List with jump, rename, hide, delete; CSV; undo and redo | Same | MEAS-07, MEAS-09, MEAS-10 |
 | Not observed | Loading progress; compressed syntaxes; all grayscale variants; multi-frame; message when a volume cannot be built; measurements kept on the server; "uncalibrated" and "at detector" values; DICOMDIR | - | IMP-08, STU-03, VIEW-01, VIEW-16, VIEW-15, MPR-03, MEAS-08, MEAS-11, MEAS-13 |
-| Preferences | Preferences and editable shortcuts with conflict check | Same | SET-01, SET-02 |
+| Preferences | Preferences; fixed keyboard shortcuts (editing dropped by the owner) | Different | SET-01, SET-02 |
 | Reference lines, sync | Reference lines and sync | After (I1) | VIEW-14 |
 | 3D volume layouts | 3D volume rendering | After (I1) | MPR-04 |
 | Segmentation mode | Manual segmentation | After (I2) | SEG-01 |

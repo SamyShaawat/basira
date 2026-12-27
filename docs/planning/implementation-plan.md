@@ -184,7 +184,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 | M2-4 | Slice scrolling by wheel, keys and slider; no text overlay and no orientation letters, as in the recorded reference; the "Show metadata overlay" setting |
 | M2-5 | Grid layouts up to 3x3 (the series tree with thumbnails is R2-1) |
 | M2-6 | Compressed transfer syntaxes, one test file each |
-| M2-7 | Preferences and editable shortcuts with conflict check |
+| M2-7 | Preferences (delivered by M2-15) and fixed keyboard shortcuts, as in the recorded original; editing them was dropped by the owner (2026-12-28) |
 | M2-8 | Tag browser with search |
 | M2-9 | Cine and multi-frame |
 | M2-10 | Image export with the "Non-Diagnostic Viewer — For Educational & Reference Use Only" mark |
