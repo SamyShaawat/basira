@@ -38,7 +38,7 @@ Out: any use of a chosen model (R6); Ollama (M5-14); a check of an id against a 
 Differences from recorded frames 66 and 71:
 
 - Both windows are drawn inside the application: no system title bar, icon, minimise or maximise. The window behind is dimmed.
-- No Analysis and Summary tabs; "Reset to defaults" is beside Cancel and Save (our button).
+- The Analysis and Summary tabs came later, with [M5-13](M5-13-analysis-summary.md); "Reset to defaults" is beside Cancel and Save (our button).
 - No Ollama in the two help texts and the examples. The example ids are those of our lists, so they differ.
 - The table header is not shaded.
 - The rows with "Edit" and "Remove" are our design.

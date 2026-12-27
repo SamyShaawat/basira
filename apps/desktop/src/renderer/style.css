@@ -863,7 +863,7 @@ dialog:has(.settings) {
 }
 
 [role='tab'] {
-  padding: 8px 16px;
+  padding: 8px 13px;
   border-bottom: 2px solid transparent;
   color: var(--muted);
 }
@@ -873,9 +873,10 @@ dialog:has(.settings) {
   color: var(--active);
 }
 
-/* As high as the highest tab, so that the buttons do not move. */
+/* One height, that of the highest tab, so that the buttons do not move. In a low window it scrolls. */
 [role='tabpanel'] {
-  min-height: 420px;
+  height: min(490px, calc(100vh - 192px));
+  overflow-y: auto;
   padding: 14px 12px 0;
 }
 
@@ -889,6 +890,11 @@ dialog:has(.settings) {
 
 #panel-Viewer .field {
   grid-template-columns: 240px 1fr;
+}
+
+/* Narrower than on Viewer, so that the longest checkbox text stays on one line. */
+#panel-Analysis .field {
+  grid-template-columns: 210px 1fr;
 }
 
 .settings input,
@@ -969,7 +975,7 @@ dialog:has(.settings) {
 }
 
 .advanced,
-.overlay {
+.check {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -977,12 +983,16 @@ dialog:has(.settings) {
 }
 
 /* In the column of the inputs, as recorded. */
-.overlay {
+.field .check {
   grid-column: 2;
 }
 
+#panel-Summary .check {
+  margin-bottom: 10px;
+}
+
 .advanced input,
-.overlay input {
+.check input {
   width: 16px;
   height: 16px;
   accent-color: var(--focus);

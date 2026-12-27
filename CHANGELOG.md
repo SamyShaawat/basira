@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Settings, with "Show advanced settings": the Analysis tab (analyze on open, representative slices, batch, delay, summary language with Arabic added, max tokens and the rest of the recorded options) and the Summary tab (measurements and key images). The values are checked and kept, and nothing uses them yet: AI analysis and summaries do not exist.
 - Settings, Viewer tab: the "Show metadata overlay" box of the recorded reference, ticked by default and kept over a restart. Nothing is drawn over the image with it on or off, as recorded.
 - Settings has a Custom models tab, shown with "Show advanced settings": add a model that is not in the lists by display name and ID, edit or remove it, and choose it as its provider's default. Nothing uses the chosen model yet.
 - AI models keep themselves up to date: you choose a model, and the newest version that the provider lists for your key is used. New model families of a provider are offered under "Also offered by". For this the model list is requested with the stored key, about once a day when Settings is opened.
