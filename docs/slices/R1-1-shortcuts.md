@@ -10,6 +10,8 @@ In: the "Keyboard shortcuts" dialog, opened with Ctrl+/, from Help > Keyboard sh
 
 Out: editing keys (SET-02), and the lines for keys that do nothing yet.
 
+Later: the owner dropped editing keys on 2026-12-28 (#61): the list is fixed, as in the recorded original.
+
 ## Decisions
 
 | Decision | Reason |
