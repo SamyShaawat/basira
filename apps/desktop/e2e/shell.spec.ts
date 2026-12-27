@@ -1,6 +1,7 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { NOTICE, appDir, expect, launch, lowContrast, test, prepared } from './app'
+import { aside, HINT } from './drawing'
 import { serve } from './servers'
 
 /** Label, shortcut and state of each entry of the open menu, '-' for a separator. */
@@ -517,12 +518,17 @@ test('Keyboard shortcuts keeps the keyboard to itself and leaves the open study 
   app,
   page,
 }) => {
+  // The line under the image follows the pointer, also the real one of the shared screen.
+  await aside(app)
   await page.getByRole('button', { name: 'Open the sample study' }).click()
   await prepared(page)
   // The image is drawn: until then the viewer still changes by itself.
   await expect(page.getByRole('main').locator('.window')).toHaveText(/^W /)
   // And so are the thumbnails.
   await expect(page.locator('img.thumb')).toHaveCount(5)
+  // The click left the pointer where the image is now: it goes off it, so that no dialog changes the line.
+  await page.mouse.move(1, 1)
+  await expect(page.locator('.readout')).toHaveText(HINT)
   const before = await page.locator('body').innerHTML()
   await page.keyboard.press('Control+Slash')
   await expect(shortcuts(page)).toBeVisible()
