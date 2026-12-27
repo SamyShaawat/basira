@@ -19,6 +19,7 @@ import {
   tools,
 } from './drawing'
 
+const SHOWN = ['AI providers', 'Custom models', 'Viewer', 'Appearance']
 const html = (page: Page) => page.locator('html')
 const menu = (page: Page, name: string) =>
   page.getByRole('menubar').getByRole('menuitem', { name, exact: true })
@@ -122,7 +123,7 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
 }) => {
   await show(page)
   await advanced(page).check()
-  await expect(tabs(page)).toHaveText(['AI providers', 'Viewer', 'Appearance'])
+  await expect(tabs(page)).toHaveText(SHOWN)
   // Checking does not move away from the tab in view.
   const selected = async (name: string) => {
     await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
@@ -135,11 +136,13 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
   await expect(tab(page, 'Viewer')).toHaveAttribute('tabindex', '-1')
   await tab(page, 'AI providers').focus()
   for (const [key, name] of [
+    ['ArrowRight', 'Custom models'],
     ['ArrowRight', 'Viewer'],
     ['ArrowRight', 'Appearance'],
     ['ArrowRight', 'AI providers'],
     ['ArrowLeft', 'Appearance'],
     ['ArrowLeft', 'Viewer'],
+    ['ArrowLeft', 'Custom models'],
     ['Home', 'AI providers'],
     ['End', 'Appearance'],
   ] as const) {
@@ -165,7 +168,7 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
   await save(page)
   await show(page)
   await expect(advanced(page)).toBeChecked()
-  await expect(tabs(page)).toHaveText(['AI providers', 'Viewer', 'Appearance'])
+  await expect(tabs(page)).toHaveText(SHOWN)
   await selected('AI providers')
   await expect(tab(page, 'AI providers')).toBeFocused()
 })
@@ -632,7 +635,7 @@ test('is readable in both themes and fits a narrow window', async ({ app, page }
     await showViewer(page)
     await rate(page).fill('61')
     await button(page, 'Save').click()
-    for (const shown of ['AI providers', 'Viewer', 'Appearance']) {
+    for (const shown of SHOWN) {
       await tab(page, shown).click()
       expect(await page.evaluate(lowContrast), `${shown}, ${name}`).toEqual([])
       const cut = await dialog(page).evaluate((element) => {

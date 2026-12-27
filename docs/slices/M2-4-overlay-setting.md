@@ -47,12 +47,12 @@ No IPC, preload, API, database, MCP, CSP or dependency change.
 
 Compared with frame 68:
 
-- Only the tabs that work are shown: no Custom models, Analysis or Summary.
+- Only the tabs that work are shown: no Analysis or Summary.
 - The window is narrower, and has no minimise or maximise button.
 - "Reset to defaults" is our addition.
 - The number fields show the system's spin buttons only at the pointer or focus, and all fields are a little lower than the recorded ones.
 
-Screenshot, from the sample studies, reduced to 256 colours: [Viewer tab, light](../screenshots/M2-4/viewer.png).
+Screenshot, from the sample studies, in full colour: [Viewer tab, light](../screenshots/M2-4/viewer.png).
 
 ## Not tested
 
@@ -60,14 +60,15 @@ Screenshot, from the sample studies, reduced to 256 colours: [Viewer tab, light]
 
 ## Results
 
-Linux, 2026-12-27, on the slice branch, hidden under `xvfb-run`. The viewer rendered without a real GPU.
+Linux, 2026-12-27, on the slice branch, hidden under `xvfb-run`. The viewer rendered without a real GPU. The checks ran after the merge of R5-2 (Custom models), except the five repeats and the broken guards, which ran before it.
 
 | Check | Result |
 |---|---|
 | `pnpm lint`, `pnpm typecheck` | pass |
-| `pnpm test` | pass, 247 tests, 1 skipped |
-| `e2e/settings.spec.ts`, `--repeat-each=5 --workers=4` | pass, 85 runs of 17 tests |
-| All e2e files, after one build, in two shards at the same time with 4 workers each | pass, 253 tests, 1 skipped |
+| `pnpm test` | pass, 250 tests, 1 skipped |
+| `e2e/settings.spec.ts`, `--repeat-each=5 --workers=4`, before the merge | pass, 85 runs of 17 tests |
+| `e2e/settings.spec.ts` and `e2e/providers.spec.ts`, once | pass, 58 tests, 1 skipped |
+| All e2e files, after one build, in two shards at the same time with 4 workers each | pass, 260 tests, 1 skipped |
 | `pnpm contracts:check`, `pnpm licenses:check` | pass |
 | markdownlint on all documents, links, README, parity and no-DICOM checks, `git diff --check` | pass |
 

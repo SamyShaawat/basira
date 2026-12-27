@@ -987,3 +987,87 @@ dialog:has(.settings) {
   height: 16px;
   accent-color: var(--focus);
 }
+
+.custom-table {
+  height: 280px;
+  margin: 10px 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.custom-table table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  overflow-wrap: anywhere;
+}
+
+/* Stays while the rows scroll. */
+.custom-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.custom-table th,
+.custom-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+
+.custom-table th:last-child {
+  width: 150px;
+}
+
+.custom-table td .button {
+  height: 28px;
+  margin: 0 2px;
+  padding: 0 10px;
+}
+
+.custom-add {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* The primary button outside a dialog's own row of buttons. */
+.custom-add .primary {
+  color: #fff;
+  background: #2563eb;
+}
+
+.custom-add .primary[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+.custom-form {
+  width: min(518px, calc(100vw - 42px));
+  padding: 14px 14px 0;
+}
+
+.custom-form > p {
+  margin-bottom: 14px;
+}
+
+.custom-form .field {
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+
+.custom-form ul {
+  margin-bottom: 8px;
+  list-style: none;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* The recorded blue ring on the field that has the focus. */
+.custom-form input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
