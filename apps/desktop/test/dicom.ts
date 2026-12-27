@@ -30,7 +30,7 @@ export type Fields = Partial<{
   /** One compressed frame, encapsulated, instead of the values. */
   frame: Uint8Array
   signed: boolean
-  /** Three 8 bit samples for each pixel, red, green and blue, instead of one of 16. */
+  /** Three 8 bit samples for each pixel, red, green and blue, instead of one of 16; values then holds them. */
   colour: boolean
   /** Dose Grid Scaling of an RT dose file. */
   doseScaling: number
@@ -111,7 +111,7 @@ export function dicom(fields: Fields = {}): Buffer {
     e(0x00200032, 'DS', join(f.position)),
     e(0x00200037, 'DS', join(f.orientation)),
     e(0x00280002, 'US', f.colour ? 3 : 1),
-    e(0x00280004, 'CS', f.colour ? 'RGB' : (f.photometric ?? 'MONOCHROME2')),
+    e(0x00280004, 'CS', f.photometric ?? (f.colour ? 'RGB' : 'MONOCHROME2')),
     e(0x00280006, 'US', f.colour ? 0 : undefined),
     e(0x00280010, 'US', f.rows),
     e(0x00280011, 'US', f.columns),
@@ -128,7 +128,11 @@ export function dicom(fields: Fields = {}): Buffer {
     e(0x3004000e, 'DS', f.doseScaling?.toString()),
     !f.pixels ? Buffer.alloc(0) : f.frame
         ? encapsulated(f.frame)
-        : e(0x7fe00010, 'OW', f.colour ? Buffer.alloc(f.rows * f.columns * 3, 90) : raw(f)),
+        : e(
+            0x7fe00010,
+            'OW',
+            f.colour ? Buffer.from(f.values ?? new Uint8Array(f.rows * f.columns * 3).fill(90)) : raw(f),
+          ),
   ])
 }
 

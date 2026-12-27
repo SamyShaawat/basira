@@ -12,6 +12,7 @@ import {
   ends,
   expectLine,
   fitted,
+  HINT,
   labels,
   lines,
   moveTo,
@@ -43,7 +44,7 @@ for (const { name, spacing, mm, pixel } of [
     await tool(page, 'Measure').click()
     await expect(tool(page, 'Measure')).toHaveAttribute('aria-pressed', 'true')
     await expect(area(page)).toHaveCSS('cursor', 'crosshair')
-    await expect(readout(page)).toHaveText('')
+    await expect(readout(page)).toHaveText(HINT)
 
     const home = await fitted(page, spacing)
     await draw(page, canvas(home, 8, 16), canvas(home, 48, 46))
@@ -213,14 +214,15 @@ test('shows a line only on its own image, and keeps it while the study is open',
     await expect(readout(page)).toHaveText(text!)
     await expectLine(page, await fitted(page), POINTS)
   }
-  const none = async () => {
+  /** The pointer is off the image unless it was left where a line ends. */
+  const none = async (line = HINT) => {
     await expect(lines(page)).toHaveCount(0)
-    await expect(readout(page)).toHaveText('')
+    await expect(readout(page)).toHaveText(line)
     await expect(tool(page, 'Clear')).toBeDisabled()
   }
   await page.keyboard.press('ArrowDown')
   await at(2)
-  await none()
+  await none('x 48, y 46 · value 1000.0')
   await page.keyboard.press('ArrowUp')
   await at(1)
   await own()
@@ -308,7 +310,7 @@ test('removes by Clear the lines of the image on the screen only', async ({ app,
   await clear.click()
   await expect(lines(page)).toHaveCount(0)
   await expect(labels(page)).toHaveCount(0)
-  await expect(readout(page)).toHaveText('')
+  await expect(readout(page)).toHaveText(HINT)
   await expect(clear).toBeDisabled()
   // The tool and the window stay.
   await expect(tool(page, 'Measure')).toHaveAttribute('aria-pressed', 'true')
@@ -354,7 +356,7 @@ test('follows the drag, and adds nothing without a move or from outside the imag
   await moveTo(page, start)
   await page.mouse.up()
   await expect(lines(page)).toHaveCount(0)
-  await expect(readout(page)).toHaveText('')
+  await expect(readout(page)).toHaveText('x 8, y 16 · value 1000.0')
 
   // Started just outside the image: nothing, wherever it goes.
   const [left, top] = canvas(home, -0.5, -0.5)
@@ -504,7 +506,7 @@ test('draws nothing on an image that cannot be shown', async ({ app, page, data 
   await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
   await draw(page, canvas(home, 8, 16), canvas(home, 48, 46))
   await expect(page.locator('.drawings')).toHaveCount(0)
-  await expect(readout(page)).toHaveText('')
+  await expect(readout(page)).toHaveText(HINT)
   await expect(tool(page, 'Clear')).toBeDisabled()
 })
 

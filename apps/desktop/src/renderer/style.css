@@ -648,6 +648,8 @@ span.thumb {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Cornerstone lets it take the focus, on a click: not a control, so no ring. */
+  outline: none;
 }
 
 /* Over the canvas, at its size; it takes no pointer. */

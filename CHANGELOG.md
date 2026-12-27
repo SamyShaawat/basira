@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- After a click on the image and a key press, an amber focus ring appeared around the image.
 - On GNOME the window could lose its icon after `pnpm dev` had last run from a folder that was since deleted.
 - The desktop window could stay hidden on a machine without a GPU.
 - A shortcut pressed just as the menu bar appeared could be lost.
@@ -27,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The line under the playback bar shows the column, row and value of the pixel under the pointer (HU only on CT whose file has rescale values; red, green and blue on colour images), and follows the picture while the pointer rests. It shows the last measurement when the pointer is beside the image, and a hint when there is none.
 - The Angle tool (A, three clicks: arm end, corner, arm end) and the ROI tool (R, drag an oval from corner to corner) show their value on the image and below the playback bar. A region gives mean, standard deviation (population) and area of the pixels whose centre it holds, in HU only on CT whose file has rescale values; colour images have no region.
 - The Measure tool (M) draws a distance line by pressing and dragging, with its value on the image and below the playback bar: mm from Pixel Spacing, "mm at detector" from Imager Pixel Spacing alone, or "px (uncalibrated)". Lines are kept in memory while the study is open, and Clear removes those of the image on the screen. There is no undo yet.
 - The Select, Pan and Contrast tools, window presets (Image default and Auto from image, and on CT Soft tissue, Lung, Bone, Brain and Liver), zoom with Ctrl+wheel around the pointer and Fit, by mouse and keys (Esc, P, C, F, 1 to 5). A changed window shows as "Custom". Window, zoom and position stay while a series is scrolled or played and are reset for another series.

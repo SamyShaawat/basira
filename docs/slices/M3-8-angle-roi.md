@@ -100,4 +100,4 @@ By the delegating session.
 
 ## Code review
 
-Read by the session that planned the task; no defect found.
+Read by the session that planned the task; no defect found. The focus ring it names is fixed in [M2-13](M2-13-pointer-line.md).

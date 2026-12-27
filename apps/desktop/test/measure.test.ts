@@ -6,6 +6,7 @@ import {
   ellipse,
   length,
   lengthText,
+  pointText,
   roiText,
   type Calibration,
   type Image,
@@ -210,5 +211,45 @@ describe('text', () => {
       'Mean 0.0 ± 215.3 · 9.4 mm²',
     )
     expect(roiText({ ...roi, area: 10.4 }, mm).label).toMatch(/ 10 mm²$/)
+  })
+})
+
+describe('pointer', () => {
+  // 3 columns, 2 rows.
+  const ct: Image = { pixels: [0, 1, 2, 10, 11, 12], rows: 2, columns: 3, modality: 'CT', slope: 2, intercept: -1000 }
+
+  test('the pixel whose centre is nearest, column then row, with HU for CT', () => {
+    expect(pointText(ct, p(0, 0))).toBe('x 0, y 0 · value -1000.0 HU')
+    expect(pointText(ct, p(1.49, 0.51))).toBe('x 1, y 1 · value -978.0 HU')
+    expect(pointText(ct, p(-0.5, -0.5))).toBe('x 0, y 0 · value -1000.0 HU')
+    expect(pointText(ct, p(2.49, 1.49))).toBe('x 2, y 1 · value -976.0 HU')
+  })
+
+  test.each([[-0.51, 0], [0, -0.51], [2.5, 0], [0, 1.5], [NaN, 0]])('nothing outside, at %d, %d', (x, y) => {
+    expect(pointText(ct, p(x, y))).toBeUndefined()
+  })
+
+  test.each([
+    ['not CT', { modality: 'MR' }, '-978.0'],
+    ['no slope', { slope: undefined }, '11.0'],
+    ['no intercept', { intercept: undefined }, '11.0'],
+    ['slope 0', { slope: 0 }, '11.0'],
+  ])('no unit: %s', (_, more, value) => {
+    expect(pointText({ ...ct, ...more }, p(1, 1))).toBe(`x 1, y 1 · value ${value}`)
+  })
+
+  test('a further scaling is taken back before the rescale', () => {
+    expect(pointText({ ...ct, factor: 0.5 }, p(1, 1))).toBe('x 1, y 1 · value -956.0 HU')
+  })
+
+  test('no -0.0', () => {
+    expect(pointText({ ...ct, slope: 0.001, intercept: -0.011 }, p(0, 0))).toBe('x 0, y 0 · value 0.0 HU')
+    expect(pointText({ ...ct, slope: 0.001, intercept: -0.04 }, p(0, 0))).toBe('x 0, y 0 · value 0.0 HU')
+  })
+
+  test('colour: three of the stored values, no unit', () => {
+    const rgba = { pixels: [1, 2, 3, 9, 4, 5, 6, 9], rows: 1, columns: 2, modality: 'US', components: 4 }
+    expect(pointText(rgba, p(1, 0))).toBe('x 1, y 0 · value 4, 5, 6')
+    expect(pointText({ ...rgba, pixels: [1, 2, 3, 4, 5, 6], components: 3 }, p(1, 0))).toBe('x 1, y 0 · value 4, 5, 6')
   })
 })

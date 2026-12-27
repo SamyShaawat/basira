@@ -1,4 +1,4 @@
-// The geometry of length, angle and elliptical region measurements, and their text.
+// The geometry of length, angle and elliptical region measurements, their text and the pointer's.
 
 /** Image pixels: x = column, y = row, continuous; the CENTRE of the first pixel is (0, 0). */
 export type Point = { x: number; y: number }
@@ -45,6 +45,10 @@ export type Image = {
   modality: string
   slope?: number
   intercept?: number
+  /** What the stored values were further multiplied by, as on PET and dose images. */
+  factor?: number
+  /** Values for each pixel: more than one on a colour image. */
+  components?: number
 }
 
 export type RoiStats = {
@@ -59,24 +63,32 @@ export type RoiStats = {
   unit: 'HU' | ''
 }
 
+/** From a stored value to the one that is shown, and its unit. */
+function scale({ modality, slope, intercept, factor = 1 }: Image) {
+  const rescaled = Number.isFinite(slope) && Number.isFinite(intercept) && slope !== 0
+  const [m, c] = rescaled ? [slope!, intercept!] : [1, 0]
+  const unit: RoiStats['unit'] = rescaled && modality === 'CT' ? 'HU' : ''
+  return { value: (stored: number) => (stored / factor) * m + c, unit }
+}
+
 /** The pixels whose centre is inside the axis-aligned ellipse between two corners. */
 export function ellipse(
-  { pixels, rows, columns, modality, slope, intercept }: Image,
+  image: Image,
   a: Point,
   b: Point,
   calibration: Calibration,
 ): RoiStats | undefined {
+  const { pixels, rows, columns } = image
   const [cx, cy] = [(a.x + b.x) / 2, (a.y + b.y) / 2]
   const [rx, ry] = [Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2]
   if (!rx || !ry) return undefined
-  const rescaled = Number.isFinite(slope) && Number.isFinite(intercept) && slope !== 0
-  const [m, c] = rescaled ? [slope!, intercept!] : [1, 0]
+  const { value: shown, unit } = scale(image)
 
   let [count, mean, squares, min, max] = [0, 0, 0, Infinity, -Infinity]
   for (let y = Math.max(0, Math.ceil(cy - ry)); y <= Math.min(rows - 1, cy + ry); y++)
     for (let x = Math.max(0, Math.ceil(cx - rx)); x <= Math.min(columns - 1, cx + rx); x++) {
       if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1) continue
-      const value = pixels[y * columns + x]! * m + c
+      const value = shown(pixels[y * columns + x]!)
       // Welford's running mean and sum of squared differences.
       const delta = value - mean
       mean += delta / ++count
@@ -92,7 +104,7 @@ export function ellipse(
     min,
     max,
     area: Math.PI * rx * calibration.column * ry * calibration.row,
-    unit: rescaled && modality === 'CT' ? 'HU' : '',
+    unit,
   }
 }
 
@@ -124,4 +136,17 @@ export function roiText(
     label: `Mean ${decimal(mean)} ± ${decimal(sd)} · ${surface}`,
     line: `ROI mean ${value} (SD ${decimal(sd)}), area ${surface}`,
   }
+}
+
+/** The pixel nearest to the point and its value; nothing outside the image. */
+export function pointText(image: Image, point: Point): string | undefined {
+  const { pixels, rows, columns, components = 1 } = image
+  const [x, y] = [Math.round(point.x), Math.round(point.y)]
+  if (!(x >= 0 && x < columns && y >= 0 && y < rows)) return undefined
+  const at = (y * columns + x) * components
+  const place = `x ${x}, y ${y} · value`
+  // Colour: red, green and blue as stored; a fourth value, alpha, is not shown.
+  if (components > 1) return `${place} ${pixels[at]}, ${pixels[at + 1]}, ${pixels[at + 2]}`
+  const { value, unit } = scale(image)
+  return `${place} ${decimal(value(pixels[at]!))}${unit && ` ${unit}`}`
 }

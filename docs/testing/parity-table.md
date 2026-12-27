@@ -21,7 +21,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Image count and observation count in the status bar | 1, 103 | APP-07 | M2 | partly | same | PT-105; `apps/desktop/e2e/open.spec.ts` (images of the selected series; the observation count is always 0) |
 | Persistent non-diagnostic notice | 1, 84 | APP-01 | M1 | partly | same | PT-38; `apps/desktop/e2e/shell.spec.ts` (on the start page; with a study and a dialog open, `apps/desktop/e2e/open.spec.ts` checks only that the status bar notice stays in view; later screens do not exist yet) |
 | Tool bar with one active tool | 1, 20-24 | VIEW-18 | M2 | done | same | PT-110; `apps/desktop/e2e/tools.spec.ts` (Select, Pan, Contrast, presets and Fit; keys), `apps/desktop/e2e/measure.spec.ts` (Measure and Clear), `apps/desktop/e2e/regions.spec.ts` (Angle and ROI) |
-| Pointer position and value line | 1, 23, 25, 29 | VIEW-17 | M2 | not done | same | PT-106 |
+| Pointer position and value line | 1, 23, 25, 29 | VIEW-17 | M2 | partly | same | PT-106; `apps/desktop/e2e/pointer.spec.ts`, `apps/desktop/test/measure.test.ts`; values are checked against the test's own calculation, not against the NumPy reference, which does not exist yet; [screenshot](../screenshots/M2-13/pointer.png) |
 | Contrast drag | 23 | VIEW-02 | M2 | done | same | PT-111; `apps/desktop/e2e/tools.spec.ts` (four directions; the preset box then shows "Custom", where the recording keeps "Image default", VIEW-03) |
 | Select as the default tool | 1, 29 | VIEW-02 | M2 | done | same | PT-111; `apps/desktop/e2e/tools.spec.ts` |
 | Pan drag | 24 | VIEW-04 | M2 | done | same | PT-13; `apps/desktop/e2e/tools.spec.ts` |
