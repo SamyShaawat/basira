@@ -1,157 +1,30 @@
 // The Measure tool and Clear. Places and lengths are computed here and read back.
-import type { ElectronApplication, Locator, Page } from '@playwright/test'
-import { dicom, type Fields } from '../test/dicom'
-import { expect, launch, openFolder, test, write } from './app'
-
-const SIZE = 64
-/** Dark grey all over: the yellow line shows on it, and the window is the file's own. */
-const plain: Fields = {
-  rows: SIZE,
-  columns: SIZE,
-  values: Array(SIZE * SIZE).fill(1000),
-  spacing: [1.5, 1.5],
-  center: [1000],
-  width: [1000],
-}
-const series = (number: number, fields: Fields) =>
-  dicom({ seriesUid: `1.2.3.1.${number}`, seriesNumber: number, ...plain, ...fields })
-const slices = (count: number, more: Fields = {}) =>
-  Object.fromEntries(
-    Array.from({ length: count }, (_, n) => [
-      `s${n}`,
-      dicom({ ...plain, seriesNumber: 1, instanceNumber: n + 1, ...more }),
-    ]),
-  )
-
-const area = (page: Page) => page.getByRole('group', { name: 'Image area' })
-const tools = (page: Page) => page.getByRole('group', { name: 'Image tools' })
-const tool = (page: Page, name: string) => tools(page).getByRole('button', { name, exact: true })
-const lines = (page: Page) => area(page).locator('.drawings line')
-const labels = (page: Page) => area(page).locator('.drawings text')
-const readout = (page: Page) => page.locator('.readout')
-const announced = (page: Page) => page.locator('.announce')
-const playback = (page: Page) => page.getByRole('group', { name: 'Playback' })
-const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
-
-/** Right of the middle of the shared screen, where no other window's pointer gets in (tools.spec). */
-async function aside(app: ElectronApplication) {
-  if (process.platform === 'linux')
-    await app.evaluate(({ BrowserWindow, screen }) => {
-      const { width } = screen.getPrimaryDisplay().bounds
-      BrowserWindow.getAllWindows()[0]!.setPosition(width / 2 + 1, 0)
-    })
-}
-
-async function open(
-  app: ElectronApplication,
-  page: Page,
-  data: string,
-  files: Record<string, Buffer>,
-) {
-  await aside(app)
-  await write(data, files)
-  await openFolder(app, page, data)
-  await expect(playback(page).locator('.window')).toHaveText(/^W /)
-}
-
-/** Where the image is in the image area: its top left corner and the size of one pixel. */
-type Place = { left: number; top: number; dx: number; dy: number }
-
-async function fitted(page: Page, [row, column]: number[] = [1, 1]): Promise<Place> {
-  const box = (await area(page).boundingBox())!
-  const ratio = column! / row!
-  const height = Math.min(box.height, box.width / ratio)
-  const width = height * ratio
-  return {
-    left: (box.width - width) / 2,
-    top: (box.height - height) / 2,
-    dx: width / SIZE,
-    dy: height / SIZE,
-  }
-}
-
-/** The canvas place of an image point; the centre of the first pixel is (0, 0). */
-const canvas = (place: Place, x: number, y: number) =>
-  [place.left + (x + 0.5) * place.dx, place.top + (y + 0.5) * place.dy] as const
-
-/** Puts the pointer on a canvas place, on a whole pixel of the page. */
-async function moveTo(page: Page, [x, y]: readonly [number, number]) {
-  const box = (await area(page).boundingBox())!
-  await page.mouse.move(Math.round(box.x + x), Math.round(box.y + y))
-}
-
-async function draw(
-  page: Page,
-  from: readonly [number, number],
-  to: readonly [number, number],
-) {
-  await moveTo(page, from)
-  await page.mouse.down()
-  await moveTo(page, to)
-  await page.mouse.up()
-}
-
-/** The ends of each line, as canvas places. */
-const ends = (line: Locator) =>
-  line.evaluate((node) => ['x1', 'y1', 'x2', 'y2'].map((name) => Number(node.getAttribute(name))))
-
-/** The line stands on these image points, within `slack` screen pixels. */
-async function expectLine(
-  page: Page,
-  place: Place,
-  [a, b, c, d]: number[],
-  slack = 1.5,
-  line = lines(page),
-) {
-  const wanted = [...canvas(place, a!, b!), ...canvas(place, c!, d!)]
-  await expect(async () => {
-    const found = await ends(line)
-    found.forEach((v, i) => expect(Math.abs(v - wanted[i]!), `${i}`).toBeLessThanOrEqual(slack))
-  }).toPass({ timeout: 5000 })
-}
-
-/** The number of "Distance: 12.3 mm", with its unit and marks checked. */
-async function distance(page: Page, unit: string) {
-  const escaped = unit.replace(/[()]/g, '\\$&')
-  await expect(readout(page)).toHaveText(new RegExp(`^Distance: [\\d.]+ ${escaped}$`))
-  return Number((await readout(page).textContent())!.split(' ')[1])
-}
-
-/** The colour of the screen at a canvas place, as red, green, blue. */
-async function colour(app: ElectronApplication, page: Page, [x, y]: readonly [number, number]) {
-  const box = (await area(page).boundingBox())!
-  const png = (
-    await page.screenshot({ clip: { x: box.x + x - 1, y: box.y + y - 1, width: 3, height: 3 } })
-  ).toString('base64')
-  return app.evaluate(({ nativeImage }, png) => {
-    const bitmap = nativeImage.createFromBuffer(Buffer.from(png, 'base64')).toBitmap()
-    // The yellowest of the nine pixels: blue, green, red in the bitmap.
-    let best = [0, 0, 255]
-    for (let i = 0; i < bitmap.length; i += 4)
-      if (bitmap[i + 2]! - bitmap[i]! > best[0]! - best[2]!)
-        best = [bitmap[i + 2]!, bitmap[i + 1]!, bitmap[i]!]
-    return best
-  }, png)
-}
-
-async function ctrlWheel(page: Page, deltaY: number) {
-  await page.evaluate(() => {
-    const wheeled = new Promise((done) => addEventListener('wheel', done, { once: true }))
-    Object.assign(window, { wheeled })
-  })
-  await page.keyboard.down('Control')
-  await page.mouse.wheel(0, deltaY)
-  await page.evaluate(async () => void (await (window as unknown as { wheeled: Promise<Event> }).wheeled))
-  await page.keyboard.up('Control')
-}
-
-/** The place after a zoom by `factor` around the canvas point. */
-const zoomed = ({ left, top, dx, dy }: Place, factor: number, x: number, y: number): Place => ({
-  left: x + (left - x) * factor,
-  top: y + (top - y) * factor,
-  dx: dx * factor,
-  dy: dy * factor,
-})
+import type { Page } from '@playwright/test'
+import { expect, launch, openFolder, test } from './app'
+import {
+  announced,
+  area,
+  canvas,
+  colour,
+  ctrlWheel,
+  distance,
+  draw,
+  ends,
+  expectLine,
+  fitted,
+  labels,
+  lines,
+  moveTo,
+  open,
+  playback,
+  readout,
+  rows,
+  series,
+  slices,
+  tool,
+  tools,
+  zoomed,
+} from './drawing'
 
 /** 40 columns and 30 rows apart. */
 const POINTS = [8, 16, 48, 46]

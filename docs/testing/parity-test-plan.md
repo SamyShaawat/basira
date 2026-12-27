@@ -299,7 +299,7 @@ References are computed in NumPy from the stored pixels, never from the applicat
 | Length | d = sqrt((dcol x sx)^2 + (drow x sy)^2) | Error at most 1 image pixel (1.4 mm on the phantom) |
 | Angle | theta = acos(u.v / (\|u\| \|v\|)) on vectors in mm | 0.5 degree |
 | ROI mean | mean of HU over the same pixel mask | Within 1 HU |
-| ROI SD, min, max | Over the same mask; SD form (population or sample) fixed in M3 | SD within 1 HU; min and max exact |
+| ROI SD, min, max | Over the same mask; SD form: population, fixed in M3-8 | SD within 1 HU; min and max exact |
 | Ellipse and rectangle area | pi x a x b, or width x height, in mm | Within 2% |
 | Probe | HU at the pixel | Exact |
 | Presets | Defined width/level pairs | Exactly equal |

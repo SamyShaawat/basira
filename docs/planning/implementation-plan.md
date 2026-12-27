@@ -81,7 +81,7 @@ The epics are built in this order. Frame numbers refer to the [recorded evidence
 | R1 | Window and start page | M1-7, M1-8, M1-10, M1-11, M1-13, M2-11, R1-1 (new) | 1-5, 45, 82-84, 129-131 |
 | R2 | Open studies from this computer | M1-6, M1-12, M1-14, R2-1 (new) | 36-43, 122-126 |
 | R3 | Viewer | M2-1, M2-2, M2-3, M2-4, M2-6, M2-9, M2-12, M2-13, M2-14 | 6-12, 23-35 |
-| R4 | Measurements on the image | M3-1, M3-2, M3-7 | 20-22, 27 |
+| R4 | Measurements on the image | M3-1, M3-2, M3-7, M3-8 | 20-22, 27 |
 | R5 | Settings | M2-7, M2-15, M5-13, R5-1 (new), R5-2 (new) | 59-71 |
 | R6 | AI analysis | M5-9, M5-10, M5-14, M5-16, I7, R6-1 (new) | 72-81, 85-89, 100-105 |
 | R7 | Chat and summary | M5-4, M5-11 | 106-121 |
@@ -216,12 +216,13 @@ Requirements: MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-06, MEAS-07, MEA
 | Slice | Content |
 |---|---|
 | M3-1 | Length and calibration marking, with geometry rules in `core` |
-| M3-2 | Angle, ellipse, rectangle and probe with statistics |
+| M3-2 | Rectangle and probe with statistics |
 | M3-3 | Measurement storage API with authorization by study and author |
 | M3-4 | Measurement list: jump, rename, hide, delete, restore on reopen |
 | M3-5 | Bidirectional, arrow note, undo and redo |
 | M3-6 | CSV export |
 | M3-7 | Clear on the current image with undo, and the question before unsaved work of a local study is lost |
+| M3-8 | Angle and oval region with statistics, on the parts of M3-1 |
 
 **Depends on:** M2. **Wireframes:** tool menu, on-image labels, export dialog, Clear, unsaved work question.
 

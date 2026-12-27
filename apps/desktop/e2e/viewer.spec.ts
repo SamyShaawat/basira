@@ -302,7 +302,7 @@ test('keeps the aspect ratio of the pixel spacing, and fits again after a resize
   await expectImage(app, page, plainGrey, 3)
 })
 
-test('shows the bars of the recorded screen, with the later tools disabled', async ({
+test('shows the bars of the recorded screen', async ({
   app,
   page,
   data,
@@ -320,14 +320,12 @@ test('shows the bars of the recorded screen, with the later tools disabled', asy
   ])
   await expect(tools.getByRole('button', { pressed: true })).toHaveText('Select')
   await expect(tools.getByRole('combobox')).toHaveValue('Image default')
-  for (const name of ['Select', 'Pan', 'Measure', 'Contrast', 'Fit'])
+  for (const name of ['Select', 'Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit'])
     await expect(tools.getByRole('button', { name })).toBeEnabled()
-  for (const name of ['Angle', 'ROI', 'Clear'])
-    await expect(tools.getByRole('button', { name })).toBeDisabled()
-  // Greyed, unlike the working ones beside them: Clear while there is no line.
-  for (const name of ['Angle', 'ROI', 'Clear'])
-    await expect(tools.getByRole('button', { name })).toHaveCSS('color', 'rgb(148, 163, 184)')
-  for (const name of ['Pan', 'Measure', 'Contrast', 'Fit'])
+  // Clear has nothing to remove: it alone is greyed.
+  await expect(tools.getByRole('button', { name: 'Clear' })).toBeDisabled()
+  await expect(tools.getByRole('button', { name: 'Clear' })).toHaveCSS('color', 'rgb(148, 163, 184)')
+  for (const name of ['Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit'])
     await expect(tools.getByRole('button', { name })).toHaveCSS('color', 'rgb(23, 32, 51)')
   await expect(tools.getByRole('combobox')).toBeEnabled()
   await expect(playback(page).getByRole('button')).toHaveText(['Play', 'Previous', 'Next'])

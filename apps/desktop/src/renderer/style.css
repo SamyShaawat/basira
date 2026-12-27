@@ -586,7 +586,7 @@ span.thumb {
   min-width: 70px;
 }
 
-/* The playback buttons and the tools not yet built are grey when they can do nothing. */
+/* The playback buttons and Clear are grey when they can do nothing. */
 .bar .button[aria-disabled='true'] {
   color: var(--off);
 }
@@ -634,6 +634,8 @@ span.thumb {
 }
 
 .image[data-tool='Measure'],
+.image[data-tool='Angle'],
+.image[data-tool='ROI'],
 .image[data-tool='Contrast'] {
   cursor: crosshair;
 }
@@ -658,9 +660,15 @@ span.thumb {
   pointer-events: none;
 }
 
-.drawings line {
+.drawings line,
+.drawings ellipse {
+  fill: none;
   stroke: #ffdc00;
   stroke-width: 2px;
+}
+
+.drawings .roi ellipse {
+  stroke: #4ade80;
 }
 
 /* The dark outline is ours: the recorded text is lost on bright tissue. */
@@ -671,7 +679,14 @@ span.thumb {
   stroke-linejoin: round;
   paint-order: stroke;
   font-size: 14px;
+}
+
+.drawings .length text {
   text-anchor: middle;
+}
+
+.drawings .roi text {
+  fill: #4ade80;
 }
 
 /* The recorded line under the playback bar. */
