@@ -288,7 +288,9 @@ test('shows hostile text from files as plain, bounded text', async ({ app, page,
   await expect(page.locator('.study')).toHaveText(script)
   await expect(page.locator('summary span').nth(1)).toHaveText(`${'W'.repeat(256)} · <i>`)
   await expect(rows(page)).toHaveText(['a b c d<b> · 1 image'])
-  expect(await page.evaluate(() => ['pwned' in window, document.querySelectorAll('img, b, i').length])).toEqual([false, 0])
+  // The app's own thumbnail is an image too: it is there before the count, and left out of it.
+  await expect(rows(page).locator('img.thumb')).toBeVisible()
+  expect(await page.evaluate(() => ['pwned' in window, document.querySelectorAll('img:not(.thumb), b, i').length])).toEqual([false, 0])
   await expect(page.getByRole('button', { name: 'Dark mode' })).toBeInViewport({ ratio: 1 })
   expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth)).toBe(true)
 })

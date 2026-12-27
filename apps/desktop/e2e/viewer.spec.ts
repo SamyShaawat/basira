@@ -431,7 +431,8 @@ test('drops the images when the study is closed or replaced', async ({ app, page
     await expectImage(app, page, plainGrey)
     // A thumbnail reads a file too, and drops it: the viewer may then ask for it again.
     const both = [...new Set(ids)]
-    expect(await held(page, both)).toEqual({
+    // A thumbnail that is still being made holds its file for a moment.
+    await expect.poll(() => held(page, both)).toEqual({
       bytes: 2 * SIZE * SIZE * 2,
       limit: 1024 ** 3,
       images: 2,
@@ -1162,11 +1163,13 @@ test('moves no image at Ctrl+wheel, and never scrolls or zooms the page', async 
   await page.mouse.wheel(0, -100)
   await page.mouse.wheel(0, 300)
   await page.keyboard.up('Control')
+  // The calls return before the page has the events.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { prevented: boolean[] }).prevented))
+    .toEqual([true, true])
   await settle(page)
   await expect(playback(page)).toContainText('Image 1 of 5')
   expect(await size()).toEqual(before)
-  expect(await page.evaluate(() => (window as unknown as { prevented: boolean[] }).prevented))
-    .toEqual([true, true])
 })
 
 test('holds no more than the cache allows, and nothing after a close', async ({
@@ -1554,6 +1557,20 @@ test('reads a thumbnail only when its row comes into view', async ({ app, page, 
   const ids = requested(page)
   await openFolder(app, page, data)
   await expect(rows(page).first().locator('img')).toBeVisible()
+  // Thumbnails are made one at a time: all the rows in view have theirs before they are counted.
+  const undrawn = () =>
+    rows(page).evaluateAll(
+      (all) =>
+        new Promise<number>((done) => {
+          // Which rows are in view, as the application asks it.
+          const observer = new IntersectionObserver((entries) => {
+            observer.disconnect()
+            done(entries.filter((e) => e.isIntersecting && !e.target.querySelector('img')).length)
+          })
+          for (const row of all) observer.observe(row)
+        }),
+    )
+  await expect.poll(undrawn).toBe(0)
   await settle(page)
   const seen = await thumbs(page).count()
   expect(seen).toBeLessThan(25)
