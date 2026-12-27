@@ -5,6 +5,7 @@ import {
   ipcMain,
   Menu,
   nativeImage,
+  safeStorage,
   session,
   utilityProcess,
   type OpenDialogOptions,
@@ -13,12 +14,15 @@ import { isAbsolute, join } from 'node:path'
 import iconIco from '../../resources/icon.ico?asset'
 import iconPng from '../../resources/icon.png?asset'
 import { MAX_FILES } from '../core/limits'
+import { keyText, providerIds, type ProviderId } from '../core/providers'
 import indexerPath from '../indexer/index?modulePath'
 import type { IndexRequest } from '../indexer/read'
 import { channels } from '../shared/ipc'
 import { appOrigin } from './app-path'
 import { readConfig, type Config } from './config'
 import { handle } from './ipc'
+import { providerOrigins, testKey } from './key-test'
+import { keyStore } from './keys'
 import { appId, writeLauncher } from './launcher'
 import { lock } from './network'
 import { studySession } from './open'
@@ -126,6 +130,41 @@ function handleStudy(): void {
   )
 }
 
+function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
+  const keys = keyStore(join(app.getPath('userData'), 'provider-keys.json'), safeStorage)
+  const known = (id: unknown) => providerIds.includes(id as ProviderId)
+  handle(
+    ipcMain,
+    channels.providerKeys,
+    pageOrigin,
+    (args) => args.length === 0,
+    () => keys.list(),
+  )
+  handle(
+    ipcMain,
+    channels.saveKey,
+    pageOrigin,
+    ([id, key, ...rest]) => !rest.length && known(id) && !!keyText(key),
+    (id, key) => keys.save(id as ProviderId, keyText(key)!),
+  )
+  handle(
+    ipcMain,
+    channels.removeKey,
+    pageOrigin,
+    ([id, ...rest]) => !rest.length && known(id),
+    (id) => keys.remove(id as ProviderId),
+  )
+  handle(
+    ipcMain,
+    channels.testKey,
+    pageOrigin,
+    (args) =>
+      known(args[0]) && (args.length === 1 || (args.length === 2 && !!keyText(args[1]))),
+    async (id, key) =>
+      testKey(id as ProviderId, keyText(key) ?? (await keys.get(id as ProviderId)), fetch),
+  )
+}
+
 async function lockSessions(): Promise<void> {
   // The window's session reaches the app's own schemes and, in development, the dev server
   // and DevTools.
@@ -140,7 +179,12 @@ async function lockSessions(): Promise<void> {
   // Locked before any await, or a spelling dictionary download can use the proxy first.
   const origins = [config.orchestrator, config.identityProvider].map((url) => url?.origin)
   lock(server, ({ origin }) => origins.includes(origin))
-  if (proxy) await server.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
+  // And another for the cloud AI providers, which reaches nothing else.
+  const providers = session.fromPartition('providers')
+  lock(providers, ({ origin }) => providerOrigins.includes(origin))
+  for (const target of proxy ? [server, providers] : [])
+    await target.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
+  handleKeys((url, init) => providers.fetch(url, init))
   handle(
     ipcMain,
     channels.serverStatus,

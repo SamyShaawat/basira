@@ -1,0 +1,167 @@
+// The AI providers tab of the Settings window. Keys live in main: here there is only what is typed.
+import { useRef, useState } from 'react'
+import { keyText, providers, type ProviderId } from '../core/providers'
+import type { Settings } from '../core/settings'
+import type { KeyList, KeyTest } from '../shared/ipc'
+
+/** What Save has to do with the keys. */
+export type KeyDraft = {
+  typed: Partial<Record<ProviderId, string>>
+  removed: Partial<Record<ProviderId, boolean>>
+}
+
+const results: Record<KeyTest, (name: string) => string> = {
+  works: (name) => `${name} accepted the key.`,
+  refused: (name) => `${name} refused this key.`,
+  limit: (name) => `${name} says a limit is reached. Try again later.`,
+  error: (name) => `${name} could not check the key. Try again later.`,
+  offline: (name) => `No answer from ${name}. Check the network connection.`,
+  'no-key': () => 'Enter an API key first.',
+  workspace: () => 'This key covers a whole organization. Use a key made for one workspace.',
+}
+
+export const badKey = 'Use at most 512 characters, without accents or other special letters.'
+
+type Props = {
+  choice: Pick<Settings, 'provider' | 'models'>
+  onChoice: (choice: Pick<Settings, 'provider' | 'models'>) => void
+  draft: KeyDraft
+  onDraft: (draft: KeyDraft) => void
+  /** What main has, once it has answered. */
+  list: KeyList | undefined
+  /** Why Save did not close the window. */
+  error: string | undefined
+}
+
+export function Providers({ choice, onChoice, draft, onDraft, list, error }: Props) {
+  const { provider: id, models } = choice
+  const provider = providers.find((p) => p.id === id)!
+  const typed = draft.typed[id] ?? ''
+  const stored = !draft.removed[id] && !!list?.keys.includes(id)
+  const [shown, setShown] = useState(false)
+  const [status, setStatus] = useState('')
+  const [testing, setTesting] = useState(false)
+  // Counts what makes an awaited answer out of date.
+  const asked = useRef(0)
+  const forget = () => {
+    asked.current++
+    setStatus('')
+  }
+
+  async function test() {
+    if (testing) return
+    const key = typed.trim() ? keyText(typed) : undefined
+    if (typed.trim() && !key) return setStatus(badKey)
+    // A key that is to be removed is not tested.
+    if (!key && draft.removed[id]) return setStatus(results['no-key'](provider.name))
+    const mine = ++asked.current
+    setTesting(true)
+    setStatus('Testing the key...')
+    let result: KeyTest
+    try {
+      result = await window.basira.testKey(id, key)
+    } catch {
+      result = 'error'
+    }
+    setTesting(false)
+    if (mine === asked.current) setStatus(results[result](provider.name))
+  }
+
+  return (
+    <>
+      <div className="field">
+        <label htmlFor="setting-provider">Provider:</label>
+        <select
+          id="setting-provider"
+          value={id}
+          onChange={(event) => {
+            forget()
+            setShown(false)
+            onChoice({ models, provider: event.target.value as ProviderId })
+          }}
+        >
+          {providers.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <fieldset>
+        <legend>API key</legend>
+        <div className="key">
+          <label htmlFor="setting-key">API key:</label>
+          <input
+            id="setting-key"
+            type={shown ? 'text' : 'password'}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={stored ? 'A key is stored. Type to replace it.' : 'Enter your API key'}
+            value={typed}
+            onChange={(event) => {
+              forget()
+              onDraft({ ...draft, typed: { ...draft.typed, [id]: event.target.value } })
+            }}
+          />
+          <button type="button" className="button" onClick={() => setShown(!shown)}>
+            {shown ? 'Hide' : 'Show'}
+          </button>
+          <div>
+            <button type="button" className="button" aria-disabled={testing} onClick={test}>
+              Test key
+            </button>
+            {stored && (
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  forget()
+                  onDraft({
+                    typed: { ...draft.typed, [id]: '' },
+                    removed: { ...draft.removed, [id]: true },
+                  })
+                  // The button goes away: the focus must not go with it.
+                  document.getElementById('setting-key')!.focus()
+                }}
+              >
+                Remove key
+              </button>
+            )}
+          </div>
+          <p role="status">{status}</p>
+          {error && <p role="alert">{error}</p>}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Model</legend>
+        <div className="field">
+          <label htmlFor="setting-model">Default model:</label>
+          <select
+            id="setting-model"
+            value={models[id]}
+            onChange={(event) =>
+              onChoice({ provider: id, models: { ...models, [id]: event.target.value } })
+            }
+          >
+            {provider.models.map((model) => (
+              <option key={model.id} value={model.id}>
+                {model.name}
+              </option>
+            ))}
+          </select>
+          <span>Model ID:</span>
+          <span className="model-id">{models[id]}</span>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Privacy</legend>
+        <p className="muted">
+          Patient name, ID and birth date are never sent to a provider.{' '}
+          {list?.memory
+            ? 'This computer has no protected key store, so a key is kept only until Basira closes.'
+            : 'API keys are encrypted by your operating system.'}
+        </p>
+      </fieldset>
+    </>
+  )
+}

@@ -2,7 +2,14 @@ import { expect, test } from 'vitest'
 import { defaults, limits, parseSettings } from '../src/core/settings'
 
 test('reads what was stored', () => {
-  const stored = { width: 1500, center: -600, rate: 25, advanced: true }
+  const stored = {
+    width: 1500,
+    center: -600,
+    rate: 25,
+    advanced: true,
+    provider: 'gemini',
+    models: { ...defaults.models, gemini: 'gemini-4-carbon' },
+  }
   expect(parseSettings(JSON.stringify(stored))).toEqual(stored)
 })
 

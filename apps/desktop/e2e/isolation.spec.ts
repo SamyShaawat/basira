@@ -102,6 +102,10 @@ test('SP-01: the page has no Node and reaches no server', async ({ page }) => {
     'openRecent',
     'clearRecent',
     'onProgress',
+    'providerKeys',
+    'saveKey',
+    'removeKey',
+    'testKey',
   ])
 
   const server = await serve()

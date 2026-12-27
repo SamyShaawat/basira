@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - A CT image whose file gives no usable window now takes the default window of Settings (400/40) instead of one from its smallest to its largest value. Other modalities and colour images are unchanged.
-- Plan: cloud AI providers are on by default until the owner turns them off, institute studies included (ADR 0017). No provider exists yet.
+- Plan: cloud AI providers are on by default until the owner turns them off, institute studies included (ADR 0017).
 - The start page headline is now "Start by opening a study".
 - The product is named Basira; it was named Baseerah before.
 - The page's internal address is now `app://basira`, so the theme choice is reset once.
@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Settings has an AI providers tab, shown first: OpenAI, Gemini, Claude and OpenRouter, a default model for each, an API key kept encrypted by the operating system, and Test key, which sends that provider one request with the key and nothing of a study.
 - Settings (File > Settings..., Ctrl+,): the Appearance tab (light or dark theme) and, with "Show advanced settings", the Viewer tab (default window width and level, playback speed from 1 to 60 images a second). Changes apply at Save and are kept over a restart; "Reset to defaults" fills the fields.
 - Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes a measurement, or Clear, on the image on the screen. Each image has its own history, kept in memory while the study is open. There is no question yet before measurements are lost.
 - The line under the playback bar shows the column, row and value of the pixel under the pointer (HU only on CT whose file has rescale values; red, green and blue on colour images), and follows the picture while the pointer rests. It shows the last measurement when the pointer is beside the image, and a hint when there is none.

@@ -347,7 +347,7 @@ Method:
 | SP-01 | NFR-SEC-01 | From the renderer: Node access, network request, remote load, navigation, new window, arbitrary path via `dicom:` | All refused |
 | SP-02 | NFR-SEC-01 | IPC with unknown sender, bad payload, unknown id | Rejected |
 | SP-03 | NFR-SEC-02 | Malformed and fuzzed files and source responses | No crash or freeze, reason reported |
-| SP-04 | NFR-PRIV-01, ORC-10 | Capture desktop and server traffic over the whole suite | Only the orchestrator, identity provider and configured hosts. Desktop HTTPS may use one fixed proxy. No proxy discovery, scripts, telemetry or update check. No cloud provider is delivered yet; the pull request that delivers one adds it (ORC-16) |
+| SP-04 | NFR-PRIV-01, ORC-10 | Capture desktop and server traffic over the whole suite | Only the orchestrator, identity provider and configured hosts. Desktop HTTPS may use one fixed proxy. No proxy discovery, scripts, telemetry or update check. Cloud providers (ORC-16): only the key test the user starts, to the four provider hosts over HTTPS, with no study data; test runs answer it with a fake |
 | SP-05 | ORC-02 | Reach MCP servers from outside the internal network; call them without, with an expired and with a forged scope context | Unreachable; refused |
 | SP-06 | AUD-01, OPS-03, OPS-05 | Marker-string run; search application logs, metrics, support bundle and audit | No marker except the audit patient reference |
 | SP-07 | NFR-DATA-01 | Checksums of local test files and test server data around the whole suite | Unchanged |

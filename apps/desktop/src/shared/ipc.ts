@@ -1,4 +1,6 @@
 // What main, preload and renderer agree on. No Electron or Node here.
+import type { ProviderId } from '../core/providers'
+
 export const channels = {
   serverStatus: 'server:status',
   exit: 'app:exit',
@@ -12,12 +14,22 @@ export const channels = {
   openRecent: 'study:open-recent',
   clearRecent: 'study:clear-recent',
   progress: 'study:progress',
+  providerKeys: 'providers:keys',
+  saveKey: 'providers:save',
+  removeKey: 'providers:remove',
+  testKey: 'providers:test',
 } as const
 
 export type ServerStatus =
   | { state: 'ok'; version: string }
   | { state: 'unreachable' }
   | { state: 'not-configured' }
+
+/** 'memory': the key could not be sealed, so it is kept until the application closes. */
+export type KeySave = 'stored' | 'memory' | 'failed'
+export type KeyTest = 'works' | 'refused' | 'limit' | 'error' | 'offline' | 'no-key' | 'workspace'
+/** Which providers have a key, never the keys. */
+export type KeyList = { keys: ProviderId[]; memory: boolean }
 
 // The page sees ids, never paths.
 export type Series = { id: string; description: string; modality: string; instances: string[] }
@@ -80,4 +92,9 @@ export type Bridge = {
   clearRecent(): Promise<void>
   /** Calls back with the number of files read; returns the unsubscribe function. */
   onProgress(listener: (files: number) => void): () => void
+  providerKeys(): Promise<KeyList>
+  saveKey(provider: ProviderId, key: string): Promise<KeySave>
+  removeKey(provider: ProviderId): Promise<boolean>
+  /** Tests the given key, or without one the stored key. */
+  testKey(provider: ProviderId, key?: string): Promise<KeyTest>
 }
