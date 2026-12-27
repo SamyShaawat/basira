@@ -6,12 +6,17 @@ import { NOTICE } from './notice'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { SeriesPanel } from './SeriesPanel'
+import { Settings } from './Settings'
+import { keep, settings } from './settings'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
 
 export function App() {
-  const [theme, toggleTheme] = useTheme()
+  const [theme, setTheme] = useTheme()
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
+  const [saved, setSaved] = useState(settings)
+  const [showSettings, setShowSettings] = useState(false)
   const [open, setOpen] = useState<Open>(null)
   // The one tab stop of the menu bar.
   const [current, setCurrent] = useState(0)
@@ -149,7 +154,7 @@ export function App() {
       '-',
       { label: 'Close study', keys: 'Ctrl+W', run: series && closeStudy },
       '-',
-      { label: 'Settings...', keys: 'Ctrl+,' },
+      { label: 'Settings...', keys: 'Ctrl+,', run: () => setShowSettings(true) },
       '-',
       { label: 'Exit', keys: 'Ctrl+Q', run: () => void window.basira.exit() },
     ],
@@ -279,9 +284,15 @@ export function App() {
       </header>
       {series && !onStart ? (
         <div className="workspace">
-          <SeriesPanel studies={studies} selected={selected} onSelect={setSelected} />
+          <SeriesPanel
+            studies={studies}
+            selected={selected}
+            onSelect={setSelected}
+            window={`${saved.width}/${saved.center}`}
+          />
           <Viewer
             series={series}
+            settings={saved}
             tool={tool}
             onTool={setTool}
             measurements={measurements}
@@ -308,6 +319,19 @@ export function App() {
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
       {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
+      {showSettings && (
+        <Settings
+          settings={saved}
+          theme={theme}
+          onSave={(next, theme) => {
+            keep(next)
+            setSaved(next)
+            setTheme(theme)
+            setShowSettings(false)
+          }}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
       <footer className="statusbar">
         <span role="status">
           {reading !== null

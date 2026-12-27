@@ -18,15 +18,22 @@ const reasons: Record<SkipReason, string> = {
   missing: 'Listed in the DICOMDIR but not found',
 }
 
-type Props = { title: string; onClose: () => void; children: ReactNode; actions: ReactNode }
+type Props = {
+  title: string
+  onClose: () => void
+  children: ReactNode
+  actions: ReactNode
+  /** What has the focus when it opens. */
+  focus?: string
+}
 
 /** A modal dialog: the rest of the window is inert, and focus returns when it closes. */
-export function Dialog({ title, onClose, children, actions }: Props) {
+export function Dialog({ title, onClose, children, actions, focus = '.dialog-actions button' }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const element = dialog.current!
     element.showModal()
-    element.querySelector<HTMLElement>('.dialog-actions button')?.focus()
+    element.querySelector<HTMLElement>(focus)?.focus()
     return () => element.close()
   }, [])
   return (

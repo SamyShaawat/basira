@@ -5,6 +5,7 @@ import {
   eventTarget,
   imageLoader,
   init,
+  metaData,
   RenderingEngine,
   type Types,
   utilities as rendering,
@@ -20,6 +21,7 @@ import {
   pointText,
   type RoiStats,
 } from '../core/measure'
+import { settings } from './settings'
 
 init()
 initLoader()
@@ -44,8 +46,11 @@ let reading: Promise<void> | undefined
 let latest = 0
 /** How often the images were dropped. */
 let dropped = 0
-/** The thumbnail of each series, by its instances: it goes when its study does. */
-const thumbnails = new WeakMap<string[], Promise<string>>()
+/**
+ * The thumbnail of each series, by its instances: it goes when its study does. With it the
+ * default window it was made with.
+ */
+const thumbnails = new WeakMap<string[], [window: string, made: Promise<string>]>()
 /** The end of the line of thumbnails, which are made one at a time. */
 let queue: Promise<unknown> = Promise.resolve()
 
@@ -57,7 +62,7 @@ let overridden = false
 
 function applyWindow(target: Types.IStackViewport): void {
   const image = cache.getImage(target.getCurrentImageId()!)
-  if (!image || !(wanted || overridden)) return
+  if (!image || !(wanted || overridden || withoutWindow(image))) return
   overridden = true
   const { width, center } = wanted ?? {
     width: Number(image.windowWidth),
@@ -192,6 +197,16 @@ function mount(element: HTMLDivElement): Types.IStackViewport {
 
 const toImageId = (instance: string) => `wadouri:dicom://instance/${instance}`
 
+/** A greyscale CT image whose file gives no usable window: it takes the one of the settings. */
+function withoutWindow(image: Types.IImage): boolean {
+  const { imageId, color, voiLUT } = image
+  if (color || voiLUT || fileOf(imageId)?.Modality !== 'CT') return false
+  const voi = metaData.get(MetadataEnums.MetadataModules.VOI_LUT, imageId)
+  const [center] = numbers(voi?.windowCenter)
+  const [width] = numbers(voi?.windowWidth)
+  return !(Number.isFinite(center) && width! > 0)
+}
+
 /** The decoded image, from the cache or from its file. */
 async function read(imageId: string): Promise<Types.IImage> {
   const study = dropped
@@ -201,6 +216,11 @@ async function read(imageId: string): Promise<Types.IImage> {
     // the image stays, because the viewport asks for it at each draw.
     const file = utilities.getCacheData(FILES, imageId) as Record<string, unknown> | undefined
     for (const key of ['PixelData', 'FloatPixelData', 'DoubleFloatPixelData']) delete file?.[key]
+    // At each read, also from the cache: the setting may have changed.
+    if (withoutWindow(image)) {
+      const { width, center } = settings()
+      Object.assign(image, { windowWidth: width, windowCenter: center })
+    }
     return image
   } catch (error) {
     utilities.clearTypedCacheData(FILES, imageId)
@@ -374,14 +394,15 @@ async function draw(instance: string, study: number): Promise<string> {
 
 /** The thumbnail of a series. */
 export function thumbnail(instances: string[]): Promise<string> {
-  let made = thumbnails.get(instances)
-  if (!made) {
-    const study = dropped
-    // ponytail: in the order asked for, also for rows scrolled past meanwhile.
-    made = queue.then(() => draw(instances[Math.floor(instances.length / 2)]!, study))
-    queue = made.catch(() => {})
-    thumbnails.set(instances, made)
-  }
+  const { width, center } = settings()
+  const window = `${width}/${center}`
+  const had = thumbnails.get(instances)
+  if (had?.[0] === window) return had[1]
+  const study = dropped
+  // ponytail: in the order asked for, also for rows scrolled past meanwhile.
+  const made = queue.then(() => draw(instances[Math.floor(instances.length / 2)]!, study))
+  queue = made.catch(() => {})
+  thumbnails.set(instances, [window, made])
   return made
 }
 

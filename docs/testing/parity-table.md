@@ -9,7 +9,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Feature | Frames | Requirement | Milestone | Status | Design | Evidence |
 |---|---|---|---|---|---|---|
 | Main window: menu bar, top bar, series, viewer, tabs, status bar | 1 | APP-06, APP-07 | M1, M2 | partly | same | PT-104, PT-105; `apps/desktop/e2e/shell.spec.ts` (menu, top and status bar), `apps/desktop/e2e/open.spec.ts` (series panel), `apps/desktop/e2e/viewer.spec.ts` (the images of a series, window and image number, playback bar; no tabs yet), `apps/desktop/e2e/dicomdir.spec.ts` (first image after a DICOMDIR) |
-| Menus File, View, Analyze and Help | 2-5 | APP-06 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts` (all entries), `apps/desktop/e2e/open.spec.ts` (open folder, close study, start page), `apps/desktop/e2e/samples.spec.ts` (open sample study), `apps/desktop/e2e/dicomdir.spec.ts` (open DICOMDIR); the other commands except theme, Keyboard shortcuts and Exit are disabled |
+| Menus File, View, Analyze and Help | 2-5 | APP-06 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts` (all entries), `apps/desktop/e2e/open.spec.ts` (open folder, close study, start page), `apps/desktop/e2e/samples.spec.ts` (open sample study), `apps/desktop/e2e/dicomdir.spec.ts` (open DICOMDIR), `apps/desktop/e2e/settings.spec.ts` (Settings); the other commands except theme, Settings, Keyboard shortcuts and Exit are disabled |
 | Open button with its list | 83 | APP-06, IMP-01 | M1 | partly | same | PT-104; `apps/desktop/e2e/shell.spec.ts`, `apps/desktop/e2e/open.spec.ts`, `apps/desktop/e2e/samples.spec.ts`, `apps/desktop/e2e/dicomdir.spec.ts`, `apps/desktop/e2e/recent.spec.ts` (Open folder, DICOMDIR, sample study and recent work) |
 | Start page: folder, DICOMDIR, samples, drop hint, shortcuts, notice | 84, 129, 130 | APP-03 | M1 | partly | different by design | PT-92; `apps/desktop/e2e/shell.spec.ts` (layout, headline and notice), `apps/desktop/e2e/open.spec.ts` (folder card and drop), `apps/desktop/e2e/samples.spec.ts` (sample button and card), `apps/desktop/e2e/dicomdir.spec.ts` (DICOMDIR card and drop hint), `apps/desktop/e2e/shell.spec.ts` (shortcuts link); the headline is "Start by opening a study", without the recorded "DICOM", owner 2026-12-26 |
 | Start page while a study is open, with a way back | 84 | APP-03 | M1 | done | same | PT-109; `apps/desktop/e2e/open.spec.ts` |
@@ -29,7 +29,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Fit restores view and contrast | 28 | VIEW-04, VIEW-18 | M2 | done | same | PT-110; `apps/desktop/e2e/tools.spec.ts` |
 | Presets; CT list only for CT, "Custom" after a manual change | 6-12, 35-43, 132 | VIEW-03 | M2 | done | different by design | PT-112; `apps/desktop/e2e/tools.spec.ts` |
 | Scrolling by wheel, keys, buttons and slider | 30-32 | VIEW-05 | M2 | done | same | PT-14; `apps/desktop/e2e/viewer.spec.ts` |
-| Play and pause, looping at 10 images/s | 33, 34 | VIEW-10 | M2 | done | same | PT-113; `apps/desktop/e2e/viewer.spec.ts` (stacks at the default speed) |
+| Play and pause, looping at 10 images/s | 33, 34 | VIEW-10 | M2 | done | same | PT-113; `apps/desktop/e2e/viewer.spec.ts` (stacks at the default speed), `apps/desktop/e2e/settings.spec.ts` (a set speed) |
 | Keyboard shortcuts list; keys from any focus | 45 | SET-02, VIEW-18 | M2 | partly | same | PT-37, PT-110; `apps/desktop/e2e/shell.spec.ts` (the list of the keys that work now, `docs/screenshots/R1-1/shortcuts.png`); keys cannot be changed, and the analysis keys do not exist yet; `apps/desktop/e2e/viewer.spec.ts` and `apps/desktop/e2e/tools.spec.ts` (the viewer keys), `apps/desktop/e2e/measure.spec.ts` (M), `apps/desktop/e2e/regions.spec.ts` (A and R) |
 | Length | 20 | MEAS-01 | M3 | partly | same | PT-27; `apps/desktop/e2e/measure.spec.ts`, `apps/desktop/test/measure.test.ts`; no measurement list, so series and image are not listed; the value has a dark outline, which the recording lacks; [screenshot](../screenshots/M3-1/measure.png) |
 | Angle | 21 | MEAS-02 | M3 | partly | same | PT-28; `apps/desktop/e2e/regions.spec.ts`, `apps/desktop/test/measure.test.ts`; how the original takes the points is not recorded, ours is three clicks; no measurement list; [screenshot](../screenshots/M3-8/angle-roi.png) |
@@ -60,9 +60,9 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Custom models | 66, 71, 72 | ORC-12 | M5 | not done | different by design | PT-120 |
 | Analysis settings and summary language | 65, 67 | SET-06 | M5 | not done | same | PT-121 |
 | AI auto-measurements option | 67 | - | - | not done | same | waits for a recording (issue #198) |
-| Viewer settings | 68 | SET-05 | M2 | not done | same | PT-114 |
+| Viewer settings | 68 | SET-05 | M2 | partly | same | PT-114; `apps/desktop/e2e/settings.spec.ts`, `apps/desktop/test/settings.test.ts` (default window and playback speed; no metadata overlay yet; the default window applies to CT only); [screenshot](../screenshots/M2-15/viewer.png) |
 | Summary settings | 69 | SET-06 | M5 | not done | same | PT-121 |
-| Appearance setting | 70 | SET-01, SET-04 | M2 | not done | same | PT-95 |
+| Appearance setting | 70 | SET-01, SET-04 | M2 | done | same | PT-95; `apps/desktop/e2e/settings.spec.ts` (theme, kept over a restart; "Reset to defaults" is our addition); [screenshot](../screenshots/M2-15/appearance.png) |
 | Guided tour, 9 steps | 90-99 | APP-05 | M5 | not done | same | PT-94 |
 | Welcome dialog | 47 | APP-09 | M5 | not done | same | PT-117 |
 | What's new | 46 | APP-09 | M5 | not done | same | PT-117 |

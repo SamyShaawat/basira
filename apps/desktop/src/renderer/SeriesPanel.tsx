@@ -2,7 +2,13 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Series, Study } from '../shared/ipc'
 import { loadViewport, message } from './Viewer'
 
-type Props = { studies: Study[]; selected: string; onSelect: (series: string) => void }
+type Props = {
+  studies: Study[]
+  selected: string
+  onSelect: (series: string) => void
+  /** The default window: the thumbnails are made again when it changes. */
+  window: string
+}
 
 /** Up and Down move the selection through the series that can be seen. */
 function onKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -43,7 +49,17 @@ function forget(element: Element) {
 }
 
 /** A row of the list. Its thumbnail is made once the row comes into view. */
-function Row({ series, current, onSelect }: { series: Series; current: boolean; onSelect: () => void }) {
+function Row({
+  series,
+  window,
+  current,
+  onSelect,
+}: {
+  series: Series
+  window: string
+  current: boolean
+  onSelect: () => void
+}) {
   const row = useRef<HTMLButtonElement>(null)
   const [thumb, setThumb] = useState<{ source?: string; error?: string }>({})
   useEffect(() => {
@@ -60,7 +76,7 @@ function Row({ series, current, onSelect }: { series: Series; current: boolean; 
       live = false
       stop()
     }
-  }, [series])
+  }, [series, window])
 
   return (
     <button
@@ -87,7 +103,7 @@ function Row({ series, current, onSelect }: { series: Series; current: boolean; 
   )
 }
 
-export function SeriesPanel({ studies, selected, onSelect }: Props) {
+export function SeriesPanel({ studies, selected, onSelect, window }: Props) {
   return (
     <aside className="series" aria-label="Series">
       <h2>Series</h2>
@@ -103,6 +119,7 @@ export function SeriesPanel({ studies, selected, onSelect }: Props) {
               <Row
                 key={series.id}
                 series={series}
+                window={window}
                 current={series.id === selected}
                 onSelect={() => onSelect(series.id)}
               />
