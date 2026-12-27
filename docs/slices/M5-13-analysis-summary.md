@@ -12,7 +12,7 @@ In: the tabs Analysis and Summary, shown with "Show advanced settings", with the
 
 ## Not built
 
-- Administrator limits, which win over the user's values (SET-06). No server exists yet; they follow in an issue of their own.
+- Administrator limits, which win over the user's values (SET-06). No server exists yet; they follow in #287.
 - "Enable AI auto-measurements (approximate)" is stored and has no effect: the recording does not show what it does (#198).
 - No value is used before R6 and R7.
 
@@ -97,7 +97,17 @@ Differences from frames 67 and 69:
 
 ## Results
 
-Linux, 2026-12-27, on the slice branch, hidden under `xvfb-run`.
+After the merge of `dev` with M3-7b (f78806a): Linux, 2026-12-28, hidden under `xvfb-run`.
+
+| Check | Result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck` | pass |
+| `pnpm test` | pass, 254 tests, 1 skipped |
+| All e2e files, after one build, in two shards at the same time with 4 workers each | pass, 307 tests, 1 skipped |
+| `pnpm contracts:check`, `pnpm licenses:check` | pass |
+| markdownlint, links, README, parity, no-DICOM and secret scan checks, `git diff --check` | pass |
+
+Before that merge: Linux, 2026-12-27, on the slice branch, hidden under `xvfb-run`.
 
 | Check | Result |
 |---|---|
@@ -126,4 +136,4 @@ By the delegating session.
 
 ## Code review
 
-Pending.
+Read by the session that planned the task: the reading of stored values, the refusal and its tab, Save and Reset. No defect found.

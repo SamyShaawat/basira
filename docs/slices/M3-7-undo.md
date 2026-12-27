@@ -6,7 +6,7 @@ Issue #205, its first half, part of R4. Covers MEAS-10 for adding a measurement 
 
 In: undo and redo by key.
 
-Out: the question before measurements are lost (APP-08), the second half of the issue, which is a new dialog that waits for the owner's approval. Also editing and deleting a single measurement, which do not exist yet.
+Out: the question before measurements are lost (APP-08), the second half of the issue, which [M3-7b](M3-7b-unsaved-question.md) adds. Also editing and deleting a single measurement, which do not exist yet.
 
 ## Contracts
 

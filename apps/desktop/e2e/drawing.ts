@@ -23,6 +23,13 @@ export const slices = (count: number, more: Fields = {}) =>
     ]),
   )
 
+/** Answers the question asked before measurements are lost. */
+export const discard = (page: Page) =>
+  page
+    .getByRole('dialog', { name: 'Unsaved measurements' })
+    .getByRole('button', { name: 'Discard and continue' })
+    .click()
+
 export const area = (page: Page) => page.getByRole('group', { name: 'Image area' })
 export const tools = (page: Page) => page.getByRole('group', { name: 'Image tools' })
 export const tool = (page: Page, name: string) => tools(page).getByRole('button', { name, exact: true })

@@ -5,6 +5,7 @@ import {
   announced,
   area,
   canvas,
+  discard,
   draw,
   fitted,
   HINT,
@@ -298,6 +299,7 @@ test('keeps the history while the study is open, and no longer', async ({ app, p
     await expect(announced(page)).not.toHaveText(/done/)
   }
   await page.keyboard.press('Control+w')
+  await discard(page)
   await expect(page.locator('.viewer')).toHaveCount(0)
   await openFolder(app, page, data)
   await nothing()
@@ -305,6 +307,7 @@ test('keeps the history while the study is open, and no longer', async ({ app, p
   await page.keyboard.press('m')
   await length(page, home, 16, 10)
   await openFolder(app, page, data)
+  await discard(page)
   await expect(lines(page)).toHaveCount(0)
   await nothing()
 })
