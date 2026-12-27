@@ -34,6 +34,8 @@ const width = (page: Page) => dialog(page).getByLabel('Default window width:')
 const level = (page: Page) => dialog(page).getByLabel('Default window level:')
 const rate = (page: Page) => dialog(page).getByLabel('Playback speed (images per second):')
 const theme = (page: Page) => dialog(page).getByLabel('Application theme:')
+const overlay = (page: Page) =>
+  dialog(page).getByRole('checkbox', { name: 'Show metadata overlay', exact: true })
 const windowText = (page: Page) => playback(page).locator('.window')
 const stored = (page: Page) => page.evaluate(() => localStorage.getItem('settings'))
 
@@ -185,6 +187,7 @@ test('changes nothing before Save, and nothing at Cancel, Escape and the close b
     await width(page).fill('1500')
     await level(page).fill('-600')
     await rate(page).fill('30')
+    await overlay(page).uncheck()
     await tab(page, 'Appearance').click()
     await theme(page).selectOption('dark')
     await expect(html(page)).toHaveAttribute('data-theme', 'light')
@@ -195,6 +198,9 @@ test('changes nothing before Save, and nothing at Cancel, Escape and the close b
     await show(page)
     await expect(advanced(page)).not.toBeChecked()
     await expect(theme(page)).toHaveValue('light')
+    await advanced(page).check()
+    await tab(page, 'Viewer').click()
+    await expect(overlay(page)).toBeChecked()
     await page.keyboard.press('Escape')
   }
 })
@@ -250,6 +256,7 @@ test('fills every field with the defaults, which still need Save', async ({ page
   await width(page).fill('1500')
   await level(page).fill('-600')
   await rate(page).fill('30')
+  await overlay(page).uncheck()
   await tab(page, 'Appearance').click()
   await theme(page).selectOption('dark')
   await save(page)
@@ -264,6 +271,7 @@ test('fills every field with the defaults, which still need Save', async ({ page
   await button(page, 'Reset to defaults').click()
   await expect(dialog(page).getByRole('alert')).toHaveCount(0)
   await expectValues(page, ['400', '40', '10'])
+  await expect(overlay(page)).toBeChecked()
   await tab(page, 'Appearance').click()
   await expect(theme(page)).toHaveValue('light')
   await expect(advanced(page)).toBeChecked()
@@ -273,11 +281,15 @@ test('fills every field with the defaults, which still need Save', async ({ page
 
   await show(page)
   await expectValues(page, ['1500', '-600', '30'])
+  await tab(page, 'Viewer').click()
+  await expect(overlay(page)).not.toBeChecked()
   await button(page, 'Reset to defaults').click()
   await save(page)
   await expect(html(page)).toHaveAttribute('data-theme', 'light')
   await show(page)
   await expectValues(page, ['400', '40', '10'])
+  await tab(page, 'Viewer').click()
+  await expect(overlay(page)).toBeChecked()
 })
 
 test('keeps the settings over a restart, and reads damaged storage as defaults', async ({
@@ -299,6 +311,10 @@ test('keeps the settings over a restart, and reads damaged storage as defaults',
     await width(page).fill('1500')
     await level(page).fill('-600')
     await rate(page).fill('30')
+    // By the keyboard.
+    await overlay(page).focus()
+    await page.keyboard.press('Space')
+    await expect(overlay(page)).not.toBeChecked()
     await tab(page, 'Appearance').click()
     await theme(page).selectOption('dark')
     await save(page)
@@ -308,11 +324,14 @@ test('keeps the settings over a restart, and reads damaged storage as defaults',
     await show(page)
     await expect(advanced(page)).toBeChecked()
     await expectValues(page, ['1500', '-600', '30'])
+    await tab(page, 'Viewer').click()
+    await expect(overlay(page)).not.toBeChecked()
     await page.evaluate(() => localStorage.setItem('settings', '{"width":'))
   })
   await run(async (page) => {
     await showViewer(page)
     await expectValues(page, ['400', '40', '10'])
+    await expect(overlay(page)).toBeChecked()
     await page.evaluate(() =>
       localStorage.setItem('settings', '{"width":"1500","center":7,"rate":61,"advanced":true}'),
     )
@@ -366,6 +385,45 @@ test('keeps its keys from the viewer', async ({ app, page }) => {
   await expect(width(page)).toHaveValue('12345')
   await expect(page.getByRole('dialog')).toHaveCount(1)
   expect(await state()).toEqual(before)
+})
+
+test('has the metadata overlay ticked, between the window level and the playback speed', async ({
+  page,
+}) => {
+  await showViewer(page)
+  await expect(overlay(page)).toBeChecked()
+  const viewer = dialog(page).getByRole('tabpanel', { name: 'Viewer' })
+  await expect(viewer.locator('label')).toHaveText([
+    'Default window width:',
+    'Default window level:',
+    'Show metadata overlay',
+    'Playback speed (images per second):',
+  ])
+  await level(page).focus()
+  await page.keyboard.press('Tab')
+  await expect(overlay(page)).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(rate(page)).toBeFocused()
+  // The box starts where the inputs do.
+  const left = async (field: typeof level) => (await field(page).boundingBox())!.x
+  expect(Math.abs((await left(overlay)) - (await left(level)))).toBeLessThanOrEqual(1)
+})
+
+test('draws no text on the image, with the metadata overlay on or off', async ({ app, page }) => {
+  await aside(app)
+  await page.getByRole('button', { name: 'Open the sample study' }).click()
+  await prepared(page)
+  await expect(windowText(page)).toHaveText(/^W /)
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  const looks = async () => {
+    await expect(area(page)).toHaveText('')
+    return area(page).screenshot()
+  }
+  const on = await looks()
+  await showViewer(page)
+  await overlay(page).uncheck()
+  await save(page)
+  expect((await looks()).equals(on)).toBe(true)
 })
 
 /** Notes when each image number is shown. */

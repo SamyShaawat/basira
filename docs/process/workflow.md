@@ -92,7 +92,7 @@ Written and complete before code:
 - Run the Playwright suite against the Electron app and the local test stack, on Linux in CI, and the desktop suite on Windows.
 - While the slice is being built, compare each live screen it touches side by side with the recorded screen, or the approved wireframe, and list the differences that remain in the slice doc. Linux and Windows keep separate visual baselines.
 - Look at the screenshots, not only at the test results. Passing assertions can still hide a wrong screen.
-- Check correctness against the synthetic phantom: geometry, ROI statistics, window presets and orientation letters.
+- Check correctness against the synthetic phantom: geometry, ROI statistics and window presets.
 - Check viewport pixels apart from the UI chrome.
 - Run the safety rows of the [test plan](../testing/parity-test-plan.md) that the slice touches.
 - CI uses no real GPU and a fake model. Record any check done by hand with real hardware or a real model, and say when it was not available.

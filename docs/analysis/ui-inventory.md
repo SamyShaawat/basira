@@ -427,7 +427,7 @@ Owner decision (2026-12-26): for what the recorded reference screens show, those
 | Viewport grid | Fills the rest (820x852 with both panels open, before any gaps) | 1115x842 with the right panel collapsed (measured) |
 | Minimum window | 1024x700 | Not defined by observation |
 
-There is no Info tab: image information is in the viewport overlay and the tag browser. The right panel has the reference's four tabs; a separate Measurements tab is left out for now by the owner's decision.
+There is no Info tab: image information is in the playback bar and the tag browser. The right panel has the reference's four tabs; a separate Measurements tab is left out for now by the owner's decision.
 
 Proposal, subject to wireframe approval: below 1200 px window width only one side panel is open at a time, and opening one collapses the other. At 1024x700 the grid is then 684 wide with the right panel open (1024 - 340) or 744 wide with the left panel open (1024 - 280), before gaps.
 
@@ -445,7 +445,7 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Dismissible investigational banner | Persistent "Non-Diagnostic Viewer — For Educational & Reference Use Only" statement on every screen | Different | APP-01 |
 | Toolbar | Window/level, zoom, pan, fit, rotate, flip, invert, reset, presets. Select is the default tool; other preset values | Same | VIEW-02 to VIEW-04, VIEW-06, VIEW-07 |
 | Series panel | Thumbnails | Same | VIEW-11 |
-| Viewport, overlay, slider | Stack rendering, wheel, keys, slider, text overlay, orientation letters | Same | VIEW-05, VIEW-08 |
+| Viewport, slider | Stack rendering, wheel, keys, slider; no text overlay or orientation letters (VIEW-08, dropped by the owner) | Same | VIEW-05 |
 | Layout menu | Grid layouts up to 3x3 | Same | VIEW-09 |
 | Cine | Cine | Same | VIEW-10 |
 | Tag browser | Tag browser with search | Same | VIEW-12 |

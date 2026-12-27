@@ -1,6 +1,6 @@
 # M2-15: the Settings window, Viewer and Appearance
 
-Issue #203. Covers SET-05 (without the metadata overlay), SET-01 and SET-04, PT-95 and PT-114. Builds on [M2-14](M2-14-tools.md).
+Issue #203. Covers SET-05 (without the metadata overlay box), SET-01 and SET-04, PT-95 and PT-114. Builds on [M2-14](M2-14-tools.md).
 
 The recorded screens are the design. Frames 65, 68 and 70 were used.
 
@@ -8,7 +8,7 @@ The recorded screens are the design. Frames 65, 68 and 70 were used.
 
 In: the Settings window (File > Settings..., Ctrl+,), the tabs Viewer and Appearance, "Show advanced settings", the default window of CT images that have none, the playback speed, the theme, Reset to defaults, and the Ctrl+, line in the shortcuts list.
 
-Out: the tabs AI providers, Custom models, Analysis and Summary, which come with later tasks and are not shown at all. "Show metadata overlay" is recorded on the Viewer tab, but Basira has no overlay yet (#56): the box is left out.
+Out: the tabs AI providers, Custom models, Analysis and Summary, which come with later tasks and are not shown at all. "Show metadata overlay" is recorded on the Viewer tab, but Basira had no overlay: this slice left the box out. [M2-4](M2-4-overlay-setting.md) added it.
 
 ## Contracts
 
@@ -64,7 +64,7 @@ Changed: `e2e/shell.spec.ts` (Settings is enabled, the shortcuts list). `e2e/vie
 
 ## Differences from the recording
 
-- Only the tabs that work are shown, and no overlay checkbox.
+- Only the tabs that work are shown. The overlay checkbox came with [M2-4](M2-4-overlay-setting.md).
 - "Reset to defaults" is our addition (SET-01), as are the range messages.
 - The note on the Appearance tab names our ways to switch: the View menu, the top bar button and Ctrl+Shift+L.
 - The number fields show the system's own spin buttons only at the pointer or focus, and the list is the system's own.
