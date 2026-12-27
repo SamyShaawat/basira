@@ -948,6 +948,17 @@ dialog:has(.settings) {
 
 .model-id {
   color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* A provider's model ids can be 128 characters: they do not widen the window. */
+.field:has(#setting-model) {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+#setting-model {
+  min-width: 0;
+  width: 100%;
 }
 
 .settings fieldset {

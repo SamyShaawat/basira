@@ -24,6 +24,7 @@ import { handle } from './ipc'
 import { providerOrigins, testKey } from './key-test'
 import { keyStore } from './keys'
 import { appId, writeLauncher } from './launcher'
+import { modelStore } from './models'
 import { lock } from './network'
 import { studySession } from './open'
 import { handleProtocols, registerSchemes } from './protocols'
@@ -132,6 +133,7 @@ function handleStudy(): void {
 
 function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
   const keys = keyStore(join(app.getPath('userData'), 'provider-keys.json'), safeStorage)
+  const models = modelStore(join(app.getPath('userData'), 'provider-models.json'), keys.get, fetch)
   const known = (id: unknown) => providerIds.includes(id as ProviderId)
   handle(
     ipcMain,
@@ -145,7 +147,22 @@ function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
     channels.saveKey,
     pageOrigin,
     ([id, key, ...rest]) => !rest.length && known(id) && !!keyText(key),
-    (id, key) => keys.save(id as ProviderId, keyText(key)!),
+    async (id, key) => {
+      const saved = await keys.save(id as ProviderId, keyText(key)!)
+      // Not waited for: the window closes at once.
+      if (saved !== 'failed') void models.refresh(id as ProviderId, true)
+      return saved
+    },
+  )
+  handle(
+    ipcMain,
+    channels.providerModels,
+    pageOrigin,
+    ([refresh, ...rest]) => !rest.length && typeof refresh === 'boolean',
+    async (refresh) => {
+      if (refresh) await Promise.all(providerIds.map((id) => models.refresh(id)))
+      return models.current()
+    },
   )
   handle(
     ipcMain,

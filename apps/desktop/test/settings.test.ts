@@ -8,7 +8,7 @@ test('reads what was stored', () => {
     rate: 25,
     advanced: true,
     provider: 'gemini',
-    models: { ...defaults.models, gemini: 'gemini-4-carbon' },
+    models: { ...defaults.models, gemini: 'carbon' },
   }
   expect(parseSettings(JSON.stringify(stored))).toEqual(stored)
 })

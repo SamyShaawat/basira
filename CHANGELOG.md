@@ -29,6 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- AI models keep themselves up to date: you choose a model, and the newest version that the provider lists for your key is used. New model families of a provider are offered under "Also offered by". For this the model list is requested with the stored key, about once a day when Settings is opened.
+- The default OpenAI model is now GPT Astra, which costs more per token than Sol. A saved choice is kept.
 - Settings has an AI providers tab, shown first: OpenAI, Gemini, Claude and OpenRouter, a default model for each, an API key kept encrypted by the operating system, and Test key, which sends that provider one request with the key and nothing of a study.
 - Settings (File > Settings..., Ctrl+,): the Appearance tab (light or dark theme) and, with "Show advanced settings", the Viewer tab (default window width and level, playback speed from 1 to 60 images a second). Changes apply at Save and are kept over a restart; "Reset to defaults" fills the fields.
 - Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes a measurement, or Clear, on the image on the screen. Each image has its own history, kept in memory while the study is open. There is no question yet before measurements are lost.
