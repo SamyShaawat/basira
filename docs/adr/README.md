@@ -11,17 +11,18 @@ One file per decision. The current design is in [system-architecture.md](../arch
 | [0005](0005-postgresql-pgvector.md) | PostgreSQL with pgvector as store, search index and job queue | accepted | 2026-12-26 |
 | [0006](0006-mcp-for-ai-rest-for-viewer.md) | MCP tools for the AI, REST for the viewer | accepted | 2026-12-26 |
 | [0007](0007-signed-scope-outside-model.md) | Signed user and patient scope outside the model | accepted | 2026-12-26 |
-| [0008](0008-on-site-models-only.md) | On-site models only, behind an OpenAI-compatible endpoint | accepted, amended by [0014](0014-local-ollama-and-optional-cloud-providers.md) and [0017](0017-cloud-ai-on-by-default.md) | 2026-12-26 |
+| [0008](0008-on-site-models-only.md) | On-site models only, behind an OpenAI-compatible endpoint | accepted, amended by [0014](0014-local-ollama-and-optional-cloud-providers.md), [0017](0017-cloud-ai-on-by-default.md) and [0019](0019-no-study-data-to-ai-providers.md) | 2026-12-26 |
 | [0009](0009-query-sources-live.md) | Query sources live, keep no permanent copy | accepted | 2026-12-26 |
 | [0010](0010-exact-patient-identifier-linking.md) | Link patients across systems by exact identifier and issuer only | accepted | 2026-12-26 |
 | [0011](0011-disable-sources-without-user-permissions.md) | Keep sources without per-user permissions disabled | accepted | 2026-12-26 |
 | [0012](0012-monorepo-generated-contracts.md) | Monorepo with generated API contracts | accepted | 2026-12-26 |
 | [0013](0013-desktop-renders-model-images.md) | The desktop renders every image sent to a model; local studies can use AI | accepted, amended by [0015](0015-series-list-for-ai-series-choice.md) | 2026-12-26 |
-| [0014](0014-local-ollama-and-optional-cloud-providers.md) | Local Ollama and optional cloud providers behind one provider interface | accepted, amended by [0017](0017-cloud-ai-on-by-default.md) | 2026-12-26 |
+| [0014](0014-local-ollama-and-optional-cloud-providers.md) | Local Ollama and optional cloud providers behind one provider interface | accepted, amended by [0017](0017-cloud-ai-on-by-default.md) and [0019](0019-no-study-data-to-ai-providers.md) | 2026-12-26 |
 | [0015](0015-series-list-for-ai-series-choice.md) | The series list may be sent to the on-site model for the AI series choice | accepted | 2026-12-26 |
 | [0016](0016-fixed-desktop-proxy.md) | Fixed desktop proxy without automatic discovery | accepted | 2026-12-26 |
-| [0017](0017-cloud-ai-on-by-default.md) | Cloud AI providers are on by default, institute studies included | accepted | 2026-12-26 |
+| [0017](0017-cloud-ai-on-by-default.md) | Cloud AI providers are on by default, institute studies included | superseded by [0019](0019-no-study-data-to-ai-providers.md) for study data | 2026-12-26 |
 | [0018](0018-models-update-themselves.md) | AI models keep themselves up to date | accepted | 2026-12-27 |
+| [0019](0019-no-study-data-to-ai-providers.md) | No study data goes to a cloud AI provider | accepted | 2026-12-28 |
 
 ## How to add one
 

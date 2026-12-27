@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Plan: no study data goes to a cloud AI provider; AI uses a model on this PC or, later, the institute's server. The provider settings stay (ADR 0019, which replaces the sending part of ADR 0017).
 - A CT image whose file gives no usable window now takes the default window of Settings (400/40) instead of one from its smallest to its largest value. Other modalities and colour images are unchanged.
 - Plan: cloud AI providers are on by default until the owner turns them off, institute studies included (ADR 0017).
 - The start page headline is now "Start by opening a study".

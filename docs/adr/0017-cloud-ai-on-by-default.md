@@ -1,7 +1,7 @@
 # 0017. Cloud AI providers are on by default, institute studies included
 
 - Date: 2026-12-26
-- Status: accepted
+- Status: superseded by [0019](0019-no-study-data-to-ai-providers.md) for study data
 - Deciders: project owner
 
 ## Context

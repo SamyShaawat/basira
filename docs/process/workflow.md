@@ -164,7 +164,7 @@ Flaky tests
 - **Real patient data is prohibited** in this repository and in development: not in files, tests, screenshots, logs, issues, pull requests or prompts. Do not ask the institute to send any.
 - No institute names, hostnames, addresses or credentials in the repository.
 - Development and CI use only synthetic data, or publicly licensed data with no patient data. `tools/phantom` generates the synthetic CT data. Record the source and licence of any other data.
-- No automated test calls a real or external model. Tests use a deterministic fake model. No automated test or CI job calls a cloud AI service, and no component sends telemetry.
+- No automated test calls a real or external model. Tests use a deterministic fake model. No automated test or CI job calls a cloud AI service, the application sends one no study data (ADR 0019), and no component sends telemetry.
 - Developers have no access to the institute's systems or data. Support uses bundles without patient data.
 - Never copy GPL or proprietary code.
 - Never run or unpack the FileCR installer.

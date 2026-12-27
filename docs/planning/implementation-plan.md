@@ -37,7 +37,7 @@ Date: 2026-12-26. Product name: Basira.
 | M9 | Image AI models | M5 |
 | M10 | Hardening and pilot readiness | M0 to M9 |
 | I1 to I6 | Improvements | M10 |
-| I7 | Cloud providers | M5 and ADR 0017 accepted; after M10 unless the owner says otherwise |
+| I7 | Cloud provider settings | M5 and ADR 0019 accepted; after M10 unless the owner says otherwise |
 
 ```mermaid
 graph LR
@@ -96,7 +96,7 @@ New slices:
 | R5-1 | AI providers tab with stored keys and key test |
 | R5-2 | Custom models tab |
 | R5-3 | AI models keep themselves up to date |
-| R6-1 | Provider connection with streaming and stop; an ADR decides before code whether it runs in the desktop or the orchestrator |
+| R6-1 | Connection to the local model with streaming and stop, in the desktop's main process (ADR 0019) |
 
 After R1 to R8, sign-in and institute work continue in M1 to M10 with the slices that are left. Sign-in itself (M1-1) is part of the first goal and needs approved wireframes. Inside R1 to R8 the order of this table applies; the "Depends on" entries below apply to the slices that are left.
 
@@ -285,7 +285,7 @@ Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, OR
 | M5-11 | Summary: editor, preview, print preview, PDF, DOCX, HTML and text export with notice and audit, administrator setting for approval before export |
 | M5-12 | Guided tour: highlighted controls, skip and replay from Help |
 | M5-13 | Analysis and summary settings with administrator limits |
-| M5-14 | Local Ollama provider and models dialog, only after ADR 0014 is accepted; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request |
+| M5-14 | Local Ollama provider and models dialog, only after ADR 0014 is accepted, as changed by ADR 0019; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request |
 | M5-15 | Welcome dialog, What's new and About |
 | M5-16 | Let the AI choose the series: on-site models only, the sent list shown first and the choice confirmed by the user |
 
@@ -456,11 +456,11 @@ Each has its own branch, wireframes and tests, and is marked "improvement". I7 i
 | I4 | Write-back to source systems | MEAS-12 | M10, institute approval | Write confirmation | SR validates; drafts reach the report system only after approval | Wrong patient write: confirmation, audit, separate security review |
 | I5 | Arabic and right-to-left interface | SET-03 | M10 | Mirrored screens | No clipped text; images not mirrored | Layout breakage: logical CSS from the start |
 | I6 | Zip archives | IMP-09 | M10 | Open options | Opens with the same summary as folders | Zip traversal and bombs: limits |
-| I7 | Cloud providers | ORC-16 | M5, ADR 0017 accepted; after M10 unless the owner says otherwise | Provider settings, send confirmation | On by default until the owner turns them off, institute studies included; nothing sent without a key; destination and image count shown before each send; identifiers never sent; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request that delivers the provider | Burned-in names reach a provider: warn before sending, or turn it off |
+| I7 | Cloud provider settings | ORC-16 | M5, ADR 0019 accepted; after M10 unless the owner says otherwise | Provider settings | No study data reaches a provider: only the key test and the model list request, with the key; no cloud provider can be chosen for an analysis | A later change sends study data: PT-123 with a fake provider |
 
 ## Merged rebuild brief
 
-**Taken from the recorded session:** the tool bar and its keys, the preset values, playback at 10 images/s, the start page while a study is open, the recent list, viewer, analysis and summary settings, the analysis choices, letting the AI choose the series, adding a model, the local models dialog, welcome, What's new and About, and cloud providers (I7).
+**Taken from the recorded session:** the tool bar and its keys, the preset values, playback at 10 images/s, the start page while a study is open, the recent list, viewer, analysis and summary settings, the analysis choices, letting the AI choose the series, adding a model, the local models dialog, welcome, What's new and About, and cloud provider settings (I7; no study data is sent).
 
 **Fixes to weak points of the original:** a failed open keeps the open study, unsaved work is not lost without a question, cleared drawings leave the summary, every generation can be stopped, keys work from any focus, CT presets are offered for CT only.
 
@@ -475,6 +475,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement". I7 i
 3. Select is the default left-button tool.
 4. "Let AI choose the series" is allowed for on-site models only, with modality, series description and image count (ORC-17).
 5. Cloud AI providers are on by default until the owner turns them off, studies from institute sources included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). This replaces the cloud part of item 2.
+6. (2026-12-28) No study data goes to a cloud AI provider; the provider settings stay for now ([ADR 0019](../adr/0019-no-study-data-to-ai-providers.md)). This replaces the sending part of item 5.
 
 AI auto-measurements (approximate) waits for a recording of its effect (issue #198).
 
@@ -563,7 +564,7 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | M5-S5 | As a clinician, I want to edit and export a summary, so that I can keep my notes | ORC-14 | M5-11 |
 | M5-S6 | As a new user, I want a guided tour, so that I learn the controls quickly | APP-05, APP-09 | M5-12, M5-15 |
 | M5-S7 | As a clinician, I want to set how analysis and summaries behave, so that I do not repeat the choices each time | SET-06 | M5-13 |
-| M5-S8 | As a user, I want to run a model on my own PC when allowed, so that images stay on it | ORC-15 | M5-14 |
+| M5-S8 | As a user, I want to run a model on my own PC, so that study data stays on it | ORC-15 | M5-14 |
 | M6-S1 | As an administrator, I want to publish and withdraw guidelines, so that answers use current documents | RAG-01, RAG-02 | M6-1, M6-2 |
 | M6-S2 | As a clinician, I want cited guideline answers in Arabic or English, so that I can check the source | RAG-03, RAG-04, RAG-05, RAG-06, RAG-07 | M6-3, M6-4, M6-5 |
 | M7-S1 | As a clinician, I want the patient's earlier studies and reports found and quoted, so that I have the history | SRC-04, FND-01, FND-02, FND-04 | M7-1, M7-2, M7-3, M7-4 |
@@ -582,4 +583,4 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | I4-S1 | As a clinician, I want approved results stored in institute systems, so that others can see them | MEAS-12 | - |
 | I5-S1 | As an Arabic-speaking user, I want the interface in Arabic, so that I can work in my language | SET-03 | - |
 | I6-S1 | As a clinician, I want to open discs and archives, so that received media work | IMP-09 | - |
-| I7-S1 | As the owner, I want cloud providers on by default with a way to turn them off, so that users can use one with their own key | ORC-16 | - |
+| I7-S1 | As the owner, I want provider keys and model choices kept without sending anything of a study, so that no AI provider gets study data | ORC-16 | - |
