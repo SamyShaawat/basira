@@ -19,6 +19,7 @@ const shortcuts = [
   ['Ctrl+Z, Ctrl+Y', 'Undo or redo a measurement'],
   ['C', 'Drag to adjust contrast'],
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
+  ['Ctrl+,', 'Settings'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
   ['Ctrl+/', 'Keyboard shortcuts'],
   ['Ctrl+Q', 'Exit the application'],

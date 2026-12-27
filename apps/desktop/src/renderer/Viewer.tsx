@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { change, type History, redo, undo } from '../core/history'
 import { angle, angleText, length, lengthText, type MeasureText, type Point, roiText } from '../core/measure'
+import type { Settings } from '../core/settings'
 import type { Series } from '../shared/ipc'
 import { type Drawing, Drawings, type Measurement } from './Drawings'
 import { shortcut } from './shortcut'
@@ -55,8 +56,6 @@ type Chosen = Voi & { name: string }
 /** What is on the screen: an image and its window, or why it cannot be shown. */
 type Drawn = { index: number; window?: Voi; error?: string }
 
-/** Cine playback, in images per second. */
-const RATE = 10
 /** Wheel travel that moves one image; a mouse notch is 53 to 120, a trackpad sends less. */
 const NOTCH = 40
 
@@ -93,13 +92,14 @@ const none: History<Measurement[]> = { past: [], now: [], future: [] }
 
 type Props = {
   series: Series
+  settings: Settings
   tool: Tool
   onTool: (tool: Tool) => void
   measurements: Measurements
   onMeasurements: (change: (all: Measurements) => Measurements) => void
 }
 
-export function Viewer({ series, tool, onTool, measurements, onMeasurements }: Props) {
+export function Viewer({ series, settings, tool, onTool, measurements, onMeasurements }: Props) {
   const element = useRef<HTMLDivElement>(null)
   const area = useRef<HTMLDivElement>(null)
   const [state, setState] = useState(() => start(series))
@@ -172,7 +172,7 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
     return () => {
       live = false
     }
-  }, [series, index])
+  }, [series, index, settings.width, settings.center])
 
   useEffect(() => {
     if (!playing) return
@@ -184,10 +184,10 @@ export function Viewer({ series, tool, onTool, measurements, onMeasurements }: P
           if (s.drawn?.index !== s.index) return s
           return { ...s, index: (s.index + 1) % s.series.instances.length }
         }),
-      1000 / RATE,
+      1000 / settings.rate,
     )
     return () => clearInterval(timer)
-  }, [playing])
+  }, [playing, settings.rate])
 
   // The listeners below are set once: what they ask of the latest render.
   const now = useRef({ shown, onTool, pick, fit, step })

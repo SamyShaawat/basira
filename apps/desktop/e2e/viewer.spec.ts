@@ -246,7 +246,8 @@ test('shows the pattern unsigned, signed with rescale, inverted and without a wi
       width: [1021],
     }),
     c: series(3, 'Inverted', { ...plain, photometric: 'MONOCHROME1' }),
-    d: series(4, 'No window', { ...plain, center: undefined, width: undefined }),
+    // Not CT: a CT without a window takes the default of the settings (settings.spec).
+    d: series(4, 'No window', { ...plain, modality: 'MR', center: undefined, width: undefined }),
   })
   await openFolder(app, page, data)
 
@@ -1395,7 +1396,7 @@ test('shows a thumbnail of the middle image, windowed, inverted and in proportio
     c: series(3, 'Inverted', { ...plain, photometric: 'MONOCHROME1' }),
     d: series(4, 'Tall', { ...plain, spacing: [2, 1] }),
     e: series(5, 'Wide', { ...plain, spacing: [1, 2] }),
-    f: series(6, 'No window', { ...plain, center: undefined, width: undefined }),
+    f: series(6, 'No window', { ...plain, modality: 'MR', center: undefined, width: undefined }),
     ...many(7, 5),
     ...many(8, 4),
   })

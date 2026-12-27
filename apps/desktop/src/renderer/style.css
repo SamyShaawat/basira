@@ -846,3 +846,87 @@ dialog {
   font: inherit;
   font-weight: 700;
 }
+
+dialog:has(.settings) {
+  max-width: calc(100vw - 40px);
+}
+
+.settings {
+  width: min(620px, calc(100vw - 42px));
+}
+
+[role='tablist'] {
+  display: flex;
+  gap: 4px;
+  margin: 8px 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+[role='tab'] {
+  padding: 8px 16px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+
+[role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--focus);
+  color: var(--active);
+}
+
+/* As high as the higher tab, so that the buttons do not move. */
+[role='tabpanel'] {
+  min-height: 190px;
+  padding: 14px 12px 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+}
+
+#panel-Viewer .field {
+  grid-template-columns: 240px 1fr;
+}
+
+.settings input,
+.settings select {
+  height: 35px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.settings input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.field p {
+  grid-column: 2;
+  color: var(--danger);
+}
+
+.settings fieldset {
+  margin-bottom: 10px;
+  padding: 10px 12px 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.advanced {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+
+.advanced input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--focus);
+}

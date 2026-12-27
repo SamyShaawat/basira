@@ -3,10 +3,9 @@ import { useState } from 'react'
 export type Theme = 'light' | 'dark'
 
 /** public/theme-init.js has already put the stored theme on <html>. */
-export function useTheme(): [Theme, () => void] {
+export function useTheme(): [Theme, (next: Theme) => void] {
   const [theme, setTheme] = useState(document.documentElement.dataset['theme'] as Theme)
-  function toggle() {
-    const next = theme === 'dark' ? 'light' : 'dark'
+  function change(next: Theme) {
     document.documentElement.dataset['theme'] = next
     try {
       localStorage.setItem('theme', next)
@@ -15,5 +14,5 @@ export function useTheme(): [Theme, () => void] {
     }
     setTheme(next)
   }
-  return [theme, toggle]
+  return [theme, change]
 }
