@@ -194,6 +194,12 @@ async function lockSessions(): Promise<void> {
   )
 }
 
+/** Brings the window into view. */
+function reveal(window: BrowserWindow | undefined): void {
+  if (window?.isMinimized()) window.restore()
+  window?.focus()
+}
+
 function createWindow(): void {
   // Shown at once: without a GPU, ready-to-show may never fire.
   const window = new BrowserWindow({
@@ -215,6 +221,17 @@ function createWindow(): void {
     },
   })
 
+  // With measurements the page decides whether the window closes. A page that hangs cannot
+  // answer, and Electron then keeps the window: it is ended here.
+  let closing = false
+  window.on('close', () => (closing = true))
+  window.webContents.on('will-prevent-unload', () => {
+    closing = false
+    // The page asks before it lets go: a minimised window would hide the question.
+    reveal(window)
+  })
+  window.on('unresponsive', () => closing && window.destroy())
+
   void window.loadURL(devUrl ?? `${appOrigin}/`)
 }
 
@@ -232,11 +249,7 @@ app.on('web-contents-created', (_event, contents) => {
 app.on('window-all-closed', () => app.quit())
 
 if (app.requestSingleInstanceLock()) {
-  app.on('second-instance', () => {
-    const [window] = BrowserWindow.getAllWindows()
-    if (window?.isMinimized()) window.restore()
-    window?.focus()
-  })
+  app.on('second-instance', () => reveal(BrowserWindow.getAllWindows()[0]))
 
   void app.whenReady().then(async () => {
     // The default menu links to external sites.
@@ -259,6 +272,9 @@ if (app.requestSingleInstanceLock()) {
       () => BrowserWindow.getAllWindows().forEach((window) => window.close()),
     )
     createWindow()
+    // electron-vite stops the app with a signal, also to restart it after a change: in
+    // development that does not wait for the question about unsaved measurements.
+    if (devUrl) for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => app.exit())
   })
 } else {
   app.quit()

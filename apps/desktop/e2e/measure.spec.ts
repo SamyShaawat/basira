@@ -7,6 +7,7 @@ import {
   canvas,
   colour,
   ctrlWheel,
+  discard,
   distance,
   draw,
   ends,
@@ -277,6 +278,7 @@ test('shows a line only on its own image, and keeps it while the study is open',
 
   // Closed and opened again: nothing is left.
   await page.keyboard.press('Control+w')
+  await discard(page)
   await expect(page.locator('.viewer')).toHaveCount(0)
   await openFolder(app, page, data)
   await at(1)
@@ -287,6 +289,7 @@ test('shows a line only on its own image, and keeps it while the study is open',
   await draw(page, canvas(home, 8, 16), canvas(home, 48, 46))
   await expect(lines(page)).toHaveCount(1)
   await openFolder(app, page, data)
+  await discard(page)
   await none()
 })
 

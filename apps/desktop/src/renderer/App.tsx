@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
-import { Message, Progress, type Notice } from './Dialog'
+import { Message, Progress, Unsaved, type Notice } from './Dialog'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
 import { menuLetter, shortcut } from './shortcut'
@@ -11,6 +11,10 @@ import { keep, settings } from './stored'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
+
+// The dev server reloads the page after some changes: that is not a close, and nothing is asked.
+let reloading = false
+import.meta.hot?.on('vite:beforeFullReload', () => void (reloading = true))
 
 export function App() {
   const [theme, setTheme] = useTheme()
@@ -43,6 +47,32 @@ export function App() {
   const series = study?.series.find((x) => x.id === selected)
   const images = series?.instances.length ?? 0
 
+  /** Finished measurements of all images of the open study: what closing it would lose. */
+  const unsaved = Object.values(measurements).reduce((sum, history) => sum + history.now.length, 0)
+  /** What waits for the answer to the question about them. */
+  const [asked, setAsked] = useState<() => void>()
+  // A read that was running has replaced the study: nothing is left to ask about.
+  if (asked && !unsaved) setAsked(undefined)
+  /** One question at a time: while it is open, another action is dropped. */
+  const ask = (action: () => void) => setAsked((open) => open ?? action)
+  const guard = (action: () => void) => (unsaved ? ask(action) : action())
+
+  // Closing the window, Exit and quitting all unload the page; Electron then keeps the window.
+  const leaving = useRef(false)
+  useEffect(() => {
+    if (!unsaved) return
+    function stay(event: BeforeUnloadEvent) {
+      if (leaving.current || reloading) return
+      event.preventDefault()
+      ask(() => {
+        leaving.current = true
+        void window.basira.exit()
+      })
+    }
+    addEventListener('beforeunload', stay)
+    return () => removeEventListener('beforeunload', stay)
+  }, [unsaved])
+
   useEffect(
     () => window.basira.onProgress((files) => busy.current && setReading(files)),
     [],
@@ -52,8 +82,13 @@ export function App() {
   const listRecent = () => void window.basira.recent().then(setRecents)
   useEffect(listRecent, [])
 
-  async function load(call: () => Promise<OpenResult>, waiting: 'samples' | null = null) {
-    if (busy.current) return
+  /** Every way of opening a study comes through here. */
+  function load(call: () => Promise<OpenResult>, waiting: 'samples' | null = null) {
+    // Asked before the file dialog or the reading; while one runs, another is not taken.
+    if (!busy.current) guard(() => void read(call, waiting))
+  }
+
+  async function read(call: () => Promise<OpenResult>, waiting: 'samples' | null) {
     busy.current = true
     setNotice(null)
     setReading(waiting)
@@ -82,11 +117,13 @@ export function App() {
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
   }
-  const openFolder = () => void load(() => window.basira.openFolder())
-  const openDicomdir = () => void load(() => window.basira.openDicomdir())
-  const openSamples = () => void load(() => window.basira.openSamples(), 'samples')
+  const openFolder = () => load(() => window.basira.openFolder())
+  const openDicomdir = () => load(() => window.basira.openDicomdir())
+  const openSamples = () => load(() => window.basira.openSamples(), 'samples')
 
-  function closeStudy() {
+  const closeStudy = () => guard(discardStudy)
+
+  function discardStudy() {
     void window.basira.closeStudy()
     dropImages()
     setStudies([])
@@ -114,7 +151,7 @@ export function App() {
     function drop(event: DragEvent) {
       event.preventDefault()
       const files = [...(event.dataTransfer?.files ?? [])]
-      if (files.length) void load(() => window.basira.openDropped(files))
+      if (files.length) load(() => window.basira.openDropped(files))
     }
     addEventListener('dragover', over)
     addEventListener('drop', drop)
@@ -136,7 +173,7 @@ export function App() {
           ...recents.map(({ id, name }) => ({
             id,
             label: name,
-            run: () => void load(() => window.basira.openRecent(id)),
+            run: () => load(() => window.basira.openRecent(id)),
           })),
           '-',
           { label: 'Clear list', run: clearRecent },
@@ -330,6 +367,16 @@ export function App() {
             setShowSettings(false)
           }}
           onClose={() => setShowSettings(false)}
+        />
+      )}
+      {asked && (
+        <Unsaved
+          count={unsaved}
+          onCancel={() => setAsked(undefined)}
+          onDiscard={() => {
+            setAsked(undefined)
+            asked()
+          }}
         />
       )}
       <footer className="statusbar">

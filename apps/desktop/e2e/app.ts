@@ -21,14 +21,27 @@ export function appEnv(env: Record<string, string> = {}): Record<string, string>
 // No name resolves, so a broken guard or a stray download reaches nothing outside.
 export const offline = '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'
 
-export function launch(userData: string, env?: Record<string, string>, args: string[] = []) {
-  return _electron.launch({
+export async function launch(userData: string, env?: Record<string, string>, args: string[] = []) {
+  const app = await _electron.launch({
     // The owner's keyring is never used: Chromium keeps to its own plain store.
     args: [appDir, `--user-data-dir=${userData}`, offline, '--password-store=basic', ...args],
     env: appEnv(env),
     // Without this Playwright adds --no-sandbox on Linux.
     chromiumSandbox: true,
   })
+  // With measurements the page keeps its window open and asks, so close() would wait for ever.
+  const close = app.close.bind(app)
+  app.close = async () => {
+    await app
+      .evaluate(({ BrowserWindow }) => {
+        for (const { webContents } of BrowserWindow.getAllWindows())
+          webContents.on('will-prevent-unload', (event) => event.preventDefault())
+      })
+      // Gone already.
+      .catch(() => {})
+    await close()
+  }
+  return app
 }
 
 export const test = base.extend<{

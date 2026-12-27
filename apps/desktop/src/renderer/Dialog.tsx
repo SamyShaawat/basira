@@ -106,6 +106,43 @@ function words(notice: Notice): [title: string, text: string] {
   ]
 }
 
+const Warning = () => (
+  <svg viewBox="0 0 42 42" aria-hidden>
+    <path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412" />
+    <path d="M21 14v13M21 32v2" stroke="#3b2f00" strokeWidth="4" strokeLinecap="round" />
+  </svg>
+)
+
+type UnsavedProps = { count: number; onCancel: () => void; onDiscard: () => void }
+
+/** Asked before measurements are lost. Cancel is first, so it has the focus. */
+export function Unsaved({ count, onCancel, onDiscard }: UnsavedProps) {
+  return (
+    <Dialog
+      title="Unsaved measurements"
+      onClose={onCancel}
+      actions={
+        <>
+          <button type="button" className="button" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="button" className="button" onClick={onDiscard}>
+            Discard and continue
+          </button>
+        </>
+      }
+    >
+      <div className="dialog-body">
+        <Warning />
+        <p className="dialog-text">
+          This study has {count === 1 ? '1 measurement. It is' : `${count} measurements. They are`}{' '}
+          not saved and will be lost.
+        </p>
+      </div>
+    </Dialog>
+  )
+}
+
 export function Message({ notice, onClose }: { notice: Notice; onClose: () => void }) {
   const [title, text] = words(notice)
   const skipped = notice.state === 'done' ? notice.skipped : []
@@ -120,10 +157,7 @@ export function Message({ notice, onClose }: { notice: Notice; onClose: () => vo
       }
     >
       <div className="dialog-body">
-        <svg viewBox="0 0 42 42" aria-hidden>
-          <path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412" />
-          <path d="M21 14v13M21 32v2" stroke="#3b2f00" strokeWidth="4" strokeLinecap="round" />
-        </svg>
+        <Warning />
         <div className="dialog-text">
           <p>{text}</p>
           {skipped.length > 0 && (
