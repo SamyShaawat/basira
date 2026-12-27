@@ -23,7 +23,7 @@ const results: Record<KeyTest, (name: string) => string> = {
 export const badKey = 'Use at most 512 characters, without accents or other special letters.'
 
 type Props = {
-  choice: Pick<Settings, 'provider' | 'models'>
+  choice: Pick<Settings, 'provider' | 'models' | 'custom'>
   onChoice: (choice: Pick<Settings, 'provider' | 'models'>) => void
   draft: KeyDraft
   onDraft: (draft: KeyDraft) => void
@@ -35,7 +35,7 @@ type Props = {
 }
 
 export function Providers({ choice, onChoice, draft, onDraft, list, current, error }: Props) {
-  const { provider: id, models } = choice
+  const { provider: id, models, custom } = choice
   const provider = providers.find((p) => p.id === id)!
   const typed = draft.typed[id] ?? ''
   const known = current?.[id]
@@ -45,10 +45,12 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
   const recommended = provider.models[0]
   const own = provider.models.find((line) => line.id === models[id])
   const other = others.find(([line]) => line === models[id])
+  const mine = custom.filter((c) => c.provider === id)
+  const added = mine.find((c) => `=${c.model}` === models[id])
   // The choice is kept, but while the list does not hold it the recommended line stands in.
-  const gone = !!known && !own && !other
-  const value = own || other ? models[id] : recommended.id
-  const modelId = other?.[1] ?? exact(own ?? recommended)
+  const gone = !!known && !own && !other && !added
+  const value = own || other || added ? models[id] : recommended.id
+  const modelId = added?.model ?? other?.[1] ?? exact(own ?? recommended)
   const stored = !draft.removed[id] && !!list?.keys.includes(id)
   const [shown, setShown] = useState(false)
   const [status, setStatus] = useState('')
@@ -160,6 +162,15 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
                 {modelName(line, exact(line))}
               </option>
             ))}
+            {mine.length > 0 && (
+              <optgroup label="Custom models">
+                {mine.map((c) => (
+                  <option key={c.model} value={`=${c.model}`}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
             {others.length > 0 && (
               <optgroup label={`Also offered by ${provider.name}`}>
                 {others.map(([line, model]) => (
@@ -173,8 +184,8 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
           <span>Model ID:</span>
           <span className="model-id">{modelId}</span>
         </div>
-        <p className="muted">Basira uses the newest version of the model you choose.</p>
-        {other && !provider.saysImages && (
+        {!added && <p className="muted">Basira uses the newest version of the model you choose.</p>}
+        {(added || (other && !provider.saysImages)) && (
           <p className="muted">Not checked by Basira: this model may not accept images.</p>
         )}
         {gone && (

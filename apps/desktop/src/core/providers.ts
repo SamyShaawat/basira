@@ -99,7 +99,7 @@ export function newest(line: Line, ids: readonly string[]): string | undefined {
 export const MAX_MODELS = 1000
 
 // An id from outside: these characters only.
-const ID = /^[A-Za-z0-9._:/-]{1,128}$/
+export const MODEL_ID = /^[A-Za-z0-9._:/-]{1,128}$/
 /** The stored name of another family: '+', then the id with % for its version. */
 export const otherLine = /^\+[A-Za-z0-9._:/%-]{1,128}$/
 
@@ -123,7 +123,7 @@ export function otherLines(provider: ProviderId, ids: readonly string[]): Record
       : /(?<![\d.])\d{1,3}(?:\.\d{1,3})?(?![\d.]|[bkmx](?![a-z]))/
   const found = new Map<string, { id: string; version: string[] }>()
   for (const id of ids) {
-    if (!ID.test(id) || unsteady.test(id) || otherKind.test(id)) continue
+    if (!MODEL_ID.test(id) || unsteady.test(id) || otherKind.test(id)) continue
     if (own.some(({ pattern }) => pattern.test(id))) continue
     const at = id.lastIndexOf('/') + 1
     const match = number.exec(id.slice(at))

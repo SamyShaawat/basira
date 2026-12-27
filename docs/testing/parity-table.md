@@ -57,7 +57,7 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Print preview | 119 | ORC-14 | M5 | not done | same | PT-99 |
 | Provider settings and API keys | 59-64 | ORC-16 | I7 | partly | different by design | PT-123; `apps/desktop/e2e/providers.spec.ts` (the four cloud providers, keys, the key test, and model lines that take the newest listed version, with further families), `apps/desktop/test/providers.test.ts`; Ollama and Custom are not shown, nothing is sent for analysis and there is no switch to turn providers off; [screenshot](../screenshots/R5-3/models.png) |
 | Patient details in AI requests, off unless turned on | 59 | ORC-11, ORC-16 | M5, I7 | not done | different by design | PT-96, PT-123; the Settings window says that name, ID and birth date are never sent and has no box for it (ADR 0017); no AI request exists yet |
-| Custom models | 66, 71, 72 | ORC-12 | M5 | not done | different by design | PT-120 |
+| Custom models | 66, 71, 72 | ORC-12 | M5 | partly | different by design | PT-120, which is about on-site models and is not run; `apps/desktop/e2e/providers.spec.ts`, `apps/desktop/test/settings.test.ts`; [screenshot](../screenshots/R5-2/custom-models.png). Any user can add a model, there is no Ollama yet, and no analysis uses a model yet |
 | Analysis settings and summary language | 65, 67 | SET-06 | M5 | not done | same | PT-121 |
 | AI auto-measurements option | 67 | - | - | not done | same | waits for a recording (issue #198) |
 | Viewer settings | 68 | SET-05 | M2 | partly | same | PT-114; `apps/desktop/e2e/settings.spec.ts`, `apps/desktop/test/settings.test.ts` (default window and playback speed; no metadata overlay yet; the default window applies to CT only); [screenshot](../screenshots/M2-15/viewer.png) |

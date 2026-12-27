@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { keyText, providers, type Models, type ProviderId } from '../core/providers'
 import { defaults, limits, type Settings as Values, within } from '../core/settings'
 import { Dialog } from './Dialog'
+import { CustomModels } from './CustomModels'
 import { badKey, type KeyDraft, Providers } from './Providers'
 import type { Theme } from './theme'
 import type { KeyList } from '../shared/ipc'
@@ -13,7 +14,12 @@ const fields = [
   ['rate', 'Playback speed (images per second):'],
 ] as const
 type Field = (typeof fields)[number][0]
-const titles = { Providers: 'AI providers', Viewer: 'Viewer', Appearance: 'Appearance' }
+const titles = {
+  Providers: 'AI providers',
+  Custom: 'Custom models',
+  Viewer: 'Viewer',
+  Appearance: 'Appearance',
+}
 type Tab = keyof typeof titles
 
 /** The fields as they are typed. */
@@ -33,11 +39,11 @@ type Props = {
 /** Nothing changes until Save, the keys included. */
 export function Settings({ settings, theme, onSave, onClose }: Props) {
   const [draft, setDraft] = useState(() => {
-    const { advanced, provider, models } = settings
-    return { ...texts(settings), theme, advanced, provider, models }
+    const { advanced, provider, models, custom } = settings
+    return { ...texts(settings), theme, advanced, provider, models, custom }
   })
   const tabs: Tab[] = draft.advanced
-    ? ['Providers', 'Viewer', 'Appearance']
+    ? ['Providers', 'Custom', 'Viewer', 'Appearance']
     : ['Providers', 'Appearance']
   const [tab, setTab] = useState<Tab>('Providers')
   /** The first field that Save refused. */
@@ -125,9 +131,9 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
       storing.current = false
       if (!done) return
     }
-    const { width, center, rate, advanced, provider, models } = draft
+    const { width, center, rate, advanced, provider, models, custom } = draft
     onSave(
-      { width: +width, center: +center, rate: +rate, advanced, provider, models },
+      { width: +width, center: +center, rate: +rate, advanced, provider, models, custom },
       draft.theme,
     )
   }
@@ -146,7 +152,9 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
               onChange={(event) => {
                 const advanced = event.target.checked
                 setDraft({ ...draft, advanced })
-                if (!advanced && tab === 'Viewer') setTab('Appearance')
+                if (!advanced && (tab === 'Custom' || tab === 'Viewer')) {
+                  setTab('Appearance')
+                }
               }}
             />
             Show advanced settings
@@ -205,6 +213,18 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
             list={list}
             current={current}
             error={keyError}
+          />
+        </div>
+        <div
+          id="panel-Custom"
+          role="tabpanel"
+          aria-labelledby="tab-Custom"
+          hidden={tab !== 'Custom'}
+        >
+          <CustomModels
+            custom={draft.custom}
+            models={draft.models}
+            onChange={(change) => setDraft({ ...draft, ...change })}
           />
         </div>
         <div id="panel-Viewer" role="tabpanel" aria-labelledby="tab-Viewer" hidden={tab !== 'Viewer'}>
