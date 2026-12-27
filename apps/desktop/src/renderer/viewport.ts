@@ -21,7 +21,7 @@ import {
   pointText,
   type RoiStats,
 } from '../core/measure'
-import { settings } from './settings'
+import { settings } from './stored'
 
 init()
 initLoader()

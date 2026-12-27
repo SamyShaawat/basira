@@ -17,7 +17,7 @@ No IPC, preload, API, database, MCP, CSP or dependency change.
 ## What exists and what changes
 
 - `src/core/settings.ts` (new): the values, their limits and the reading of what is stored.
-- `src/renderer/settings.ts` (new) keeps them, `src/renderer/Settings.tsx` (new) is the window.
+- `src/renderer/stored.ts` (new) keeps them, `src/renderer/Settings.tsx` (new) is the window.
 - `Dialog.tsx` takes which element has the focus at the start; `theme.ts` sets a theme instead of toggling it.
 - `viewport.ts` gives a CT image without a window the default one; `Viewer.tsx` plays at the set speed; `SeriesPanel.tsx` asks for the thumbnails again when the default window changes.
 - `App.tsx`, `Shortcuts.tsx`, `style.css`.
@@ -89,6 +89,8 @@ Linux, 2026-12-27, on the slice branch, hidden under `xvfb-run`. The viewer rend
 | `pnpm contracts:check`, `pnpm licenses:check` | pass |
 | markdownlint on all documents, links, README, parity and no-DICOM checks, `git diff --check` | pass |
 
+After the review rename (`src/renderer/stored.ts`) and the merge of `slice/M3-7-undo`: lint, typecheck, `pnpm test` (229 tests, 1 skipped), markdownlint and `git diff --check` pass; `settings.spec.ts`, `shell.spec.ts` and `viewer.spec.ts` with 4 workers, once, 71 tests pass. No two tracked files differ only in case.
+
 Each guard was broken once, a test of `e2e/settings.spec.ts` failed, and the source was restored.
 
 | Broken guard | Failing test |
@@ -117,4 +119,4 @@ By the delegating session.
 
 ## Code review
 
-Pending.
+Read by the session that planned the task. One defect found and fixed: two files whose names differed only in case, which Windows cannot tell apart.
