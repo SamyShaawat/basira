@@ -1,6 +1,6 @@
 // The AI providers tab, the stored keys and the key test. No provider is contacted: their host
 // names lead to a fake server on loopback, whose certificate only the test accepts.
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import type { IncomingHttpHeaders, ServerResponse } from 'node:http'
 import { createServer } from 'node:https'
@@ -1539,4 +1539,497 @@ test('works by the keyboard and fits 1024 pixels with the longest ids', async ({
   expect(await page.evaluate(lowContrast)).toEqual([])
   await page.keyboard.press('Home')
   await expect(model(page)).toHaveValue('gpt-sol')
+})
+
+// Custom models (docs/slices/R5-2-custom-models.md).
+
+const panel = (page: Page) => dialog(page).getByRole('tabpanel', { name: 'Custom models' })
+const form = (page: Page) => page.getByRole('dialog', { name: /^(Add|Edit) custom model$/ })
+const inForm = (page: Page, name: string) =>
+  form(page).getByRole('button', { name, exact: true })
+const nameField = (page: Page) => form(page).getByLabel('Display name:')
+const idField = (page: Page) => form(page).getByLabel('Model ID:')
+const providerField = (page: Page) => form(page).getByLabel('Provider:')
+const addButton = (page: Page) => button(page, 'Add custom model')
+const rows = (page: Page) => panel(page).locator('tbody tr')
+const cells = (page: Page) =>
+  rows(page).evaluateAll((all) =>
+    all.map((row) => [...row.querySelectorAll('td')].slice(0, 3).map((cell) => cell.textContent)),
+  )
+const tab = (page: Page, name: string) => dialog(page).getByRole('tab', { name })
+
+async function showCustom(page: Page) {
+  await show(page)
+  await dialog(page).getByRole('checkbox', { name: 'Show advanced settings' }).check()
+  await tab(page, 'Custom models').click()
+}
+
+async function fill(page: Page, name: string, id: string, provider = 'OpenAI') {
+  await nameField(page).fill(name)
+  await idField(page).fill(id)
+  await providerField(page).selectOption(provider)
+}
+
+async function add(page: Page, name: string, id: string, provider = 'OpenAI') {
+  await addButton(page).click()
+  await fill(page, name, id, provider)
+  await inForm(page, 'Add model').click()
+  await expect(form(page)).toHaveCount(0)
+}
+
+/** The AI providers tab's choice for a provider; chooses first when a name is given. */
+async function choice(page: Page, name: string, pick?: string) {
+  await tab(page, 'AI providers').click()
+  await provider(page).selectOption(name)
+  if (pick) await model(page).selectOption({ label: pick })
+  const id = await modelId(page).textContent()
+  await tab(page, 'Custom models').click()
+  return id
+}
+
+test('adds a custom model in a second window, as recorded, by the keyboard alone', async ({
+  page,
+}) => {
+  await show(page)
+  await dialog(page).getByRole('checkbox', { name: 'Show advanced settings' }).check()
+  await expect(dialog(page).getByRole('tab')).toHaveText([
+    'AI providers',
+    'Custom models',
+    'Viewer',
+    'Appearance',
+  ])
+  await tab(page, 'AI providers').focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(panel(page)).toContainText(
+    'Add models that are not in the built-in catalog. Each model appears immediately under the ' +
+      'provider selected here. For OpenRouter, use the full model path ' +
+      "(e.g., 'anthropic/claude-sonnet-5.6').",
+  )
+  await expect(panel(page).getByRole('columnheader')).toHaveText([
+    'Display name',
+    'Model ID',
+    'Provider',
+    'Actions',
+  ])
+  await expect(rows(page)).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  await expect(panel(page).getByRole('group', { name: 'Custom models' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(addButton(page)).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(form(page)).toHaveAccessibleName('Add custom model')
+  await expect(nameField(page)).toBeFocused()
+  await expect(form(page)).toContainText(
+    'Add a custom model by providing its display name and API model ID. For OpenRouter, use ' +
+      "the full path (e.g., 'anthropic/claude-sonnet-5.6').",
+  )
+  await expect(nameField(page)).toHaveAttribute('placeholder', 'e.g., My Custom Model')
+  await expect(idField(page)).toHaveAttribute('placeholder', 'e.g., gpt-6.2-sol')
+  await expect(providerField(page)).toHaveValue('openai')
+  await expect(providerField(page).locator('option')).toHaveText([
+    'OpenAI',
+    'Gemini',
+    'Claude',
+    'OpenRouter',
+  ])
+  await expect(form(page).getByRole('group', { name: 'Model ID examples' }).locator('li')).toHaveText(
+    [
+      'OpenAI: gpt-6.3-astra, gpt-6.2-sol',
+      'Gemini: gemini-3.8-flash, gemini-4-carbon',
+      'Claude: claude-sonnet-5-6, claude-opus-5-6',
+      'OpenRouter: openai/gpt-6.2-sol, anthropic/claude-sonnet-5.6',
+    ],
+  )
+  for (const next of [
+    idField(page),
+    providerField(page),
+    inForm(page, 'Cancel'),
+    inForm(page, 'Add model'),
+  ]) {
+    await page.keyboard.press('Tab')
+    await expect(next).toBeFocused()
+  }
+  await nameField(page).focus()
+  await page.keyboard.type('My Model')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('gpt-7-mine')
+  await page.keyboard.press('Enter')
+  await expect(form(page)).toHaveCount(0)
+  await expect(addButton(page)).toBeFocused()
+  expect(await cells(page)).toEqual([['My Model', 'gpt-7-mine', 'OpenAI']])
+
+  const edit = button(page, 'Edit My Model')
+  await page.keyboard.press('Shift+Tab')
+  await expect(button(page, 'Remove My Model')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(edit).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(form(page)).toHaveAccessibleName('Edit custom model')
+  await expect(nameField(page)).toBeFocused()
+  await expect(nameField(page)).toHaveValue('My Model')
+  await expect(idField(page)).toHaveValue('gpt-7-mine')
+  await expect(providerField(page)).toHaveValue('openai')
+  await expect(inForm(page, 'Save model')).toBeVisible()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' 2')
+  await page.keyboard.press('Enter')
+  await expect(form(page)).toHaveCount(0)
+  await expect(button(page, 'Edit My Model 2')).toBeFocused()
+  expect(await cells(page)).toEqual([['My Model 2', 'gpt-7-mine', 'OpenAI']])
+
+  // In the draft the AI providers tab has it at once.
+  await tab(page, 'AI providers').click()
+  await expect(model(page).locator('optgroup[label="Custom models"] option')).toHaveText([
+    'My Model 2',
+  ])
+  await tab(page, 'Custom models').click()
+  await dialog(page).getByRole('checkbox', { name: 'Show advanced settings' }).uncheck()
+  await expect(dialog(page).getByRole('tab')).toHaveText(['AI providers', 'Appearance'])
+  await expect(tab(page, 'Appearance')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('offers a custom model as the default, by its exact id, with no request', async ({
+  page,
+  userData,
+  fake,
+}) => {
+  offer(fake, 'gemini', 'gemini-3.8-flash', 'gemini-4-neon')
+  await addKey(page, 'gemini')
+  const asked = () => [...fake.listed, ...fake.seen]
+  const before = asked().length
+  await showCustom(page)
+  await add(page, 'Mine', 'gemini-9-mine', 'Gemini')
+  await add(page, '<img src=x><b>Bold</b>', 'models/mine:2', 'Gemini')
+  await add(page, 'Other', 'claude-9-mine', 'Claude')
+
+  await tab(page, 'AI providers').click()
+  await provider(page).selectOption('Gemini')
+  await expect(model(page).locator('optgroup').first()).toHaveAttribute('label', 'Custom models')
+  await expect(model(page).locator('optgroup').last()).toHaveAttribute(
+    'label',
+    'Also offered by Gemini',
+  )
+  // Only this provider's, by name; HTML in a name is text.
+  await expect(model(page).locator('optgroup').first().locator('option')).toHaveText([
+    'Mine',
+    '<img src=x><b>Bold</b>',
+  ])
+  await expect(dialog(page).locator('img, b')).toHaveCount(0)
+  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
+  await model(page).selectOption({ label: 'Mine' })
+  await expect(modelId(page)).toHaveText('gemini-9-mine')
+  await expect(dialog(page).getByText(NEWEST)).toHaveCount(0)
+  await expect(unchecked(page)).toBeVisible()
+  await expect(gone(page)).toHaveCount(0)
+  // Also where the provider's list says which models read images.
+  await provider(page).selectOption('Claude')
+  await model(page).selectOption({ label: 'Other' })
+  await expect(modelId(page)).toHaveText('claude-9-mine')
+  await expect(unchecked(page)).toBeVisible()
+  await save(page)
+  await current(page)
+  expect(asked()).toHaveLength(before)
+  expect(JSON.stringify(asked())).not.toContain('mine')
+  expect(await readFile(modelsFile(userData), 'utf8')).not.toContain('mine')
+
+  await show(page)
+  await expect(chosen(page)).toHaveText('Other')
+  await provider(page).selectOption('Gemini')
+  await expect(chosen(page)).toHaveText('Mine')
+})
+
+test('gives a chosen custom model up only when it is removed or moved', async ({ page }) => {
+  await showCustom(page)
+  await add(page, 'A', 'a-1')
+  await add(page, 'B', 'b-1')
+  await add(page, 'C', 'c-1', 'Claude')
+  await choice(page, 'OpenAI', 'A')
+  await choice(page, 'Claude', 'C')
+
+  const edit = async (name: string, change: () => Promise<unknown>) => {
+    await button(page, `Edit ${name}`).click()
+    await change()
+    await inForm(page, 'Save model').click()
+    await expect(form(page)).toHaveCount(0)
+  }
+  // Unchanged: it is no duplicate of itself.
+  await edit('A', async () => {})
+  await edit('B', () => idField(page).fill('b-2'))
+  expect(await choice(page, 'OpenAI')).toBe('a-1')
+  await edit('A', () => idField(page).fill('a-2'))
+  expect(await choice(page, 'OpenAI')).toBe('a-2')
+  await edit('A', () => providerField(page).selectOption('Gemini'))
+  expect(await choice(page, 'OpenAI')).toBe('gpt-6.3-astra')
+  // Given up for good: the same ID, added again, does not bring the choice back.
+  await add(page, 'Again', 'a-2')
+  expect(await choice(page, 'OpenAI')).toBe('gpt-6.3-astra')
+  await button(page, 'Remove Again').click()
+  // The new provider's own choice stays.
+  expect(await choice(page, 'Gemini')).toBe('gemini-3.8-flash')
+  expect(await choice(page, 'Claude')).toBe('c-1')
+
+  // A row in the middle: the next one's button has the focus.
+  await button(page, 'Remove B').click()
+  await expect(button(page, 'Remove C')).toBeFocused()
+  expect(await choice(page, 'Claude')).toBe('c-1')
+  // The last row: the one before.
+  await button(page, 'Remove C').press('Enter')
+  await expect(button(page, 'Remove A')).toBeFocused()
+  expect(await choice(page, 'Claude')).toBe('claude-sonnet-5-6')
+  await button(page, 'Remove A').press('Space')
+  await expect(addButton(page)).toBeFocused()
+  await expect(rows(page)).toHaveCount(0)
+  await add(page, 'Again', 'c-1', 'Claude')
+  expect(await choice(page, 'Claude')).toBe('claude-sonnet-5-6')
+})
+
+test('keeps nothing of the second window when it is closed, and nothing before Save', async ({
+  page,
+}) => {
+  await showCustom(page)
+  const ways = [
+    () => page.keyboard.press('Escape'),
+    () => inForm(page, 'Cancel').click(),
+    () => inForm(page, 'Close dialog').click(),
+  ]
+  for (const close of ways) {
+    await addButton(page).click()
+    await fill(page, 'Dropped', 'dropped-1', 'Claude')
+    await close()
+    await expect(form(page)).toHaveCount(0)
+    await expect(dialog(page)).toBeVisible()
+    await expect(addButton(page)).toBeFocused()
+    await expect(rows(page)).toHaveCount(0)
+  }
+  await add(page, 'Kept', 'kept-1')
+  for (const close of ways) {
+    await button(page, 'Edit Kept').click()
+    await fill(page, 'Changed', 'changed-1')
+    await close()
+    await expect(button(page, 'Edit Kept')).toBeFocused()
+    expect(await cells(page)).toEqual([['Kept', 'kept-1', 'OpenAI']])
+  }
+  await choice(page, 'OpenAI', 'Kept')
+  await save(page)
+
+  for (const close of ['Cancel', 'Close dialog', 'Escape']) {
+    await showCustom(page)
+    await add(page, 'More', 'more-1')
+    await button(page, 'Remove Kept').click()
+    if (close === 'Escape') await page.keyboard.press(close)
+    else await button(page, close).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await showCustom(page)
+    expect(await cells(page), close).toEqual([['Kept', 'kept-1', 'OpenAI']])
+    expect(await choice(page, 'OpenAI'), close).toBe('kept-1')
+    await page.keyboard.press('Escape')
+  }
+})
+
+test('refuses a wrong display name, model ID or duplicate at its field', async ({ page }) => {
+  const NAME = 'Enter a display name of 1 to 100 characters.'
+  const ID = 'Enter a model ID of 1 to 128 letters, digits and . _ : / - characters.'
+  const TWICE = 'This provider already has a custom model with this ID.'
+  await showCustom(page)
+  await add(page, 'First', 'same-1')
+  await addButton(page).click()
+  const refused = async (field: 'name' | 'id', words: string) => {
+    const [wrong, other] =
+      field === 'name' ? [nameField(page), idField(page)] : [idField(page), nameField(page)]
+    await expect(form(page).getByRole('alert')).toHaveText(words)
+    await expect(wrong).toBeFocused()
+    await expect(wrong).toHaveAttribute('aria-invalid', 'true')
+    await expect(wrong).toHaveAccessibleDescription(words)
+    await expect(other).toHaveAttribute('aria-invalid', 'false')
+    await expect(rows(page)).toHaveCount(1)
+  }
+  // Both wrong: the first one is named.
+  await inForm(page, 'Add model').click()
+  await refused('name', NAME)
+  for (const name of ['   ', 'n'.repeat(101), 'a\tb']) {
+    await fill(page, name, 'good-1')
+    await expect(form(page).getByRole('alert')).toHaveCount(0)
+    await inForm(page, 'Add model').click()
+    await refused('name', NAME)
+  }
+  for (const id of ['', 'a b', 'ü', '=a', '+a', 'm'.repeat(129)]) {
+    await fill(page, 'Second', id)
+    await inForm(page, 'Add model').click()
+    await refused('id', ID)
+  }
+  await fill(page, 'Second', ' same-1 ')
+  await idField(page).press('Enter')
+  await refused('id', TWICE)
+  // The same id under another provider is another model.
+  await providerField(page).selectOption('Gemini')
+  await expect(form(page).getByRole('alert')).toHaveCount(0)
+  await inForm(page, 'Add model').click()
+  await expect(form(page)).toHaveCount(0)
+  // The longest values are taken, trimmed.
+  await add(page, ` ${'n'.repeat(100)} `, ` ${'m'.repeat(128)} `)
+  expect((await cells(page)).at(-1)).toEqual(['n'.repeat(100), 'm'.repeat(128), 'OpenAI'])
+
+  // An edit is checked too: onto another entry of the provider.
+  await button(page, `Edit ${'n'.repeat(100)}`).click()
+  await idField(page).fill('same-1')
+  await inForm(page, 'Save model').click()
+  await expect(form(page).getByRole('alert')).toHaveText(TWICE)
+})
+
+test('keeps custom models over a restart and a reset, and reads damaged ones as none', async ({
+  userData,
+}) => {
+  const run = async (act: (page: Page) => Promise<void>) => {
+    const app = await launch(userData)
+    try {
+      const page = await app.firstWindow()
+      await page.waitForLoadState('domcontentloaded')
+      await act(page)
+    } finally {
+      await app.close()
+    }
+  }
+  const row = [['Mine', 'gpt-7-mine', 'OpenAI']]
+  await run(async (page) => {
+    await showCustom(page)
+    await add(page, 'Mine', 'gpt-7-mine')
+    await choice(page, 'OpenAI', 'Mine')
+    await save(page)
+  })
+  await run(async (page) => {
+    await showCustom(page)
+    expect(await cells(page)).toEqual(row)
+    expect(await choice(page, 'OpenAI')).toBe('gpt-7-mine')
+    // The reset gives the choice up, not the model.
+    await button(page, 'Reset to defaults').click()
+    expect(await choice(page, 'OpenAI')).toBe('gpt-6.3-astra')
+    expect(await cells(page)).toEqual(row)
+    await save(page)
+  })
+  await run(async (page) => {
+    await showCustom(page)
+    expect(await cells(page)).toEqual(row)
+    expect(await choice(page, 'OpenAI')).toBe('gpt-6.3-astra')
+    await page.evaluate(() => {
+      const mine = { provider: 'openai', name: 'Mine', model: 'gpt-7-mine' }
+      const custom = [
+        null,
+        { ...mine, provider: 'ollama' },
+        { ...mine, name: '' },
+        { ...mine, model: 'a b' },
+        mine,
+        { ...mine, name: 'Twice' },
+      ]
+      const models = { openai: '=gpt-7-mine', gemini: '=gpt-7-mine', claude: '=a b' }
+      localStorage.setItem('settings', JSON.stringify({ advanced: true, custom, models }))
+    })
+  })
+  await run(async (page) => {
+    await showCustom(page)
+    expect(await cells(page)).toEqual(row)
+    expect(await choice(page, 'OpenAI')).toBe('gpt-7-mine')
+    expect(await choice(page, 'Gemini')).toBe('gemini-3.8-flash')
+    expect(await choice(page, 'Claude')).toBe('claude-sonnet-5-6')
+    await page.evaluate(() => localStorage.setItem('settings', '{"custom":{"0":1}'))
+  })
+  await run(async (page) => {
+    await showCustom(page)
+    await expect(rows(page)).toHaveCount(0)
+  })
+})
+
+test('stays readable and in a narrow window with 100 long custom models', async ({
+  app,
+  page,
+}) => {
+  const [longName, longId] = ['W'.repeat(100), `${'w'.repeat(125)}-99`]
+  await expect(page).toHaveTitle('Basira')
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700),
+  )
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1024)
+  // One short of the limit, so that the last one is added by hand.
+  await page.evaluate(() => {
+    const custom = Array.from({ length: 99 }, (_, at) => ({
+      provider: 'openrouter',
+      name: at ? 'W'.repeat(100) : '<img src=x onerror=alert(1)>',
+      model: `${'w'.repeat(125)}-${String(at).padStart(2, '0')}`,
+    }))
+    const models = { openai: 'astra' }
+    localStorage.setItem('settings', JSON.stringify({ advanced: true, custom, models }))
+  })
+  await page.reload()
+
+  const fits = async (window: Locator) => {
+    const box = (await window.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(1024)
+    expect(box.y + box.height).toBeLessThanOrEqual(700)
+    expect(
+      await window.evaluate((element) => [
+        element.scrollHeight - element.clientHeight,
+        element.scrollWidth - element.clientWidth,
+      ]),
+    ).toEqual([0, 0])
+  }
+  const table = () => panel(page).getByRole('group', { name: 'Custom models' })
+  const full = () => panel(page).getByText('You can add at most 100 custom models.')
+  await showCustom(page)
+  await expect(rows(page).first().locator('td').first()).toHaveText('<img src=x onerror=alert(1)>')
+  await expect(dialog(page).locator('img')).toHaveCount(0)
+  await expect(addButton(page)).toBeEnabled()
+  await expect(full()).toHaveCount(0)
+  await add(page, longName, longId, 'OpenRouter')
+  await expect(rows(page)).toHaveCount(100)
+  await expect(addButton(page)).toBeDisabled()
+  await expect(addButton(page)).toBeFocused()
+  await expect(full()).toBeVisible()
+  await addButton(page).click({ force: true })
+  await addButton(page).press('Enter')
+  await expect(form(page)).toHaveCount(0)
+  await save(page)
+
+  for (const theme of ['light', 'dark']) {
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await showCustom(page)
+    await expect(rows(page)).toHaveCount(100)
+    await fits(dialog(page))
+    // The table scrolls, not the window, and nothing is wider than it.
+    expect(
+      await table().evaluate((element) => [
+        element.scrollHeight > element.clientHeight,
+        element.scrollWidth - element.clientWidth,
+      ]),
+    ).toEqual([true, 0])
+    await expect(addButton(page)).toBeInViewport({ ratio: 1 })
+    await expect(button(page, 'Save')).toBeInViewport({ ratio: 1 })
+    await table().focus()
+    await page.keyboard.press('End')
+    await expect(rows(page).last()).toBeInViewport()
+    await expect(panel(page).getByRole('columnheader').first()).toBeInViewport()
+    expect(await page.evaluate(lowContrast), `tab, ${theme}`).toEqual([])
+    await rows(page).last().getByRole('button', { name: /^Edit / }).click()
+    await idField(page).fill(`${'w'.repeat(125)}-01`)
+    await providerField(page).selectOption('OpenRouter')
+    await inForm(page, 'Save model').click()
+    await expect(form(page).getByRole('alert')).toBeVisible()
+    await fits(form(page))
+    expect(await page.evaluate(lowContrast), `window, ${theme}`).toEqual([])
+    await page.keyboard.press('Escape')
+    await tab(page, 'AI providers').click()
+    await provider(page).selectOption('OpenRouter')
+    await model(page).selectOption({ index: 102 })
+    await expect(modelId(page)).toHaveText(longId)
+    await fits(dialog(page))
+    expect(await page.evaluate(lowContrast), `providers, ${theme}`).toEqual([])
+    // Below the limit the button is enabled, and its text is checked too.
+    await tab(page, 'Custom models').click()
+    await rows(page).first().getByRole('button', { name: /^Remove / }).click()
+    await expect(addButton(page)).toBeEnabled()
+    expect(await page.evaluate(lowContrast), `add button, ${theme}`).toEqual([])
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+Shift+L')
+  }
 })
