@@ -1,7 +1,7 @@
 import { Dialog } from './Dialog'
 
 // The keys that work now, in the order of the recorded list. A slice that makes a key
-// work adds its line here, in that order; our own keys come last.
+// work adds its line here, in that order; our own keys come last, but undo is with its tools.
 const shortcuts = [
   ['Ctrl+O', 'Open a folder'],
   ['Ctrl+Shift+O', 'Open a DICOMDIR'],
@@ -16,6 +16,7 @@ const shortcuts = [
   ['Space', 'Play or pause the images'],
   ['M', 'Measure a distance'],
   ['A', 'Measure an angle'],
+  ['Ctrl+Z, Ctrl+Y', 'Undo or redo a measurement'],
   ['C', 'Drag to adjust contrast'],
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
