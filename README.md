@@ -6,7 +6,7 @@ Non-Diagnostic Viewer — For Educational & Reference Use Only
 
 ## What it is
 
-A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run there by default. Cloud AI providers are planned, on by default. The institute's data stays in those systems, except what is sent to a cloud provider, and the developers have no access to it.
+A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run there by default, or with a model on the user's own PC (planned). No study data goes to a cloud AI provider. The institute's data stays in those systems, and the developers have no access to it.
 
 ## Run it
 
@@ -64,12 +64,12 @@ Release v1.0 is M0 to M5 and is for synthetic data only. Real patient data needs
 
 - Sign in with the institute's identity, find and open studies, or open local files for the session.
 - A 2D viewer, measurements and multiplanar reconstruction (MPR).
-- AI analysis of a series and chat about the open patient, with on-site models by default.
+- AI analysis of a series and chat about the open patient, with on-site models or a model on this PC.
 - A summary that you edit and export.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
-- Optionally, a local Ollama model.
-- Cloud AI providers, on by default until the owner turns them off, institute studies included. Each needs the user's key. So far a key can be stored and tested and the model list is read with it; nothing else is sent to a provider ([ADR 0017](docs/adr/0017-cloud-ai-on-by-default.md)).
+- A local Ollama model on this PC.
+- Settings for cloud AI providers: a key can be stored and tested and the model list is read with it. Nothing of a study is sent to a provider, and none can be chosen for an analysis ([ADR 0019](docs/adr/0019-no-study-data-to-ai-providers.md)).
 
 The [implementation plan](docs/planning/implementation-plan.md) has the details.
 

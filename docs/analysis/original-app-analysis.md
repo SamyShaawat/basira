@@ -223,7 +223,7 @@ Covered means a requirement exists. Nothing is built yet, so nothing is matched 
 - Summary export works as in the original, with a notice on every page. An administrator setting can also require a clinician's approval; it is on by default outside synthetic-data mode.
 - The application is used inside an institute, so users sign in and study data stays in its systems.
 - It runs on Windows 11 and Ubuntu.
-- A failed open keeps the open study, unsaved work gets a question, cleared drawings leave the summary, and chat can be stopped. ORC-15, ORC-16 and [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) change rows 26 to 29 and 42.
+- A failed open keeps the open study, unsaved work gets a question, cleared drawings leave the summary, and chat can be stopped. ORC-15, ORC-16 and [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) change rows 26 to 29 and 42. [ADR 0019](../adr/0019-no-study-data-to-ai-providers.md) withdraws sending study data to cloud providers.
 - After the original's feature set come study search in the institute's systems and the orchestrator functions (retrieval and MCP tools).
 
 ## Unknown, and how to settle it
