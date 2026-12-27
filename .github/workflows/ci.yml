@@ -86,6 +86,15 @@ jobs:
       - name: End-to-end tests (Windows)
         if: runner.os == 'Windows'
         run: pnpm e2e
+      # The page of a failed test, to find its cause. All test data is synthetic.
+      - name: Keep the results of failed end-to-end tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results-${{ matrix.os }}
+          path: apps/desktop/test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   services:
     strategy:

@@ -528,7 +528,9 @@ for (const { name, stop } of [
       app.evaluate(async ({ BrowserWindow }) => {
         const { webContents } = BrowserWindow.getAllWindows()[0]!
         const gone = new Promise((resolve) => webContents.once('render-process-gone', resolve))
-        webContents.forcefullyCrashRenderer()
+        // Not forcefullyCrashRenderer(): on a CI runner 'render-process-gone' did not come within 30 s
+        // of it (docs/slices/M3-7b-unsaved-question.md).
+        process.kill(webContents.getOSProcessId(), 'SIGKILL')
         await gone
       }),
   },

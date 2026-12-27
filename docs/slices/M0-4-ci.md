@@ -6,7 +6,7 @@ No functional requirement is covered; this is a foundation slice.
 
 In: CI for the desktop, the server, the contracts and the licences; a licence check; a parity table check; Dependabot for npm and uv; end-to-end tests of what the desktop does today; root commands that run the same gates locally.
 
-Out: fake services, container tests, installers, uploaded test artifacts and new application features. One bug found by CI is fixed: the window could stay hidden.
+Out: fake services, container tests, installers, uploaded test artifacts and new application features. The results of failed end-to-end tests are uploaded since [M3-7b](M3-7b-unsaved-question.md). One bug found by CI is fixed: the window could stay hidden.
 
 ## Decisions
 

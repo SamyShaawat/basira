@@ -91,6 +91,33 @@ Linux, 2026-12-27, on the slice branch, hidden under `xvfb-run`.
 
 The failed tests were one each in `measure.spec.ts`, `regions.spec.ts` and `undo.spec.ts`. They closed or replaced a study with measurements and expected it at once; the question now comes first, as intended.
 
+### First CI run, pull request 284
+
+Seen:
+
+- Linux: 290 passed, 1 failed. "closes a window whose page has crashed" passed its 30 seconds while waiting for `render-process-gone`; the page had logged "Crashing because hung".
+- Windows: 284 passed, 2 failed, 7 skipped. Two tests of `measure.spec.ts` still had no window text under the image 5 seconds after opening. CI kept nothing else of them.
+
+Changed:
+
+- The crash test ends the page's process with `process.kill(..., 'SIGKILL')` instead of `forcefullyCrashRenderer()`.
+- CI keeps `apps/desktop/test-results` of a failed desktop job for 7 days.
+
+Measured locally, time from the call to `render-process-gone`, on 12 cores:
+
+| Way | 10 runs, idle | 8 runs, 48 busy processes |
+|---|---|---|
+| `forcefullyCrashRenderer()` | 117 to 165 ms | 171 to 221 ms |
+| `SIGKILL` | 5 to 8 ms | 25 to 108 ms |
+
+The old way did not hang here. That the runner's core dump handler held the process is a guess.
+
+No code of the application handles a crashed page: Electron closes such a window without asking it. With the close handlers of `main/index.ts` removed, the test still passed. It fails only if the application keeps such a window open.
+
+The cause of the Windows failures was not found. The branch does not change `Viewer.tsx` or `viewport.ts`, without measurements an open starts as before, and the change in `e2e/app.ts` acts only when a test ends. The text stays empty while the first image is being read, and also if reading it failed, which the kept page would now show. A slow runner is a guess. Locally `measure.spec.ts` did not fail: 70 of 70 with `--repeat-each=5 --workers=8`, and 42 of 42 with `--repeat-each=3 --workers=8` beside 24 busy processes. The 5 second wait was not raised.
+
+After these changes, with `dev` merged: lint, typecheck, markdownlint, links and `git diff --check` pass; `e2e/unsaved.spec.ts` five times over with 4 workers, 205 of 205. The full end-to-end run and the new workflow step were not run again here.
+
 ![The question over the sample CT with three measurements](../screenshots/M3-7b/question.png)
 
 Each guard was broken once, the matching tests of `e2e/unsaved.spec.ts` were run, a test failed, and the source was restored. The first 14 rows are from an earlier run, on the same sources except for the later restore of a minimised window.
