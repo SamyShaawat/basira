@@ -54,6 +54,8 @@ export async function open(
   await write(data, files)
   await openFolder(app, page, data)
   await expect(playback(page).locator('.window')).toHaveText(/^W /)
+  // Drawings start only once the image is rendered, in the frame asked for before that text.
+  await page.evaluate(() => new Promise(requestAnimationFrame))
 }
 
 /** Where the image is in the image area: its top left corner and the size of one pixel. */

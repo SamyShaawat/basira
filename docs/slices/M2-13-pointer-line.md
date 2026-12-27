@@ -94,6 +94,8 @@ It was not optimised: it passes 8 ms only between 100 and 200 measurements on on
 
 The screenshot, from the sample study, was looked at: [the position and value on the axial chest](../screenshots/M2-13/pointer.png).
 
+One full run failed in `e2e/shell.spec.ts`: the real pointer of the shared screen read a pixel before the line was compared around a dialog (reproduced with a second window over the application's); that test now places its window aside and takes the pointer off the image first.
+
 ## Plan review
 
 By the delegating session.
