@@ -1,0 +1,72 @@
+import { BannerArt } from './BannerArt'
+import { NOTICE } from './notice'
+
+const cards = [
+  ['Open a folder', 'Reads the folder and its subfolders.'],
+  ['Open a DICOMDIR', 'The index file on CDs, DVDs and USB exports.'],
+  [
+    'Try the sample studies',
+    'Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.',
+  ],
+] as const
+
+type Props = {
+  onOpenFolder: () => void
+  onOpenDicomdir: () => void
+  onOpenSamples: () => void
+  onShortcuts: () => void
+  onReturn?: () => void
+}
+
+export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onShortcuts, onReturn }: Props) {
+  // What each card does.
+  const run = [onOpenFolder, onOpenDicomdir, onOpenSamples]
+  return (
+    <main className="start">
+      <div className="column">
+        <section className="banner">
+          <BannerArt />
+          <h2>Start by opening a study</h2>
+          <p>
+            Look at scans and measure them, then have an AI model describe them for learning. First
+            time? A short guided tour walks you through with a synthetic sample study.
+          </p>
+          <div>
+            <button type="button" className="primary" disabled>
+              Take the guided tour
+            </button>
+            <button type="button" className="secondary" onClick={onOpenSamples}>
+              Open the sample study
+            </button>
+          </div>
+        </section>
+        {onReturn && (
+          <button type="button" className="primary return" onClick={onReturn}>
+            Return to the open study
+          </button>
+        )}
+        <h3>Start</h3>
+        <div className="cards">
+          {cards.map(([title, text], index) => (
+            <button
+              key={title}
+              type="button"
+              className="card"
+              onClick={run[index]}
+            >
+              <strong>{title}</strong>
+              <span>{text}</span>
+            </button>
+          ))}
+        </div>
+        <p className="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+        <button type="button" className="link" onClick={onShortcuts}>
+          Keyboard shortcuts
+        </button>
+        <p className="muted">
+          {NOTICE}. This app is not a medical device and AI output is not a diagnosis.
+        </p>
+      </div>
+    </main>
+  )
+}

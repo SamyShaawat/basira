@@ -6,17 +6,47 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- After a click on the image and a key press, an amber focus ring appeared around the image.
+- On GNOME the window could lose its icon after `pnpm dev` had last run from a folder that was since deleted.
 - The desktop window could stay hidden on a machine without a GPU.
+- A shortcut pressed just as the menu bar appeared could be lost.
+- With a proxy set, the application could ask it for a connection to a spelling dictionary server at startup.
 
 ### Changed
 
-- The product is named Baseerah; the README is rewritten and CI checks its layout table and commands.
+- A CT image whose file gives no usable window now takes the default window of Settings (400/40) instead of one from its smallest to its largest value. Other modalities and colour images are unchanged.
+- Plan: cloud AI providers are on by default until the owner turns them off, institute studies included (ADR 0017).
+- The start page headline is now "Start by opening a study".
+- The product is named Basira; it was named Baseerah before.
+- The page's internal address is now `app://basira`, so the theme choice is reset once.
+- The permanent notice uses the recorded reference application's words: "Non-Diagnostic Viewer — For Educational & Reference Use Only".
+- Pull requests with a visible change show screenshots of the application, and the README shows the start page.
+- Plan: parity with the recorded reference application, plus sign-in, comes first (epics R1 to R8); the right panel has four tabs.
+- The README is rewritten and CI checks its layout table and commands.
 - Design: a desktop client with an AI orchestrator on servers in an institute's data centre (on-site models only, read-only connectors, sign-in, audit). Requirements, architecture, plan, test plan, UI inventory, reference analysis and workflow describe it.
 - Documents moved to `docs/` under lower-case names.
 - Corrected: the original application does have official pages, which an earlier search missed. Claims about it are limited to published behaviour.
 
 ### Added
 
+- Settings has an AI providers tab, shown first: OpenAI, Gemini, Claude and OpenRouter, a default model for each, an API key kept encrypted by the operating system, and Test key, which sends that provider one request with the key and nothing of a study.
+- Settings (File > Settings..., Ctrl+,): the Appearance tab (light or dark theme) and, with "Show advanced settings", the Viewer tab (default window width and level, playback speed from 1 to 60 images a second). Changes apply at Save and are kept over a restart; "Reset to defaults" fills the fields.
+- Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes a measurement, or Clear, on the image on the screen. Each image has its own history, kept in memory while the study is open. There is no question yet before measurements are lost.
+- The line under the playback bar shows the column, row and value of the pixel under the pointer (HU only on CT whose file has rescale values; red, green and blue on colour images), and follows the picture while the pointer rests. It shows the last measurement when the pointer is beside the image, and a hint when there is none.
+- The Angle tool (A, three clicks: arm end, corner, arm end) and the ROI tool (R, drag an oval from corner to corner) show their value on the image and below the playback bar. A region gives mean, standard deviation (population) and area of the pixels whose centre it holds, in HU only on CT whose file has rescale values; colour images have no region.
+- The Measure tool (M) draws a distance line by pressing and dragging, with its value on the image and below the playback bar: mm from Pixel Spacing, "mm at detector" from Imager Pixel Spacing alone, or "px (uncalibrated)". Lines are kept in memory while the study is open, and Clear removes those of the image on the screen.
+- The Select, Pan and Contrast tools, window presets (Image default and Auto from image, and on CT Soft tissue, Lung, Bone, Brain and Liver), zoom with Ctrl+wheel around the pointer and Fit, by mouse and keys (Esc, P, C, F, 1 to 5). A changed window shows as "Custom". Window, zoom and position stay while a series is scrolled or played and are reset for another series.
+- Each series in the list has a thumbnail of its middle image, with that file's own window. It is made when the row comes into view, after the image the viewer is waiting for; a series that cannot be drawn shows a mark, with the reason as its tooltip.
+- The images of a series can be moved through with the wheel, the Up, Down, Home and End keys, Previous, Next and the slider, and played with Play or Space at 10 images a second, in a loop. The image number, slider, window and picture are always those of the same image. After a study is opened the image has the keys, and Up and Down also move through the images from the slider.
+- File > Open recent and the Open button's list open again one of the last 8 folders and discs of this session, by name only; "Clear list" and exit empty the list, and nothing of it is written to disk.
+- The first image of the selected series is shown, fitted to the viewport with the aspect ratio of its pixel spacing and with the file's own window. A viewport that cannot show an image says why. The tool bar of the recorded screen is drawn.
+- `nx serve basira` starts the desktop application. It and `pnpm dev` now also relaunch the application after a main process change and reload the window after a preload change.
+- A "Keyboard shortcuts" list of the keys that work now (Ctrl+/, the Help menu or the start page link). The keys cannot be changed yet.
+- A media set can be opened through its DICOMDIR file (File menu, Open list, start page card, Ctrl+Shift+O, or the file dropped on the window). References that are absent or leave the media folder are named in the list of skipped files and are not opened.
+- "Open sample study" (menus, Open list, start page) opens three synthetic studies (chest CT, chest X-ray, brain MR) that are computed in memory and marked as samples; nothing is written to disk.
+- A folder, or files and folders dropped on the window, can be opened for the session: DICOM files are found by their content, studies and series are listed, skipped files are named with the reason, and reading shows progress and can be cancelled. Close study and the start page with a way back work.
+- Logo in the Windows taskbar and the Linux dock.
+- The window has the menu bar, top bar, start page and status bar, with light and dark themes and Exit. Commands whose features do not exist yet are disabled.
 - Evidence from a recorded session of the original application: what each frame and export shows, corrections and what was not demonstrated.
 - Approved by the owner on 2026-12-26: recorded behaviour of the original and fixes to its weak points merged into the requirements, plan, stories and tests; ADR 0014 for local Ollama and optional cloud providers, which amends ADR 0008; ADR 0015 for the series list sent for the AI series choice, which amends ADR 0013.
 - Parity table with one row per recorded feature.
@@ -31,3 +61,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pnpm gate`, `pnpm services:check` and `pnpm licenses:check`; a licence allow list for shipped dependencies; a check of the parity table's test evidence.
 - End-to-end tests of the desktop window, navigation and permission refusals, the second launch and quitting.
 - API contracts: the OpenAPI description and TypeScript types generated from the server, with a drift check.
+- Process isolation and network lock in the desktop: the page is served by an `app:` protocol with a strict content security policy, its session reaches no server, main reaches only the two configured addresses, WebRTC and dictionary downloads are stopped, and IPC checks the sender and the payload. HTTPS supports a fixed proxy. Automatic discovery and proxy scripts are disabled.
+- A server status call from the page through a typed preload, and the `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` variables.
+- A disposable, isolated Docker Compose stack for synthetic CT studies, OIDC discovery, vector queries and deterministic model responses. Linux CI runs its offline smoke test.
+- Test-only Cornerstone spike for seven transfer syntaxes over the isolated desktop protocols. Desktop end-to-end tests now need the encoder cache described in the README.

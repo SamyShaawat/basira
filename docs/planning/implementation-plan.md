@@ -4,7 +4,9 @@ Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
 Additions from the recorded session approved by the owner on 2026-12-26.
 
-Date: 2026-12-26. Product name: Baseerah.
+Build order changed by the owner on 2026-12-26: [reference parity](#reference-parity-first) comes first.
+
+Date: 2026-12-26. Product name: Basira.
 
 ## Principles
 
@@ -12,11 +14,11 @@ Date: 2026-12-26. Product name: Baseerah.
 - Release v1.0 (M0 to M5) is the published feature set of the original, with on-site models in place of cloud providers and API keys, plus sign-in, study search and MPR, on synthetic data only. M6 onward adds the further orchestrator functions with retrieval and more MCP tools.
 - Features of the original are **Verified (published)**, not tested. We claim only "matches published behaviour".
 - **v1.0 (M0 to M5) is for synthetic data only. Real patient data needs M10 and the approval of the institute.**
-- One slice is one pull request. Every screen starts with an approved wireframe. Every slice ends with green gates.
+- One slice is one pull request. Every screen starts with an approved design: the recorded screen for what it shows, otherwise a wireframe. Every slice ends with green gates.
 - Development and tests use only synthetic data and a local test stack. No patient data or secrets in the repository.
 - Risky technical questions are answered early.
 - Source systems are never modified in v1.
-- Improvements (I1 to I7) are never mixed into M0 to M10. I7 may start after M5 if the owner says so.
+- Improvements (I1 to I7) are never mixed into M0 to M10. I7 may start after M5 if the owner says so; it is also part of R6 below.
 - Design and boundaries are those of `docs/architecture/system-architecture.md`.
 
 ## Milestone overview
@@ -35,7 +37,7 @@ Date: 2026-12-26. Product name: Baseerah.
 | M9 | Image AI models | M5 |
 | M10 | Hardening and pilot readiness | M0 to M9 |
 | I1 to I6 | Improvements | M10 |
-| I7 | Optional cloud providers | M5 and ADR 0014 accepted; after M10 unless the owner says otherwise |
+| I7 | Cloud providers | M5 and ADR 0017 accepted; after M10 unless the owner says otherwise |
 
 ```mermaid
 graph LR
@@ -63,6 +65,40 @@ Priorities, as in `docs/requirements/functional-requirements.md`:
 - **P2:** SRC-05, IMP-09, VIEW-14, MPR-04, MEAS-12, SET-03, SEG-01, ORC-16.
 - **P0:** every other ID listed in M0 to M10.
 
+## Reference parity (first)
+
+Owner decisions (2026-12-26):
+
+1. The first goal is that Basira has every screen and feature of the recorded reference application, looking and working the same, plus sign-in. This work comes before the institute features and before M0-8 (performance baseline).
+2. The recorded screens are the approved design for what they show. Wireframes are still needed for screens that are not in the recording (for example sign-in) and for anything that differs.
+3. The right panel has the reference's four tabs: Analyze, Observations, Chat and Summary. The separate Measurements tab is left out for now.
+4. Our own name, code, icons, pictures, help and legal texts, and sample data stay, as in the clean-room rules. The already approved fixes to weak points also stay.
+
+The epics are built in this order. Frame numbers refer to the [recorded evidence](../analysis/recorded-evidence.md).
+
+| Epic | Content | Slices | Frames |
+|---|---|---|---|
+| R1 | Window and start page | M1-7, M1-8, M1-10, M1-11, M1-13, M2-11, R1-1 (new) | 1-5, 45, 82-84, 129-131 |
+| R2 | Open studies from this computer | M1-6, M1-12, M1-14, R2-1 (new) | 36-43, 122-126 |
+| R3 | Viewer | M2-1, M2-2, M2-3, M2-4, M2-6, M2-9, M2-12, M2-13, M2-14 | 6-12, 23-35 |
+| R4 | Measurements on the image | M3-1, M3-2, M3-7, M3-8 | 20-22, 27 |
+| R5 | Settings | M2-7, M2-15, M5-13, R5-1 (new), R5-2 (new) | 59-71 |
+| R6 | AI analysis | M5-9, M5-10, M5-14, M5-16, I7, R6-1 (new) | 72-81, 85-89, 100-105 |
+| R7 | Chat and summary | M5-4, M5-11 | 106-121 |
+| R8 | Tour and help | M5-12, M5-15 | 44, 46, 47, 50-55, 90-99 |
+
+New slices:
+
+| Slice | Content |
+|---|---|
+| R1-1 | Keyboard shortcuts list |
+| R2-1 | Series tree with thumbnails, taken out of M2-5, which keeps grid layouts |
+| R5-1 | AI providers tab with stored keys and key test |
+| R5-2 | Custom models tab |
+| R6-1 | Provider connection with streaming and stop; an ADR decides before code whether it runs in the desktop or the orchestrator |
+
+After R1 to R8, sign-in and institute work continue in M1 to M10 with the slices that are left. Sign-in itself (M1-1) is part of the first goal and needs approved wireframes. Inside R1 to R8 the order of this table applies; the "Depends on" entries below apply to the slices that are left.
+
 ## M0: Foundations
 
 **Goal:** a desktop and server skeleton that build, test and run against a local synthetic stack, with the main technical risks answered.
@@ -80,7 +116,7 @@ Requirements: OPS-04, NFR-SEC-01, NFR-PRIV-01
 | M0-7 | Codec and Cornerstone spike under the CSP, one test file per transfer syntax; `tools/phantom` is extended to generate them (S2) |
 | M0-8 | WebGL and performance baseline on a development machine (S3) |
 
-**Depends on:** Owner approval (given 2026-12-26). **Wireframes:** none (blank window).
+**Depends on:** Owner approval (given 2026-12-26); M0-8 runs after R1 to R8. **Wireframes:** none (blank window).
 
 **Exit criteria**
 
@@ -109,7 +145,7 @@ Requirements: APP-01, AUTH-01, AUTH-02, AUTH-03, AUTH-04, STU-01, STU-02, STU-03
 | M1-4 | Study opening: instance proxy, `dicom:` protocol, progress, cancel, source errors |
 | M1-5 | Encrypted temporary cache, lifetime, sign-out and idle lock |
 | M1-6 | Local files for the session: open, drop, header parsing in a helper process, skip summary, nothing sent on open |
-| M1-7 | App shell with the persistent "Not for diagnostic use" statement |
+| M1-7 | App shell with the persistent "Non-Diagnostic Viewer — For Educational & Reference Use Only" statement |
 | M1-8 | Malformed input suite, source-unchanged check and main-thread timing |
 | M1-9 | Audit log: append-only table, record before answer, export |
 | M1-10 | Start page: ways to open a study, drag hint, shortcuts link, notice |
@@ -145,19 +181,19 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 | M2-2 | Grayscale and windowing: rescale, file window and VOI LUT, MONOCHROME1, signed pixels, drag and presets |
 | M2-3 | View manipulation: zoom, pan, fit, rotate, flip, invert, reset |
 | M2-4 | Slice scrolling by wheel, keys and slider, with overlay and orientation letters |
-| M2-5 | Thumbnails, series switching and grid layouts up to 3x3 |
+| M2-5 | Grid layouts up to 3x3 (the series tree with thumbnails is R2-1) |
 | M2-6 | Compressed transfer syntaxes, one test file each |
 | M2-7 | Preferences and editable shortcuts with conflict check |
 | M2-8 | Tag browser with search |
 | M2-9 | Cine and multi-frame |
-| M2-10 | Image export with the "Not for diagnostic use" mark |
+| M2-10 | Image export with the "Non-Diagnostic Viewer — For Educational & Reference Use Only" mark |
 | M2-11 | Light and dark themes with contrast checks |
 | M2-12 | Status bar with the loaded image count and a place for the observation count (shown from M5) |
 | M2-13 | Pointer line under the image: position, pixel value and unit |
 | M2-14 | Tool bar with one active tool and keyboard shortcuts that work from any focus except text fields |
 | M2-15 | Viewer settings: default window, overlay on or off, playback speed |
 
-**Depends on:** M1; M0 codec spike. **Wireframes:** viewer at 1440x900 and 1024x700, layout and preset menus, tag browser, preferences, export, decode error, light and dark themes, status bar, pointer line, tool bar, viewer settings.
+**Depends on:** M0 codec spike; M1 for institute studies. **Wireframes:** viewer at 1440x900 and 1024x700, layout and preset menus, tag browser, preferences, export, decode error, light and dark themes, status bar, pointer line, tool bar, viewer settings.
 
 **Exit criteria**
 
@@ -180,14 +216,15 @@ Requirements: MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-06, MEAS-07, MEA
 | Slice | Content |
 |---|---|
 | M3-1 | Length and calibration marking, with geometry rules in `core` |
-| M3-2 | Angle, ellipse, rectangle and probe with statistics |
+| M3-2 | Rectangle and probe with statistics |
 | M3-3 | Measurement storage API with authorization by study and author |
 | M3-4 | Measurement list: jump, rename, hide, delete, restore on reopen |
 | M3-5 | Bidirectional, arrow note, undo and redo |
 | M3-6 | CSV export |
 | M3-7 | Clear on the current image with undo, and the question before unsaved work of a local study is lost |
+| M3-8 | Angle and oval region with statistics, on the parts of M3-1 |
 
-**Depends on:** M2. **Wireframes:** tool menu, measurements tab, on-image labels, export dialog, Clear, unsaved work question.
+**Depends on:** M2. **Wireframes:** tool menu, on-image labels, export dialog, Clear, unsaved work question.
 
 **Exit criteria**
 
@@ -251,7 +288,7 @@ Requirements: ORC-01, ORC-02, ORC-03, ORC-04, ORC-05, ORC-06, ORC-07, ORC-08, OR
 | M5-15 | Welcome dialog, What's new and About |
 | M5-16 | Let the AI choose the series: on-site models only, the sent list shown first and the choice confirmed by the user |
 
-**Depends on:** M2, M3; M5-14 also on ADR 0014 accepted. **Wireframes:** assistant panel states, context panel, approval card, history, right panel tabs (Measurements, Analyze, Observations, Chat, Summary), summary and print preview, send confirmation with burned-in text warning, summary approval, guided tour, analysis and summary settings, local models dialog, welcome, What's new, About, AI series choice.
+**Depends on:** M2, M3; M5-14 also on ADR 0014 accepted. **Wireframes:** assistant panel states, context panel, approval card, history, right panel tabs (Analyze, Observations, Chat, Summary), summary and print preview, send confirmation with burned-in text warning, summary approval, guided tour, analysis and summary settings, local models dialog, welcome, What's new, About, AI series choice.
 
 **Exit criteria**
 
@@ -418,7 +455,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement". I7 i
 | I4 | Write-back to source systems | MEAS-12 | M10, institute approval | Write confirmation | SR validates; drafts reach the report system only after approval | Wrong patient write: confirmation, audit, separate security review |
 | I5 | Arabic and right-to-left interface | SET-03 | M10 | Mirrored screens | No clipped text; images not mirrored | Layout breakage: logical CSS from the start |
 | I6 | Zip archives | IMP-09 | M10 | Open options | Opens with the same summary as folders | Zip traversal and bombs: limits |
-| I7 | Optional cloud providers | ORC-16 | M5, ADR 0014 accepted; after M10 unless the owner says otherwise | Provider settings, send confirmation | Off unless an administrator enables it; no send for institute studies; identifiers never sent; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request that delivers the provider | Burned-in names reach a provider: warn before sending, or keep it off |
+| I7 | Cloud providers | ORC-16 | M5, ADR 0017 accepted; after M10 unless the owner says otherwise | Provider settings, send confirmation | On by default until the owner turns them off, institute studies included; nothing sent without a key; destination and image count shown before each send; identifiers never sent; NFR-PRIV-01, the isolation rows and SP-04 change in the same pull request that delivers the provider | Burned-in names reach a provider: warn before sending, or turn it off |
 
 ## Merged rebuild brief
 
@@ -428,7 +465,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement". I7 i
 
 **Stays from the existing design:** Electron and React with Cornerstone3D, the on-site orchestrator and models, sign-in, read-only connectors, audit, synthetic data only until M10, and our own code, name, texts and design.
 
-**Differs by design:** cloud providers and API keys are not in the institute build; patient name, identifier and birth date are never sent; the recent list is kept for the session only; a presets entry for Liver is ours.
+**Differs by design:** patient name, identifier and birth date are never sent; the recent list is kept for the session only; a presets entry for Liver is ours.
 
 **Owner decisions (2026-12-26):**
 
@@ -436,6 +473,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement". I7 i
 2. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) is accepted.
 3. Select is the default left-button tool.
 4. "Let AI choose the series" is allowed for on-site models only, with modality, series description and image count (ORC-17).
+5. Cloud AI providers are on by default until the owner turns them off, studies from institute sources included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). This replaces the cloud part of item 2.
 
 AI auto-measurements (approximate) waits for a recording of its effect (issue #198).
 
@@ -473,7 +511,7 @@ Open questions (the same list as in the requirements and the architecture):
 | 9 | What is the first image AI task? | M9 |
 | 10 | Is there one master patient identifier, or a patient mapping service, across the source systems? | M7 |
 | 11 | May observations from a general vision model be shown to clinicians before a clinical evaluation? | any real data is shown to clinicians (M10) |
-| 12 | Owner: what is the product name? Answered 2026-12-26: Baseerah | M10: answered |
+| 12 | Owner: what is the product name? Answered 2026-12-26: Basira | M10: answered |
 | 13 | Owner: which licence applies and who owns the code? | the first release (M5) |
 
 Defaults until answered: DICOMweb and FHIR, OpenID Connect, Docker on Linux, Windows 11 and Ubuntu desktops; observations are shown with synthetic data only.
@@ -483,12 +521,12 @@ Owner actions:
 | Action | Needed before |
 |---|---|
 | Approval of the design and documents | M0: done 2026-12-26 |
-| Wireframe approval per milestone | Each milestone |
+| Wireframe approval for screens that are not recorded or that differ | Before the code of each such screen |
 | Put the questions above to the institute | M1 |
 
 ## Definition of done
 
-A slice is done when all gates in `docs/process/workflow.md` are green: approved wireframe for visible changes, written plan, plan review, small commits, independent code review, verification, merge gates and recorded lessons. Releases need the owner's permission each time.
+A slice is done when all gates in `docs/process/workflow.md` are green: approved design for visible changes (recorded screen or wireframe), written plan, plan review, small commits, independent code review, verification, merge gates and recorded lessons. Releases need the owner's permission each time.
 
 A milestone is done when its slices are done, its exit criteria are met with recorded evidence, CI is green on Linux and Windows, and its rows in `docs/testing/parity-test-plan.md` have a recorded result.
 
@@ -508,7 +546,7 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | M1-S7 | As a new user, I want a start page and sample studies, so that I can try the viewer without institute data | APP-03, APP-04 | M1-10, M1-11 |
 | M1-S8 | As a keyboard user, I want a menu bar with the main commands, so that I can reach them without the mouse | APP-06 | M1-13 |
 | M2-S1 | As a clinician, I want to window, zoom and scroll images, so that I can read a series | VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIEW-08, VIEW-16, NFR-PERF-02, NFR-PERF-03, VIEW-18 | M2-1, M2-2, M2-3, M2-4, M2-14 |
-| M2-S2 | As a clinician, I want several series side by side and any common encoding, so that I can compare | VIEW-01, VIEW-09, VIEW-11 | M2-5, M2-6 |
+| M2-S2 | As a clinician, I want several series side by side and any common encoding, so that I can compare | VIEW-01, VIEW-09, VIEW-11 | M2-5, M2-6, R2-1 |
 | M2-S3 | As a clinician, I want preferences, tags, cine and export, so that the viewer fits my work | SET-01, SET-02, VIEW-10, VIEW-12, VIEW-13, VIEW-15, SET-05 | M2-7, M2-8, M2-9, M2-10, M2-15 |
 | M2-S4 | As a user, I want a light or dark theme, so that the screen suits my room | SET-04 | M2-11 |
 | M2-S5 | As a clinician, I want image counts and the value under the pointer, so that I know what is loaded and what I am looking at | APP-07, VIEW-17 | M2-12, M2-13 |
@@ -518,7 +556,7 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | M3-S4 | As a clinician, I want cleared drawings really removed and a question before work is lost, so that my results are what I meant to keep | MEAS-14, APP-08 | M3-7 |
 | M4-S1 | As a clinician, I want three linked planes, so that I can locate structures | MPR-01, MPR-02, MPR-03, NFR-PERF-04 | M4-1, M4-2, M4-3, M4-4 |
 | M5-S1 | As a clinician, I want to ask about the open patient and see what the answer used, so that I can judge it | ORC-01, ORC-04, ORC-05, ORC-08, ORC-09 | M5-4, M5-5, M5-7 |
-| M5-S2 | As the institute, I want the assistant limited to on-site models, allowed tools and one patient, so that it cannot overreach | ORC-02, ORC-03, ORC-06, ORC-07, ORC-10 | M5-1, M5-2, M5-3, M5-6, M5-8 |
+| M5-S2 | As the institute, I want the assistant limited to allowed models, allowed tools and one patient, so that it cannot overreach | ORC-02, ORC-03, ORC-06, ORC-07, ORC-10 | M5-1, M5-2, M5-3, M5-6, M5-8 |
 | M5-S3 | As a clinician, I want to choose an on-site model and effort, so that I trade speed for depth | ORC-12 | M5-9 |
 | M5-S4 | As a clinician, I want a series analysed with observations per image, so that I know which images to check | ORC-11, ORC-13, ORC-17 | M5-10, M5-16 |
 | M5-S5 | As a clinician, I want to edit and export a summary, so that I can keep my notes | ORC-14 | M5-11 |
@@ -543,4 +581,4 @@ A milestone is done when its slices are done, its exit criteria are met with rec
 | I4-S1 | As a clinician, I want approved results stored in institute systems, so that others can see them | MEAS-12 | - |
 | I5-S1 | As an Arabic-speaking user, I want the interface in Arabic, so that I can work in my language | SET-03 | - |
 | I6-S1 | As a clinician, I want to open discs and archives, so that received media work | IMP-09 | - |
-| I7-S1 | As an administrator, I want to enable chosen cloud providers for local studies, so that users without a local model can use one | ORC-16 | - |
+| I7-S1 | As the owner, I want cloud providers on by default with a way to turn them off, so that users can use one with their own key | ORC-16 | - |

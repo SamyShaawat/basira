@@ -1,0 +1,350 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
+import { Message, Progress, type Notice } from './Dialog'
+import { Menu, type Entry, type Open } from './Menu'
+import { NOTICE } from './notice'
+import { menuLetter, shortcut } from './shortcut'
+import { StartPage } from './StartPage'
+import { SeriesPanel } from './SeriesPanel'
+import { Settings } from './Settings'
+import { keep, settings } from './stored'
+import { Shortcuts } from './Shortcuts'
+import { useTheme } from './theme'
+import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
+
+export function App() {
+  const [theme, setTheme] = useTheme()
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
+  const [saved, setSaved] = useState(settings)
+  const [showSettings, setShowSettings] = useState(false)
+  const [open, setOpen] = useState<Open>(null)
+  // The one tab stop of the menu bar.
+  const [current, setCurrent] = useState(0)
+  const [studies, setStudies] = useState<Study[]>([])
+  const [selected, setSelected] = useState('')
+  const [onStart, setOnStart] = useState(false)
+  // Files read so far, while files are being read; the sample studies report no count.
+  const [reading, setReading] = useState<number | 'samples' | null>(null)
+  // The open study is the bundled samples.
+  const [sample, setSample] = useState(false)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [showKeys, setShowKeys] = useState(false)
+  // Kept while a study is open, also on the start page.
+  const [tool, setTool] = useState<Tool>('Select')
+  // In memory only, and gone with their study.
+  const [measurements, setMeasurements] = useState<Measurements>({})
+  const [recents, setRecents] = useState<RecentEntry[]>([])
+  const busy = useRef(false)
+  // A study was just opened: the image area takes the focus, once no dialog is in the way.
+  // State, not a ref: a late effect of the progress dialog's render must not see it.
+  const [toImage, setToImage] = useState(false)
+
+  const study = studies.find((s) => s.series.some((x) => x.id === selected))
+  const series = study?.series.find((x) => x.id === selected)
+  const images = series?.instances.length ?? 0
+
+  useEffect(
+    () => window.basira.onProgress((files) => busy.current && setReading(files)),
+    [],
+  )
+
+  // The list is main's: asked for on load and after each open.
+  const listRecent = () => void window.basira.recent().then(setRecents)
+  useEffect(listRecent, [])
+
+  async function load(call: () => Promise<OpenResult>, waiting: 'samples' | null = null) {
+    if (busy.current) return
+    busy.current = true
+    setNotice(null)
+    setReading(waiting)
+    let result: OpenResult
+    try {
+      result = await call()
+    } catch {
+      result = { state: 'failed', reason: 'stopped' }
+    }
+    busy.current = false
+    setReading(null)
+    listRecent()
+    if (result.state === 'cancelled') return
+    if (result.state === 'failed') return setNotice(result)
+    if (result.opened) {
+      dropImages()
+      setMeasurements({})
+      setStudies(result.studies)
+      setSample(!!result.sample)
+      // The samples open on the series with the most images, files on the first one.
+      const [first, ...rest] = result.studies[0]!.series
+      const longest = rest.reduce((a, b) => (b.instances.length > a.instances.length ? b : a), first!)
+      setSelected(result.sample ? longest.id : first!.id)
+      setOnStart(false)
+      setToImage(true)
+    }
+    if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
+  }
+  const openFolder = () => void load(() => window.basira.openFolder())
+  const openDicomdir = () => void load(() => window.basira.openDicomdir())
+  const openSamples = () => void load(() => window.basira.openSamples(), 'samples')
+
+  function closeStudy() {
+    void window.basira.closeStudy()
+    dropImages()
+    setStudies([])
+    setSelected('')
+    setOnStart(false)
+    setTool('Select')
+    setMeasurements({})
+  }
+
+  function clearRecent() {
+    void window.basira.clearRecent()
+    setRecents([])
+  }
+
+  // After the dialogs have given the focus back to where it was.
+  useEffect(() => {
+    if (!toImage || notice) return
+    setToImage(false)
+    document.querySelector<HTMLElement>('.image')?.focus()
+  })
+
+  // A drop opens the files; it must never load them in place of the page.
+  useEffect(() => {
+    const over = (event: DragEvent) => event.preventDefault()
+    function drop(event: DragEvent) {
+      event.preventDefault()
+      const files = [...(event.dataTransfer?.files ?? [])]
+      if (files.length) void load(() => window.basira.openDropped(files))
+    }
+    addEventListener('dragover', over)
+    addEventListener('drop', drop)
+    return () => {
+      removeEventListener('dragover', over)
+      removeEventListener('drop', drop)
+    }
+  })
+
+  const openEntries: Entry[] = [
+    { label: 'Open folder...', keys: 'Ctrl+O', run: openFolder },
+    { label: 'Open DICOMDIR...', keys: 'Ctrl+Shift+O', run: openDicomdir },
+    { label: 'Open sample study', run: openSamples },
+  ]
+  const recent: Entry = {
+    label: 'Open recent',
+    sub: recents.length
+      ? [
+          ...recents.map(({ id, name }) => ({
+            id,
+            label: name,
+            run: () => void load(() => window.basira.openRecent(id)),
+          })),
+          '-',
+          { label: 'Clear list', run: clearRecent },
+        ]
+      : [],
+  }
+  const openList: Entry[] = [...openEntries, '-', recent]
+  const openShortcuts = () => setShowKeys(true)
+  const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'
+
+  const menus: Record<string, Entry[]> = {
+    File: [
+      ...openEntries,
+      recent,
+      '-',
+      { label: 'Close study', keys: 'Ctrl+W', run: series && closeStudy },
+      '-',
+      { label: 'Settings...', keys: 'Ctrl+,', run: () => setShowSettings(true) },
+      '-',
+      { label: 'Exit', keys: 'Ctrl+Q', run: () => void window.basira.exit() },
+    ],
+    View: [
+      { label: themeLabel, keys: 'Ctrl+Shift+L', run: toggleTheme },
+      { label: 'Start page', run: series && (() => setOnStart(true)) },
+    ],
+    Analyze: [
+      { label: 'Start analysis', keys: 'Ctrl+Enter' },
+      '-',
+      { label: 'Analyze this image' },
+      { label: 'Analyze a quick sample of this series' },
+      { label: 'Analyze every image in this series' },
+      { label: 'Analyze every series in this study' },
+      { label: 'Let AI choose the series...' },
+      '-',
+      { label: 'Stop analysis', keys: 'Ctrl+.' },
+      '-',
+      { label: 'Add study context...' },
+      { label: 'Create summary', keys: 'Ctrl+Shift+S' },
+    ],
+    Help: [
+      { label: 'Interactive tour', keys: 'F1' },
+      { label: 'Welcome and tutorial...' },
+      { label: "What's new" },
+      { label: 'Open sample study', run: openSamples },
+      { label: 'Keyboard shortcuts', keys: 'Ctrl+/', run: openShortcuts },
+      '-',
+      { label: 'About and terms' },
+    ],
+  }
+  const names = Object.keys(menus)
+
+  function show(index: number, focus: boolean) {
+    const at = (index + names.length) % names.length
+    setCurrent(at)
+    if (focus) setOpen({ name: names[at]!, focus: 'first' })
+  }
+
+  // A layout effect: a key pressed as soon as the menus show is not lost.
+  useLayoutEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      // An open dialog has the keyboard to itself.
+      if (event.repeat || document.querySelector('dialog[open]')) return
+      const letter = menuLetter(event)
+      if (letter) {
+        const index = names.findIndex((name) => name[0] === letter)
+        if (index < 0) return
+        event.preventDefault()
+        show(index, true)
+        return
+      }
+      const pressed = shortcut(event)
+      for (const entry of Object.values(menus).flat()) {
+        if (entry === '-' || !pressed || entry.keys !== pressed || !entry.run) continue
+        event.preventDefault()
+        // The focused entry goes away with its menu: the focus goes to the menu's button.
+        document.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus()
+        setOpen(null)
+        entry.run()
+      }
+    }
+    function onPointerDown(event: PointerEvent) {
+      if (!(event.target as Element).closest('.menu-anchor')) setOpen(null)
+    }
+    const onBlur = () => setOpen(null)
+    addEventListener('keydown', onKeyDown)
+    addEventListener('pointerdown', onPointerDown)
+    addEventListener('blur', onBlur)
+    return () => {
+      removeEventListener('keydown', onKeyDown)
+      removeEventListener('pointerdown', onPointerDown)
+      removeEventListener('blur', onBlur)
+    }
+  })
+
+  return (
+    <>
+      <nav className="menubar" role="menubar" aria-label="Main menu">
+        {names.map((name, index) => (
+          <Menu
+            key={name}
+            name={name}
+            entries={menus[name]!}
+            open={open}
+            setOpen={(next) => {
+              setCurrent(index)
+              setOpen(next)
+            }}
+            onSide={(step) => {
+              const to = (index + step + names.length) % names.length
+              // Move along the bar; an open menu moves with the focus.
+              const bar = document.querySelectorAll<HTMLElement>('.menubar > div > button')
+              if (open) show(to, true)
+              else bar[to]?.focus()
+              setCurrent(to)
+            }}
+            className="menu-title"
+            tabIndex={index === current ? 0 : -1}
+          >
+            <u>{name[0]}</u>
+            {name.slice(1)}
+          </Menu>
+        ))}
+      </nav>
+      <header className="topbar">
+        <h1>Basira</h1>
+        <Menu name="Open" entries={openList} open={open} setOpen={setOpen} className="button open">
+          Open
+        </Menu>
+        <span className="study">
+          {!study
+            ? 'No study open'
+            : sample
+              ? 'Sample study · synthetic CT, X-ray and MRI'
+              : study.description || 'Unnamed study'}
+        </span>
+        <button type="button" className="button model" disabled>
+          No AI model
+        </button>
+        <button type="button" className="button" disabled>
+          Tour
+        </button>
+        <button type="button" className="button theme" onClick={toggleTheme}>
+          {themeLabel}
+        </button>
+      </header>
+      {series && !onStart ? (
+        <div className="workspace">
+          <SeriesPanel
+            studies={studies}
+            selected={selected}
+            onSelect={setSelected}
+            window={`${saved.width}/${saved.center}`}
+          />
+          <Viewer
+            series={series}
+            settings={saved}
+            tool={tool}
+            onTool={setTool}
+            measurements={measurements}
+            onMeasurements={setMeasurements}
+          />
+        </div>
+      ) : (
+        <StartPage
+          onOpenFolder={openFolder}
+          onOpenDicomdir={openDicomdir}
+          onOpenSamples={openSamples}
+          onShortcuts={openShortcuts}
+          onReturn={
+            series &&
+            (() => {
+              setToImage(true)
+              setOnStart(false)
+            })
+          }
+        />
+      )}
+      {reading !== null && (
+        <Progress files={reading} onCancel={() => void window.basira.cancelOpen()} />
+      )}
+      {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
+      {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
+      {showSettings && (
+        <Settings
+          settings={saved}
+          theme={theme}
+          onSave={(next, theme) => {
+            keep(next)
+            setSaved(next)
+            setTheme(theme)
+            setShowSettings(false)
+          }}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+      <footer className="statusbar">
+        <span role="status">
+          {reading !== null
+            ? reading === 'samples'
+              ? 'Preparing the sample studies'
+              : `Reading files: ${reading}`
+            : series
+              ? `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
+              : 'Ready'}
+        </span>
+        <span className="count">Observations: 0</span>
+        <strong>{NOTICE}</strong>
+      </footer>
+    </>
+  )
+}

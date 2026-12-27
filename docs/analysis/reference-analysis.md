@@ -3,7 +3,7 @@
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 Date: 2026-12-26
 
-Our product is named Baseerah. "AI DICOM Reader" is the name of the original vendor's application.
+Our product is named Basira. "AI DICOM Reader" is the name of the original vendor's application.
 
 ## 1. Scope and evidence levels
 
@@ -186,5 +186,5 @@ The benchmark informs the viewer's behaviour. The original's published behaviour
 | Treat the observed tools, presets and hotkeys as the functional benchmark of the viewer | Screenshots 06, 07, 18, 20 | VIEW-*, MEAS-*, SET-02 |
 | Show what each answer used, require approval before actions, and make no diagnostic claim | Project decision; no AI features were observed | ORC-04, ORC-07, ORC-08 |
 | Offer the features of the original first | [original-app-analysis.md](original-app-analysis.md) | APP-03 to APP-05, SET-04, ORC-11 to ORC-14, IMP-08 |
-| Keep a persistent "Not for diagnostic use" statement | The benchmark shows an "investigational use only" banner and marks exported images | APP-01, VIEW-13 |
+| Keep a persistent "Non-Diagnostic Viewer — For Educational & Reference Use Only" statement | The benchmark shows an "investigational use only" banner and marks exported images | APP-01, VIEW-13 |
 | Keep improvements apart | Project constraint | Improvements I1 to I7 after M10 |

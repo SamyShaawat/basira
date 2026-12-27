@@ -4,6 +4,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 
 const src = join(import.meta.dirname, 'src')
 const builtins = new Set(builtinModules)
+// Node's own networking would bypass the sessions' request filters.
+const networking = new Set(['http', 'https', 'http2', 'net', 'tls', 'dgram', 'dns', 'undici'])
 
 /** src/renderer/features/a/x.ts -> ['renderer', 'features', 'a', 'x.ts'] */
 const parts = (path) => relative(src, path).split(sep)
@@ -12,17 +14,25 @@ const feature = ([part, folder, name]) =>
 
 function violation(file, specifier) {
   const from = parts(file)
+  const pure = from[0] === 'core' || from[0] === 'shared'
   if (!specifier.startsWith('.')) {
+    if (networking.has(specifier.replace(/^node:/, '').split('/')[0]))
+      return `${specifier} bypasses the network lock: use an Electron session`
     const external =
       specifier.startsWith('node:') ||
       builtins.has(specifier.split('/')[0]) ||
       /^electron($|\/)/.test(specifier)
-    return from[0] === 'core' && external ? 'core must not import electron or node modules' : null
+    return pure && external ? `${from[0]} must not import electron or node modules` : null
   }
 
   const to = parts(resolve(dirname(file), specifier))
-  if (from[0] === 'core' && to[0] !== 'core') return 'core must not import other parts'
-  if (from[0] === 'renderer' && (to[0] === 'main' || to[0] === 'preload'))
+  if (pure && to[0] !== 'core' && to[0] !== 'shared')
+    return `${from[0]} must not import ${to[0]}`
+  if (from[0] === 'indexer' && !['indexer', 'core', 'shared'].includes(to[0]))
+    return `indexer must not import ${to[0]}`
+  if (from[0] === 'preload' && ['main', 'renderer', 'indexer'].includes(to[0]))
+    return `preload must not import ${to[0]}`
+  if (from[0] === 'renderer' && ['main', 'preload', 'indexer'].includes(to[0]))
     return `renderer must not import ${to[0]}`
   if (from[0] === 'main' && to[0] === 'renderer') return 'main must not import renderer'
 

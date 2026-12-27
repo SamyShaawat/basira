@@ -1,0 +1,100 @@
+// What main, preload and renderer agree on. No Electron or Node here.
+import type { ProviderId } from '../core/providers'
+
+export const channels = {
+  serverStatus: 'server:status',
+  exit: 'app:exit',
+  openFolder: 'study:open-folder',
+  openDropped: 'study:open-dropped',
+  openDicomdir: 'study:open-dicomdir',
+  openSamples: 'study:open-samples',
+  cancelOpen: 'study:cancel',
+  closeStudy: 'study:close',
+  recent: 'study:recent',
+  openRecent: 'study:open-recent',
+  clearRecent: 'study:clear-recent',
+  progress: 'study:progress',
+  providerKeys: 'providers:keys',
+  saveKey: 'providers:save',
+  removeKey: 'providers:remove',
+  testKey: 'providers:test',
+} as const
+
+export type ServerStatus =
+  | { state: 'ok'; version: string }
+  | { state: 'unreachable' }
+  | { state: 'not-configured' }
+
+/** 'memory': the key could not be sealed, so it is kept until the application closes. */
+export type KeySave = 'stored' | 'memory' | 'failed'
+export type KeyTest = 'works' | 'refused' | 'limit' | 'error' | 'offline' | 'no-key' | 'workspace'
+/** Which providers have a key, never the keys. */
+export type KeyList = { keys: ProviderId[]; memory: boolean }
+
+// The page sees ids, never paths.
+export type Series = { id: string; description: string; modality: string; instances: string[] }
+export type Study = {
+  id: string
+  description: string
+  patient: string
+  date: string
+  series: Series[]
+}
+
+export type SkipReason =
+  | 'not-dicom'
+  | 'no-image'
+  | 'unreadable'
+  | 'no-ids'
+  | 'duplicate'
+  | 'deflated'
+  | 'too-large'
+  | 'too-deep'
+  | 'link'
+  | 'special'
+  /** A DICOMDIR reference that leaves the media folder, or names no file that is there. */
+  | 'outside'
+  | 'missing'
+/** A file name without its folder, and why it was not opened. */
+export type Skip = { name: string; reason: SkipReason }
+
+/** A folder or media set opened in this session. The path stays in main. */
+export type RecentEntry = { id: string; name: string; kind: 'folder' | 'disc' }
+
+export type OpenResult =
+  | { state: 'cancelled' }
+  /** 'unreadable': the chosen folder cannot be read. 'stopped': the reading process ended. */
+  | { state: 'failed'; reason: 'unreadable' | 'stopped' | 'not-dicomdir' }
+  /** With `opened` 0 there are no studies, and the study that was open stays. */
+  | {
+      state: 'done'
+      studies: Study[]
+      opened: number
+      skipped: Skip[]
+      skippedTotal: number
+      truncated: boolean
+      /** The bundled sample studies, not files of the user. */
+      sample?: true
+    }
+
+export type Bridge = {
+  serverStatus(): Promise<ServerStatus>
+  exit(): Promise<void>
+  openFolder(): Promise<OpenResult>
+  openDropped(files: File[]): Promise<OpenResult>
+  openDicomdir(): Promise<OpenResult>
+  openSamples(): Promise<OpenResult>
+  cancelOpen(): Promise<void>
+  closeStudy(): Promise<void>
+  /** Newest first. */
+  recent(): Promise<RecentEntry[]>
+  openRecent(id: string): Promise<OpenResult>
+  clearRecent(): Promise<void>
+  /** Calls back with the number of files read; returns the unsubscribe function. */
+  onProgress(listener: (files: number) => void): () => void
+  providerKeys(): Promise<KeyList>
+  saveKey(provider: ProviderId, key: string): Promise<KeySave>
+  removeKey(provider: ProviderId): Promise<boolean>
+  /** Tests the given key, or without one the stored key. */
+  testKey(provider: ProviderId, key?: string): Promise<KeyTest>
+}

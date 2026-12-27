@@ -41,6 +41,10 @@ jobs:
         run: |
           python -m pip install -r tools/ci/requirements.txt
           python tools/ci/phantom_smoke.py
+      - name: Prepare local test images
+        run: docker compose -f deploy/test-stack/compose.yaml pull
+      - name: Offline test stack
+        run: python deploy/test-stack/smoke.py
 
   desktop:
     strategy:
@@ -59,6 +63,11 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.12"
+      - name: Prepare offline test encoders
+        run: uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
@@ -68,7 +77,7 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: End-to-end tests (Linux)
         if: runner.os == 'Linux'
-        run: xvfb-run -a --server-args="-screen 0 1920x1080x24" pnpm e2e
+        run: env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 xvfb-run -a --server-args="-screen 0 1920x1080x24" pnpm e2e
       # The runner's screen is smaller than the window.
       - name: Enlarge the screen
         if: runner.os == 'Windows'

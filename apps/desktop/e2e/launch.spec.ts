@@ -1,13 +1,13 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { appDir, expect, test } from './app'
+import { NOTICE, appDir, appEnv, expect, test } from './app'
 
 test('opens a locked-down window with the title and notice', async ({ app, page, userData }) => {
   expect(await app.evaluate(({ app }) => app.getPath('userData'))).toBe(userData)
   expect(await app.evaluate(() => process.argv)).not.toContain('--no-sandbox')
 
-  await expect(page).toHaveTitle('Baseerah')
-  await expect(page.getByText('Not for diagnostic use')).toBeVisible()
+  await expect(page).toHaveTitle('Basira')
+  await expect(page.getByText(NOTICE, { exact: true })).toBeVisible()
   expect(await page.evaluate(() => [typeof require, typeof process])).toEqual([
     'undefined',
     'undefined',
@@ -18,7 +18,7 @@ test('opens a locked-down window with the title and notice', async ({ app, page,
 })
 
 test('shows the window at its size, with a minimum size', async ({ app, page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const sizes = await app.evaluate(({ BrowserWindow }) => {
     const [window] = BrowserWindow.getAllWindows()
     return [window!.getSize(), window!.getMinimumSize()]
@@ -33,7 +33,7 @@ test('shows the window at its size, with a minimum size', async ({ app, page }) 
 })
 
 test('a second launch exits and brings the first window back', async ({ app, page, userData }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   // Stand-ins: a window manager may refuse real focus, and CI has none.
   await app.evaluate(({ BrowserWindow }) => {
     const [window] = BrowserWindow.getAllWindows()
@@ -47,6 +47,7 @@ test('a second launch exits and brings the first window back', async ({ app, pag
   // Rejects unless the second process exits with code 0 in time.
   const execPath = await app.evaluate(() => process.execPath)
   await promisify(execFile)(execPath, [appDir, `--user-data-dir=${userData}`], {
+    env: appEnv(),
     timeout: 15_000,
     // Electron exits with code 0 on SIGTERM, which would pass for a normal exit.
     killSignal: 'SIGKILL',
@@ -59,7 +60,7 @@ test('a second launch exits and brings the first window back', async ({ app, pag
 })
 
 test('closing the last window quits the app', async ({ app, page }) => {
-  await expect(page).toHaveTitle('Baseerah')
+  await expect(page).toHaveTitle('Basira')
   const closed = app.waitForEvent('close', { timeout: 10_000 })
   await page.close()
   await closed

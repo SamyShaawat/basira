@@ -1,5 +1,198 @@
-import { app, BrowserWindow, Menu, session } from 'electron'
-import { join } from 'node:path'
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeImage,
+  safeStorage,
+  session,
+  utilityProcess,
+  type OpenDialogOptions,
+} from 'electron'
+import { isAbsolute, join } from 'node:path'
+import iconIco from '../../resources/icon.ico?asset'
+import iconPng from '../../resources/icon.png?asset'
+import { MAX_FILES } from '../core/limits'
+import { keyText, providerIds, type ProviderId } from '../core/providers'
+import indexerPath from '../indexer/index?modulePath'
+import type { IndexRequest } from '../indexer/read'
+import { channels } from '../shared/ipc'
+import { appOrigin } from './app-path'
+import { readConfig, type Config } from './config'
+import { handle } from './ipc'
+import { providerOrigins, testKey } from './key-test'
+import { keyStore } from './keys'
+import { appId, writeLauncher } from './launcher'
+import { lock } from './network'
+import { studySession } from './open'
+import { handleProtocols, registerSchemes } from './protocols'
+import { fixedProxy } from './proxy'
+import { serverStatus } from './server-status'
+
+// Chromium may start proxy discovery before either session gets its settings.
+app.commandLine.appendSwitch('no-proxy-server')
+
+let proxy: string | undefined
+let config: Config
+try {
+  config = readConfig(process.env)
+  proxy = fixedProxy(process.env)
+} catch (error) {
+  console.error((error as Error).message)
+  process.exit(1)
+}
+
+const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
+const pageOrigin = devUrl ? new URL(devUrl).origin : appOrigin
+
+// The taskbar groups windows and picks their icon by this id (Windows only).
+app.setAppUserModelId(appId)
+// `pnpm dev` only: not tests, which run the built files, nor CI.
+if (process.platform === 'linux' && devUrl && !process.env['CI'])
+  writeLauncher(process.env, iconPng, [process.execPath, app.getAppPath()])
+
+registerSchemes()
+
+// Nothing of the helper reaches a log: its messages could hold names or paths.
+const study = studySession(() =>
+  utilityProcess.fork(indexerPath, [], { serviceName: 'basira-indexer', stdio: 'ignore' }),
+)
+
+function handleStudy(): void {
+  const none = (args: unknown[]) => args.length === 0
+  let sent = 0
+  const progress = (files: number) => {
+    // A few updates a second are enough for the eye.
+    if (Date.now() - sent < 50) return
+    sent = Date.now()
+    BrowserWindow.getAllWindows()[0]?.webContents.send(channels.progress, files)
+  }
+  let choosing = false
+  // One native dialog at a time.
+  const choose = (
+    channel: string,
+    options: OpenDialogOptions,
+    request: (paths: string[]) => IndexRequest,
+  ) =>
+    handle(ipcMain, channel, pageOrigin, none, async () => {
+      if (choosing) return { state: 'cancelled' }
+      choosing = true
+      try {
+        const { canceled, filePaths } = await dialog.showOpenDialog(
+          BrowserWindow.getAllWindows()[0]!,
+          options,
+        )
+        if (canceled || !filePaths.length) return { state: 'cancelled' }
+        return await study.open(request(filePaths), progress)
+      } finally {
+        choosing = false
+      }
+    })
+  choose(
+    channels.openFolder,
+    { title: 'Select DICOM folder', properties: ['openDirectory'] },
+    (paths) => paths,
+  )
+  choose(
+    channels.openDicomdir,
+    { title: 'Select DICOMDIR file', properties: ['openFile'] },
+    ([path]) => ({ dicomdir: path! }),
+  )
+  // The preload made these from dropped File objects; the page cannot name a path.
+  handle(
+    ipcMain,
+    channels.openDropped,
+    pageOrigin,
+    ([paths, ...rest]) =>
+      !rest.length &&
+      Array.isArray(paths) &&
+      paths.length > 0 &&
+      paths.length <= MAX_FILES &&
+      paths.every((path) => typeof path === 'string' && isAbsolute(path)),
+    (paths) => study.open(paths as string[], progress),
+  )
+  handle(ipcMain, channels.openSamples, pageOrigin, none, () => study.open('samples', progress))
+  handle(ipcMain, channels.cancelOpen, pageOrigin, none, () => study.cancel())
+  handle(ipcMain, channels.closeStudy, pageOrigin, none, () => study.close())
+  handle(ipcMain, channels.recent, pageOrigin, none, () => study.recent.list())
+  handle(ipcMain, channels.clearRecent, pageOrigin, none, () => study.recent.clear())
+  // By id only: the page cannot name a path.
+  handle(
+    ipcMain,
+    channels.openRecent,
+    pageOrigin,
+    ([id, ...rest]) => !rest.length && typeof id === 'string' && !!study.recent.get(id),
+    (id) => {
+      const { path, kind } = study.recent.get(id as string)!
+      return study.open(kind === 'disc' ? { dicomdir: path } : [path], progress)
+    },
+  )
+}
+
+function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
+  const keys = keyStore(join(app.getPath('userData'), 'provider-keys.json'), safeStorage)
+  const known = (id: unknown) => providerIds.includes(id as ProviderId)
+  handle(
+    ipcMain,
+    channels.providerKeys,
+    pageOrigin,
+    (args) => args.length === 0,
+    () => keys.list(),
+  )
+  handle(
+    ipcMain,
+    channels.saveKey,
+    pageOrigin,
+    ([id, key, ...rest]) => !rest.length && known(id) && !!keyText(key),
+    (id, key) => keys.save(id as ProviderId, keyText(key)!),
+  )
+  handle(
+    ipcMain,
+    channels.removeKey,
+    pageOrigin,
+    ([id, ...rest]) => !rest.length && known(id),
+    (id) => keys.remove(id as ProviderId),
+  )
+  handle(
+    ipcMain,
+    channels.testKey,
+    pageOrigin,
+    (args) =>
+      known(args[0]) && (args.length === 1 || (args.length === 2 && !!keyText(args[1]))),
+    async (id, key) =>
+      testKey(id as ProviderId, keyText(key) ?? (await keys.get(id as ProviderId)), fetch),
+  )
+}
+
+async function lockSessions(): Promise<void> {
+  // The window's session reaches the app's own schemes and, in development, the dev server
+  // and DevTools.
+  const dev = devUrl ? new URL(devUrl).host : undefined
+  lock(session.defaultSession, ({ protocol, host }) =>
+    ['app:', 'dicom:'].includes(protocol) ||
+    (!!dev && (protocol === 'devtools:' || (host === dev && ['http:', 'ws:'].includes(protocol)))),
+  )
+
+  // Main's own session, held in memory, is the only way to a server.
+  const server = session.fromPartition('server')
+  // Locked before any await, or a spelling dictionary download can use the proxy first.
+  const origins = [config.orchestrator, config.identityProvider].map((url) => url?.origin)
+  lock(server, ({ origin }) => origins.includes(origin))
+  // And another for the cloud AI providers, which reaches nothing else.
+  const providers = session.fromPartition('providers')
+  lock(providers, ({ origin }) => providerOrigins.includes(origin))
+  for (const target of proxy ? [server, providers] : [])
+    await target.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
+  handleKeys((url, init) => providers.fetch(url, init))
+  handle(
+    ipcMain,
+    channels.serverStatus,
+    pageOrigin,
+    (args) => args.length === 0,
+    () => serverStatus(config.orchestrator, (url, init) => server.fetch(url, init)),
+  )
+}
 
 function createWindow(): void {
   // Shown at once: without a GPU, ready-to-show may never fire.
@@ -8,24 +201,26 @@ function createWindow(): void {
     height: 900,
     minWidth: 1024,
     minHeight: 700,
+    // Windows and X11. Wayland ignores it and reads the .desktop file.
+    // On X11, 256 pixels and more arrived as an empty icon, so 128.
+    icon:
+      process.platform === 'win32' ? iconIco : nativeImage.createFromPath(iconPng).resize({ width: 128 }),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
       spellcheck: false,
+      preload: join(import.meta.dirname, '../preload/index.cjs'),
     },
   })
 
-  const devUrl = process.env['ELECTRON_RENDERER_URL']
-  if (!app.isPackaged && devUrl) {
-    void window.loadURL(devUrl)
-  } else {
-    void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
-  }
+  void window.loadURL(devUrl ?? `${appOrigin}/`)
 }
 
 app.on('web-contents-created', (_event, contents) => {
+  // WebRTC goes past the request filter. No UDP here; TCP ends at the dead proxy below.
+  contents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   // A reload of the current page is allowed (dev server); anything else is not.
   contents.on('will-navigate', (event) => {
@@ -43,14 +238,26 @@ if (app.requestSingleInstanceLock()) {
     window?.focus()
   })
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     // The default menu links to external sites.
     Menu.setApplicationMenu(null)
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) =>
-      callback(false),
+    handleProtocols(join(import.meta.dirname, '../renderer'), study.source)
+    handleStudy()
+    await lockSessions()
+    // Nothing listens there, so the window's session has no way out. Development needs one.
+    if (!devUrl)
+      await session.defaultSession.setProxy({
+        proxyRules: 'http://127.0.0.1:9',
+        proxyBypassRules: '<-loopback>',
+      })
+    // Closing the windows takes the normal quit path.
+    handle(
+      ipcMain,
+      channels.exit,
+      pageOrigin,
+      (args) => args.length === 0,
+      () => BrowserWindow.getAllWindows().forEach((window) => window.close()),
     )
-    session.defaultSession.setPermissionCheckHandler(() => false)
-    session.defaultSession.setDevicePermissionHandler(() => false)
     createWindow()
   })
 } else {

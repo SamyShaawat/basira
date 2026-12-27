@@ -49,3 +49,7 @@ Compute reference statistics from the stored pixels, not from the table.
 
 No real patient data enters this repository, in any form: files, screenshots, logs or test fixtures.
 Generated phantom files are not committed either; generate them when needed.
+
+## Codec fixtures
+
+[The M0-7 spike](../../docs/slices/M0-7-codecs.md) uses `make_codecs.py` with the packages in `codec-requirements.txt`. Pass an existing empty temporary directory outside the repository. It writes single-frame 8-bit secondary captures and two raw pixel references. The unsupported video fixture deliberately has no playable stream.

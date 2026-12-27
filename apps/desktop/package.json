@@ -1,13 +1,15 @@
 {
   "name": "desktop",
-  "productName": "Baseerah",
+  "productName": "Basira",
+  "desktopName": "io.github.samyshaawat.Basira.desktop",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "main": "out/main/index.js",
   "scripts": {
     "postinstall": "install-electron",
-    "dev": "electron-vite dev",
+    "dev": "electron-vite dev --watch",
+    "icons": "electron resources/make-icons.mjs",
     "build": "electron-vite build",
     "lint": "eslint --max-warnings 0 .",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
@@ -15,6 +17,11 @@
     "e2e": "electron-vite build && playwright test"
   },
   "dependencies": {
+    "@cornerstonejs/core": "5.29.0",
+    "@cornerstonejs/dicom-image-loader": "5.29.0",
+    "@cornerstonejs/metadata": "5.29.0",
+    "dicom-parser": "1.8.21",
+    "events": "3.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

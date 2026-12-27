@@ -2,13 +2,13 @@
 
 Status: approved by the owner on 2026-12-26. Milestone M0 may start.
 
-Date: 2026-12-26. Product name: Baseerah.
+Date: 2026-12-26. Product name: Basira.
 
 Labels: **Verified** (read in a primary source, named), **Assumption**, **Unknown**. Everything about how the future system behaves is design, not observation.
 
 ## 1. Decision summary
 
-A desktop viewer on staff PCs and an AI orchestrator on servers inside the institute's data centre. The institute's data stays in its systems; the software retrieves it by queries through read-only connectors. AI models run only on the institute's GPU. No cloud AI, no telemetry, no outbound internet.
+A desktop viewer on staff PCs and an AI orchestrator on servers inside the institute's data centre. The institute's data stays in its systems, except what is sent to a cloud AI provider; the software retrieves it by queries through read-only connectors. AI models run on the institute's GPU by default. Cloud AI providers, none delivered yet, are on by default until the owner turns them off ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). No telemetry and no other outbound internet.
 
 | Part | Choice |
 |---|---|
@@ -114,8 +114,8 @@ The desktop never contacts PACS or the report system.
 | Zone | Trusted for | Not trusted for | Controls |
 |---|---|---|---|
 | Renderer | Drawing | Network, files, tokens | Sandbox, context isolation, no Node, strict CSP, typed preload, IPC sender and payload checks |
-| Desktop main | Tokens, cache, TLS | Deciding access | Connects only to the configured orchestrator and identity provider; institute CA supported |
-| Indexer (desktop utility process) | Parsing local DICOM headers | Network, tokens | Restart on death, limits |
+| Desktop main | Tokens, cache, TLS | Deciding access | Connects only to the configured orchestrator and identity provider, directly or via a [fixed proxy](../adr/0016-fixed-desktop-proxy.md). Institute CA supported |
+| Indexer (desktop utility process) | Parsing local DICOM headers | Network, tokens | One process per open, stopped when it hangs; limits |
 | Orchestrator | Identity, authorization, scope, audit | Model output | Deny by default; signed scope context |
 | Connectors | Enforcing scope, reading sources | Model-supplied identity | Internal network only; verify signature; strict schemas; read-only |
 | Model and tool results | Suggestions | Instructions, access decisions | Treated as data; actions need a click |
@@ -126,7 +126,10 @@ Desktop rules:
 
 - The renderer has no network and sees no token. It asks for images as `dicom://instance/<opaque id>`; main resolves the id, fetches over TLS or reads the cache.
 - The app is served from a custom protocol. Navigation, new windows, permission requests and the spellchecker are off (**Verified**, Electron docs: the spellchecker otherwise downloads dictionaries on Windows and Linux).
-- CSP starting point (**Assumption** until M0): `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' dicom:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'`.
+- CSP, sent by the `app:` protocol (**Verified**, M0-5 end-to-end tests): `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' dicom:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. **Verified** in [M0-7](../slices/M0-7-codecs.md) with an app-origin module worker and WASM for seven 8-bit test files.
+- Behind the CSP, the window's session cancels every request but `app:` and `dicom:`. Main reaches the configured servers through its own session, held in memory, and follows no redirect.
+- WebRTC goes past both (**Verified**, M0-5). It needs two settings: the IP handling policy `disable_non_proxied_udp` for UDP, and a proxy where nothing listens for TCP. The CSP directive `webrtc 'block'` had no effect.
+- Chromium downloads spellchecker dictionaries from Google past the request filter, even with spellcheck off in the window (**Verified**, M0-5 network log). Each session gets an empty spellchecker language list, which stops it.
 - No local database. Preferences hold no patient data.
 - Local files open for the session only. The files never leave the PC; rendered images leave only when the user starts an AI request (section 17).
 - The desktop is the only renderer of images sent to a model, for every study ([ADR 0013](../adr/0013-desktop-renders-model-images.md)).
@@ -144,7 +147,7 @@ Desktop rules:
 
 A folder is created when its first code lands. Inside the desktop app, `renderer` never imports `main`, `core` imports no other part, and feature folders do not import each other's internals. Lint enforces this. CI fails when generated contracts differ from the committed ones.
 
-Window zones at 1440x900: header 48, left panel 280 (collapsible), right panel 340 with tabs Measurements, Analyze, Observations, Chat and Summary (collapsible; a proposal, wireframes decide), viewport grid in the rest, minimum 1024x700. Below 1200 px only one side panel is open (proposal). Light and dark themes, chosen by the user (SET-04). A start page is shown when no study is open (APP-03), and a guided tour highlights real controls (APP-05). Synthetic CT, MR and X-ray samples are generated by our tools and shipped with the installer (APP-04). A menu bar with File, View, Analyze and Help gives keyboard access to the main commands (APP-06). A status bar shows the loaded image count and, from M5, the observation count (APP-07). A line under the image shows the pointer position and the pixel value there (VIEW-17).
+Window zones at 1440x900: header 48, left panel 280 (collapsible), right panel 340 with tabs Analyze, Observations, Chat and Summary (collapsible; a separate Measurements tab is left out for now by the owner's decision), viewport grid in the rest, minimum 1024x700. Below 1200 px only one side panel is open (proposal). Light and dark themes, chosen by the user (SET-04). A start page is shown when no study is open (APP-03), and a guided tour highlights real controls (APP-05). Synthetic CT, MR and X-ray samples are generated by our tools and shipped with the installer (APP-04). A menu bar with File, View, Analyze and Help gives keyboard access to the main commands (APP-06). A status bar shows the loaded image count and, from M5, the observation count (APP-07). A line under the image shows the pointer position and the pixel value there (VIEW-17).
 
 ## 6. Sequences
 
@@ -502,7 +505,7 @@ Withdrawal filters results in the same query, so it takes effect at once.
 
 ## 17. Series analysis, summary and models
 
-**Models.** An administrator enables on-site chat models. Users pick one of them and an effort level (Fast, Balanced, Deep) and can test the connection. An effort level maps to model settings and image count (**Assumption**; not the Quick sample count, see below). On-site models need no user API key. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) adds a local Ollama provider and optional cloud providers; cloud providers are never used for institute studies.
+**Models.** An administrator enables on-site chat models. Users pick one of them and an effort level (Fast, Balanced, Deep) and can test the connection. An effort level maps to model settings and image count (**Assumption**; not the Quick sample count, see below). On-site models need no user API key. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) adds a local Ollama provider and cloud providers, which are on by default until the owner turns them off, institute studies included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). A cloud provider needs the user's key.
 
 **Images sent to a model.** The desktop renders them, for source studies, local folders, DICOMDIR media and samples alike: PNG, long edge at most 1024 px (**Assumption**), from pixel data with the user's window, without overlays, annotations or file metadata. The orchestrator checks type, size and count and passes the bytes to the model unchanged. So the context-used panel shows the very images sent, and the server needs no image decoders for this path. The image AI worker (section 16) is separate and reads source instances itself.
 
@@ -512,7 +515,7 @@ Withdrawal filters results in the same query, so it takes effect at once.
 2. The desktop shows the count and the destination before sending.
 3. Only the rendered images are sent from the study: no DICOM files, file names, paths, patient names or identifiers. For a source study each image carries its study, series and instance ids, which the orchestrator authorizes and does not put in the model request. One exception: when the user lets the AI choose the series (ORC-17, on-site models only), the modality, series description and image count of each series are shown and then sent; no image follows without the user's yes.
 4. Each image gives an observation marked unverified. The run has its own time and token limits and can be stopped.
-5. Text burned into pixels stays in the image; it does not leave the data centre.
+5. Text burned into pixels stays in the image; it leaves the data centre when the image is sent to a cloud provider.
 
 In chat, the image on screen is sent only when the user ticks the box, after the count and destination are shown.
 
@@ -527,11 +530,11 @@ In chat, the image on screen is sent only when the user ticks the box, after the
 
 **Approval before export.** An administrator setting requires a clinician to approve the current text before export or print. The approval is bound to a hash of the text. It is on by default; a server set to synthetic-data mode (off unless configured) has it off by default.
 
-Additions from the recorded session approved by the owner on 2026-12-26. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) puts model calls behind one provider interface. The on-site server is the default. A local Ollama provider is available when an administrator allows it. Cloud providers are optional and never used for studies from institute sources.
+Additions from the recorded session approved by the owner on 2026-12-26. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) puts model calls behind one provider interface. The on-site server is the default. A local Ollama provider is available when an administrator allows it. Cloud providers are on by default until the owner turns them off, studies from institute sources included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)).
 
 ## 18. Viewer rendering
 
-1. The renderer gets the ordered instance list; Cornerstone's loader requests `dicom://instance/<id>`; web workers decode. **Assumption**: the `wadouri` loader works with a custom protocol (spike S2). Fallback: fetch the bytes and pass them to `wadouri.fileManager.add`, then an own small loader.
+1. The renderer gets the ordered instance list; Cornerstone's loader requests `dicom://instance/<id>`; web workers decode. **Verified** in S2 with a test-only instance map. The `wadouri` loader reads the custom protocol directly.
 2. Stack viewports draw 2D. MPR builds a volume after all instances arrive.
 3. Grayscale: rescale slope and intercept, the file's window values or VOI LUT, MONOCHROME1 inverted, signed and unsigned pixels.
 4. Calibration: Pixel Spacing gives mm; only Imager Pixel Spacing gives mm "at detector"; neither gives pixels marked "uncalibrated".
@@ -543,7 +546,7 @@ Limits (**Assumptions**): image memory cache 1 GB, volume up to 512x512x1000, 9 
 
 | Environment | Content |
 |---|---|
-| Development and CI | Compose test stack: PostgreSQL with pgvector, Keycloak, Orthanc with phantom studies, synthetic FHIR server, fake model |
+| Development and CI | Compose test stack: PostgreSQL with pgvector, Keycloak, Orthanc with phantom studies, fake model. Synthetic FHIR comes with the connector |
 | Pilot | Compose on institute servers; GPU server separate |
 
 - Releases are a signed bundle of container images, desktop installers, models and licence notices, verified before loading. No component downloads anything at run time.
@@ -583,7 +586,7 @@ Limits (**Assumptions**): image memory cache 1 GB, volume up to 512x512x1000, 9 
 | Network eavesdropping or fake server | TLS with the institute CA; certificate errors are not bypassable | Wrong certificate refused |
 | Altered desktop sends images that are not the referenced ones | Every reference is authorized and audited; checksum stored with the observation. The server cannot prove the pixels match: **residual risk** | A reference outside the authorized study is refused |
 | Local study data kept or identified | Rendered images only, without overlays or metadata; nothing stored; model server request logging off (**Assumption**, checked at deployment) | Marker names in a test file appear in no request, log or table |
-| Names burned into pixels | Warning for local studies; on-site model only. Text in pixels is not removed: **residual risk** | Warning shown for each listed modality and tag value |
+| Names burned into pixels | Warning for local studies; destination shown before each send. Text in pixels is not removed and can reach a cloud provider: **residual risk** | Warning shown for each listed modality and tag value |
 | Over-reliance on AI output | Labels, citations, context panel, clinician approval, evaluation before enabling | Unapproved draft or summary export refused; labels present |
 
 ## 22. Spikes
@@ -609,6 +612,7 @@ Architecture decisions are recorded in [docs/adr](../adr/README.md). Decisions w
 | 2026-12-26 | Owner approved the design and the start of M0 | Owner |
 | 2026-12-26 | Audit log from M1; v1.0 is for synthetic data only | Every patient data access must be recorded; hardening comes in M10 |
 | 2026-12-26 | First deliver the published features of the original with our own code, name and design; then the orchestrator. Cloud providers and API keys are replaced by on-site models | Owner |
+| 2026-12-26 | Cloud AI providers are on by default until the owner turns them off, studies from institute sources included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). Replaces the cloud part of the earlier decisions | Owner |
 
 ## 24. Open questions
 
@@ -623,7 +627,7 @@ Architecture decisions are recorded in [docs/adr](../adr/README.md). Decisions w
 9. What is the first image AI task?
 10. Is there one master patient identifier, or a patient mapping service, across the source systems?
 11. May observations from a general vision model be shown to clinicians before a clinical evaluation?
-12. Owner: what is the product name? Answered 2026-12-26: Baseerah.
+12. Owner: what is the product name? Answered 2026-12-26: Basira.
 13. Owner: which licence applies and who owns the code?
 
 Defaults until answered: DICOMweb and FHIR, OpenID Connect, Docker on Linux, Windows 11 and Ubuntu desktops; observations are shown with synthetic data only.

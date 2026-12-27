@@ -19,17 +19,19 @@ A folder is created only when its first code lands.
 
 ## 0. Wireframe first (any visible change)
 
-- Publish one wireframe of every new or changed screen, including empty, loading and error states, at 1440x900 and 1024x700 (the minimum window), with the rules written next to each screen.
+The [recorded screens](../analysis/recorded-evidence.md) are the approved design for what they show (owner, 2026-12-26). A wireframe is needed for screens that are not recorded and for anything that differs.
+
+- Publish one wireframe of every such screen, including empty, loading and error states, at 1440x900 and 1024x700 (the minimum window), with the rules written next to each screen.
 - Wait for the owner's explicit OK before writing code. "Implement all" after a discussion approves rules, not screens the owner never saw.
 - Anything the owner did not ask for is marked **new** and named in one line each before approval.
 - Only work with no visible change skips this step.
-- Each milestone starts with approved wireframes for its screens.
+- Each milestone starts with approved designs for its screens: recorded screens or approved wireframes.
 
 ## 1. Slice plan: `docs/slices/<slice id>-<name>.md`
 
 Written and complete before code:
 
-- Scope, in and out, from the approved wireframes.
+- Scope, in and out, from the approved design.
 - Requirement IDs from [functional-requirements.md](../requirements/functional-requirements.md).
 - Affected modules.
 - API contract, IPC contract, MCP tool schema and database schema changes (with the migration).
@@ -88,7 +90,7 @@ Written and complete before code:
 ## 5. Verify in the running app
 
 - Run the Playwright suite against the Electron app and the local test stack, on Linux in CI, and the desktop suite on Windows.
-- Capture a screenshot of every screen touched and compare it with the approved wireframes. Linux and Windows keep separate visual baselines.
+- While the slice is being built, compare each live screen it touches side by side with the recorded screen, or the approved wireframe, and list the differences that remain in the slice doc. Linux and Windows keep separate visual baselines.
 - Look at the screenshots, not only at the test results. Passing assertions can still hide a wrong screen.
 - Check correctness against the synthetic phantom: geometry, ROI statistics, window presets and orientation letters.
 - Check viewport pixels apart from the UI chrome.
@@ -98,9 +100,10 @@ Written and complete before code:
 ## 6. Merge
 
 - A pull request that changes the architecture adds an [ADR](../adr/README.md) or supersedes one.
-- Every change lands in `dev` through a pull request with a clear description: what changed, why, requirement IDs, how it was verified, what was not tested.
-- All gates and CI are green on the exact commit that lands. If `dev` moved, test the merged tree first.
-- Once gates and CI are green, merge the pull request without asking again (owner's rule). This does not cover releases (step 7).
+- Every change lands in `dev` through a pull request with a clear description that a reader without context understands: what changed for the user, why, requirement IDs, how it was checked with real numbers, what was not tested, and `Closes #N`.
+- A visible change adds screenshots of our own application to the description: light theme, plus the dark theme and the small window (1024x700) when they matter, before and after when something changed. They are PNG files of at most about 300 KB each in `docs/screenshots/<slice id>/`, with synthetic data only, linked by commit SHA so the links stay valid. A recorded screen of the reference application, or a side-by-side with one, never goes there or into the repository.
+- The `gate` check, which includes the end-to-end tests on Linux and Windows, is green on the exact commit that lands. If `dev` moved, test the merged tree first.
+- When it is, merge into `dev` at once, without waiting for the owner (owner's rule). A pull request that is not green is fixed, never bypassed. This does not cover releases: step 7 needs the owner's OK each time.
 - Every pull request updates [README.md](../../README.md) when it changes what works, how to build or run, the layout, or a milestone's state; the reviewer checks it.
 - Fast-forward local `dev`.
 - Then delete the branch, local and remote, after checking it is fully merged and has no uncommitted work.
@@ -112,7 +115,7 @@ Publishing a release, a tag, an installer or a bundle needs the owner's explicit
 
 Checklist:
 
-- [ ] Trademark check of the product name "Baseerah" done.
+- [ ] Trademark check of the product name "Basira" done.
 - [ ] Version number set.
 - [ ] Desktop installers (AppImage, deb, NSIS) and the signed offline server bundle built from the tested commit.
 - [ ] Checksums and signature published with them.
@@ -120,7 +123,7 @@ Checklist:
 - [ ] For a deployment with patient data: the institute has approved it, including its clinical evaluation.
 - [ ] Licence notices for shipped dependencies included.
 - [ ] Smoke test of each installer: install, sign in to the test stack, open the phantom, view, measure.
-- [ ] "Not for diagnostic use" text present in the app and the release notes.
+- [ ] "Non-Diagnostic Viewer — For Educational & Reference Use Only" text present in the app and the release notes.
 
 ## 8. Lessons: keep this file current
 
@@ -143,6 +146,7 @@ Types and tests
 - A test that depends on today's date pins `Date`. Fixtures with fixed calendar dates use past dates.
 - Never guard an assertion with `if`. Assert on something that is always there.
 - A fixture value that equals the default proves nothing. Make it differ.
+- Keep a boundary fixture valid in every other respect. In M0-6, malformed JSON hid a missing size check. Test valid JSON at the limit and one byte above it.
 - Take thresholds in test data from the domain constants, not from a guess. A tie or boundary case must really cross the rule.
 - Values shown rounded are compared as shown: round each side first, then subtract.
 - Measure boxes, not classes (`boundingBox`), when size or position matters.
@@ -160,7 +164,7 @@ Flaky tests
 - **Real patient data is prohibited** in this repository and in development: not in files, tests, screenshots, logs, issues, pull requests or prompts. Do not ask the institute to send any.
 - No institute names, hostnames, addresses or credentials in the repository.
 - Development and CI use only synthetic data, or publicly licensed data with no patient data. `tools/phantom` generates the synthetic CT data. Record the source and licence of any other data.
-- No automated test calls a real or external model. Tests use a deterministic fake model. No component calls a cloud AI service or sends telemetry.
+- No automated test calls a real or external model. Tests use a deterministic fake model. No automated test or CI job calls a cloud AI service, and no component sends telemetry.
 - Developers have no access to the institute's systems or data. Support uses bundles without patient data.
 - Never copy GPL or proprietary code.
 - Never run or unpack the FileCR installer.

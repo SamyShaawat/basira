@@ -1,13 +1,46 @@
-import { _electron, test as base, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { _electron, expect, test as base, type ElectronApplication, type Page } from '@playwright/test'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export { expect } from '@playwright/test'
+export { expect }
 
 export const appDir = join(import.meta.dirname, '..')
 
-export const test = base.extend<{ userData: string; app: ElectronApplication; page: Page }>({
+// Written out, not imported from the app, so a changed text there fails here.
+export const NOTICE = 'Non-Diagnostic Viewer — For Educational & Reference Use Only'
+
+/** The environment of a launch: nothing about servers is inherited from the shell. */
+export function appEnv(env: Record<string, string> = {}): Record<string, string> {
+  const inherited = Object.entries(process.env).filter(
+    ([name]) => !/^(https?|all|no)_proxy$/i.test(name) && !name.startsWith('BASIRA_') && name !== 'ELECTRON_RENDERER_URL',
+  ) as [string, string][]
+  return { ...Object.fromEntries(inherited), HTTPS_PROXY: '', ...env }
+}
+
+// No name resolves, so a broken guard or a stray download reaches nothing outside.
+export const offline = '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'
+
+export function launch(userData: string, env?: Record<string, string>, args: string[] = []) {
+  return _electron.launch({
+    // The owner's keyring is never used: Chromium keeps to its own plain store.
+    args: [appDir, `--user-data-dir=${userData}`, offline, '--password-store=basic', ...args],
+    env: appEnv(env),
+    // Without this Playwright adds --no-sandbox on Linux.
+    chromiumSandbox: true,
+  })
+}
+
+export const test = base.extend<{
+  env: Record<string, string>
+  userData: string
+  data: string
+  app: ElectronApplication
+  page: Page
+}>({
+  // Playwright requires a destructuring pattern, even an empty one.
+  // eslint-disable-next-line no-empty-pattern
+  env: async ({}, use) => use({}),
   // Playwright requires a destructuring pattern, even an empty one.
   // eslint-disable-next-line no-empty-pattern
   userData: async ({}, use) => {
@@ -16,16 +49,121 @@ export const test = base.extend<{ userData: string; app: ElectronApplication; pa
     // Windows holds files for a moment after the app exits.
     await rm(userData, { recursive: true, force: true, maxRetries: 10 })
   },
-  app: async ({ userData }, use) => {
-    const app = await _electron.launch({
-      args: [appDir, `--user-data-dir=${userData}`],
-      // Without this Playwright adds --no-sandbox on Linux.
-      chromiumSandbox: true,
-    })
+  // A folder for the files a test opens.
+  // eslint-disable-next-line no-empty-pattern
+  data: async ({}, use) => {
+    const data = await mkdtemp(join(tmpdir(), 'desktop-e2e-data-'))
+    await use(data)
+    await rm(data, { recursive: true, force: true, maxRetries: 10 })
+  },
+  app: async ({ userData, env }, use) => {
+    const app = await launch(userData, env)
     await use(app)
     await app.close()
   },
   page: async ({ app }, use) => {
-    await use(await app.firstWindow())
+    const page = await app.firstWindow()
+    // The title is in the head, so it can show before the body exists.
+    await page.waitForLoadState('domcontentloaded')
+    await use(page)
   },
 })
+
+/** The native dialog cannot be driven: main's call to it is answered here. */
+export const choose = (app: ElectronApplication, path: string | null) =>
+  app.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = (async (_window: unknown, options: unknown) => {
+      Object.assign(globalThis, { asked: options })
+      return { canceled: !path, filePaths: path ? [path] : [] }
+    }) as typeof dialog.showOpenDialog
+  }, path)
+
+/** The samples are generated at each open; slow machines need longer than the default to finish. */
+export const prepared = (page: Page) =>
+  expect(page.getByText('Loaded 12 images')).toBeVisible({ timeout: 20_000 })
+
+export async function openFolder(app: ElectronApplication, page: Page, path: string | null) {
+  await choose(app, path)
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await page.keyboard.press('Control+o')
+}
+
+/** Texts of elements that are not greyed and are below 4.5:1 against the nearest painted background. */
+export function lowContrast(): string[] {
+  const rgb = (color: string) => color.match(/[\d.]+/g)!.map(Number)
+  const luminance = (color: number[]) => {
+    const [r, g, b] = color.slice(0, 3).map((value) => {
+      const c = value / 255
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  const background = (element: Element | null): number[] => {
+    if (!element) return [255, 255, 255]
+    const color = rgb(getComputedStyle(element).backgroundColor)
+    return color[3] === 0 ? background(element.parentElement) : color
+  }
+  return [...document.querySelectorAll('body *:not(svg *)')].flatMap((element) => {
+    const text = [...element.childNodes]
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent)
+      .join('')
+      .trim()
+    // Only the greyed menu entries: the disabled controls of the page look enabled.
+    if (!text || element.closest('[aria-disabled="true"]')) return []
+    const [light, dark] = [
+      luminance(rgb(getComputedStyle(element).color)),
+      luminance(background(element)),
+    ].sort((a, b) => b - a)
+    const ratio = (light! + 0.05) / (dark! + 0.05)
+    return ratio < 4.5 ? [`${text}: ${ratio.toFixed(2)}`] : []
+  })
+}
+
+export const fetchInstance = (page: Page, id: string) =>
+  page.evaluate(async (id) => {
+    const response = await fetch(`dicom://instance/${id}`)
+    return { status: response.status, bytes: [...new Uint8Array(await response.arrayBuffer())] }
+  }, id)
+
+export const indexer = (app: ElectronApplication) =>
+  app.evaluate(({ app }) =>
+    app.getAppMetrics().find((process) => process.name === 'basira-indexer')?.pid,
+  )
+
+/** Writes files under a folder, making the folders they need. */
+export async function write(root: string, files: Record<string, Buffer | string>): Promise<string> {
+  for (const [name, content] of Object.entries(files)) {
+    const path = join(root, name)
+    await mkdir(join(path, '..'), { recursive: true })
+    await writeFile(path, content)
+  }
+  return root
+}
+
+/** A real drop of files from the system on the window. */
+export async function drop(page: Page, files: string[]) {
+  // A real pointer sends dragover all the time; these are three events. When the image is drawn
+  // between them, the element under the pointer changes and Chromium discards the drop.
+  await expect(page.getByText('Loading image...')).toHaveCount(0)
+  const cdp = await page.context().newCDPSession(page)
+  const data = { items: [], files, dragOperationsMask: 1 }
+  for (const type of ['dragEnter', 'dragOver', 'drop'] as const)
+    await cdp.send('Input.dispatchDragEvent', { type, x: 700, y: 500, data })
+  await cdp.detach()
+}
+
+/** The addresses a finished run connected to, from the net log it wrote. */
+export async function connections(netLog: string): Promise<string[]> {
+  const log = JSON.parse(await readFile(netLog, 'utf8')) as {
+    constants: { logEventTypes: Record<string, number> }
+    events: { type: number; params?: Record<string, unknown> }[]
+  }
+  const names = new Map(Object.entries(log.constants.logEventTypes).map(([k, v]) => [v, k]))
+  const targets = log.events.flatMap(({ type, params }) => {
+    const target = params?.['address'] ?? params?.['host']
+    return /CONNECT|HOST_RESOLVER|DNS/.test(names.get(type)!) && target ? [String(target)] : []
+  })
+  // Chromium's IPv6 route check connects a UDP socket to this address and sends nothing.
+  return targets.filter((target) => target !== '[2001:4860:4860::8888]:443')
+}

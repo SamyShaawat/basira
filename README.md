@@ -1,32 +1,62 @@
-# Baseerah
+# Basira
 
-Baseerah (Arabic for "insight") is a DICOM imaging product in development.
+Basira (Arabic for "insight") is a desktop viewer for medical scans (CT, MR and X-ray) on Windows and Linux. Today it opens studies from this computer and shows their images, with scrolling, playback, contrast presets, zoom, pan and measurements of distance, angle and oval region; AI analysis comes next.
+
+Non-Diagnostic Viewer — For Educational & Reference Use Only
 
 ## What it is
 
-A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run only there. The institute's data stays in those systems and the developers have no access to it.
+A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run there by default. Cloud AI providers are planned, on by default. The institute's data stays in those systems, except what is sent to a cloud provider, and the developers have no access to it.
 
-## Not for diagnostic use
+## Run it
 
-This is not a medical device. Do not use it to diagnose or treat.
+You need Node 24 or newer and pnpm 10.28.2. From the project root:
+
+```bash
+pnpm install   # also downloads Electron
+nx serve basira
+```
+
+`nx serve basira` needs `npm install -g nx` once; `npx nx serve basira` or `pnpm dev` work without it. Code changes then show without a restart: interface changes update in place, preload changes reload the window, and main process changes relaunch it, which closes the open study. After dependencies change, stop it, run `pnpm install` and start it again.
+
+On Linux the app started this way also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` and a copy of the logo in `~/.local/share/io.github.samyshaawat.Basira/` (both under `XDG_DATA_HOME` if set) so that the dock and the overview show the logo; delete that file and that folder to remove them.
+
+![Basira in the light theme with the synthetic sample studies open: the series of a chest CT, a chest X-ray and a brain MR on the left, each with a small picture of its middle image, the fifth of the twelve axial CT images of the chest in the middle with window 1700 and level -200, a tool bar, a playback bar with Play, Previous, the slider near the middle, Next and Image 5 of 12, and a status bar with the non-diagnostic notice](docs/screenshots/R2-1/thumbnails.png)
+
+Today the application can open a folder (File > Open folder, Ctrl+O), a media set through its DICOMDIR (Ctrl+Shift+O) or files and folders dropped on the window, and the built-in synthetic sample studies, list their studies and series, each series with a thumbnail of its middle image, and show the images of the selected series, each with its file's own window; a CT image whose file has none takes the default window, 400/40 unless changed. The wheel, the Up, Down, Home and End keys, Previous, Next and the slider move through them, and Play or Space plays them in a loop, at 10 images a second unless changed. The Contrast tool changes window and level by dragging; CT has the presets Soft tissue, Lung, Bone, Brain and Liver (keys 1 to 5), and every image has Auto from image. Pan moves the image, Ctrl+wheel zooms around the pointer and Fit puts window, zoom and position back. The Measure tool (M) draws distance lines, in millimetres when the file gives the pixel spacing, marked "at detector" or "uncalibrated" otherwise; The Angle tool (A) takes three clicks, and ROI (R) draws an oval and gives the mean, standard deviation and area of its pixels, in HU on CT with rescale values. Measurements last while the study is open and Clear removes those of the image on the screen; Ctrl+Z undoes and Ctrl+Y redoes a measurement or Clear on that image. The line under the image shows the pixel position and value under the pointer. Settings (Ctrl+,) holds the cloud AI provider (OpenAI, Gemini, Claude or OpenRouter), its default model and an API key that you can test, the light or dark theme and, with the advanced settings shown, the default window and the playback speed; they are kept on this computer, the keys encrypted by the operating system (on Linux without a password manager only until the application closes). A folder or disc of this session can be opened again (Open recent). It has the menus, the start page, the status bar, light and dark themes and a list of the keyboard shortcuts that work (Ctrl+/). Nothing opened is saved or sent: the only request to a provider is the key test you start, which holds the key and nothing of a study. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
 
 ## Status
 
 No clinical features yet.
 
-| Milestone | State | What works |
+The first goal is every screen and feature of a recorded reference application, plus sign-in (R1 to R8, and sign-in from M1). The table is in build order.
+
+| Step | State | What works |
 |---|---|---|
-| M0 Foundations | In progress | Desktop window, server health call, API contracts and CI for both applications. Process isolation, the local test stack, and the codec and performance work are to come |
-| M1 Sign-in and study access | Planned | |
-| M2 2D viewer | Planned | |
-| M3 Measurements | Planned | |
-| M4 Multiplanar reconstruction | Planned | |
-| M5 Orchestrator core | Planned | |
-| M6 Guideline retrieval | Planned | |
-| M7 Reports and studies search | Planned | |
-| M8 Report drafts | Planned | |
-| M9 Image AI models | Planned | |
-| M10 Hardening and pilot readiness | Planned | |
+| M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. The performance baseline waits until after R1 to R8 |
+| R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes, the keyboard shortcuts list and Exit. Commands whose features do not exist yet are disabled |
+| R2 Open studies from this computer | In progress | Open a folder, a DICOMDIR or the synthetic sample studies, or drop files, progress with Cancel, the list of skipped files, the series list with thumbnails, and the folders and discs of the session under Open recent |
+| R3 Viewer | In progress | The images of a series, fitted, with the file's window, scrolling by wheel, keys, buttons and slider, and playback at the speed set (10 images a second by default), the Select, Pan and Contrast tools, window presets, zoom and Fit, and the position and value under the pointer |
+| R4 Measurements on the image | In progress | Distance, angle and oval region, Clear, and undo and redo. Rectangle and probe are not built |
+| R5 Settings | In progress | The Settings window with the AI providers tab (four cloud providers, their models, stored API keys and a key test), the Viewer tab (default window, playback speed) and the Appearance tab (theme), kept over a restart, with Reset to defaults. Ollama, a custom provider, the metadata overlay and the Custom models, Analysis and Summary tabs are not built |
+| R6 AI analysis | Planned | |
+| R7 Chat and summary | Planned | |
+| R8 Tour and help | Planned | |
+
+After R1 to R8, the institute work that is left:
+
+| Milestone | State |
+|---|---|
+| M1 Sign-in and study access | Planned |
+| M2 2D viewer | Planned |
+| M3 Measurements | Planned |
+| M4 Multiplanar reconstruction | Planned |
+| M5 Orchestrator core | Planned |
+| M6 Guideline retrieval | Planned |
+| M7 Reports and studies search | Planned |
+| M8 Report drafts | Planned |
+| M9 Image AI models | Planned |
+| M10 Hardening and pilot readiness | Planned |
 
 Release v1.0 is M0 to M5 and is for synthetic data only. Real patient data needs M10 and the institute's approval.
 
@@ -34,11 +64,12 @@ Release v1.0 is M0 to M5 and is for synthetic data only. Real patient data needs
 
 - Sign in with the institute's identity, find and open studies, or open local files for the session.
 - A 2D viewer, measurements and multiplanar reconstruction (MPR).
-- AI analysis of a series and chat about the open patient, with on-site models.
+- AI analysis of a series and chat about the open patient, with on-site models by default.
 - A summary that you edit and export.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
-- Optionally, a local Ollama model. Cloud providers are optional, off unless an administrator enables them, and never used for institute studies.
+- Optionally, a local Ollama model.
+- Cloud AI providers, on by default until the owner turns them off, institute studies included. Each needs the user's key. So far a key can be stored and tested; nothing else is sent to a provider ([ADR 0017](docs/adr/0017-cloud-ai-on-by-default.md)).
 
 The [implementation plan](docs/planning/implementation-plan.md) has the details.
 
@@ -46,23 +77,27 @@ The [implementation plan](docs/planning/implementation-plan.md) has the details.
 
 | Path | Content |
 |---|---|
-| `apps/desktop/` | Desktop application (skeleton) |
+| `apps/desktop/` | Desktop application |
 | [`services/orchestrator/`](services/orchestrator/README.md) | Server (skeleton) |
 | `packages/contracts/` | OpenAPI description and the TypeScript types generated from it |
 | `docs/` | Analysis, requirements, architecture, plan, test plan, workflow and benchmark screenshots |
+| [`deploy/test-stack/`](docs/slices/M0-6-test-stack.md) | Offline synthetic test stack and instructions |
 | `tools/phantom/` | Generator of synthetic CT test data |
 | `tools/ci/` | Scripts run by CI |
 | `.github/` | CI workflow, issue forms and pull request template |
 
 ## Develop
 
-Needs Node 24 or newer, pnpm 10.28.2 and, for the server and the contracts, [uv](https://docs.astral.sh/uv/).
+Needs Node 24 or newer, pnpm 10.28.2 and, for desktop end-to-end tests, the server and the contracts, [uv](https://docs.astral.sh/uv/).
 
 Desktop application, from the project root:
 
 ```bash
-pnpm install     # also downloads Electron
-pnpm dev         # run with reload
+pnpm install     # see Run it
+# Cache test-only encoders before pnpm e2e or pnpm gate
+uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
+nx serve basira  # run, applying code changes; see Run it
+pnpm dev         # the same
 pnpm lint
 pnpm typecheck
 pnpm test        # unit tests
@@ -70,7 +105,14 @@ pnpm build
 pnpm e2e         # builds, then runs the end-to-end tests in the app
 ```
 
-On Ubuntu, Electron can fail to start its sandbox; see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
+The desktop reads two optional variables. Each is an `https` address, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password; anything else stops the app.
+
+| Variable | Server |
+|---|---|
+| `BASIRA_ORCHESTRATOR_URL` | The orchestrator |
+| `BASIRA_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
+
+The desktop disables proxy discovery and scripts. For HTTPS, set `HTTPS_PROXY` (or `https_proxy`) to one HTTP or HTTPS proxy address without credentials. An empty value selects direct connections. When unset, Windows uses the current user's manual Internet Settings proxy for HTTPS. Linux uses direct connections. Loopback stays direct. System bypass lists and proxy authentication are unsupported. See [ADR 0016](docs/adr/0016-fixed-desktop-proxy.md).
 
 API contracts, from the project root:
 

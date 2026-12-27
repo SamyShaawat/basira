@@ -10,7 +10,14 @@ export default defineConfig(
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { local: { rules: { boundaries: importRules } } },
-    rules: { 'local/boundaries': 'error' },
+    rules: {
+      'local/boundaries': 'error',
+      // Both would bypass the sessions' request filters.
+      'no-restricted-globals': [
+        'error',
+        { globals: ['fetch', 'WebSocket'], checkGlobalObject: true },
+      ],
+    },
   },
   {
     files: ['*.js'],

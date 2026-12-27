@@ -415,17 +415,19 @@ Not measured. Animation and transition timing are Unknown.
 
 A proposal for approval. Our UI is its own design: the same functional zones as common viewers, our own tokens, our own icons (Lucide, ISC licence, to be confirmed), and no OHIF logo or name. Light and dark theme (SET-04). WCAG AA contrast, full keyboard use, visible focus.
 
+Owner decision (2026-12-26): for what the recorded reference screens show, those screens are the approved design ([reference parity](../planning/implementation-plan.md#reference-parity-first)). Screens that are not recorded, and anything that differs, still need wireframes.
+
 ### Zone sizes of the viewer at 1440x900
 
 | Zone | Ours | Benchmark |
 |---|---|---|
 | Header | 48 high | 48 high (measured) |
 | Left panel (series tree) | 280 wide, collapsible | 282 wide (measured) |
-| Right panel | 340 wide, collapsible, five tabs: Measurements, Analyze, Observations, Chat, Summary | about 280 wide open, about 38 collapsed |
+| Right panel | 340 wide, collapsible, four tabs: Analyze, Observations, Chat, Summary | about 280 wide open, about 38 collapsed |
 | Viewport grid | Fills the rest (820x852 with both panels open, before any gaps) | 1115x842 with the right panel collapsed (measured) |
 | Minimum window | 1024x700 | Not defined by observation |
 
-There is no Info tab: image information is in the viewport overlay and the tag browser. The five tabs are a proposal; whether they fit in 340 px is for the wireframes to show.
+There is no Info tab: image information is in the viewport overlay and the tag browser. The right panel has the reference's four tabs; a separate Measurements tab is left out for now by the owner's decision.
 
 Proposal, subject to wireframe approval: below 1200 px window width only one side panel is open at a time, and opening one collapses the other. At 1024x700 the grid is then 684 wide with the right panel open (1024 - 340) or 744 wide with the left panel open (1024 - 280), before gaps.
 
@@ -440,14 +442,14 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Study list of loaded files | Search of the institute's imaging system | Different | STU-01 |
 | Sorting and filters | Sorting and filtering of results | Same | STU-02 |
 | Study preview panel | Series preview | Same | STU-05 |
-| Dismissible investigational banner | Persistent "Not for diagnostic use" statement on every screen | Different | APP-01 |
+| Dismissible investigational banner | Persistent "Non-Diagnostic Viewer — For Educational & Reference Use Only" statement on every screen | Different | APP-01 |
 | Toolbar | Window/level, zoom, pan, fit, rotate, flip, invert, reset, presets. Select is the default tool; other preset values | Same | VIEW-02 to VIEW-04, VIEW-06, VIEW-07 |
 | Series panel | Thumbnails | Same | VIEW-11 |
 | Viewport, overlay, slider | Stack rendering, wheel, keys, slider, text overlay, orientation letters | Same | VIEW-05, VIEW-08 |
 | Layout menu | Grid layouts up to 3x3 | Same | VIEW-09 |
 | Cine | Cine | Same | VIEW-10 |
 | Tag browser | Tag browser with search | Same | VIEW-12 |
-| Capture dialog | Export image; the "Not for diagnostic use" mark cannot be switched off | Different | VIEW-13 |
+| Capture dialog | Export image; the "Non-Diagnostic Viewer — For Educational & Reference Use Only" mark cannot be switched off | Different | VIEW-13 |
 | MPR and crosshairs | Three planes; crosshairs | Same | MPR-01, MPR-02 |
 | Measure menu | Angle, ellipse, rectangle, probe; bidirectional and arrow note | Same | MEAS-02 to MEAS-06 |
 | Length with a tracking prompt | Length, listed without a tracking prompt | Different | MEAS-01 |
