@@ -1,5 +1,5 @@
 // The settings and their limits. What is stored is not trusted.
-import { providerIds, providers, type ProviderId } from './providers'
+import { otherLine, providerIds, providers, type ProviderId } from './providers'
 
 export type Settings = {
   /** The window of a CT image whose file gives none. */
@@ -8,7 +8,7 @@ export type Settings = {
   /** Cine playback, in images per second. */
   rate: number
   advanced: boolean
-  /** The cloud AI provider, and the default model of each. */
+  /** The cloud AI provider, and the default model line of each. */
   provider: ProviderId
   models: Record<ProviderId, string>
 }
@@ -53,7 +53,12 @@ export function parseSettings(text: string | null): Settings {
     provider: providerIds.find((id) => id === stored.provider) ?? defaults.provider,
     models: models((p) => {
       const id = (stored.models as Partial<Settings['models']> | null | undefined)?.[p.id]
-      return p.models.some((model) => model.id === id) ? id! : defaults.models[p.id]
+      // An exact model id, as the release before stored it, is read as its line.
+      const line =
+        typeof id === 'string' && p.models.find((line) => line.id === id || line.pattern.test(id))
+      if (line) return line.id
+      // Another family: only its form can be checked here.
+      return typeof id === 'string' && otherLine.test(id) ? id : defaults.models[p.id]
     }),
   }
 }
