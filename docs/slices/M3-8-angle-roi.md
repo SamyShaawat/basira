@@ -92,7 +92,7 @@ The screenshot, from the sample study, was looked at and compared with frame 22:
 
 After a click on the image and then a key, Chromium draws its focus ring around the image area: Cornerstone's element takes the focus. This comes from the earlier tool slices and is not changed here.
 
-CI on Windows once did not have the sample study open within 5 s (9.5 minutes for the run, 5.7 in the one before). The tests now wait up to 20 s for the samples, shown with a delayed open; the cause is inferred, since CI keeps no picture of a failure.
+CI on Windows once did not have the sample study open within 5 s (3.4 s for each test in that run, near the usual 2.9 to 3.3 s; the 5.7-minute run before it was the fast exception). The tests now wait up to 20 s for the samples, shown with a delayed open; the cause is inferred, since CI keeps no picture of a failure. The next Windows run passed the 30 s limit of a test at about its 30th image comparison, with no wrong result: that test and the sample CT one take 14.2 s and 15.7 s here with 4 workers, every other test 8.1 s or less, and Windows CI needs about 1.5 times the time of Linux CI for each test, so both now have `test.slow()`.
 
 ## Plan review
 
