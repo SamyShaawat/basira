@@ -21,6 +21,7 @@ One file per decision. The current design is in [system-architecture.md](../arch
 | [0015](0015-series-list-for-ai-series-choice.md) | The series list may be sent to the on-site model for the AI series choice | accepted | 2026-12-26 |
 | [0016](0016-fixed-desktop-proxy.md) | Fixed desktop proxy without automatic discovery | accepted | 2026-12-26 |
 | [0017](0017-cloud-ai-on-by-default.md) | Cloud AI providers are on by default, institute studies included | accepted | 2026-12-26 |
+| [0018](0018-models-update-themselves.md) | AI models keep themselves up to date | accepted | 2026-12-27 |
 
 ## How to add one
 

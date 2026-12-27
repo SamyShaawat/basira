@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { keyText, providers, type ProviderId } from '../core/providers'
+import { keyText, providers, type Models, type ProviderId } from '../core/providers'
 import { defaults, limits, type Settings as Values, within } from '../core/settings'
 import { Dialog } from './Dialog'
 import { badKey, type KeyDraft, Providers } from './Providers'
@@ -45,7 +45,13 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
   const [keys, setKeys] = useState<KeyDraft>({ typed: {}, removed: {} })
   const [list, setList] = useState<KeyList>()
   const [keyError, setKeyError] = useState<string>()
-  const refresh = () => window.basira.providerKeys().then(setList)
+  /** The exact model of each line, as far as main knows. */
+  const [current, setCurrent] = useState<Models>()
+  const refresh = () => {
+    // What is known at once, then what the providers list now.
+    for (const fetch of [false, true]) void window.basira.providerModels(fetch).then(setCurrent)
+    return window.basira.providerKeys().then(setList)
+  }
   useEffect(() => void refresh(), [])
   // While keys are being stored the window stays, and Save is not taken twice.
   const storing = useRef(false)
@@ -197,6 +203,7 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
               setKeyError(undefined)
             }}
             list={list}
+            current={current}
             error={keyError}
           />
         </div>

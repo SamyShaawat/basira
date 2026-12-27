@@ -1,6 +1,6 @@
 // The AI providers tab of the Settings window. Keys live in main: here there is only what is typed.
 import { useRef, useState } from 'react'
-import { keyText, providers, type ProviderId } from '../core/providers'
+import { keyText, modelName, providers, type Models, type ProviderId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import type { KeyList, KeyTest } from '../shared/ipc'
 
@@ -29,14 +29,26 @@ type Props = {
   onDraft: (draft: KeyDraft) => void
   /** What main has, once it has answered. */
   list: KeyList | undefined
+  current: Models | undefined
   /** Why Save did not close the window. */
   error: string | undefined
 }
 
-export function Providers({ choice, onChoice, draft, onDraft, list, error }: Props) {
+export function Providers({ choice, onChoice, draft, onDraft, list, current, error }: Props) {
   const { provider: id, models } = choice
   const provider = providers.find((p) => p.id === id)!
   const typed = draft.typed[id] ?? ''
+  const known = current?.[id]
+  const exact = (line: (typeof provider.models)[number]) => known?.[line.id] ?? line.model
+  // The families that are none of our lines, as main sorted them.
+  const others = Object.entries(known ?? {}).filter(([line]) => line.startsWith('+'))
+  const recommended = provider.models[0]
+  const own = provider.models.find((line) => line.id === models[id])
+  const other = others.find(([line]) => line === models[id])
+  // The choice is kept, but while the list does not hold it the recommended line stands in.
+  const gone = !!known && !own && !other
+  const value = own || other ? models[id] : recommended.id
+  const modelId = other?.[1] ?? exact(own ?? recommended)
   const stored = !draft.removed[id] && !!list?.keys.includes(id)
   const [shown, setShown] = useState(false)
   const [status, setStatus] = useState('')
@@ -138,20 +150,39 @@ export function Providers({ choice, onChoice, draft, onDraft, list, error }: Pro
           <label htmlFor="setting-model">Default model:</label>
           <select
             id="setting-model"
-            value={models[id]}
+            value={value}
             onChange={(event) =>
               onChoice({ provider: id, models: { ...models, [id]: event.target.value } })
             }
           >
-            {provider.models.map((model) => (
-              <option key={model.id} value={model.id}>
-                {model.name}
+            {provider.models.map((line) => (
+              <option key={line.id} value={line.id}>
+                {modelName(line, exact(line))}
               </option>
             ))}
+            {others.length > 0 && (
+              <optgroup label={`Also offered by ${provider.name}`}>
+                {others.map(([line, model]) => (
+                  <option key={line} value={line}>
+                    {model}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
           <span>Model ID:</span>
-          <span className="model-id">{models[id]}</span>
+          <span className="model-id">{modelId}</span>
         </div>
+        <p className="muted">Basira uses the newest version of the model you choose.</p>
+        {other && !provider.saysImages && (
+          <p className="muted">Not checked by Basira: this model may not accept images.</p>
+        )}
+        {gone && (
+          <p className="muted">
+            {provider.name} does not list the model you chose now. Basira uses{' '}
+            {modelName(recommended, exact(recommended))}.
+          </p>
+        )}
       </fieldset>
       <fieldset>
         <legend>Privacy</legend>

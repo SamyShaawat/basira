@@ -106,6 +106,7 @@ test('SP-01: the page has no Node and reaches no server', async ({ page }) => {
     'saveKey',
     'removeKey',
     'testKey',
+    'providerModels',
   ])
 
   const server = await serve()

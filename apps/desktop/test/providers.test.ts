@@ -3,10 +3,20 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { SafeStorage } from 'electron'
 import { afterAll, expect, test } from 'vitest'
-import { keyText, providerIds, providers } from '../src/core/providers'
+import {
+  keyText,
+  MAX_MODELS,
+  modelName,
+  newest,
+  otherLine,
+  otherLines,
+  providerIds,
+  providers,
+} from '../src/core/providers'
 import { defaults, parseSettings } from '../src/core/settings'
 import { providerOrigins, testKey } from '../src/main/key-test'
 import { keyStore } from '../src/main/keys'
+import { readPage } from '../src/main/models'
 
 test('takes a key of 1 to 512 printable ASCII characters, trimmed', () => {
   for (const key of ['a', 'a b', '~'.repeat(512)]) expect(keyText(` ${key}\n`)).toBe(key)
@@ -14,25 +24,181 @@ test('takes a key of 1 to 512 printable ASCII characters, trimmed', () => {
     expect(keyText(key), String(key)).toBeUndefined()
 })
 
-test('lists two to four models for each of the four providers', () => {
+test('has three lines for each of the four providers, each with a built-in model', () => {
   expect(providerIds).toEqual(['openai', 'gemini', 'claude', 'openrouter'])
   for (const { models } of providers) {
-    expect(models.length).toBeGreaterThanOrEqual(2)
-    expect(models.length).toBeLessThanOrEqual(4)
-    expect(new Set(models.map(({ id }) => id)).size).toBe(models.length)
+    expect(new Set(models.map(({ id }) => id)).size).toBe(3)
+    for (const line of models) {
+      expect(line.pattern.test(line.model), line.model).toBe(true)
+      expect(line.name.includes('%')).toBe(true)
+    }
+    expect(models[0].name).toMatch(/recommended|OpenRouter/)
   }
+  expect(providers[0]!.models[0].id).toBe('astra')
+})
+
+const lineOf = (provider: number, line: number) => providers[provider]!.models[line]!
+
+test('takes the newest version of a line, compared as numbers', () => {
+  const sol = lineOf(0, 1)
+  expect(newest(sol, ['gpt-6.9-sol', 'gpt-6.10-sol', 'gpt-6.2-sol'])).toBe('gpt-6.10-sol')
+  expect(newest(sol, ['gpt-6.9-sol', 'gpt-10-sol'])).toBe('gpt-10-sol')
+  expect(newest(sol, ['gpt-6-astra'])).toBeUndefined()
+  const sonnet = lineOf(2, 0)
+  expect(newest(sonnet, ['claude-sonnet-5', 'claude-sonnet-5-10', 'claude-sonnet-5-9'])).toBe(
+    'claude-sonnet-5-10',
+  )
+  expect(modelName(sonnet, 'claude-sonnet-5-10')).toBe('Claude Sonnet 5.10 (recommended)')
+  expect(modelName(sonnet, 'claude-sonnet-6')).toBe('Claude Sonnet 6 (recommended)')
+})
+
+test.each([
+  [0, 1, 'gpt-7-sol'],
+  [1, 0, 'gemini-7-flash'],
+  [2, 0, 'claude-sonnet-7'],
+  [3, 0, 'openai/gpt-7-sol'],
+])('takes no variant as line %#', (provider, line, id) => {
+  const { pattern } = lineOf(provider, line)
+  expect(pattern.test(id)).toBe(true)
+  for (const variant of [
+    `${id}-preview`,
+    `${id}-20261201`,
+    `${id}-2026-12-01`,
+    `${id}-latest`,
+    `${id}-mini`,
+    `${id}-lite`,
+    `${id}-audio`,
+    `${id}-exp`,
+    `${id}:batch`,
+    `ft:${id}`,
+    `x${id}`,
+    `${id}\n`,
+  ])
+    expect(pattern.test(variant), variant).toBe(false)
+})
+
+test('offers every other family once, at its newest version', () => {
+  expect(
+    otherLines('openai', [
+      'gpt-6.9-nova',
+      'gpt-6.10-nova',
+      'gpt-6-astra',
+      'o3',
+      'o4',
+      'o4-mini',
+      'gpt-oss-120b',
+      'gpt-4o',
+      'chat',
+    ]),
+  ).toEqual({
+    '+chat': 'chat',
+    '+gpt-%o': 'gpt-4o',
+    '+gpt-%-nova': 'gpt-6.10-nova',
+    '+gpt-oss-120b': 'gpt-oss-120b',
+    '+o%': 'o4',
+    '+o%-mini': 'o4-mini',
+  })
+  expect(otherLines('claude', ['claude-fable-5-10', 'claude-fable-5-9'])).toEqual({
+    '+claude-fable-%': 'claude-fable-5-10',
+  })
+  for (const line of Object.keys(otherLines('openrouter', ['a/b-1.5', '__proto__'])))
+    expect(otherLine.test(line), line).toBe(true)
+})
+
+test('leaves out variants, other kinds and ids it cannot trust', () => {
+  const out = [
+    'x-preview',
+    'x-exp-1',
+    'x-experimental',
+    'x-alpha',
+    'x-beta',
+    'x-latest',
+    'x-20261201',
+    'x-2026-12-01',
+    'x-12-11',
+    'x-001',
+    'x-0520',
+    'ft:x',
+    'x:free',
+    'text-embedding-3',
+    'gpt-audio',
+    'gpt-realtime',
+    'gpt-image-1',
+    'gemini-3-flash-tts',
+    'gemini-live-3',
+    'whisper-1',
+    'gpt-4o-transcribe',
+    'omni-moderation',
+    'gpt-4o-search',
+    'sora-2',
+    'veo-3',
+    'lyria-3',
+    'gemini-nano-banana-3',
+    'llama-guard-4',
+    'gemini-robotics-er',
+    'computer-use-3',
+    'gpt-3.5-turbo-instruct',
+    'davinci-002',
+    'babbage-002',
+    'aqa',
+    'a b',
+    'a<b>',
+    'é',
+    '',
+    'a'.repeat(129),
+  ]
+  for (const id of out) expect(otherLines('openai', [id]), id).toEqual({})
+  // Only whole words: these are no kind of their own.
+  for (const id of ['deliver-1', 'olive-1', 'express-1', 'alphabet-1', 'a'.repeat(128)])
+    expect(Object.values(otherLines('openai', [id])), id).toEqual([id])
+  const many = Array.from({ length: MAX_MODELS + 5 }, (_, i) => familyName(i))
+  expect(Object.keys(otherLines('openai', many))).toHaveLength(MAX_MODELS)
+})
+
+/** A different family for each number: no digits, and no word that is left out. */
+const familyName = (i: number) =>
+  `q${[i % 26, Math.floor(i / 26) % 26, Math.floor(i / 676)].map((n) => String.fromCharCode(97 + n)).join('')}q`
+
+test('reads a page of each list, and refuses what is none', () => {
+  for (const id of providerIds)
+    for (const body of [null, 7, 'x', {}, { data: {} }, { models: 'x' }])
+      expect(() => readPage(id, body), `${id} ${JSON.stringify(body)}`).toThrow()
+  expect(readPage('openai', { data: [{ id: 'a' }, { id: 7 }, null, 'x'] })).toEqual({
+    ids: ['a'],
+    next: undefined,
+  })
+  const tokens = [undefined, '', 7, 'x'.repeat(513)]
+  for (const nextPageToken of tokens)
+    expect(readPage('gemini', { models: [], nextPageToken }).next).toBeUndefined()
+  expect(readPage('claude', { data: [], has_more: 'yes', last_id: 'x' }).next).toBeUndefined()
+  expect(readPage('openrouter', { data: [], links: { next: '//example.test/api/v1/models?a' } }))
+    .toEqual({ ids: [], next: undefined })
 })
 
 test('reads the provider and each default model, or their defaults', () => {
-  const models = { ...defaults.models, claude: 'claude-haiku-5-5' }
+  const models = { ...defaults.models, claude: 'haiku', gemini: '+gemini-%-neon' }
   expect(parseSettings(JSON.stringify({ provider: 'claude', models }))).toMatchObject({
     provider: 'claude',
     models,
   })
   for (const stored of ['{"provider":"other","models":null}', '{"provider":7,"models":"x"}'])
     expect(parseSettings(stored)).toEqual(defaults)
-  // A model of another provider is not this one's.
-  expect(parseSettings('{"models":{"openai":"claude-haiku-5-5"}}')).toEqual(defaults)
+  // A model of another provider is not this one's, and another family has a form.
+  for (const id of ['claude-haiku-5-5', 'gemini-%-neon', '+a b', '+<b>', `+${'a'.repeat(129)}`])
+    expect(parseSettings(JSON.stringify({ models: { openai: id } })), id).toEqual(defaults)
+  // The exact ids of the release before are read as their lines.
+  const before = {
+    openai: 'gpt-6.2-sol',
+    gemini: 'gemini-4-carbon',
+    claude: 'claude-opus-5-6',
+    openrouter: 'google/gemini-3.8-flash',
+  }
+  expect(parseSettings(JSON.stringify({ models: before })).models).toEqual({
+    openai: 'sol',
+    gemini: 'carbon',
+    claude: 'opus',
+    openrouter: 'gemini-flash',
+  })
 })
 
 test('reaches four https origins', () => {

@@ -1,5 +1,5 @@
 // What main, preload and renderer agree on. No Electron or Node here.
-import type { ProviderId } from '../core/providers'
+import type { Models, ProviderId } from '../core/providers'
 
 export const channels = {
   serverStatus: 'server:status',
@@ -18,6 +18,7 @@ export const channels = {
   saveKey: 'providers:save',
   removeKey: 'providers:remove',
   testKey: 'providers:test',
+  providerModels: 'providers:models',
 } as const
 
 export type ServerStatus =
@@ -97,4 +98,9 @@ export type Bridge = {
   removeKey(provider: ProviderId): Promise<boolean>
   /** Tests the given key, or without one the stored key. */
   testKey(provider: ProviderId, key?: string): Promise<KeyTest>
+  /**
+   * The exact model id of each line, as last known. With `refresh`, lists older than a day are
+   * fetched first, for the providers with a stored key.
+   */
+  providerModels(refresh: boolean): Promise<Models>
 }

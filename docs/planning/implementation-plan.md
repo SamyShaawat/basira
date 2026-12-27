@@ -82,7 +82,7 @@ The epics are built in this order. Frame numbers refer to the [recorded evidence
 | R2 | Open studies from this computer | M1-6, M1-12, M1-14, R2-1 (new) | 36-43, 122-126 |
 | R3 | Viewer | M2-1, M2-2, M2-3, M2-4, M2-6, M2-9, M2-12, M2-13, M2-14 | 6-12, 23-35 |
 | R4 | Measurements on the image | M3-1, M3-2, M3-7, M3-8 | 20-22, 27 |
-| R5 | Settings | M2-7, M2-15, M5-13, R5-1 (new), R5-2 (new) | 59-71 |
+| R5 | Settings | M2-7, M2-15, M5-13, R5-1 (new), R5-2 (new), R5-3 (new) | 59-71 |
 | R6 | AI analysis | M5-9, M5-10, M5-14, M5-16, I7, R6-1 (new) | 72-81, 85-89, 100-105 |
 | R7 | Chat and summary | M5-4, M5-11 | 106-121 |
 | R8 | Tour and help | M5-12, M5-15 | 44, 46, 47, 50-55, 90-99 |
@@ -95,6 +95,7 @@ New slices:
 | R2-1 | Series tree with thumbnails, taken out of M2-5, which keeps grid layouts |
 | R5-1 | AI providers tab with stored keys and key test |
 | R5-2 | Custom models tab |
+| R5-3 | AI models keep themselves up to date |
 | R6-1 | Provider connection with streaming and stop; an ADR decides before code whether it runs in the desktop or the orchestrator |
 
 After R1 to R8, sign-in and institute work continue in M1 to M10 with the slices that are left. Sign-in itself (M1-1) is part of the first goal and needs approved wireframes. Inside R1 to R8 the order of this table applies; the "Depends on" entries below apply to the slices that are left.

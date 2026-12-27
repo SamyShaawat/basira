@@ -9,6 +9,7 @@ import { once } from 'node:events'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { appDir, expect, launch, lowContrast, prepared, test as base } from './app'
+import { aside } from './drawing'
 import { serve } from './servers'
 
 // Plainly fake: nothing a secret scanner could take for a key.
@@ -22,6 +23,7 @@ const endpoints = [
 ] as const
 
 type Seen = { method: string; url: string; headers: IncomingHttpHeaders; body: string }
+type Answer = (url: URL, response: ServerResponse) => void
 
 async function fakeProvider(folder: string) {
   const [key, cert] = [join(folder, 'key.pem'), join(folder, 'cert.pem')]
@@ -34,8 +36,13 @@ async function fakeProvider(folder: string) {
     { stdio: 'ignore' },
   )
   const fake = {
+    /** Requests of the key test. */
     seen: [] as Seen[],
+    /** Requests for a model list, kept apart, and what answers them. */
+    listed: [] as Seen[],
+    lists: {} as Partial<Record<string, Answer>>,
     port: 0,
+    connections: 0,
     status: 200,
     headers: {} as Record<string, string>,
     /** While set, requests wait here. */
@@ -52,8 +59,12 @@ async function fakeProvider(folder: string) {
       request.on('data', (chunk) => (body += String(chunk)))
       request.on('end', () => {
         const { method, url, headers } = request
-        fake.seen.push({ method: method!, url: url!, headers, body })
-        if (fake.held) return void fake.held.push(response)
+        const seen = { method: method!, url: url!, headers, body }
+        const list = /\/models\?|^\/api\/v1\/models$/.test(url!)
+        ;(list ? fake.listed : fake.seen).push(seen)
+        const answer = list && fake.lists[headers.host!]
+        if (answer) return answer(new URL(url!, `https://${headers.host}`), response)
+        if (!list && fake.held) return void fake.held.push(response)
         response
           .writeHead(fake.status, {
             // Neither may make a difference to the next test.
@@ -65,6 +76,7 @@ async function fakeProvider(folder: string) {
       })
     },
   ).listen(0, '127.0.0.1')
+  server.on('connection', () => fake.connections++)
   await once(server, 'listening')
   fake.port = (server.address() as AddressInfo).port
   return Object.assign(fake, {
@@ -179,6 +191,8 @@ async function expectResult(page: Page, words: string, timeout = 5000) {
 }
 
 const keys = (page: Page) => page.evaluate(() => window.basira.providerKeys())
+/** The model of each line, after every fetch that is due or running has ended. */
+const current = (page: Page) => page.evaluate(() => window.basira.providerModels(true))
 const file = (userData: string) => join(userData, 'provider-keys.json')
 const onDisk = (userData: string) => readFile(file(userData), 'utf8').catch(() => '')
 
@@ -277,7 +291,7 @@ test('offers each provider its models, and keeps the choice over a restart', asy
   }
   await run(async (page) => {
     for (const [name, label, id] of [
-      ['OpenAI', 'GPT-6.2 Sol (recommended)', 'gpt-6.2-sol'],
+      ['OpenAI', 'GPT-6.3 Astra (recommended)', 'gpt-6.3-astra'],
       ['Gemini', 'Gemini 3.8 Flash (recommended)', 'gemini-3.8-flash'],
       ['Claude', 'Claude Sonnet 5.6 (recommended)', 'claude-sonnet-5-6'],
       ['OpenRouter', 'GPT-6.2 Sol (OpenRouter)', 'openai/gpt-6.2-sol'],
@@ -287,9 +301,9 @@ test('offers each provider its models, and keeps the choice over a restart', asy
       await expect(model(page).locator('option')).toHaveCount(3)
     }
     await provider(page).selectOption('Gemini')
-    await model(page).selectOption('gemini-4-carbon')
+    await model(page).selectOption('carbon')
     await provider(page).selectOption('Claude')
-    await model(page).selectOption('claude-haiku-5-5')
+    await model(page).selectOption('haiku')
     await expectModel(page, 'Claude Haiku 5.5', 'claude-haiku-5-5')
     await save(page)
   })
@@ -297,7 +311,7 @@ test('offers each provider its models, and keeps the choice over a restart', asy
     await expect(provider(page)).toHaveValue('claude')
     await expectModel(page, 'Claude Haiku 5.5', 'claude-haiku-5-5')
     await provider(page).selectOption('Gemini')
-    await expectModel(page, 'Gemini Carbon', 'gemini-4-carbon')
+    await expectModel(page, 'Gemini 4 Carbon', 'gemini-4-carbon')
     // Reset is for the settings; Cancel discards it.
     await button(page, 'Reset to defaults').click()
     await expect(provider(page)).toHaveValue('openai')
@@ -337,6 +351,7 @@ test('tests each key by one request that holds the key and nothing of a study', 
       await key(page).fill(`${secret} `)
     }
   }
+  expect(fake.listed).toEqual([])
   expect(await calls(app)).toEqual([])
 })
 
@@ -442,6 +457,8 @@ test('makes no connection without a key', async ({ page, fake }) => {
   )
   await expect(key(page)).toBeFocused()
   expect(fake.seen).toEqual([])
+  await current(page)
+  expect(fake.listed).toEqual([])
 })
 
 test('tests the typed key, or else the stored one, and shows only what is typed', async ({
@@ -755,6 +772,7 @@ test('refuses other callers and other arguments', async ({ app, page, userData }
               "saveKey('openai', 'k')",
               "removeKey('openai')",
               "testKey('openai', 'k')",
+              'providerModels(true)',
             ].map((call) => attempt(other, `window.basira.${call}`)),
           ),
           refused: await Promise.all(
@@ -778,6 +796,10 @@ test('refuses other callers and other arguments', async ({ app, page, userData }
               "'providers:test', 'openai', ''",
               "'providers:test', 'openai', 7",
               "'providers:test', 'openai', 'k', 'k'",
+              "'providers:models'",
+              "'providers:models', 'true'",
+              "'providers:models', 1",
+              "'providers:models', true, 'gpt-9-sol'",
             ].map(invoke),
           ),
           allowed: await invoke("'providers:save', 'openai', ' ' + 'k'.repeat(512) + ' '"),
@@ -788,8 +810,8 @@ test('refuses other callers and other arguments', async ({ app, page, userData }
       },
       { preload: join(appDir, 'out', 'preload', 'index.cjs'), url: elsewhere.url },
     )
-    expect(results.other).toEqual(Array(4).fill('refused'))
-    expect(results.refused).toEqual(Array(19).fill('refused'))
+    expect(results.other).toEqual(Array(5).fill('refused'))
+    expect(results.refused).toEqual(Array(23).fill('refused'))
     expect(results.allowed).toBe('answered')
     const stored = JSON.parse(await onDisk(userData)) as { openai: string }
     expect(String(Buffer.from(stored.openai, 'base64'))).toBe(`sealed ${'k'.repeat(512)}`)
@@ -824,7 +846,7 @@ test('lets only the key test reach a provider', async ({ app, page, fake }) => {
     ]
   }, urls)
   expect(results).toEqual(Array(5).fill('net::ERR_BLOCKED_BY_CLIENT'))
-  expect(fake.seen).toEqual([])
+  expect([...fake.seen, ...fake.listed]).toEqual([])
 })
 
 test('sends the test through the fixed proxy, with no direct retry', async ({
@@ -889,4 +911,632 @@ test('puts no key in its output, the page, its storage or its title', async ({
   expect(await page.content()).not.toContain(KEY)
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(KEY)
   expect(await holding(userData, KEY)).toEqual([])
+})
+
+// The model lists (docs/slices/R5-3-model-updates.md).
+
+type Id = (typeof endpoints)[number][0]
+const hostOf = Object.fromEntries(endpoints.map(([id, , host]) => [id, host])) as Record<Id, string>
+const image = { input_modalities: ['text', 'image'], output_modalities: ['text'] }
+
+/** A list of usable models, as each provider writes it. */
+const listOf: Record<Id, (ids: string[]) => object> = {
+  openai: (ids) => ({ data: ids.map((id) => ({ id })) }),
+  gemini: (ids) => ({
+    models: ids.map((id) => ({
+      name: `models/${id}`,
+      supportedGenerationMethods: ['generateContent'],
+    })),
+  }),
+  claude: (ids) => ({
+    data: ids.map((id) => ({ id, capabilities: { image_input: { supported: true } } })),
+    has_more: false,
+  }),
+  openrouter: (ids) => ({ data: ids.map((id) => ({ id, architecture: image })) }),
+}
+
+const reply =
+  (body: unknown, status = 200): Answer =>
+  (_url, response) =>
+    void response
+      .writeHead(status)
+      .end(typeof body === 'string' ? body : JSON.stringify(body))
+const offer = (fake: Fake, id: Id, ...ids: string[]) => {
+  fake.lists[hostOf[id]] = reply(listOf[id](ids))
+}
+
+/** Stores a key as Save does, which asks for the list, and waits for it. */
+async function addKey(page: Page, id: Id, value = KEY) {
+  await page.evaluate(([id, value]) => window.basira.saveKey(id, value), [id, value] as const)
+  return (await current(page))[id]
+}
+
+const modelsFile = (userData: string) => join(userData, 'provider-models.json')
+type Stored = Record<Id, { at: number; models: Record<string, string>; others: string[] }>
+const storedModels = async (userData: string) =>
+  JSON.parse(await readFile(modelsFile(userData), 'utf8')) as Stored
+
+/** Makes every stored list this old, in hours. Less than 0 is in the future. */
+async function age(userData: string, hours: number) {
+  const stored = await storedModels(userData)
+  for (const entry of Object.values(stored))
+    if (entry.at) entry.at = Date.now() - hours * 3_600_000
+  await writeFile(modelsFile(userData), JSON.stringify(stored))
+}
+
+/** Lets the lists age past a day and waits for the new ones. */
+async function nextDay(page: Page, userData: string, id: Id) {
+  await age(userData, 25)
+  return (await current(page))[id]
+}
+
+const chosen = (page: Page) => model(page).locator('option:checked')
+const others = (page: Page) => model(page).locator('optgroup option')
+const NEWEST = 'Basira uses the newest version of the model you choose.'
+const unchecked = (page: Page) =>
+  dialog(page).getByText('Not checked by Basira: this model may not accept images.')
+const gone = (page: Page) => dialog(page).getByText('does not list the model you chose now')
+
+test('asks for each list with its key, after Save and when a day old', async ({
+  page,
+  userData,
+  fake,
+}) => {
+  await page.getByRole('button', { name: 'Open the sample study' }).click()
+  await prepared(page)
+  for (const [id] of endpoints) offer(fake, id)
+  // Without a key there is nothing to ask.
+  await show(page)
+  await current(page)
+  expect([...fake.seen, ...fake.listed]).toEqual([])
+  for (const [id, name] of endpoints) {
+    await provider(page).selectOption(name)
+    await key(page).fill(`${KEY}-${id}`)
+  }
+  await save(page)
+  await current(page)
+
+  const paths: Record<Id, string> = {
+    openai: '/v1/models?limit=10000',
+    gemini: '/v1beta/models?pageSize=1000',
+    claude: '/v1/models?limit=1000',
+    openrouter: '/api/v1/models',
+  }
+  const check = () => {
+    expect(fake.listed.map(({ headers }) => headers.host).sort()).toEqual(
+      Object.values(hostOf).sort(),
+    )
+    for (const { method, url, headers, body } of fake.listed) {
+      const [id] = endpoints.find(([, , host]) => host === headers.host)!
+      const secret = `${KEY}-${id}`
+      expect([method, url, body]).toEqual(['GET', paths[id], ''])
+      expect(headers['authorization']).toBe(id === 'gemini' ? undefined : `Bearer ${secret}`)
+      expect(headers['x-goog-api-key']).toBe(id === 'gemini' ? secret : undefined)
+      expect(headers['anthropic-version']).toBe(id === 'claude' ? '2026-10-21' : undefined)
+      expect(headers['cookie']).toBeUndefined()
+      expect(JSON.stringify(headers)).not.toMatch(/sample|synthetic|patient/i)
+    }
+    fake.listed.length = 0
+  }
+  check()
+  // Not again within a day.
+  for (const hours of [0, 23]) {
+    await age(userData, hours)
+    await current(page)
+    expect(fake.listed, `${hours} hours`).toEqual([])
+  }
+  // A day old, or a time in the future: opening Settings asks again.
+  for (const hours of [25, -1]) {
+    await age(userData, hours)
+    await show(page)
+    await expect.poll(() => fake.listed.length).toBe(4)
+    await current(page)
+    check()
+    await page.keyboard.press('Escape')
+  }
+  // A new key is asked about although the list is fresh.
+  await store(page, 'Claude', `${KEY}-claude`)
+  await current(page)
+  expect(fake.listed.map(({ headers }) => headers.host)).toEqual([hostOf.claude])
+  expect(fake.seen).toEqual([])
+})
+
+test('asks nothing at the start, also with stored keys and an old list', async ({
+  userData,
+  fake,
+}) => {
+  // The key must be one that the application can open by itself, so the system's own sealing is
+  // used here: never a keyring, since every launch has --password-store=basic.
+  const run = async (act: (app: ElectronApplication, page: Page) => Promise<void>) => {
+    const app = await launch(userData, {}, [hosts(fake.port)])
+    try {
+      const page = await app.firstWindow()
+      await page.waitForLoadState('domcontentloaded')
+      await act(app, page)
+    } finally {
+      await app.close()
+    }
+  }
+  await run(async (app) => {
+    const sealed = await app.evaluate(
+      async ({ safeStorage }, key) =>
+        (await safeStorage.encryptStringAsync(key)).toString('base64'),
+      KEY,
+    )
+    await writeFile(file(userData), JSON.stringify({ openai: sealed }))
+  })
+  await writeFile(modelsFile(userData), '{}')
+  await run(async (_app, page) => {
+    await page.getByRole('button', { name: 'Open the sample study' }).click()
+    await prepared(page)
+    expect(fake.connections).toBe(0)
+    // The key does open: asked now, the list is fetched.
+    expect((await keys(page)).keys).toEqual(['openai'])
+    await current(page)
+    expect(fake.connections).toBeGreaterThan(0)
+  })
+})
+
+test('uses the newest version of the chosen line, and keeps the choice', async ({
+  page,
+  userData,
+  fake,
+}) => {
+  offer(fake, 'openai', 'gpt-6.9-sol', 'gpt-6.10-sol', 'gpt-6.3-astra', 'gpt-6.1-sol', 'gpt-7-sol-preview', 'gpt-7-sol-2026-12-01', 'gpt-7-sol-latest', 'ft:gpt-7-sol', 'gpt-7-sol:free', 'gpt-7-sol-audio', 'gpt-7-sol-pro')
+  await addKey(page, 'openai')
+  await show(page)
+  await model(page).selectOption('sol')
+  await expect(chosen(page)).toHaveText('GPT-6.10 Sol')
+  await expect(modelId(page)).toHaveText('gpt-6.10-sol')
+  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
+  // Of all the variants only the one that is another family is offered.
+  await expect(others(page)).toHaveText(['gpt-7-sol-pro'])
+  await save(page)
+
+  // An older one than the built-in wins too: the key may not have the newer.
+  offer(fake, 'openai', 'gpt-6-sol')
+  expect((await nextDay(page, userData, 'openai'))['sol']).toBe('gpt-6-sol')
+  await show(page)
+  await expect(model(page)).toHaveValue('sol')
+  await expect(chosen(page)).toHaveText('GPT-6 Sol')
+  await page.keyboard.press('Escape')
+
+  // A list without the line keeps what it had; a line never listed keeps the built-in one.
+  offer(fake, 'openai', 'gpt-6-luna')
+  expect(await nextDay(page, userData, 'openai')).toEqual({
+    astra: 'gpt-6.3-astra',
+    sol: 'gpt-6-sol',
+    luna: 'gpt-6-luna',
+  })
+})
+
+test('takes only models that read images and write text, where the list says', async ({
+  page,
+  fake,
+}) => {
+  const claude = (id: string, supported: unknown) => ({
+    id,
+    capabilities: supported === null ? null : { image_input: { supported } },
+  })
+  fake.lists[hostOf.claude] = reply({
+    data: [
+      claude('claude-sonnet-6', false),
+      claude('claude-sonnet-7', null),
+      claude('claude-sonnet-8', 'true'),
+      claude('claude-sonnet-20260101', true),
+      claude('claude-sonnet-5-7-20261201', true),
+      claude('claude-opus-6', true),
+      claude('claude-fable-5-2', true),
+      claude('claude-text-1', false),
+    ],
+  })
+  expect(await addKey(page, 'claude')).toEqual({
+    sonnet: 'claude-sonnet-5-6',
+    opus: 'claude-opus-6',
+    haiku: 'claude-haiku-5-5',
+    '+claude-fable-%': 'claude-fable-5-2',
+  })
+  const routed = (id: string, input: string[], output: string[]) => ({
+    id,
+    architecture: { input_modalities: input, output_modalities: output },
+  })
+  fake.lists[hostOf.openrouter] = reply({
+    data: [
+      routed('openai/gpt-7-sol', ['text'], ['text']),
+      routed('google/gemini-9-flash', ['text', 'image'], ['text', 'image']),
+      routed('anthropic/claude-sonnet-6', ['text', 'image'], ['text']),
+      routed('maker/words-1', ['text'], ['text']),
+      routed('maker/painter-1', ['text', 'image'], ['image']),
+      routed('maker/seer-2', ['text', 'image'], ['text']),
+      routed('maker/seer-2:free', ['text', 'image'], ['text']),
+    ],
+  })
+  expect(await addKey(page, 'openrouter')).toEqual({
+    'gpt-sol': 'openai/gpt-6.2-sol',
+    'claude-sonnet': 'anthropic/claude-sonnet-6',
+    'gemini-flash': 'google/gemini-3.8-flash',
+    '+maker/seer-%': 'maker/seer-2',
+  })
+  fake.lists[hostOf.gemini] = reply({
+    models: [
+      { name: 'models/gemini-9-flash', supportedGenerationMethods: ['embedContent'] },
+      { name: 'models/gemini-9-carbon' },
+      { name: 'models/gemini-5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+    ],
+  })
+  expect(await addKey(page, 'gemini')).toEqual({
+    flash: 'gemini-3.8-flash',
+    carbon: 'gemini-4-carbon',
+    'flash-lite': 'gemini-5-flash-lite',
+  })
+  // Claude's and OpenRouter's lists say it, so no line about it, also for another family.
+  await show(page)
+  await provider(page).selectOption('Claude')
+  await model(page).selectOption({ label: 'claude-fable-5-2' })
+  await expect(unchecked(page)).toHaveCount(0)
+})
+
+test('offers a new family, follows its versions and says when it has gone', async ({
+  page,
+  userData,
+  fake,
+}) => {
+  offer(fake, 'gemini', 'gemini-4-neon', 'gemma-4-31b-it', 'gemini-embedding-2', 'gemini-3.8-flash')
+  await addKey(page, 'gemini')
+  await show(page)
+  await provider(page).selectOption('Gemini')
+  // Ours first and selected; a new family is never selected by itself.
+  await expect(model(page).locator('option')).toHaveText([
+    'Gemini 3.8 Flash (recommended)',
+    'Gemini 4 Carbon',
+    'Gemini 3.5 Flash-Lite',
+    'gemini-4-neon',
+    'gemma-4-31b-it',
+  ])
+  await expect(model(page).locator('optgroup')).toHaveAttribute('label', 'Also offered by Gemini')
+  await expect(model(page)).toHaveValue('flash')
+  await expect(unchecked(page)).toHaveCount(0)
+  await model(page).selectOption({ label: 'gemini-4-neon' })
+  await expect(modelId(page)).toHaveText('gemini-4-neon')
+  await expect(unchecked(page)).toBeVisible()
+  await save(page)
+
+  offer(fake, 'gemini', 'gemini-4-neon', 'gemini-4.10-neon', 'gemini-4.9-neon')
+  await nextDay(page, userData, 'gemini')
+  await show(page)
+  await expect(model(page)).toHaveValue('+gemini-%-neon')
+  await expect(modelId(page)).toHaveText('gemini-4.10-neon')
+  await expect(gone(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  offer(fake, 'gemini', 'gemini-3.8-flash')
+  await nextDay(page, userData, 'gemini')
+  await show(page)
+  await expect(model(page)).toHaveValue('flash')
+  await expect(modelId(page)).toHaveText('gemini-3.8-flash')
+  await expect(gone(page)).toHaveText(
+    'Gemini does not list the model you chose now. Basira uses Gemini 3.8 Flash (recommended).',
+  )
+  await expect(unchecked(page)).toHaveCount(0)
+  await expect(model(page).locator('optgroup')).toHaveCount(0)
+  // Saving something else does not lose the choice: it is used again when it comes back.
+  await save(page)
+  offer(fake, 'gemini', 'gemini-5-neon')
+  await nextDay(page, userData, 'gemini')
+  await show(page)
+  await expect(modelId(page)).toHaveText('gemini-5-neon')
+  await expect(gone(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  // With no list at all it is not offered either.
+  await writeFile(modelsFile(userData), '{')
+  offer(fake, 'gemini')
+  fake.lists[hostOf.gemini] = reply('', 500)
+  await show(page)
+  await expect(gone(page)).toBeVisible()
+  await expect(model(page)).toHaveValue('flash')
+})
+
+test('follows the pages of a list, five at most', async ({ page, fake }) => {
+  const asked: string[] = []
+  const pages = (id: Id, answer: (url: URL, n: number) => object) => {
+    fake.lists[hostOf[id]] = (url, response) => {
+      asked.push(url.search)
+      reply(answer(url, asked.length))(url, response)
+    }
+  }
+  pages('claude', (_url, n) => ({
+    ...listOf.claude([`claude-opus-${n + 5}`]),
+    has_more: n < 2,
+    last_id: `claude-opus-${n + 5}`,
+  }))
+  expect((await addKey(page, 'claude'))['opus']).toBe('claude-opus-7')
+  expect(asked.splice(0)).toEqual(['?limit=1000', '?limit=1000&after_id=claude-opus-6'])
+
+  pages('openai', (_url, n) => ({
+    ...listOf.openai([`gpt-${n + 6}-sol`]),
+    has_more: n < 2,
+    last_id: 'a b&limit=1',
+  }))
+  expect((await addKey(page, 'openai'))['sol']).toBe('gpt-8-sol')
+  expect(asked.splice(0)).toEqual(['?limit=10000', '?limit=10000&after=a+b%26limit%3D1'])
+
+  // A provider that never ends is left after five pages, with what they held.
+  pages('gemini', (_url, n) => ({
+    ...listOf.gemini([`gemini-${n + 4}-flash`]),
+    nextPageToken: `page${n}`,
+  }))
+  expect((await addKey(page, 'gemini'))['flash']).toBe('gemini-9-flash')
+  expect(asked.splice(0)).toHaveLength(5)
+
+  // OpenRouter gives an address: only further pages of the same list are followed.
+  for (const [next, requests] of [
+    ['/api/v1/models?offset=1', 2],
+    ['https://api.openai.com/v1/models?limit=10000', 1],
+    ['/api/v1/key?x=1', 1],
+    ['https://example.test/api/v1/models?offset=1', 1],
+  ] as const) {
+    fake.listed.length = 0
+    fake.lists[hostOf.openrouter] = (url, response) =>
+      reply({
+        ...listOf.openrouter([url.search ? 'openai/gpt-9-sol' : 'openai/gpt-8-sol']),
+        links: { next: url.search ? null : next },
+      })(url, response)
+    expect((await addKey(page, 'openrouter'))['gpt-sol'], next).toBe(
+      `openai/gpt-${7 + requests}-sol`,
+    )
+    expect(fake.listed, next).toHaveLength(requests)
+    expect(fake.seen).toEqual([])
+  }
+})
+
+test('keeps the last good list through every failure, and says nothing', async ({
+  page,
+  userData,
+  fake,
+}) => {
+  offer(fake, 'openai', 'gpt-7-sol', 'gpt-7-nova')
+  const good = await addKey(page, 'openai')
+  expect(good).toMatchObject({ sol: 'gpt-7-sol', '+gpt-%-nova': 'gpt-7-nova' })
+  const better = JSON.stringify(listOf.openai(['gpt-9-sol']))
+  const failures: [string, Answer][] = [
+    ['an error', reply(better, 500)],
+    ['a refused key', reply(better, 401)],
+    ['no JSON', reply('<html>')],
+    ['half an answer', reply(better.slice(0, -2))],
+    ['null', reply('null')],
+    ['no list', reply({ data: 'gpt-9-sol' })],
+    ['too large', reply(`${better.slice(0, -1)},"x":"${'a'.repeat(9 * 1024 * 1024)}"}`)],
+    [
+      'a redirect',
+      (_url, response) =>
+        void response.writeHead(302, { location: '/v1/models?limit=2' }).end(),
+    ],
+    ['no connection', (_url, response) => void response.destroy()],
+    // Ten seconds.
+    ['no answer', () => {}],
+  ]
+  for (const [what, answer] of failures) {
+    fake.lists[hostOf.openai] = answer
+    fake.listed.length = 0
+    expect(await nextDay(page, userData, 'openai'), what).toEqual(good)
+    // Chromium itself sends a GET again when a connection it had open is reset.
+    if (what !== 'no connection') expect(fake.listed, what).toHaveLength(1)
+  }
+  await show(page)
+  await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+  await expect(result(page)).toHaveText('')
+  await expect(model(page).locator('option')).toHaveCount(4)
+})
+
+test('takes no id but its own kind from a provider, and no name', async ({
+  page,
+  userData,
+  fake,
+}) => {
+  const long = `maker/${'a'.repeat(120)}-1`
+  fake.lists[hostOf.openrouter] = reply({
+    data: [
+      '<img src=x onerror=alert(1)>',
+      'maker/two words-1',
+      'maker/line\nbreak-1',
+      'maker/é-1',
+      `${long}0`,
+      7,
+      null,
+      { toString: 'x' },
+      '__proto__',
+      long,
+    ].map((id) => ({ id, name: 'HOSTILE', display_name: 'HOSTILE', architecture: image })),
+  })
+  const models = await addKey(page, 'openrouter')
+  expect(long).toHaveLength(128)
+  expect(Object.keys(models).filter((line) => line.startsWith('+'))).toEqual([
+    '+__proto__',
+    `+${long.slice(0, -1)}%`,
+  ])
+  expect((await storedModels(userData)).openrouter.others).toEqual(['__proto__', long])
+  // More families than are offered are cut.
+  // Names of letters only: a number of four digits would be a snapshot.
+  const letters = (i: number) => [i % 26, Math.floor(i / 26) % 26, Math.floor(i / 676)]
+  const many = Array.from(
+    { length: 1100 },
+    (_, i) => `maker/q${String.fromCharCode(...letters(i).map((n) => 97 + n))}q-1`,
+  )
+  offer(fake, 'openrouter', ...many)
+  expect(Object.keys(await addKey(page, 'openrouter'))).toHaveLength(3 + 1000)
+  await show(page)
+  await provider(page).selectOption('OpenRouter')
+  await expect(dialog(page)).not.toContainText('HOSTILE')
+})
+
+test('reads a damaged or changed list file as no list', async ({ page, userData, fake }) => {
+  await expect(page).toHaveTitle('Basira')
+  const builtIn = { astra: 'gpt-6.3-astra', sol: 'gpt-6.2-sol', luna: 'gpt-6-luna' }
+  for (const content of [
+    '{',
+    'null',
+    '7',
+    '{"openai":{"at":"now","models":[],"others":7}}',
+    '{"openai":{"at":1,"models":{"sol":"claude-sonnet-9","astra":7},"others":["<b>",7,"a b"]}}',
+  ]) {
+    await writeFile(modelsFile(userData), content)
+    expect((await current(page)).openai, content).toEqual(builtIn)
+  }
+  // The next list repairs it.
+  offer(fake, 'openai', 'gpt-7-sol')
+  await writeFile(modelsFile(userData), '{')
+  expect(await addKey(page, 'openai')).toEqual({ ...builtIn, sol: 'gpt-7-sol' })
+  expect((await storedModels(userData)).openai.models).toEqual({ sol: 'gpt-7-sol' })
+})
+
+test('shows the last good list after a restart without a network', async ({ userData, fake }) => {
+  const run = async (args: string[], act: (page: Page) => Promise<void>) => {
+    const app = await launch(userData, {}, args)
+    try {
+      await trust(app)
+      await seal(app)
+      const page = await app.firstWindow()
+      await page.waitForLoadState('domcontentloaded')
+      await act(page)
+    } finally {
+      await app.close()
+    }
+  }
+  offer(fake, 'claude', 'claude-sonnet-6-1')
+  await run([hosts(fake.port)], async (page) => void (await addKey(page, 'claude')))
+  await age(userData, 100)
+  // No name resolves now.
+  await run([], async (page) => {
+    expect((await current(page)).claude['sonnet']).toBe('claude-sonnet-6-1')
+    await show(page)
+    await provider(page).selectOption('Claude')
+    await expect(chosen(page)).toHaveText('Claude Sonnet 6.1 (recommended)')
+  })
+})
+
+test('reads the exact model of the release before as its line', async ({ page }) => {
+  await expect(page).toHaveTitle('Basira')
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'settings',
+      JSON.stringify({
+        provider: 'claude',
+        models: { openai: 'gpt-6.2-sol', claude: 'claude-opus-5-6', gemini: 'something-else' },
+      }),
+    ),
+  )
+  await page.reload()
+  await show(page)
+  await expect(model(page)).toHaveValue('opus')
+  await expect(chosen(page)).toHaveText('Claude Opus 5.6')
+  await provider(page).selectOption('OpenAI')
+  await expect(model(page)).toHaveValue('sol')
+  await provider(page).selectOption('Gemini')
+  await expect(model(page)).toHaveValue('flash')
+  await expect(gone(page)).toHaveCount(0)
+})
+
+test('takes a list that arrives late without touching what the user does', async ({
+  app,
+  page,
+  userData,
+  fake,
+}) => {
+  offer(fake, 'openai', 'gpt-7-sol')
+  await addKey(page, 'openai')
+  const held: ServerResponse[] = []
+  fake.lists[hostOf.openai] = (_url, response) => void held.push(response)
+  const arrive = (id: string) => held.pop()!.end(JSON.stringify(listOf.openai([id])))
+  const open = () => model(page).evaluate((element) => element.matches(':open'))
+  // An open list is a window of its own: another test's pointer would close it.
+  await aside(app)
+
+  await age(userData, 25)
+  await show(page)
+  await expect.poll(() => held.length).toBe(1)
+  // What is known shows at once.
+  await model(page).selectOption('sol')
+  await expect(chosen(page)).toHaveText('GPT-7 Sol')
+  await key(page).fill('typed')
+  await model(page).focus()
+  await model(page).click()
+  await expect.poll(open).toBe(true)
+  arrive('gpt-8-sol')
+  await expect(modelId(page)).toHaveText('gpt-8-sol')
+  expect(await open()).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(model(page)).toBeFocused()
+  await expect(model(page)).toHaveValue('sol')
+  await expect(key(page)).toHaveValue('typed')
+  await page.keyboard.press('Escape')
+
+  // The window is closed before the list arrives.
+  await age(userData, 25)
+  await show(page)
+  await expect.poll(() => held.length).toBe(1)
+  await page.keyboard.press('Escape')
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  arrive('gpt-9-sol')
+  expect((await current(page)).openai['sol']).toBe('gpt-9-sol')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await show(page)
+  await model(page).selectOption('sol')
+  await expect(modelId(page)).toHaveText('gpt-9-sol')
+  expect(errors).toEqual([])
+})
+
+test('asks once more for a key saved while a list is on its way', async ({ page, fake }) => {
+  const held: ServerResponse[] = []
+  fake.lists[hostOf.openai] = (_url, response) => void held.push(response)
+  const add = (value: string) =>
+    page.evaluate((value) => window.basira.saveKey('openai', value), value)
+  await add(`${KEY}-old`)
+  await expect.poll(() => held.length).toBe(1)
+  // Opening the window meanwhile starts no second fetch.
+  const opened = [current(page), current(page)]
+  await add(`${KEY}-new`)
+  // One at a time: the second waits for the first.
+  const done = current(page)
+  held[0]!.end(JSON.stringify(listOf.openai(['gpt-7-sol'])))
+  await expect.poll(() => held.length).toBe(2)
+  held[1]!.end(JSON.stringify(listOf.openai(['gpt-8-sol'])))
+  await Promise.all([done, ...opened])
+  expect(fake.listed.map(({ headers }) => headers['authorization'])).toEqual([
+    `Bearer ${KEY}-old`,
+    `Bearer ${KEY}-new`,
+  ])
+  expect((await current(page)).openai['sol']).toBe('gpt-8-sol')
+})
+
+test('works by the keyboard and fits 1024 pixels with the longest ids', async ({
+  app,
+  page,
+  fake,
+}) => {
+  const long = `maker/${'w'.repeat(120)}-1`
+  offer(fake, 'openrouter', long)
+  await addKey(page, 'openrouter')
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700),
+  )
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1024)
+  await show(page)
+  await provider(page).selectOption('OpenRouter')
+  await model(page).focus()
+  await page.keyboard.press('End')
+  await expect(model(page)).toHaveValue(`+${long.slice(0, -1)}%`)
+  await expect(modelId(page)).toHaveText(long)
+  expect(
+    await dialog(page).evaluate((element) => [
+      element.scrollHeight - element.clientHeight,
+      element.scrollWidth - element.clientWidth,
+    ]),
+  ).toEqual([0, 0])
+  const box = (await dialog(page).boundingBox())!
+  const select = (await model(page).boundingBox())!
+  expect(select.x + select.width).toBeLessThanOrEqual(box.x + box.width)
+  expect(await page.evaluate(lowContrast)).toEqual([])
+  await page.keyboard.press('Home')
+  await expect(model(page)).toHaveValue('gpt-sol')
 })

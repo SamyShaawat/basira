@@ -2,7 +2,7 @@
 import type { ProviderId } from '../core/providers'
 import type { KeyTest } from '../shared/ipc'
 
-type Fetch = (url: string, init: RequestInit) => Promise<Response>
+export type Fetch = (url: string, init: RequestInit) => Promise<Response>
 
 const bearer = (key: string) => ({ authorization: `Bearer ${key}` })
 
@@ -24,22 +24,25 @@ const checks: Record<ProviderId, { url: string; headers: (key: string) => Header
 /** The only origins the providers' session may reach. */
 export const providerOrigins = Object.values(checks).map(({ url }) => new URL(url).origin)
 
+/** A request with a key: the key test and the model list are asked for by the same rules. */
+export const ask = (id: ProviderId, url: string, key: string, fetch: Fetch) =>
+  fetch(url, {
+    headers: checks[id].headers(key),
+    // A redirect could name any host.
+    redirect: 'error',
+    cache: 'no-store',
+    credentials: 'omit',
+    signal: AbortSignal.timeout(10_000),
+  })
+
 export async function testKey(
   id: ProviderId,
   key: string | undefined,
   fetch: Fetch,
 ): Promise<KeyTest> {
   if (!key) return 'no-key'
-  const { url, headers } = checks[id]
   try {
-    const response = await fetch(url, {
-      headers: headers(key),
-      // A redirect could name any host.
-      redirect: 'error',
-      cache: 'no-store',
-      credentials: 'omit',
-      signal: AbortSignal.timeout(10_000),
-    })
+    const response = await ask(id, checks[id].url, key, fetch)
     // Only the status is used; the provider's words are never shown.
     void response.body?.cancel()
     const { status } = response
