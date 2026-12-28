@@ -1,4 +1,5 @@
 // The settings and their limits. What is stored is not trusted.
+import { localName } from './local-models'
 import { MODEL_ID, otherLine, providerIds, providers, type ProviderId } from './providers'
 
 /** The languages a summary can be written in. */
@@ -24,8 +25,10 @@ export type Settings = {
   advanced: boolean
   /** "Show metadata overlay". Nothing is drawn, on or off, as in the recorded reference. */
   overlay: boolean
-  /** The cloud AI provider, and the default model line of each. */
-  provider: ProviderId
+  /** The chosen AI provider, and the default model line of each cloud provider. */
+  provider: ProviderId | 'ollama'
+  /** The exact name of the model Ollama is to use. */
+  local: string
   /** A line, or '=' and the id of a custom model. */
   models: Record<ProviderId, string>
   custom: Custom[]
@@ -56,6 +59,7 @@ export const defaults: Settings = {
   advanced: false,
   overlay: true,
   provider: 'openai',
+  local: 'qwen3.5:2b',
   models: models((p) => p.models[0].id),
   custom: [],
   auto: false,
@@ -143,7 +147,9 @@ export function parseSettings(text: string | null): Settings {
     rate: number('rate'),
     advanced: stored.advanced === true,
     overlay: stored.overlay !== false,
-    provider: providerIds.find((id) => id === stored.provider) ?? defaults.provider,
+    provider:
+      [...providerIds, 'ollama' as const].find((id) => id === stored.provider) ?? defaults.provider,
+    local: localName(stored.local) ? stored.local : defaults.local,
     models: models((p) => {
       const id = (stored.models as Partial<Settings['models']> | null | undefined)?.[p.id]
       if (typeof id === 'string' && id.startsWith('='))

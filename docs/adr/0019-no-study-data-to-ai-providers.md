@@ -16,7 +16,7 @@ How it is built (decided in planning, not the owner's words):
 
 - The desktop's main process makes the local model calls, never the page, in a network session of their own that reaches only `http://127.0.0.1:11434`, the recorded address. No other host or address can be entered; the recorded "base URL" field is not offered. No proxy, no redirects.
 - Calls to a model on the institute's server go through the orchestrator, later.
-- Ollama can also offer models that run in Ollama's own cloud. Basira refuses them, by name and by what the service reports about them, before anything is sent. **To be verified** against current Ollama documentation in #211.
+- Ollama can also offer models that run in Ollama's own cloud. Basira refuses them, by name and by what the service reports about them, before anything is sent. **To be verified** against current Ollama documentation in #211. Note of 2026-12-28: settled in [M5-14](../slices/M5-14-local-models.md). A cloud model is recognised by a `remote_host` or `remote_model`, or a name ending in `-cloud` or `:cloud`; this trusts what Ollama reports.
 - Downloading a model makes Ollama fetch it from the internet, with no study data. The dialog says so first.
 - When the user is signed in, later, the desktop sends an audit entry to the server, as ADR 0014 says.
 
@@ -60,4 +60,4 @@ Proposed by us, following from the decision, for the owner to overrule: local Ol
 ### Risks
 
 - What a user does outside Basira is not covered, such as copying an image or a report into a provider's site.
-- **Unknown**: whether the refusal of Ollama's cloud models can be made complete; settled in #211.
+- **Unknown**: whether the refusal of Ollama's cloud models can be made complete; settled in #211. Note of 2026-12-28: it rests on what Ollama reports, so it is complete only for an honest Ollama.

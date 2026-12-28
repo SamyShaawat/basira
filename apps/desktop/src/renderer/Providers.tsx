@@ -2,6 +2,8 @@
 import { useRef, useState } from 'react'
 import { keyText, modelName, providers, type Models, type ProviderId } from '../core/providers'
 import type { Settings } from '../core/settings'
+import { catalogue } from '../core/local-models'
+import { LocalModels } from './LocalModels'
 import type { KeyList, KeyTest } from '../shared/ipc'
 
 /** What Save has to do with the keys. */
@@ -23,8 +25,8 @@ const results: Record<KeyTest, (name: string) => string> = {
 export const badKey = 'Use at most 512 characters, without accents or other special letters.'
 
 type Props = {
-  choice: Pick<Settings, 'provider' | 'models' | 'custom'>
-  onChoice: (choice: Pick<Settings, 'provider' | 'models'>) => void
+  choice: Pick<Settings, 'provider' | 'models' | 'custom' | 'local'>
+  onChoice: (choice: Partial<Pick<Settings, 'provider' | 'models' | 'local'>>) => void
   draft: KeyDraft
   onDraft: (draft: KeyDraft) => void
   /** What main has, once it has answered. */
@@ -35,7 +37,10 @@ type Props = {
 }
 
 export function Providers({ choice, onChoice, draft, onDraft, list, current, error }: Props) {
-  const { provider: id, models, custom } = choice
+  const { models, custom, local } = choice
+  // With Ollama nothing of a cloud provider is shown: any of them serves for what is worked out.
+  const id: ProviderId = choice.provider === 'ollama' ? 'openai' : choice.provider
+  const [choosing, setChoosing] = useState(false)
   const provider = providers.find((p) => p.id === id)!
   const typed = draft.typed[id] ?? ''
   const known = current?.[id]
@@ -81,26 +86,85 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
     if (mine === asked.current) setStatus(results[result](provider.name))
   }
 
+  const choose = (
+    <div className="field">
+      <label htmlFor="setting-provider">Provider:</label>
+      <select
+        id="setting-provider"
+        value={choice.provider}
+        onChange={(event) => {
+          forget()
+          setShown(false)
+          onChoice({ provider: event.target.value as Settings['provider'] })
+        }}
+      >
+        {providers.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.name}
+          </option>
+        ))}
+        <option value="ollama">Ollama</option>
+      </select>
+    </div>
+  )
+
+  if (choice.provider === 'ollama')
+    return (
+      <>
+        {choose}
+        <fieldset>
+          <legend>Ollama</legend>
+          <p className="muted">
+            Runs on this PC with Ollama. Images stay on this computer. No API key is needed.
+          </p>
+          <button type="button" className="button local-open" onClick={() => setChoosing(true)}>
+            Local models...
+          </button>
+        </fieldset>
+        <fieldset>
+          <legend>Model</legend>
+          <div className="field">
+            <label htmlFor="setting-model">Default model:</label>
+            <select
+              id="setting-model"
+              value={local}
+              onChange={(event) => onChoice({ local: event.target.value })}
+            >
+              {catalogue.map((model) => (
+                <option key={model.id} value={model.id}>
+                  {model.name} ({model.size})
+                </option>
+              ))}
+              {!catalogue.some((model) => model.id === local) && (
+                <option value={local}>{local}</option>
+              )}
+            </select>
+            <span>Model ID:</span>
+            <span className="model-id">{local}</span>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Privacy</legend>
+          <p className="muted">Nothing of a study leaves this computer.</p>
+        </fieldset>
+        {choosing && (
+          // Its keys stay here: Escape must not close the Settings window too.
+          <div onKeyDown={(event) => event.stopPropagation()}>
+            <LocalModels
+              onUse={(name) => {
+                onChoice({ local: name })
+                setChoosing(false)
+              }}
+              onClose={() => setChoosing(false)}
+            />
+          </div>
+        )}
+      </>
+    )
+
   return (
     <>
-      <div className="field">
-        <label htmlFor="setting-provider">Provider:</label>
-        <select
-          id="setting-provider"
-          value={id}
-          onChange={(event) => {
-            forget()
-            setShown(false)
-            onChoice({ models, provider: event.target.value as ProviderId })
-          }}
-        >
-          {providers.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      {choose}
       <fieldset>
         <legend>API key</legend>
         <div className="key">
@@ -154,7 +218,7 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
             id="setting-model"
             value={value}
             onChange={(event) =>
-              onChoice({ provider: id, models: { ...models, [id]: event.target.value } })
+              onChoice({ models: { ...models, [id]: event.target.value } })
             }
           >
             {provider.models.map((line) => (
@@ -198,7 +262,7 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
       <fieldset>
         <legend>Privacy</legend>
         <p className="muted">
-          Patient name, ID and birth date are never sent to a provider.{' '}
+          Nothing of a study is sent to a provider.{' '}
           {list?.memory
             ? 'This computer has no protected key store, so a key is kept only until Basira closes.'
             : 'API keys are encrypted by your operating system.'}

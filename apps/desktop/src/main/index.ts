@@ -7,6 +7,7 @@ import {
   nativeImage,
   safeStorage,
   session,
+  shell,
   utilityProcess,
   type OpenDialogOptions,
 } from 'electron'
@@ -14,6 +15,7 @@ import { isAbsolute, join } from 'node:path'
 import iconIco from '../../resources/icon.ico?asset'
 import iconPng from '../../resources/icon.png?asset'
 import { MAX_FILES } from '../core/limits'
+import { catalogue, localName, OLLAMA_ADDRESS, OLLAMA_DOWNLOAD } from '../core/local-models'
 import { keyText, providerIds, type ProviderId } from '../core/providers'
 import indexerPath from '../indexer/index?modulePath'
 import type { IndexRequest } from '../indexer/read'
@@ -26,6 +28,7 @@ import { keyStore } from './keys'
 import { appId, writeLauncher } from './launcher'
 import { modelStore } from './models'
 import { lock } from './network'
+import { ollama } from './ollama'
 import { studySession } from './open'
 import { handleProtocols, registerSchemes } from './protocols'
 import { fixedProxy } from './proxy'
@@ -182,6 +185,33 @@ function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
   )
 }
 
+function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
+  const local = ollama(fetch, (download) =>
+    BrowserWindow.getAllWindows()[0]?.webContents.send(channels.localProgress, download),
+  )
+  const none = (args: unknown[]) => args.length === 0
+  handle(ipcMain, channels.localList, pageOrigin, none, () => local.list())
+  handle(
+    ipcMain,
+    channels.localCheck,
+    pageOrigin,
+    ([name, ...rest]) => !rest.length && localName(name),
+    (name) => local.check(name as string),
+  )
+  // Only the models Basira names can be downloaded.
+  handle(
+    ipcMain,
+    channels.localDownload,
+    pageOrigin,
+    ([id, ...rest]) => !rest.length && catalogue.some((model) => model.id === id),
+    (id) => local.download(id as string),
+  )
+  handle(ipcMain, channels.localCancel, pageOrigin, none, () => local.cancel())
+  handle(ipcMain, channels.localState, pageOrigin, none, () => local.state())
+  // A fixed address: the page cannot make the system open another one.
+  handle(ipcMain, channels.localGet, pageOrigin, none, () => shell.openExternal(OLLAMA_DOWNLOAD))
+}
+
 async function lockSessions(): Promise<void> {
   // The window's session reaches the app's own schemes and, in development, the dev server
   // and DevTools.
@@ -199,6 +229,10 @@ async function lockSessions(): Promise<void> {
   // And another for the cloud AI providers, which reaches nothing else.
   const providers = session.fromPartition('providers')
   lock(providers, ({ origin }) => providerOrigins.includes(origin))
+  // And one for Ollama on this PC. It is never given the proxy.
+  const local = session.fromPartition('ollama')
+  lock(local, ({ origin }) => origin === OLLAMA_ADDRESS)
+  handleLocal((url, init) => local.fetch(url, init))
   for (const target of proxy ? [server, providers] : [])
     await target.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
   handleKeys((url, init) => providers.fetch(url, init))

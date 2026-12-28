@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The privacy sentence of the cloud providers now says that nothing of a study is sent to a provider.
 - Plan: no study data goes to a cloud AI provider; AI uses a model on this PC or, later, the institute's server. The provider settings stay (ADR 0019, which replaces the sending part of ADR 0017).
 - A CT image whose file gives no usable window now takes the default window of Settings (400/40) instead of one from its smallest to its largest value. Other modalities and colour images are unchanged.
 - Plan: cloud AI providers are on by default until the owner turns them off, institute studies included (ADR 0017).
@@ -30,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Ollama as a provider in Settings, and the Local models window: the state of Ollama on this PC, twelve listed models with download, progress and cancel, other installed models, and the choice of one. Models that Ollama runs in its cloud, or that cannot read images, are refused. No study data is sent yet.
 - Before measurements are lost, a question: "Unsaved measurements", with their number, Cancel and "Discard and continue". It is asked before the study is closed, before another one is opened (before the file dialog or the reading), and before the application ends by Exit, Ctrl+Q, its window's close button or a normal quit. Cancel keeps everything. A shutdown or sign-out of Windows does not ask.
 - Settings, with "Show advanced settings": the Analysis tab (analyze on open, representative slices, batch, delay, summary language with Arabic added, max tokens and the rest of the recorded options) and the Summary tab (measurements and key images). The values are checked and kept, and nothing uses them yet: AI analysis and summaries do not exist.
 - Settings, Viewer tab: the "Show metadata overlay" box of the recorded reference, ticked by default and kept over a restart. Nothing is drawn over the image with it on or off, as recorded.
