@@ -173,7 +173,7 @@ Flaky tests
 
 ## Gates (Definition of Done)
 
-CI runs on pull requests into `dev` only (`.github/workflows/ci.yml`). The desktop and server gates run on Linux and Windows; contract drift and licences run on Linux. The `gate` job passes only when every other job passed, and it is the check that branch protection requires. Markdown lint, relative links, the README check, the secret scan, the no-DICOM check, the parity table check and the phantom smoke test run in CI and are not part of `pnpm gate`; their scripts are in `tools/ci`. `pnpm contracts:generate` rebuilds the generated files after an API change.
+CI runs on pull requests into `dev` only (`.github/workflows/ci.yml`). The desktop and server gates run on Linux and Windows; contract drift and licences run on Linux. On each system the end-to-end tests are split into two shards, each in its own desktop job; lint, types and unit tests run in the first. The `gate` job passes only when every other job passed, and it is the check that branch protection requires. Markdown lint, relative links, the README check, the secret scan, the no-DICOM check, the parity table check and the phantom smoke test run in CI and are not part of `pnpm gate`; their scripts are in `tools/ci`. `pnpm contracts:generate` rebuilds the generated files after an API change.
 
 | Gate | Desktop and contracts (pnpm) | Services (uv) |
 |---|---|---|
