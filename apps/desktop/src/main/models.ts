@@ -94,7 +94,7 @@ export function readPage(id: ProviderId, body: unknown): { ids: string[]; next?:
   }
 }
 
-async function json(response: Response): Promise<unknown> {
+export async function json(response: Response): Promise<unknown> {
   const chunks: Uint8Array[] = []
   let size = 0
   for await (const chunk of response.body!) {

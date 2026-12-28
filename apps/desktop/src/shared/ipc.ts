@@ -19,6 +19,13 @@ export const channels = {
   removeKey: 'providers:remove',
   testKey: 'providers:test',
   providerModels: 'providers:models',
+  localList: 'local:list',
+  localCheck: 'local:check',
+  localDownload: 'local:download',
+  localCancel: 'local:cancel',
+  localState: 'local:state',
+  localProgress: 'local:progress',
+  localGet: 'local:get',
 } as const
 
 export type ServerStatus =
@@ -31,6 +38,18 @@ export type KeySave = 'stored' | 'memory' | 'failed'
 export type KeyTest = 'works' | 'refused' | 'limit' | 'error' | 'offline' | 'no-key' | 'workspace'
 /** Which providers have a key, never the keys. */
 export type KeyList = { keys: ProviderId[]; memory: boolean }
+
+/** The models of the user's Ollama. `cloud` counts those left out because they run elsewhere. */
+export type LocalList =
+  | { state: 'offline' | 'error' }
+  | { state: 'running'; models: { name: string; size: number }[]; cloud: number }
+/** Whether a model may be used. */
+export type LocalCheck = 'ok' | 'cloud' | 'no-images' | 'missing' | 'offline' | 'error'
+/** The one download there can be: bytes, and bytes a second. Null when there is none. */
+export type LocalDownload =
+  | null
+  | { model: string; state: 'running'; done: number; total: number; speed: number }
+  | { model: string; state: 'failed' }
 
 // The page sees ids, never paths.
 export type Series = { id: string; description: string; modality: string; instances: string[] }
@@ -103,4 +122,14 @@ export type Bridge = {
    * fetched first, for the providers with a stored key.
    */
   providerModels(refresh: boolean): Promise<Models>
+  localList(): Promise<LocalList>
+  localCheck(name: string): Promise<LocalCheck>
+  /** Starts downloading a model of the catalogue; false while another one is downloading. */
+  localDownload(id: string): Promise<boolean>
+  localCancel(): Promise<void>
+  localState(): Promise<LocalDownload>
+  /** Calls back when the download changes; returns the unsubscribe function. */
+  onLocalProgress(listener: (download: LocalDownload) => void): () => void
+  /** Opens Ollama's download page in the system's browser. */
+  localGet(): Promise<void>
 }

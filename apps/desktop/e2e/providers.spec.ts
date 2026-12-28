@@ -225,6 +225,7 @@ test('shows the providers first, as recorded, and works by the keyboard', async 
     'Gemini',
     'Claude',
     'OpenRouter',
+    'Ollama',
   ])
   await expect(dialog(page).getByRole('group')).toHaveCount(3)
   for (const name of ['API key', 'Model', 'Privacy'])
@@ -232,7 +233,7 @@ test('shows the providers first, as recorded, and works by the keyboard', async 
   // No switch for identifiers: they are never sent.
   await expect(privacy(page).getByRole('checkbox')).toHaveCount(0)
   await expect(privacy(page)).toHaveText(
-    'PrivacyPatient name, ID and birth date are never sent to a provider. ' +
+    'PrivacyNothing of a study is sent to a provider. ' +
       'API keys are encrypted by your operating system.',
   )
   await expect(button(page, 'Remove key')).toHaveCount(0)

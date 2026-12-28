@@ -1094,3 +1094,121 @@ dialog:has(.settings) {
   outline: 2px solid var(--focus);
   outline-offset: -1px;
 }
+
+.button.local-open {
+  margin: 0 0 10px;
+  background: var(--surface);
+}
+
+/* The Local models window, over Settings: the list of models takes the room that is left. */
+dialog:has(> .local) {
+  max-width: calc(100vw - 40px);
+}
+
+/* The title and the buttons keep their room in a low window: the middle shrinks and scrolls.
+   Only while open, so that a closed dialog stays hidden. */
+dialog[open]:has(> .local) {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog:has(> .local) > :not(.local) {
+  flex: none;
+}
+
+.local {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(620px, calc(100vw - 42px));
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 14px 0;
+  /* A model's name can be 128 characters: it does not widen the window. */
+  overflow-wrap: anywhere;
+}
+
+.local > * {
+  flex: none;
+}
+
+.local h3 {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.local .box {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.local .inline-link {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.local-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.local > .local-list {
+  flex: 1 1 auto;
+  min-height: 130px;
+  overflow: auto;
+}
+
+.local-list li {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.local-list li > p,
+.local-list li > progress {
+  grid-column: 1 / -1;
+}
+
+.local-list progress {
+  width: 100%;
+  accent-color: var(--focus);
+}
+
+.local-list span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.local .button {
+  margin: 0;
+  background: var(--surface);
+}
+
+.local .button[aria-disabled='true'],
+.dialog-actions button[aria-disabled='true'] {
+  color: var(--off);
+}
+
+.settings .local select {
+  height: auto;
+  padding: 4px;
+}
+
+.local [role='alert'] {
+  color: var(--danger);
+}
+
+.dialog-actions .first {
+  margin-left: 0;
+}
+
+.dialog-actions .last {
+  margin-left: auto;
+}

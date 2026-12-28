@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import { channels, type Bridge } from '../shared/ipc'
+import { channels, type Bridge, type LocalDownload } from '../shared/ipc'
 
 // One function per channel. The page never gets ipcRenderer itself.
 const bridge: Bridge = {
@@ -31,5 +31,16 @@ const bridge: Bridge = {
   testKey: (provider, key) =>
     ipcRenderer.invoke(channels.testKey, provider, ...(key === undefined ? [] : [key])),
   providerModels: (refresh) => ipcRenderer.invoke(channels.providerModels, refresh),
+  localList: () => ipcRenderer.invoke(channels.localList),
+  localCheck: (name) => ipcRenderer.invoke(channels.localCheck, name),
+  localDownload: (id) => ipcRenderer.invoke(channels.localDownload, id),
+  localCancel: () => ipcRenderer.invoke(channels.localCancel),
+  localState: () => ipcRenderer.invoke(channels.localState),
+  onLocalProgress: (listener) => {
+    const forward = (_event: IpcRendererEvent, download: LocalDownload) => listener(download)
+    ipcRenderer.on(channels.localProgress, forward)
+    return () => void ipcRenderer.removeListener(channels.localProgress, forward)
+  },
+  localGet: () => ipcRenderer.invoke(channels.localGet),
 }
 contextBridge.exposeInMainWorld('basira', bridge)

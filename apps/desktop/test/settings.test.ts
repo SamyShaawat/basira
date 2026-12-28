@@ -9,6 +9,7 @@ test('reads what was stored', () => {
     advanced: true,
     overlay: false,
     provider: 'gemini',
+    local: 'llava:7b',
     models: { ...defaults.models, gemini: '=gemini-9-mine' },
     custom: [{ provider: 'gemini', name: 'Mine', model: 'gemini-9-mine' }],
     auto: true,
@@ -152,4 +153,15 @@ test('reads a known summary language, and keeps the rest of an older text', () =
     expect(read({ language }).language, String(language)).toBe('en')
   const older = { width: 1500, center: -600, rate: 30, advanced: true, overlay: false }
   expect(read(older)).toEqual({ ...defaults, ...older })
+})
+
+test('takes Ollama as the provider, and only the name of a model of this PC', () => {
+  expect(read({ provider: 'ollama', local: 'llava:7b' })).toMatchObject({
+    provider: 'ollama',
+    local: 'llava:7b',
+  })
+  expect(read({}).local).toBe('qwen3.5:2b')
+  for (const local of ['a:cloud', 'a:1b-cloud', 'a b', '', 7, null])
+    expect(read({ local }).local, String(local)).toBe('qwen3.5:2b')
+  expect(read({ provider: 'other' }).provider).toBe('openai')
 })
