@@ -101,6 +101,8 @@ After the review's corrections (CSS, the fit test, README and screenshots):
 | `e2e/settings.spec.ts`, `e2e/providers.spec.ts`, `e2e/unsaved.spec.ts` | pass, 105 tests, 1 skipped |
 | markdownlint, link, README, parity and no-DICOM checks, `git diff --check` | pass |
 
+In CI on 2026-12-28, job `desktop (windows-2025, 1)`, one test failed: "drops an unfinished region when the image changes" (`regions.spec.ts`). The first image still showed "Loading image..." after 5 s, and the page had been read only 3 times in that time; the same test passed on Linux, and this slice does not touch the viewer. A stalled runner is the likely cause, not proven; the default wait of an `expect` in the e2e tests is now 15 s, with no retries.
+
 With the old height rule, "stays readable and fits" failed: the window's content was 12px higher than the window.
 
 Each guard was broken alone, a test was seen to fail, and the source was restored.
