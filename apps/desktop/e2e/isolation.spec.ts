@@ -114,6 +114,9 @@ test('SP-01: the page has no Node and reaches no server', async ({ page }) => {
     'localState',
     'onLocalProgress',
     'localGet',
+    'localTest',
+    'localStopTest',
+    'onLocalTestText',
   ])
 
   const server = await serve()

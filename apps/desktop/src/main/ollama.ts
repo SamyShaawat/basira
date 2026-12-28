@@ -1,13 +1,32 @@
 // The user's own Ollama on this PC. What it answers is not trusted, and its own words are never
 // shown or logged.
 import { cloudName, localName, OLLAMA_ADDRESS } from '../core/local-models'
-import type { LocalCheck, LocalDownload, LocalList } from '../shared/ipc'
+import type { LocalCheck, LocalDownload, LocalList, LocalTest } from '../shared/ipc'
 import type { Fetch } from './key-test'
 import { json } from './models'
 
 /** One line of a download's progress, and the layers of one model, at most. */
 export const MAX_LINE = 1024 * 1024
 const MAX_LAYERS = 1000
+/** An answer of a model, in characters. A longer one is cut off there. */
+export const MAX_ANSWER = 64 * 1024
+/** All that a test sends: nothing of a study. */
+const TEST = 'Reply with one short sentence to say that you are ready.'
+
+type Refusal = Exclude<LocalCheck, 'ok'>
+export type Message = { role: 'system' | 'user' | 'assistant'; content: string }
+export type Answer =
+  | { state: 'done'; text: string; cut: boolean }
+  | { state: 'stopped' }
+  | { state: 'failed'; reason: Refusal }
+type Options = {
+  /** Whether a model that can think should. */
+  think?: boolean
+  tokens: number
+  signal: AbortSignal
+  /** The answer so far. */
+  onText: (text: string) => void
+}
 
 const field = (value: unknown, name: string) =>
   (value as Record<string, unknown> | null | undefined)?.[name]
@@ -41,8 +60,15 @@ async function* lines(body: ReadableStream<Uint8Array>) {
   if (rest) yield rest
 }
 
-/** `changed` is told the download's state: at once when it starts or ends, else a few times a second. */
-export function ollama(fetch: Fetch, changed: (download: LocalDownload) => void) {
+/**
+ * `changed` is told the download's state: at once when it starts or ends, else a few times a
+ * second. `wrote` is told a test's answer so far, at the same pace.
+ */
+export function ollama(
+  fetch: Fetch,
+  changed: (download: LocalDownload) => void,
+  wrote: (text: string) => void = () => {},
+) {
   const ask = (path: string, signal: AbortSignal, body?: object) =>
     fetch(`${OLLAMA_ADDRESS}${path}`, {
       ...(body && {
@@ -104,7 +130,121 @@ export function ollama(fetch: Fetch, changed: (download: LocalDownload) => void)
     throw new Error('ended early')
   }
 
+  /** Whether the model may be used, and whether it can think: one request for both. */
+  async function show(name: string, stop?: AbortSignal) {
+    const no = (result: LocalCheck) => ({ result, thinks: false, values: undefined })
+    if (!localName(name)) return no('error')
+    const limit = AbortSignal.timeout(10_000)
+    const signal = stop ? AbortSignal.any([stop, limit]) : limit
+    let response: Response | undefined
+    try {
+      response = await ask('/api/show', signal, { model: name })
+      if (!response.ok) {
+        void response.body?.cancel()
+        return no(response.status === 404 ? 'missing' : 'error')
+      }
+      const body = await json(response)
+      if (remote(body)) return no('cloud')
+      const can = field(body, 'capabilities')
+      if (!Array.isArray(can) || !can.includes('vision')) return no('no-images')
+      // Some models also list what `think` may be: booleans, or names of levels.
+      const values = field(field(body, 'thinking'), 'values')
+      return { result: 'ok' as const, thinks: can.includes('thinking'), values }
+    } catch {
+      return no(!response || limit.aborted ? 'offline' : 'error')
+    }
+  }
+
+  /**
+   * One answer of a model on this PC. The model is checked first, each time (ADR 0019). There is no
+   * time limit: loading a model can take minutes.
+   */
+  async function chat(
+    model: string,
+    messages: Message[],
+    { think = false, tokens, signal, onText }: Options,
+  ): Promise<Answer> {
+    const { result, thinks, values } = await show(model, signal)
+    if (signal.aborted) return { state: 'stopped' }
+    if (result !== 'ok') return { state: 'failed', reason: result }
+    // Ends the transfer also where the answer is left half way.
+    const left = new AbortController()
+    let response: Response | undefined
+    let text = ''
+    try {
+      response = await ask('/api/chat', AbortSignal.any([signal, left.signal]), {
+        model,
+        messages,
+        stream: true,
+        // Ollama refuses `think` for a model that cannot, or that does not take this value.
+        ...(thinks && (!Array.isArray(values) || values.includes(think)) && { think }),
+        options: { num_predict: tokens },
+      })
+      if (!response.ok)
+        return { state: 'failed', reason: response.status === 404 ? 'missing' : 'error' }
+      for await (const line of lines(response.body!)) {
+        if (!line.trim()) continue
+        const event: unknown = JSON.parse(line)
+        if (field(event, 'error')) throw new Error('failed')
+        // What the model thinks is not part of its answer.
+        const piece = field(field(event, 'message'), 'content')
+        if (typeof piece === 'string' && piece) {
+          text += piece
+          if (text.length > MAX_ANSWER)
+            return { state: 'done', text: text.slice(0, MAX_ANSWER), cut: true }
+          onText(text)
+        }
+        if (field(event, 'done') === true)
+          return { state: 'done', text, cut: field(event, 'done_reason') === 'length' }
+      }
+      // Without that line the answer is not complete, also with a status of 200.
+      throw new Error('ended early')
+    } catch {
+      if (signal.aborted) return { state: 'stopped' }
+      return { state: 'failed', reason: response ? 'error' : 'offline' }
+    } finally {
+      left.abort()
+    }
+  }
+
+  /** The test that runs; there is one at a time. */
+  let testing: AbortController | undefined
+
   return {
+    chat,
+
+    async test(model: string): Promise<LocalTest> {
+      if (testing) throw new Error('refused')
+      const mine = (testing = new AbortController())
+      const start = Date.now()
+      let latest: string | undefined
+      let timer: NodeJS.Timeout | undefined
+      const flush = () => {
+        clearTimeout(timer)
+        timer = undefined
+        // Nothing of a stopped test reaches the page: it may be showing the next one.
+        if (latest !== undefined && testing === mine) wrote(latest)
+        latest = undefined
+      }
+      const answer = await chat(model, [{ role: 'user', content: TEST }], {
+        tokens: 200,
+        signal: mine.signal,
+        onText: (text) => {
+          latest = text
+          timer ??= setTimeout(flush, 250)
+        },
+      })
+      flush()
+      if (testing === mine) testing = undefined
+      return answer.state === 'done' ? { ...answer, seconds: (Date.now() - start) / 1000 } : answer
+    },
+
+    /** Ends the transfer, so that the model does not go on writing for nobody. */
+    stopTest(): void {
+      testing?.abort()
+      testing = undefined
+    },
+
     async list(): Promise<LocalList> {
       const signal = AbortSignal.timeout(10_000)
       let response: Response | undefined
@@ -121,24 +261,7 @@ export function ollama(fetch: Fetch, changed: (download: LocalDownload) => void)
       }
     },
 
-    async check(name: string): Promise<LocalCheck> {
-      if (!localName(name)) return 'error'
-      const signal = AbortSignal.timeout(10_000)
-      let response: Response | undefined
-      try {
-        response = await ask('/api/show', signal, { model: name })
-        if (!response.ok) {
-          void response.body?.cancel()
-          return response.status === 404 ? 'missing' : 'error'
-        }
-        const body = await json(response)
-        if (remote(body)) return 'cloud'
-        const can = field(body, 'capabilities')
-        return Array.isArray(can) && can.includes('vision') ? 'ok' : 'no-images'
-      } catch {
-        return !response || signal.aborted ? 'offline' : 'error'
-      }
-    },
+    check: async (name: string): Promise<LocalCheck> => (await show(name)).result,
 
     /** One at a time, for as long as it takes. */
     download(model: string): boolean {

@@ -456,7 +456,7 @@ Each has its own branch, wireframes and tests, and is marked "improvement". I7 i
 | I4 | Write-back to source systems | MEAS-12 | M10, institute approval | Write confirmation | SR validates; drafts reach the report system only after approval | Wrong patient write: confirmation, audit, separate security review |
 | I5 | Arabic and right-to-left interface | SET-03 | M10 | Mirrored screens | No clipped text; images not mirrored | Layout breakage: logical CSS from the start |
 | I6 | Zip archives | IMP-09 | M10 | Open options | Opens with the same summary as folders | Zip traversal and bombs: limits |
-| I7 | Cloud provider settings | ORC-16 | M5, ADR 0019 accepted; after M10 unless the owner says otherwise | Provider settings | No study data reaches a provider: only the key test and the model list request, with the key; no cloud provider can be chosen for an analysis | A later change sends study data: PT-123 with a fake provider |
+| I7 | Cloud provider settings | ORC-16 | M5, ADR 0019 accepted; after M10 unless the owner says otherwise | Provider settings | No study data reaches a provider: only the key test and the model list request, with the key; a cloud provider can be selected, but no analysis, chat or summary runs with it | A later change sends study data: PT-123 with a fake provider |
 
 ## Merged rebuild brief
 

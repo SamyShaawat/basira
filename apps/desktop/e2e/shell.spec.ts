@@ -92,8 +92,11 @@ test('shows the start page with what does not work yet disabled', async ({ page 
   await expect(page.getByText('No study open')).toBeVisible()
   await expect(page.getByText('Observations: 0')).toBeVisible()
   await expect(page.getByText('Ready', { exact: true })).toBeVisible()
+  // The model's button works, and names the chosen model.
+  await expect(
+    page.getByRole('button', { name: 'Needs key · GPT-6.3 Astra', exact: true }),
+  ).toBeEnabled()
   for (const name of [
-    'No AI model',
     'Tour',
     'Take the guided tour',
   ])

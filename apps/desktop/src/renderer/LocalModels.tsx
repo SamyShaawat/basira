@@ -5,7 +5,7 @@ import { catalogue, OLLAMA_ADDRESS } from '../core/local-models'
 import type { LocalCheck, LocalDownload, LocalList } from '../shared/ipc'
 import { Dialog } from './Dialog'
 
-const refusals: Record<Exclude<LocalCheck, 'ok'>, (name: string) => string> = {
+export const refusals: Record<Exclude<LocalCheck, 'ok'>, (name: string) => string> = {
   cloud: (name) => `${name} runs in Ollama's cloud, so Basira does not use it.`,
   'no-images': (name) => `${name} cannot read images.`,
   missing: (name) => `${name} is not installed any more. Click Refresh.`,

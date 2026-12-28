@@ -12,7 +12,7 @@ export type KeyDraft = {
   removed: Partial<Record<ProviderId, boolean>>
 }
 
-const results: Record<KeyTest, (name: string) => string> = {
+export const results: Record<KeyTest, (name: string) => string> = {
   works: (name) => `${name} accepted the key.`,
   refused: (name) => `${name} refused this key.`,
   limit: (name) => `${name} says a limit is reached. Try again later.`,
@@ -20,6 +20,64 @@ const results: Record<KeyTest, (name: string) => string> = {
   offline: (name) => `No answer from ${name}. Check the network connection.`,
   'no-key': () => 'Enter an API key first.',
   workspace: () => 'This key covers a whole organization. Use a key made for one workspace.',
+}
+
+/**
+ * A cloud provider's models: the choices and the one that stands. For this tab and the panel beside
+ * the viewer. `current` is the exact model of each line, as main last knew it.
+ */
+export function cloudModels(
+  id: ProviderId,
+  models: Settings['models'],
+  custom: Settings['custom'],
+  current: Models | undefined,
+) {
+  const provider = providers.find((p) => p.id === id)!
+  const known = current?.[id]
+  const exact = (line: (typeof provider.models)[number]) => known?.[line.id] ?? line.model
+  // The families that are none of our lines, as main sorted them.
+  const others = Object.entries(known ?? {}).filter(([line]) => line.startsWith('+'))
+  const recommended = provider.models[0]
+  const own = provider.models.find((line) => line.id === models[id])
+  const other = others.find(([line]) => line === models[id])
+  const mine = custom.filter((c) => c.provider === id)
+  const added = mine.find((c) => `=${c.model}` === models[id])
+  // The choice is kept, but while the list does not hold it the recommended line stands in.
+  const gone = !!known && !own && !other && !added
+  const value = own || other || added ? models[id] : recommended.id
+  const modelId = added?.model ?? other?.[1] ?? exact(own ?? recommended)
+  const chosen = own ?? recommended
+  /** The model's name alone, as the top bar shows it. */
+  const name =
+    added?.name ?? other?.[1] ?? modelName(chosen, exact(chosen)).replace(' (recommended)', '')
+  const options = (
+    <>
+      {provider.models.map((line) => (
+        <option key={line.id} value={line.id}>
+          {modelName(line, exact(line))}
+        </option>
+      ))}
+      {mine.length > 0 && (
+        <optgroup label="Custom models">
+          {mine.map((c) => (
+            <option key={c.model} value={`=${c.model}`}>
+              {c.name}
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {others.length > 0 && (
+        <optgroup label={`Also offered by ${provider.name}`}>
+          {others.map(([line, model]) => (
+            <option key={line} value={line}>
+              {model}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </>
+  )
+  return { provider, value, modelId, added, other, gone, recommended, exact, name, options }
 }
 
 export const badKey = 'Use at most 512 characters, without accents or other special letters.'
@@ -41,21 +99,9 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
   // With Ollama nothing of a cloud provider is shown: any of them serves for what is worked out.
   const id: ProviderId = choice.provider === 'ollama' ? 'openai' : choice.provider
   const [choosing, setChoosing] = useState(false)
-  const provider = providers.find((p) => p.id === id)!
+  const { provider, value, modelId, added, other, gone, recommended, exact, options } =
+    cloudModels(id, models, custom, current)
   const typed = draft.typed[id] ?? ''
-  const known = current?.[id]
-  const exact = (line: (typeof provider.models)[number]) => known?.[line.id] ?? line.model
-  // The families that are none of our lines, as main sorted them.
-  const others = Object.entries(known ?? {}).filter(([line]) => line.startsWith('+'))
-  const recommended = provider.models[0]
-  const own = provider.models.find((line) => line.id === models[id])
-  const other = others.find(([line]) => line === models[id])
-  const mine = custom.filter((c) => c.provider === id)
-  const added = mine.find((c) => `=${c.model}` === models[id])
-  // The choice is kept, but while the list does not hold it the recommended line stands in.
-  const gone = !!known && !own && !other && !added
-  const value = own || other || added ? models[id] : recommended.id
-  const modelId = added?.model ?? other?.[1] ?? exact(own ?? recommended)
   const stored = !draft.removed[id] && !!list?.keys.includes(id)
   const [shown, setShown] = useState(false)
   const [status, setStatus] = useState('')
@@ -221,29 +267,7 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
               onChoice({ models: { ...models, [id]: event.target.value } })
             }
           >
-            {provider.models.map((line) => (
-              <option key={line.id} value={line.id}>
-                {modelName(line, exact(line))}
-              </option>
-            ))}
-            {mine.length > 0 && (
-              <optgroup label="Custom models">
-                {mine.map((c) => (
-                  <option key={c.model} value={`=${c.model}`}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {others.length > 0 && (
-              <optgroup label={`Also offered by ${provider.name}`}>
-                {others.map(([line, model]) => (
-                  <option key={line} value={line}>
-                    {model}
-                  </option>
-                ))}
-              </optgroup>
-            )}
+            {options}
           </select>
           <span>Model ID:</span>
           <span className="model-id">{modelId}</span>

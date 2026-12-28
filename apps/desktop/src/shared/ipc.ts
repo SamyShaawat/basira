@@ -26,6 +26,9 @@ export const channels = {
   localState: 'local:state',
   localProgress: 'local:progress',
   localGet: 'local:get',
+  localTest: 'local:test',
+  localStopTest: 'local:stop-test',
+  localTestText: 'local:test-text',
 } as const
 
 export type ServerStatus =
@@ -50,6 +53,12 @@ export type LocalDownload =
   | null
   | { model: string; state: 'running'; done: number; total: number; speed: number }
   | { model: string; state: 'failed' }
+
+/** What a test of a model ends with. `cut`: the answer was cut off at its limit. */
+export type LocalTest =
+  | { state: 'done'; text: string; seconds: number; cut: boolean }
+  | { state: 'stopped' }
+  | { state: 'failed'; reason: Exclude<LocalCheck, 'ok'> }
 
 // The page sees ids, never paths.
 export type Series = { id: string; description: string; modality: string; instances: string[] }
@@ -132,4 +141,9 @@ export type Bridge = {
   onLocalProgress(listener: (download: LocalDownload) => void): () => void
   /** Opens Ollama's download page in the system's browser. */
   localGet(): Promise<void>
+  /** Sends the model one short message with nothing of a study; refused while a test runs. */
+  localTest(name: string): Promise<LocalTest>
+  localStopTest(): Promise<void>
+  /** Calls back with the test's answer so far; returns the unsubscribe function. */
+  onLocalTestText(listener: (text: string) => void): () => void
 }
