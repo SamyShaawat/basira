@@ -252,12 +252,12 @@ test('follows the screen under a resting pointer: images, zoom, Fit and size', a
 
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700))
   await page.waitForFunction(() => innerWidth === 1024)
-  // The area kept its top left corner: the pointer's place in it is the same.
-  expect((await area(page).boundingBox())!.x).toBe(box.x)
+  // The tool bar wraps here, so the area starts lower: the resting pointer has another place in it.
   const small = (await area(page).boundingBox())!
-  expect(small.y).toBe(box.y)
+  expect(small.x).toBe(box.x)
+  expect(small.y).toBeGreaterThan(box.y)
   const resized = await fitted(page, spacing)
-  const [x, y] = under(resized)
+  const [x, y] = under({ ...resized, top: resized.top + small.y - box.y })
   expect([x, y]).not.toEqual([40, 24])
   if (x >= 0 && x < SIZE && y >= 0 && y < SIZE) await on(1, x, y)
   else await expect(readout(page)).toHaveText(HINT)

@@ -38,7 +38,7 @@ export const labels = (page: Page) => area(page).locator('.drawings text')
 export const readout = (page: Page) => page.locator('.readout')
 /** The line under the playback bar with nothing to show. */
 export const HINT = 'Point at the image to see the position and value.'
-export const announced = (page: Page) => page.locator('.announce')
+export const announced = (page: Page) => page.locator('.viewer .announce')
 export const playback = (page: Page) => page.getByRole('group', { name: 'Playback' })
 export const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
 

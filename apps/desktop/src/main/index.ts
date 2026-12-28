@@ -186,9 +186,20 @@ function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
 }
 
 function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
-  const local = ollama(fetch, (download) =>
-    BrowserWindow.getAllWindows()[0]?.webContents.send(channels.localProgress, download),
+  const send = (channel: string, value: unknown) =>
+    BrowserWindow.getAllWindows()[0]?.webContents.send(channel, value)
+  const local = ollama(
+    fetch,
+    (download) => send(channels.localProgress, download),
+    (text) => send(channels.localTestText, text),
   )
+  // A test ends with its page: closed, or loaded again.
+  app.on('web-contents-created', (_event, contents) => {
+    contents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
+      if (isMainFrame && !isSameDocument) local.stopTest()
+    })
+    contents.on('destroyed', () => local.stopTest())
+  })
   const none = (args: unknown[]) => args.length === 0
   handle(ipcMain, channels.localList, pageOrigin, none, () => local.list())
   handle(
@@ -210,6 +221,15 @@ function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
   handle(ipcMain, channels.localState, pageOrigin, none, () => local.state())
   // A fixed address: the page cannot make the system open another one.
   handle(ipcMain, channels.localGet, pageOrigin, none, () => shell.openExternal(OLLAMA_DOWNLOAD))
+  // The page names the model and nothing else: what is sent is main's own.
+  handle(
+    ipcMain,
+    channels.localTest,
+    pageOrigin,
+    ([name, ...rest]) => !rest.length && localName(name),
+    (name) => local.test(name as string),
+  )
+  handle(ipcMain, channels.localStopTest, pageOrigin, none, () => local.stopTest())
 }
 
 async function lockSessions(): Promise<void> {

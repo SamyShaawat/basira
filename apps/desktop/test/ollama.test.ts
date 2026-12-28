@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { catalogue, cloudName, localName } from '../src/core/local-models'
-import { MAX_LINE, ollama, readList } from '../src/main/ollama'
+import { MAX_ANSWER, MAX_LINE, ollama, readList } from '../src/main/ollama'
 import type { LocalDownload } from '../src/shared/ipc'
 
 test('offers twelve models of this PC', () => {
@@ -143,4 +143,89 @@ test('adds up the parts of a download, and never more than a part holds', async 
   } finally {
     vi.useRealTimers()
   }
+})
+
+/** A chat with a fake that answers /api/show with these capabilities and /api/chat with `body`. */
+async function chatted(
+  body: BodyInit,
+  { can = ['vision'], think = false, thinking = undefined as object | undefined } = {},
+) {
+  const sent: unknown[] = []
+  const written: string[] = []
+  const local = ollama(
+    async (url, init) => {
+      sent.push(JSON.parse(String(init!.body)))
+      return url.endsWith('/api/show')
+        ? reply({ capabilities: can, thinking })
+        : new Response(body)
+    },
+    () => {},
+  )
+  const answer = await local.chat('a:1b', [{ role: 'user', content: 'hi' }], {
+    think,
+    tokens: 5,
+    signal: new AbortController().signal,
+    onText: (text) => written.push(text),
+  })
+  return { answer, sent, written }
+}
+
+const piece = (content: string) => `${JSON.stringify({ message: { content }, done: false })}\n`
+const last = '{"message":{"content":""},"done":true,"done_reason":"stop"}'
+
+test('reads an answer up to the line that says it is done', async () => {
+  const thinking = '{"message":{"thinking":"hm","content":""},"done":false}\n'
+  const { answer, written } = await chatted(`${thinking}${piece('a')}\n${piece('b')}${last}`)
+  expect(answer).toEqual({ state: 'done', text: 'ab', cut: false })
+  expect(written).toEqual(['a', 'ab'])
+  const short = `${piece('a')}{"done":true,"done_reason":"length"}\n`
+  expect((await chatted(short)).answer).toEqual({ state: 'done', text: 'a', cut: true })
+
+  const failed = { state: 'failed', reason: 'error' }
+  for (const body of ['', piece('a'), `{"error":"words"}\n${last}`, `words\n${last}`, `{"done":"true"}`])
+    expect((await chatted(body)).answer, body).toEqual(failed)
+  expect((await chatted('x'.repeat(MAX_LINE + 1))).answer).toEqual(failed)
+
+  const full = await chatted(`${piece('x'.repeat(MAX_ANSWER))}${last}`)
+  expect(full.answer).toMatchObject({ state: 'done', cut: false })
+  const over = await chatted(`${piece('x'.repeat(MAX_ANSWER))}${piece('y')}`)
+  expect(over.answer).toEqual({ state: 'done', text: 'x'.repeat(MAX_ANSWER), cut: true })
+})
+
+test('says `think` only to a model that can think', async () => {
+  const body = { model: 'a:1b', messages: [{ role: 'user', content: 'hi' }], stream: true }
+  const options = { num_predict: 5 }
+  expect((await chatted(last)).sent[1]).toEqual({ ...body, options })
+  expect((await chatted(last, { think: true })).sent[1]).toEqual({ ...body, options })
+  const can = ['vision', 'thinking']
+  expect((await chatted(last, { can })).sent[1]).toEqual({ ...body, think: false, options })
+  expect((await chatted(last, { can, think: true })).sent[1]).toEqual({
+    ...body,
+    think: true,
+    options,
+  })
+  // A model that lists its values gets only one of them.
+  const levels = { values: ['low', 'medium', 'high'], default: 'medium' }
+  expect((await chatted(last, { can, thinking: levels })).sent[1]).toEqual({ ...body, options })
+  const flags = { values: [true, false], default: true }
+  expect((await chatted(last, { can, thinking: flags })).sent[1]).toEqual({
+    ...body,
+    think: false,
+    options,
+  })
+})
+
+test('says that a stopped answer was stopped, and asks no more', async () => {
+  const stop = new AbortController()
+  const fetch = vi.fn(async () => {
+    stop.abort()
+    throw new Error('aborted')
+  })
+  const answer = await ollama(fetch, () => {}).chat('a:1b', [], {
+    tokens: 5,
+    signal: stop.signal,
+    onText: () => {},
+  })
+  expect(answer).toEqual({ state: 'stopped' })
+  expect(fetch).toHaveBeenCalledOnce()
 })

@@ -12,6 +12,8 @@
 
 No study data (images, report text, tool results, study context, measurements, chat about a study) goes to any cloud AI provider: OpenAI, Gemini, Claude, OpenRouter, or a custom endpoint outside the PC and the institute, for local, sample and institute studies alike. AI analysis, chat and summaries use a model on the user's PC (Ollama) or, once it exists, the institute's own server. The cloud provider settings that exist (keys, key test, model lists, custom models) stay for now: they send the key and nothing of a study, and a cloud provider cannot be chosen for an analysis.
 
+Note of 2026-12-28 (owner): the panel beside the viewer lists every provider, like the original, so a cloud provider can be selected there. No analysis, chat or summary runs with it, and nothing of a study is sent to it; its "Test model" is the key test ([R6-1](../slices/R6-1-model-connection.md)). The rule above is unchanged.
+
 How it is built (decided in planning, not the owner's words):
 
 - The desktop's main process makes the local model calls, never the page, in a network session of their own that reaches only `http://127.0.0.1:11434`, the recorded address. No other host or address can be entered; the recorded "base URL" field is not offered. No proxy, no redirects.

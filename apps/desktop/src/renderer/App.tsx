@@ -1,8 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { catalogue } from '../core/local-models'
+import type { Models, ProviderId } from '../core/providers'
+import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
+import { about, AnalyzePanel } from './AnalyzePanel'
 import { Message, Progress, Unsaved, type Notice } from './Dialog'
+import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
+import { cloudModels } from './Providers'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { SeriesPanel } from './SeriesPanel'
@@ -21,6 +27,7 @@ export function App() {
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
   const [saved, setSaved] = useState(settings)
   const [showSettings, setShowSettings] = useState(false)
+  const [showLocal, setShowLocal] = useState(false)
   const [open, setOpen] = useState<Open>(null)
   // The one tab stop of the menu bar.
   const [current, setCurrent] = useState(0)
@@ -46,6 +53,32 @@ export function App() {
   const study = studies.find((s) => s.series.some((x) => x.id === selected))
   const series = study?.series.find((x) => x.id === selected)
   const images = series?.instances.length ?? 0
+
+  /** Which providers have a key, and the exact model of each line. Neither asks a provider. */
+  const [keys, setKeys] = useState<ProviderId[]>()
+  const [models, setModels] = useState<Models>()
+  const readModels = () => void window.basira.providerModels(false).then(setModels)
+  // Also after Settings, which can save or remove a key. With Ollama no key is looked at.
+  const cloud = saved.provider === 'ollama' ? undefined : saved.provider
+  useEffect(() => {
+    if (showSettings || !cloud) return
+    readModels()
+    void window.basira.providerKeys().then(({ keys }) => setKeys(keys))
+  }, [showSettings, cloud])
+
+  const chosen = cloud && cloudModels(cloud, saved.models, saved.custom, models)
+  const modelLabel = !chosen
+    ? (catalogue.find(({ id }) => id === saved.local)?.name ?? saved.local)
+    : (keys && !keys.includes(chosen.provider.id) ? 'Needs key · ' : '') + chosen.name
+  // As the recorded tooltip is built: the provider, the panel's note, what a click does.
+  const modelTip = `${chosen?.provider.name ?? 'Ollama'}: ${about(chosen?.provider.name)} Click to change the model.`
+
+  /** Stored at once: the panel and Local models have no Save. */
+  function choose(change: Partial<Values>) {
+    const next = { ...saved, ...change }
+    keep(next)
+    setSaved(next)
+  }
 
   /** Finished measurements of all images of the open study: what closing it would lose. */
   const unsaved = Object.values(measurements).reduce((sum, history) => sum + history.now.length, 0)
@@ -309,8 +342,13 @@ export function App() {
               ? 'Sample study · synthetic CT, X-ray and MRI'
               : study.description || 'Unnamed study'}
         </span>
-        <button type="button" className="button model" disabled>
-          No AI model
+        <button
+          type="button"
+          className="button model"
+          title={modelTip}
+          onClick={() => setShowSettings(true)}
+        >
+          {modelLabel}
         </button>
         <button type="button" className="button" disabled>
           Tour
@@ -335,6 +373,15 @@ export function App() {
             measurements={measurements}
             onMeasurements={setMeasurements}
           />
+          <AnalyzePanel
+            settings={saved}
+            onChoice={choose}
+            models={models}
+            onModels={readModels}
+            hasKey={!!cloud && !!keys?.includes(cloud)}
+            onSettings={() => setShowSettings(true)}
+            onLocalModels={() => setShowLocal(true)}
+          />
         </div>
       ) : (
         <StartPage
@@ -356,6 +403,15 @@ export function App() {
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
       {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
+      {showLocal && (
+        <LocalModels
+          onUse={(name) => {
+            choose({ local: name })
+            setShowLocal(false)
+          }}
+          onClose={() => setShowLocal(false)}
+        />
+      )}
       {showSettings && (
         <Settings
           settings={saved}

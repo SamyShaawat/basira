@@ -17,6 +17,10 @@
   --pill: #f8fafc;
   --danger: #b42318;
   --focus: #2563eb;
+  /* The recorded amber of a note. */
+  --warn: #9a4a08;
+  --warn-page: #fff9ec;
+  --warn-line: #fbdc8e;
 }
 
 :root[data-theme='dark'] {
@@ -35,6 +39,9 @@
   --pill: #172033;
   --danger: #fca5a5;
   --focus: #3b82f6;
+  --warn: #fcd34d;
+  --warn-page: #2a2112;
+  --warn-line: #6b5016;
 }
 
 * {
@@ -248,8 +255,11 @@ button:focus-visible {
 }
 
 .model {
+  max-width: 240px;
   height: 34px;
   margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border-radius: 14px;
   background: var(--pill);
 }
@@ -880,7 +890,7 @@ dialog:has(.settings) {
 }
 
 /* In a low window a high panel scrolls. */
-[role='tabpanel'] {
+.panels > [role='tabpanel'] {
   grid-area: 1 / 1;
   max-height: calc(100vh - 192px);
   overflow-y: auto;
@@ -888,7 +898,7 @@ dialog:has(.settings) {
 }
 
 /* Keeps its place, but not for the keyboard or a screen reader. */
-[role='tabpanel'][hidden] {
+.panels > [role='tabpanel'][hidden] {
   display: block;
   visibility: hidden;
 }
@@ -911,7 +921,8 @@ dialog:has(.settings) {
 }
 
 .settings input,
-.settings select {
+.settings select,
+.analyze select {
   height: 35px;
   padding: 0 10px;
   border: 1px solid var(--border);
@@ -1196,9 +1207,15 @@ dialog:has(> .local) > :not(.local) {
   color: var(--off);
 }
 
-.settings .local select {
+/* Also where the window is not over Settings. */
+.local select {
   height: auto;
   padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
 }
 
 .local [role='alert'] {
@@ -1211,4 +1228,136 @@ dialog:has(> .local) > :not(.local) {
 
 .dialog-actions .last {
   margin-left: auto;
+}
+
+/* The panel beside the viewer. The tabs stay; what is under them scrolls. */
+.analyze {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 340px;
+  border-left: 4px solid var(--line);
+}
+
+/* Four tabs in 340px; in the narrow panel they wrap. */
+.analyze [role='tablist'] {
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 8px 8px 0;
+}
+
+.analyze [role='tab'] {
+  padding: 8px 9px;
+}
+
+.analyze [role='tab'][aria-disabled='true'] {
+  color: var(--off);
+}
+
+.analyze [role='tabpanel'] {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 8px 8px;
+}
+
+.analyze section {
+  padding: 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.analyze h2 {
+  margin-bottom: 10px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.analyze .field {
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 6px;
+}
+
+/* Little padding, so that the recommended names fit; a longer one ends with "...". */
+.analyze select {
+  width: 100%;
+  padding: 0 2px 0 4px;
+  text-overflow: ellipsis;
+}
+
+/* A long answer scrolls, and a long word wraps. */
+.note {
+  max-height: 160px;
+  overflow: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.note.warn {
+  border-color: var(--warn-line);
+  background: var(--warn-page);
+  color: var(--warn);
+}
+
+.links button[aria-disabled='true'] {
+  color: var(--off);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+
+.links button {
+  color: var(--link);
+}
+
+.links button:hover {
+  text-decoration: underline;
+}
+
+.analyze .disclaimer {
+  margin-top: 14px;
+  color: var(--muted);
+}
+
+/* A zoomed window: the side panels and the tool bars give room to the image. */
+@media (max-width: 900px) {
+  .series {
+    width: 170px;
+  }
+
+  .analyze {
+    width: 220px;
+  }
+
+  .bar {
+    gap: 3px;
+    padding: 3px;
+  }
+
+  .bar .button {
+    height: 28px;
+    padding: 0 7px;
+  }
+
+  .bar .preset {
+    width: 120px;
+  }
+
+  .bar .play {
+    min-width: 0;
+  }
+
+  .bar .divider {
+    display: none;
+  }
 }
