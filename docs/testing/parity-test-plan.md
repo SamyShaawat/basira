@@ -90,8 +90,8 @@ Class: **Same**, **Different by design** (DbD), or "-" where there is nothing to
 | PT-24 | MPR-01 | Open MPR on the phantom | Three planes side by side | Three correct planes | Same |
 | PT-25 | MPR-02 | Move crosshairs to the nodule | Coloured reference lines in 3 planes; Crosshairs tool | All planes follow within 1 voxel | Same |
 | PT-26 | MPR-03 | Open MPR on each ineligible variant | Not observed | Clear message, no volume | - |
-| PT-27 | MEAS-01 | Draw a length | Value in mm, listed with series and instance; tracking prompt | Value in mm, listed; no tracking prompt | DbD |
-| PT-28 | MEAS-02, MEAS-03, MEAS-04, MEAS-05 | Draw angle, ellipse, rectangle; probe | Tools present in menus; results not observed | Values within tolerance | Same |
+| PT-27 | MEAS-01 | Draw a length, by two clicks and by a drag | Value in mm, listed with series and instance; tracking prompt | Value in mm, listed; no tracking prompt | DbD |
+| PT-28 | MEAS-02, MEAS-03, MEAS-04, MEAS-05 | Draw angle (corner first), ellipse, rectangle; probe | Tools present in menus; results not observed | Values within tolerance | Same |
 | PT-29 | MEAS-06 | Draw bidirectional and arrow note | Bidirectional and Annotation in menu | Works, listed | Same |
 | PT-30 | MEAS-07 | Jump, rename, hide, delete; reopen the study | List with label and actions; jump, rename, hide not observed | All four work and persist | Same |
 | PT-31 | MEAS-08 | Measure as clinician A; reopen the study on another PC; open it as clinician B; B tries to change it; measure on a local file and sign out | Not observed | Same position, value and label; B sees but cannot change it; local measurements are gone | - |
@@ -232,7 +232,7 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-107 | IMP-10 | Open a study; then try a text file as DICOMDIR, an empty folder and a folder of text files | Each gives the reason; the study that was open stays open |
 | PT-108 | IMP-11 | Open two folders, use Open recent, remove one, restart and sign out | The list reopens; a missing folder gives a message; nothing is on disk; the list is empty after restart and sign-out |
 | PT-109 | APP-03 | With a study open, choose View > Start page and go back | The start page shows; the same study returns unchanged |
-| PT-110 | VIEW-18 | Use each tool by button and by key with focus in the image, the series tree and a text field; use Fit after a contrast change | One active tool is shown; keys work except in text fields, where they type; Fit restores zoom and contrast |
+| PT-110 | VIEW-18 | Use each tool by button and by key with focus in the image, the series tree and a text field; use Fit after a contrast change; read the tooltips; drag with the middle button under each tool | One active tool is shown; keys work except in text fields, where they type; Fit restores zoom and contrast; each tooltip names its key; the middle button pans and changes nothing else |
 | PT-111 | VIEW-02 | Drag with Select, then with Contrast right, left, up and down | Select changes no window; right widens and up lowers the level |
 | PT-112 | VIEW-03 | Apply each preset and key on CT, open the list on MR and DX, then drag the contrast | Exact values; other modalities offer Image default and Auto only; the name changes to "Custom" |
 | PT-113 | VIEW-10 | Play a series without changing settings | 10 images per second and loops |

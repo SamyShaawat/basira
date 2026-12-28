@@ -25,6 +25,14 @@ const withViewport = (act: (loaded: typeof import('./viewport')) => void) => voi
 
 const tools = ['Select', 'Pan', 'Measure', 'Angle', 'ROI', 'Contrast'] as const
 export type Tool = (typeof tools)[number]
+const tips: Record<Tool, string> = {
+  Select: 'Inspect positions and pixel values (Esc)',
+  Pan: 'Drag to move the image. The middle mouse button also pans (P)',
+  Measure: 'Click two points to measure a distance (M)',
+  Angle: 'Click the corner first, then one point on each arm (A)',
+  ROI: 'Drag an oval to see the mean value and area inside it (R)',
+  Contrast: 'Drag sideways for contrast and up or down for brightness (C)',
+}
 const toolKeys: Record<string, Tool> = {
   Escape: 'Select',
   P: 'Pan',
@@ -39,6 +47,8 @@ const kinds: Partial<Record<Tool, Measurement['kind']>> = {
   Angle: 'angle',
   ROI: 'roi',
 }
+/** How far a click may move, in CSS pixels, before it is a drag: a hand is not still. */
+const CLICK = 3
 const COLOUR = 'ROI needs a greyscale image.'
 const HINT = 'Point at the image to see the position and value.'
 
@@ -270,16 +280,23 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
     step: number
     /** With a measuring tool: the image that was pressed. */
     instance?: string
+    /** Its release sets a point by itself: each of an angle's, the second of a length. */
+    click: boolean
+    /** The pointer has gone further from the press than a click does. */
+    moved?: boolean
   }>(undefined)
+  /** A drag of the middle button, which pans with any tool: where the pointer was. */
+  const middle = useRef<[number, number]>(undefined)
   function discard() {
     cancelAnimationFrame(frame.current)
     frame.current = 0
     sketch(undefined)
   }
-  // Pointer capture ends with each click: a half-finished angle waits for the next one.
+  // Pointer capture ends with each click: a half-finished angle or line waits for the next one.
   function release() {
+    middle.current = undefined
+    if (drag.current?.instance && !drag.current.click) discard()
     drag.current = undefined
-    if (pending.current?.kind !== 'angle') discard()
   }
   function drop() {
     drag.current = undefined
@@ -291,8 +308,10 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
     if (instance && instance !== series.instances[index]) drop()
   }, [series, index])
   useEffect(() => {
-    const clicking = pending.current?.kind === 'angle' || drag.current?.tool === 'Angle'
-    if (clicking && tool !== 'Angle') drop()
+    // What waits for clicks goes with its tool.
+    const dragged = drag.current
+    const waits = dragged ? dragged.click && kinds[dragged.tool] : pending.current?.kind
+    if (waits && waits !== kinds[tool]) drop()
     setRefused('')
   }, [tool])
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
@@ -306,10 +325,19 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
     const { left, top } = element.current!.getBoundingClientRect()
     return [event.clientX - left, event.clientY - top]
   }
+  // Not the browser's own use of the middle button: scrolling, and on Linux pasting.
+  const noDefault = (event: React.MouseEvent) => void (event.button === 1 && event.preventDefault())
   function onPointerDown(event: React.PointerEvent) {
+    // Only for a first button: one pressed while another is held comes as a move.
+    if (event.button === 1 && shown) {
+      event.currentTarget.setPointerCapture(event.pointerId)
+      middle.current = place(event)
+      return
+    }
     if (event.button !== 0 || tool === 'Select' || !shown) return
     const at = place(event)
     const kind = kinds[tool]
+    const click = kind === 'angle' || !!(kind && pending.current)
     if (kind) {
       // An image that is on its way would take the drawing's place: none is started.
       if (!onScreen || (!playing && drawn.index !== index)) return
@@ -325,12 +353,12 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
         return setRefused(onScreen.instance)
       }
       const a = within(point, onScreen)
-      if (kind !== 'angle')
-        sketch({ kind, instance: onScreen.instance, points: [a, a] })
+      if (!click) sketch({ kind, instance: onScreen.instance, points: [a, a] })
     }
     event.currentTarget.setPointerCapture(event.pointerId)
     const instance = kind && onScreen!.instance
-    drag.current = { tool, from: at, at, start: voi!, step: drawn.window!.width / 500, instance }
+    const step = drawn.window!.width / 500
+    drag.current = { tool, from: at, at, start: voi!, step, instance, click }
   }
   function onPointerMove(event: React.PointerEvent) {
     const dragged = drag.current
@@ -338,12 +366,20 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
     setPointer(at)
     // A release is not a move, nor is the drag after a refused press.
     if (event.type === 'pointermove' && (dragged || !(event.buttons & 1))) setHeld('')
-    // Between the clicks of an angle its next arm follows the pointer.
-    if (!dragged) return pending.current?.kind === 'angle' ? point(at) : undefined
+    const panned = middle.current
+    if (panned) {
+      // The release has moved too; the left button meanwhile starts and ends nothing.
+      middle.current = event.buttons & 4 ? at : undefined
+      if (at[0] !== panned[0] || at[1] !== panned[1]) withViewport((loaded) => loaded.pan(panned, at))
+      return
+    }
+    // Between the clicks the next point of an angle or a line follows the pointer.
+    if (!dragged) return pending.current ? point(at) : undefined
     const released = (event.buttons & 1) === 0
     if (dragged.instance) {
       if (dragged.instance !== onScreen?.instance) return
-      return dragged.tool === 'Angle' ? point(at, released) : stretch(at, released)
+      if (Math.hypot(at[0] - dragged.from[0], at[1] - dragged.from[1]) > CLICK) dragged.moved = true
+      return dragged.click ? point(at, released) : stretch(at, released)
     }
     // Also sent when another button is pressed: without a move nothing changes.
     if (at[0] === dragged.at[0] && at[1] === dragged.at[1]) return
@@ -362,31 +398,38 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
     }
     dragged.at = at
   }
-  /** Moves the next point of an angle, and sets it when it was clicked. */
+  /** Moves the next point of an angle or a line, and sets it when it was clicked. */
   function point(at: [number, number], clicked = false) {
     const waiting = pending.current
     if (!onScreen || (waiting ? waiting.instance !== onScreen.instance : !clicked)) return
     const next = within(onScreen.toImage(at), onScreen)
     const points = waiting?.points.slice(0, -1) ?? []
     const { instance } = onScreen
-    if (!clicked) return sketch({ kind: 'angle', instance, points: [...points, next] })
+    const kind = waiting?.kind === 'length' ? 'length' : 'angle'
+    if (!clicked) return sketch({ kind, instance, points: [...points, next] })
     drag.current = undefined
-    // An arm needs a length: a click on the point before it sets nothing.
-    if (points.length && same(points.at(-1)!, next)) return
+    // A line or an arm needs a length: a click on its start, or on the last point, sets nothing.
+    if (points.length && (same(points[0]!, next) || same(points.at(-1)!, next))) return
     points.push(next)
-    if (points.length < 3) return sketch({ kind: 'angle', instance, points: [...points, next] })
-    keep(instance, { kind: 'angle', points })
+    if (points.length < (kind === 'angle' ? 3 : 2))
+      return sketch({ kind, instance, points: [...points, next] })
+    keep(instance, { kind, points })
   }
   /** Moves the end of a length or region, and keeps it when the button is let go. */
   function stretch(at: [number, number], released: boolean) {
     const held = drag.current!
     const { kind, instance, points } = pending.current!
     const a = points[0]!
-    // Where the pointer has not moved the point is the same, also after a zoom.
-    const moved = at[0] !== held.from[0] || at[1] !== held.from[1]
+    // Where the pointer has not moved the point is the same, also after a zoom. A length whose
+    // press is still a click has no end yet.
+    const moved =
+      (kind !== 'length' || held.moved) && (at[0] !== held.from[0] || at[1] !== held.from[1])
     const b = moved ? within(onScreen!.toImage(at), onScreen!) : within(a, onScreen!)
     if (released) {
+      // A click has set the first point of a line, which waits for the second.
+      const first = !held.moved && kind === 'length' && tool === 'Measure'
       drag.current = undefined
+      if (first) return
       return keep(
         instance,
         kind === 'roi' ? { kind, points: [a, b], stats: onScreen!.roi(a, b) } : { kind, points: [a, b] },
@@ -421,7 +464,8 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
     if (measurement.kind === 'roi') return measurement.stats && roiText(measurement.stats, calibration)
     if (measurement.kind === 'length')
       return same(a, b) ? undefined : lengthText(length(a, b, calibration), calibration)
-    const degrees = c && angle(b, a, c, calibration)
+    // No second arm while the pointer is still on the end of the first.
+    const degrees = c && !same(b, c) ? angle(a, b, c, calibration) : undefined
     return degrees === undefined ? undefined : angleText(degrees)
   }
   const kept = (onScreen && measurements[onScreen.instance]?.now) ?? []
@@ -431,7 +475,9 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
     ? all.flatMap((measurement) => {
         const { kind, points } = measurement
         // Without a move there is nothing yet.
-        const distinct = points.filter((p, i) => !i || !same(p, points[i - 1]!))
+        const distinct = points.filter(
+          (p, i) => !i || (!same(p, points[i - 1]!) && !same(p, points[0]!)),
+        )
         if (distinct.length < 2) return []
         const label = textOf(measurement, onScreen)?.label
         return [{ kind, points: distinct.map(onScreen.toCanvas), label }]
@@ -487,6 +533,7 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
             type="button"
             className="button"
             aria-pressed={name === tool}
+            title={tips[name]}
             // The focus stays where it is, so that the keys go on working.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onTool(name)}
@@ -498,6 +545,7 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
         <select
           className="button preset"
           aria-label="Window preset"
+          title="Contrast preset"
           disabled={!shown}
           value={chosen?.name ?? 'Image default'}
           onPointerDown={() => (byMouse.current = true)}
@@ -520,6 +568,7 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
         <button
           type="button"
           className="button fit"
+          title="Fit the image to the window and restore its contrast (F)"
           disabled={!shown}
           onMouseDown={(event) => event.preventDefault()}
           onClick={fit}
@@ -531,6 +580,7 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
           type="button"
           className="button"
           aria-disabled={!kept.length}
+          title="Remove the drawings on this image"
           onMouseDown={(event) => event.preventDefault()}
           onClick={clear}
         >
@@ -546,6 +596,8 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
         role="group"
         aria-label="Image area"
         onPointerDown={onPointerDown}
+        onMouseDown={noDefault}
+        onMouseUp={noDefault}
         onPointerMove={onPointerMove}
         // The release has a position of its own, which no move may have told.
         onPointerUp={onPointerMove}
@@ -563,6 +615,7 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
         <button
           type="button"
           className="button play"
+          title={playing ? 'Pause the movie (Space)' : 'Play the images as a movie (Space)'}
           aria-disabled={images < 2}
           disabled={images < 2}
           onClick={toggle}
@@ -574,6 +627,7 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
           type="button"
           className="button"
           aria-disabled={at === 0}
+          title="Previous image (Up arrow or mouse wheel)"
           disabled={images < 2}
           onClick={() => move((i) => i - 1)}
         >
@@ -595,6 +649,7 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
           type="button"
           className="button"
           aria-disabled={at === images - 1}
+          title="Next image (Down arrow or mouse wheel)"
           disabled={images < 2}
           onClick={() => move((i) => i + 1)}
         >

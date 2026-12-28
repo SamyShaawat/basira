@@ -6,6 +6,7 @@ import {
   announced,
   area,
   canvas,
+  clickAt as click,
   colour,
   ctrlWheel,
   discard,
@@ -34,18 +35,13 @@ const ovals = (page: Page) => area(page).locator('.drawings ellipse')
 const clear = (page: Page) => tool(page, 'Clear')
 
 type Spot = readonly [number, number]
-const click = async (page: Page, at: Spot) => {
-  await moveTo(page, at)
-  await page.mouse.down()
-  await page.mouse.up()
-}
-/** Three clicks: the end of the first arm, the corner, the end of the second arm. */
+/** Three clicks: the corner, then the end of each arm. */
 async function clicks(page: Page, place: Place, points: Spot[]) {
   for (const [x, y] of points) await click(page, canvas(place, x, y))
 }
 
-/** The degrees at the middle point, by the law of cosines. */
-function degrees([a, v, b]: Spot[], [row, column]: number[]) {
+/** The degrees at the first point, the corner, by the law of cosines. */
+function degrees([v, a, b]: Spot[], [row, column]: number[]) {
   const side = (p: Spot, q: Spot) => Math.hypot((p[0] - q[0]) * column!, (p[1] - q[1]) * row!)
   const [l, r, far] = [side(a!, v!), side(b!, v!), side(a!, b!)]
   return (Math.acos((l * l + r * r - far * far) / (2 * l * r)) * 180) / Math.PI
@@ -56,9 +52,10 @@ async function shownAngle(page: Page) {
   return Number((await readout(page).textContent())!.split(' ')[1])
 }
 
+/** The corner first. Read in another order the angle would differ. */
 const ARMS: Spot[] = [
-  [50, 14],
   [20, 32],
+  [50, 14],
   [52, 44],
 ]
 
@@ -84,7 +81,7 @@ for (const spacing of [
     await expect(announced(page)).toHaveText(`Angle: ${value} degrees`)
     await expect(lines(page)).toHaveCount(2)
     // The arms are yellow, and the value starts right of the corner, above it.
-    const [end, corner] = [canvas(home, 50, 14), canvas(home, 20, 32)]
+    const [corner, end] = [canvas(home, 20, 32), canvas(home, 50, 14)]
     expect(
       await colour(app, page, [(end[0] + corner[0]) / 2, (end[1] + corner[1]) / 2]),
     ).toEqual([255, 220, 0])
@@ -101,7 +98,7 @@ for (const spacing of [
     expect(Math.abs((await shownAngle(page)) - wanted)).toBeLessThanOrEqual(0.5)
   })
 
-test('builds an angle click by click: arms follow, and a click on the last point is ignored', async ({
+test('builds an angle click by click: the corner first, and a click that adds nothing is ignored', async ({
   app,
   page,
   data,
@@ -114,21 +111,35 @@ test('builds an angle click by click: arms follow, and a click on the last point
   await moveTo(page, canvas(home, 30, 30))
   await expect(lines(page)).toHaveCount(0)
 
-  const [first, corner, last] = ARMS.map(([x, y]) => canvas(home, x, y)) as [Spot, Spot, Spot]
-  await click(page, first)
-  await click(page, first)
+  const [corner, first, last] = ARMS.map(([x, y]) => canvas(home, x, y)) as [Spot, Spot, Spot]
+  /** Both ends of each line, rounded to the screen pixels of the clicks. */
+  const stands = async (...wanted: [Spot, Spot][]) => {
+    await expect(lines(page)).toHaveCount(wanted.length)
+    for (const [i, [from, to]] of wanted.entries()) {
+      const found = await ends(lines(page).nth(i))
+      found.forEach((v, j) => expect(Math.abs(v - [...from, ...to][j]!)).toBeLessThanOrEqual(1.5))
+    }
+  }
+  await click(page, corner)
+  await click(page, corner)
   await expect(lines(page)).toHaveCount(0)
-  await moveTo(page, corner)
-  await expect(lines(page)).toHaveCount(1)
+  await moveTo(page, first)
+  await stands([corner, first])
   await expect(labels(page)).toHaveCount(0)
   // Nothing to measure yet: the pointer is read.
-  await expect(readout(page)).toHaveText('x 20, y 32 · value 1000.0')
+  await expect(readout(page)).toHaveText('x 50, y 14 · value 1000.0')
   await expect(clear(page)).toBeDisabled()
 
+  await click(page, first)
+  // Still on the end of the first arm: there is no second one, and no angle of 0 degrees.
+  await expect(labels(page)).toHaveCount(0)
+  await click(page, first)
   await click(page, corner)
-  await click(page, corner)
+  await expect(announced(page)).toHaveText('')
+  // The pointer is back on the corner: no second arm yet.
+  await stands([corner, first])
   await moveTo(page, last)
-  await expect(lines(page)).toHaveCount(2)
+  await stands([corner, first], [corner, last])
   await expect(labels(page)).toHaveText(/ deg$/)
   await expect(readout(page)).toHaveText(/^Angle: /)
   await expect(announced(page)).toHaveText('')
@@ -138,7 +149,7 @@ test('builds an angle click by click: arms follow, and a click on the last point
   await expect(clear(page)).toBeEnabled()
   // Finished: the pointer moves no arm, and is read again.
   await moveTo(page, canvas(home, 60, 60))
-  await expect(lines(page)).toHaveCount(2)
+  await stands([corner, first], [corner, last])
   await expect(readout(page)).toHaveText('x 60, y 60 · value 1000.0')
 
   // Later points outside the image are moved onto it.
@@ -150,7 +161,11 @@ test('builds an angle click by click: arms follow, and a click on the last point
   expect(Math.abs(x2! - home.left)).toBeLessThanOrEqual(1)
 })
 
-test('drops a half-finished angle for another tool or image, and keeps it through zoom', async ({
+for (const { what, key, other, count, finished } of [
+  { what: 'angle', key: 'a', other: 'm', count: 2, finished: /^Angle: / },
+  { what: 'line', key: 'm', other: 'a', count: 1, finished: /^Distance: / },
+])
+test(`drops a half-finished ${what} for another tool or image, and keeps it through zoom`, async ({
   app,
   page,
   data,
@@ -160,15 +175,16 @@ test('drops a half-finished angle for another tool or image, and keeps it throug
   const at = (n: number) => expect(playback(page)).toContainText(`Image ${n} of 3`)
   const [first, corner] = [canvas(home, 50, 14), canvas(home, 20, 32)]
   const half = async () => {
-    await page.keyboard.press('a')
+    await page.keyboard.press(key)
     await click(page, first)
-    await click(page, corner)
-    await moveTo(page, canvas(home, 52, 44))
-    await expect(lines(page)).toHaveCount(2)
+    if (what === 'angle') await click(page, corner)
+    // The first line goes from the first click to the second place, as a line's only one does.
+    await moveTo(page, what === 'angle' ? canvas(home, 52, 44) : corner)
+    await expect(lines(page)).toHaveCount(count)
   }
   const changes: [string, () => Promise<unknown>][] = [
     ['Escape', () => page.keyboard.press('Escape')],
-    ['another tool by key', () => page.keyboard.press('m')],
+    ['another tool by key', () => page.keyboard.press(other)],
     ['another tool by button', () => tool(page, 'Pan').click()],
     ['the next image by key', () => page.keyboard.press('ArrowDown')],
     ['the next image by wheel', async () => page.mouse.wheel(0, 120)],
@@ -195,7 +211,7 @@ test('drops a half-finished angle for another tool or image, and keeps it throug
     await at(1)
     await expect(lines(page), name).toHaveCount(0)
     // The next click starts anew.
-    await page.keyboard.press('a')
+    await page.keyboard.press(key)
     await click(page, first)
     await moveTo(page, corner)
     await expect(lines(page), name).toHaveCount(1)
@@ -204,6 +220,7 @@ test('drops a half-finished angle for another tool or image, and keeps it throug
 
   // Away and back while the button is held: the click is not taken.
   await half()
+  await moveTo(page, corner)
   await page.mouse.down()
   await page.keyboard.press('ArrowDown')
   await at(2)
@@ -212,13 +229,19 @@ test('drops a half-finished angle for another tool or image, and keeps it throug
   await page.mouse.up()
   await expect(lines(page)).toHaveCount(0)
   // The tool changed while the button is held: nothing is set.
-  await page.keyboard.press('a')
+  await page.keyboard.press(key)
   await moveTo(page, first)
   await page.mouse.down()
   await page.keyboard.press('p')
   await page.mouse.up()
-  await page.keyboard.press('a')
+  await page.keyboard.press(key)
   await moveTo(page, corner)
+  await expect(lines(page)).toHaveCount(0)
+  // Also when the press was the second click.
+  await half()
+  await page.mouse.down()
+  await page.keyboard.press('p')
+  await page.mouse.up()
   await expect(lines(page)).toHaveCount(0)
 
   // Zoom, Fit, a preset and a resize keep it, its points on the image.
@@ -230,8 +253,9 @@ test('drops a half-finished angle for another tool or image, and keeps it throug
   const stands = async (place: Place) =>
     expect(async () => {
       const found = await ends(lines(page).first())
-      const wanted = [...canvas(place, 50, 14), ...canvas(place, 20, 32)]
-      found.forEach((v, i) => expect(Math.abs(v - wanted[i]!)).toBeLessThanOrEqual(1.5))
+      // The end of a line follows the pointer; an angle's first arm has both ends set.
+      const wanted = [...canvas(place, 50, 14), ...canvas(place, 20, 32)].slice(0, count * 2)
+      wanted.forEach((v, i) => expect(Math.abs(found[i]! - v)).toBeLessThanOrEqual(1.5))
     }).toPass({ timeout: 5000 })
   await stands(zoomed(home, 1.21, around[0]!, around[1]!))
   await tools(page).getByRole('combobox', { name: 'Window preset' }).selectOption('Lung')
@@ -242,7 +266,7 @@ test('drops a half-finished angle for another tool or image, and keeps it throug
   const small = await fitted(page)
   await stands(small)
   await click(page, canvas(small, 52, 44))
-  await expect(announced(page)).toHaveText(/^Angle: /)
+  await expect(announced(page)).toHaveText(finished)
 })
 
 test('does not take a half-finished angle for a drawing, and pauses playback at its first click', async ({
@@ -573,6 +597,29 @@ test('shows the value of a region only while its oval is in view', async ({ app,
   // All of the area inside the oval: nothing of its line is seen.
   await panTo(...middle)
   await moveTo(page, middle)
+  for (let i = 0; i < 2; i++) await ctrlWheel(page, -1200)
+  await expect(labels(page)).toBeHidden()
+  await page.keyboard.press('f')
+  await expect(labels(page)).toBeVisible()
+})
+
+test('shows the value of an angle only while one of its arms is in view', async ({
+  app,
+  page,
+  data,
+}) => {
+  await open(app, page, data, { a: series(1, {}) })
+  await page.keyboard.press('a')
+  const home = await fitted(page)
+  // Arms along the top and the left: a line from the end of one to the other crosses the middle.
+  await clicks(page, home, [
+    [8, 8],
+    [56, 8],
+    [8, 56],
+  ])
+  await expect(labels(page)).toBeVisible()
+  const box = (await area(page).boundingBox())!
+  await moveTo(page, [box.width / 2, box.height / 2])
   for (let i = 0; i < 2; i++) await ctrlWheel(page, -1200)
   await expect(labels(page)).toBeHidden()
   await page.keyboard.press('f')

@@ -294,7 +294,7 @@ test('drags the contrast in four directions, and shows Custom', async ({ app, pa
   await expect(windowText(page)).toHaveText('W 81 · L 40')
 })
 
-test('changes nothing by a drag with Select, or without the left button', async ({
+test('changes nothing by a drag with Select, or with the right button', async ({
   app,
   page,
   data,
@@ -307,7 +307,6 @@ test('changes nothing by a drag with Select, or without the left button', async 
     await tool(page, name!).click()
     await expect(area(page)).toHaveCSS('cursor', cursor!)
     await drag(page, 100, 60, 'right')
-    await drag(page, 100, 60, 'middle')
   }
   // Right first, then left as well: still no drag. Left first: the drag ends when it is let go,
   // though the right button is still held.

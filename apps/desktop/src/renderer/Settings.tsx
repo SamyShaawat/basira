@@ -379,8 +379,7 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
               </div>
             </fieldset>
             <p className="muted">
-              You can also switch themes from the View menu, with the button in the top bar or with
-              Ctrl+Shift+L.
+              You can also switch themes from View &gt; Dark mode or the button in the top bar.
             </p>
           </div>
         </div>

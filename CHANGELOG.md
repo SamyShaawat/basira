@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- An angle is now taken with the corner first and then one point on each arm, as the recorded tooltip says; before, the corner was the second click.
+- A click with the Measure tool, with up to 3 pixels of movement, now sets the first point of a line, instead of nothing or a tiny line.
+- Settings, Appearance: the note about the other ways to switch the theme uses the recorded words.
 - The privacy sentence of the cloud providers now says that nothing of a study is sent to a provider.
 - Plan: no study data goes to a cloud AI provider; AI uses a model on this PC or, later, the institute's server. The provider settings stay (ADR 0019, which replaces the sending part of ADR 0017).
 - A CT image whose file gives no usable window now takes the default window of Settings (400/40) instead of one from its smallest to its largest value. Other modalities and colour images are unchanged.
@@ -31,6 +34,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Tooltips on Open, the theme button, the tools, the preset list, Fit, Clear, Play, Previous and Next, with the keys.
+- The middle mouse button drags the image with any tool.
+- The Measure tool also takes two clicks: the line follows the pointer between them.
 - The Analyze panel beside the viewer: choose the provider (the cloud providers or Ollama) and the model, and "Test model". A model on this PC gets one short message with nothing of a study, its reply shows as it is written, and "Stop test" ends it. For a cloud provider it tests the stored key; no study data is sent to one. The button in the top bar names the chosen model, says "Needs key" without a stored key, and opens Settings. Observations, Chat and Summary are greyed until they are built.
 - Ollama as a provider in Settings, and the Local models window: the state of Ollama on this PC, twelve listed models with download, progress and cancel, other installed models, and the choice of one. Models that Ollama runs in its cloud, or that cannot read images, are refused. No study data is sent yet.
 - Before measurements are lost, a question: "Unsaved measurements", with their number, Cancel and "Discard and continue". It is asked before the study is closed, before another one is opened (before the file dialog or the reading), and before the application ends by Exit, Ctrl+Q, its window's close button or a normal quit. Cancel keeps everything. A shutdown or sign-out of Windows does not ask.

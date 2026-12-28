@@ -33,11 +33,12 @@ type Props = {
   onSide?: (step: number) => void
   className: string
   tabIndex?: number
+  title?: string
   children: ReactNode
 }
 
 /** A button that opens a menu below it. */
-export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex, children }: Props) {
+export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex, title, children }: Props) {
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const isOpen = open?.name === name
@@ -146,6 +147,7 @@ export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex
         aria-expanded={isOpen}
         aria-keyshortcuts={onSide ? `Alt+${name[0]}` : undefined}
         tabIndex={tabIndex}
+        title={title}
         // A click made by Enter or Space has no detail: then the first entry takes the focus.
         onClick={(event) =>
           setOpen(isOpen ? null : { name, focus: event.detail ? undefined : 'first' })

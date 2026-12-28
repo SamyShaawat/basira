@@ -53,6 +53,8 @@ Changed: `e2e/viewer.spec.ts` (Measure works; Clear is disabled without a line),
 - The value has a thin dark outline, so that it can be read on bright tissue.
 - The recording does not show when Clear is greyed; here it is when the image has no line.
 
+Correction, 2026-12-28: the tooltip of Measure in the second capture folder says "Click two points to measure a distance". [R3-2](R3-2-tooltips.md) added the two clicks; a click, a press that moves no more than 3 pixels, now sets the first point.
+
 ## Not tested
 
 - Windows and CI, a packaged application and a real GPU.

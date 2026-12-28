@@ -258,6 +258,27 @@ These are the points where the frames disagree with the recorded spec or with th
 A second capture folder of the same session holds 332 screenshots and a list of controls with some
 tooltips. It was sampled on 2026-12-26 and not reviewed frame by frame.
 
+Its tooltips, read on 2026-12-28:
+
+| Frame | Control | Tooltip |
+|---|---|---|
+| 16 | Open | Open a folder, a DICOMDIR, the sample study or a recent study |
+| 18, 19 | Tour | Take the interactive tour (F1) |
+| 20, 21 | Dark mode | Switch to the dark appearance (Ctrl+Shift+L) |
+| 22 | Select | Inspect positions and pixel values (Esc) |
+| 23 | Pan | Drag to move the image. The middle mouse button also pans (P) |
+| 24, 25 | Measure | Click two points to measure a distance (M) |
+| 26 | Angle | Click the corner first, then one point on each arm (A) |
+| 27-29 | ROI | Drag an oval to see the mean value and area inside it (R) |
+| 30, 31 | Contrast | Drag sideways for contrast and up or down for brightness (C) |
+| 32 | Preset list | Contrast preset |
+| 35 | Fit | Fit the image to the window and restore its contrast (F) |
+| 37 | Play | Play the images as a movie (Space) |
+| 40 | Next | Next image (Down arrow or mouse wheel) |
+
+Frame 17 has the tooltip of the model button. The tooltips tell how Measure and Angle take their
+points; no screenshot shows a measurement being made.
+
 ## Not demonstrated
 
 From section 12 of the recorded spec:
@@ -272,7 +293,7 @@ From section 12 of the recorded spec:
 - A changed playback speed.
 - Ctrl+. and Ctrl+Shift+S.
 - Enter to send a chat message.
-- Middle-button pan.
+- The effect of the middle button: the tooltip of Pan says that it pans.
 - A real DICOMDIR and real patient files.
 
 Not found in the session:

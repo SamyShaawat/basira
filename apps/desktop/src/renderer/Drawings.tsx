@@ -2,8 +2,8 @@
 import type { Point, RoiStats } from '../core/measure'
 
 /**
- * In image points. A length has its two ends, an angle the end of its first arm, its corner
- * and the end of its second arm, a region two corners of the box around its oval.
+ * In image points. A length has its two ends, an angle its corner and then the end of each
+ * arm, a region two corners of the box around its oval.
  */
 export type Measurement =
   | { kind: 'length' | 'angle'; points: Point[] }
@@ -48,6 +48,9 @@ function ringCrosses(ends: [Place, Place], width: number, height: number) {
   return nearest <= 1 && farthest >= 1
 }
 
+/** Where line `i` starts: both arms of an angle at its corner, which is its first point. */
+const start = (kind: Drawing['kind'], i: number) => (kind === 'angle' ? 0 : i)
+
 /**
  * Puts the label at its place, moved into the image area if need be. A drawing that is
  * completely out of view has none. A length's label is centred on the place, others start there.
@@ -63,9 +66,9 @@ function place(text: SVGTextElement | null, { kind, points }: Drawing) {
     shown = ringCrosses(ends, width, height)
     ;[x, y] = [cx - rx, cy - ry - 10]
   } else {
-    shown = points.slice(1).some((point, i) => crosses(points[i]!, point, width, height))
+    shown = points.slice(1).some((end, i) => crosses(points[start(kind, i)]!, end, width, height))
     const [[x1, y1], [x2, y2]] = ends
-    ;[x, y] = kind === 'angle' ? [x2 + 6, y2 - 10] : [(x1 + x2) / 2, (y1 + y2) / 2 - 6]
+    ;[x, y] = kind === 'angle' ? [x1 + 6, y1 - 10] : [(x1 + x2) / 2, (y1 + y2) / 2 - 6]
   }
   text.setAttribute('visibility', shown ? 'visible' : 'hidden')
   const length = text.getComputedTextLength()
@@ -85,9 +88,10 @@ export function Drawings({ drawings }: { drawings: Drawing[] }) {
             {kind === 'roi' ? (
               <ellipse {...oval(points as [Place, Place])} />
             ) : (
-              points.slice(1).map(([x, y], j) => (
-                <line key={j} x1={points[j]![0]} y1={points[j]![1]} x2={x} y2={y} />
-              ))
+              points.slice(1).map(([x, y], j) => {
+                const [x1, y1] = points[start(kind, j)]!
+                return <line key={j} x1={x1} y1={y1} x2={x} y2={y} />
+              })
             )}
             {label !== undefined && <text ref={(text) => place(text, drawing)}>{label}</text>}
           </g>
