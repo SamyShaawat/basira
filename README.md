@@ -96,7 +96,7 @@ The first goal is every screen and feature of a recorded reference application, 
 | R6 AI analysis | In progress | Local model analysis with Stop; tried only with fake Ollama. AI series choice, auto-measurements not built |
 | R7 Chat and summary | Planned | Chat about the open patient; a summary to edit and export |
 | R8 Tour and help | Planned | Guided tour and help screens |
-| M1 Sign-in and study access | Planned | Institute identity, study search and audit |
+| M1 Sign-in and study access | In progress | The server checks sign-in and roles; the application cannot sign in yet. Study search and audit not built |
 | M2 2D viewer | Planned | The rest of the institute 2D viewer |
 | M3 Measurements | Planned | Saved measurements, list and export |
 | M4 Multiplanar reconstruction | Planned | Axial, sagittal and coronal planes |

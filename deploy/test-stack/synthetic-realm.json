@@ -1,1 +1,132 @@
-{"realm":"synthetic","enabled":true,"sslRequired":"none"}
+{
+  "realm": "synthetic",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "clinician"
+      },
+      {
+        "name": "administrator"
+      },
+      {
+        "name": "auditor"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "basira-desktop",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://127.0.0.1/*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "included.custom.audience": "basira-api"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "synthetic-clinician",
+      "enabled": true,
+      "firstName": "Synthetic",
+      "lastName": "Clinician",
+      "email": "clinician@example.org",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "synthetic-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "clinician"
+      ]
+    },
+    {
+      "username": "synthetic-administrator",
+      "enabled": true,
+      "firstName": "Synthetic",
+      "lastName": "Administrator",
+      "email": "administrator@example.org",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "synthetic-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "administrator"
+      ]
+    },
+    {
+      "username": "synthetic-auditor",
+      "enabled": true,
+      "firstName": "Synthetic",
+      "lastName": "Auditor",
+      "email": "auditor@example.org",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "synthetic-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "auditor"
+      ]
+    },
+    {
+      "username": "synthetic-norole",
+      "enabled": true,
+      "firstName": "Synthetic",
+      "lastName": "Norole",
+      "email": "norole@example.org",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "synthetic-password",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

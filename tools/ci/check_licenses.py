@@ -54,7 +54,8 @@ shipped = npm + [("electron", [json.loads(electron.read_text(encoding="utf-8")).
 
 bad = [f"{name}: licence not allowed: {licence[:60]!r}"
        for name, licences in python + shipped for licence in licences
-       if licence not in ALLOWED and ALLOWED_FOR.get(name) != licence]
+       # "A OR B" gives a choice, so one allowed option is enough.
+       if ALLOWED.isdisjoint(licence.split(" OR ")) and ALLOWED_FOR.get(name) != licence]
 if not python:
     bad.append("no Python packages found")
 if not npm:

@@ -9,6 +9,7 @@ import time
 
 COMMAND = [sys.executable, "-m", "orchestrator"]
 KEY = "p" * 32
+SIGN_IN = {"ORCHESTRATOR_ISSUER": "https://issuer.invalid", "ORCHESTRATOR_AUDIENCE": "api"}
 
 
 def free_port() -> int:
@@ -21,7 +22,7 @@ def free_port() -> int:
 def test_refuses_to_start_without_the_secret() -> None:
     result = subprocess.run(
         COMMAND,
-        env={**os.environ, "ORCHESTRATOR_PORT": str(free_port())},
+        env={**os.environ, **SIGN_IN, "ORCHESTRATOR_PORT": str(free_port())},
         capture_output=True,
         text=True,
         timeout=30,
@@ -43,7 +44,12 @@ def get(port: int, path: str, headers: dict[str, str]) -> http.client.HTTPRespon
 
 def test_starts_serves_health_and_logs_no_request_data() -> None:
     port = free_port()
-    env = {**os.environ, "ORCHESTRATOR_PORT": str(port), "ORCHESTRATOR_SCOPE_SIGNING_KEY": KEY}
+    env = {
+        **os.environ,
+        **SIGN_IN,
+        "ORCHESTRATOR_PORT": str(port),
+        "ORCHESTRATOR_SCOPE_SIGNING_KEY": KEY,
+    }
     process = subprocess.Popen(
         COMMAND, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
     )
@@ -57,6 +63,8 @@ def test_starts_serves_health_and_logs_no_request_data() -> None:
                 assert process.poll() is None, "the service exited during start-up"
                 assert time.monotonic() < deadline, "the service did not start"
                 time.sleep(0.1)
+        bearer = {"Authorization": "Bearer TOKEN-MARKER"}
+        refused = get(port, "/me", bearer)
         upgrade = {"Connection": "Upgrade", "Upgrade": "websocket"}
         get(port, "/health?patient=UPGRADE-MARKER", upgrade)
     finally:
@@ -65,6 +73,7 @@ def test_starts_serves_health_and_logs_no_request_data() -> None:
 
     assert response.status == 200
     assert response.getheader("server") is None
+    assert refused.status == 401
     assert f"http://127.0.0.1:{port}" in output
     for hidden in ("MARKER", KEY):
         assert hidden not in output

@@ -37,6 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Server sign-in and roles: the orchestrator accepts only access tokens of the configured identity provider and audience, lets each route be used by the roles it names (clinician, administrator, auditor), and has `GET /me` and `POST /session/end`. It now needs `ORCHESTRATOR_ISSUER` and `ORCHESTRATOR_AUDIENCE` to start. The test stack has a sign-in client and four synthetic users. The application cannot sign in yet.
 - Series analysis with a model on this PC: the Depth row (Fast, Balanced, Deep), the card "2. Choose what to analyze" (this image, a quick sample, every image, every series), optional study context, the Analyze menu with Ctrl+Enter and Ctrl+., progress with Stop, and the Observations tab with each image's text, marked unverified. Only the rendered pictures, a fixed prompt and the typed context go to Ollama at 127.0.0.1; no study data goes to a cloud provider. A note warns before pictures that may hold text drawn into them. The question before unsaved work is lost now covers observations and a running analysis, and is titled "Unsaved work".
 - Sign-in wireframes (M1-1), approved by the owner on 2026-12-29: [docs/wireframes/M1-1-sign-in](docs/wireframes/M1-1-sign-in/README.md). No change to the application.
 - Tooltips on Open, the theme button, the tools, the preset list, Fit, Clear, Play, Previous and Next, with the keys.
