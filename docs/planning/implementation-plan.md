@@ -180,7 +180,7 @@ Requirements: VIEW-01, VIEW-02, VIEW-03, VIEW-04, VIEW-05, VIEW-06, VIEW-07, VIE
 |---|---|
 | M2-1 | Stack viewport and viewer shell fed by the `dicom:` protocol |
 | M2-2 | Grayscale and windowing: rescale, file window and VOI LUT, MONOCHROME1, signed pixels, drag and presets |
-| M2-3 | View manipulation: zoom, pan, fit, rotate, flip, invert, reset |
+| M2-3 | View manipulation: zoom, pan, fit, reset; rotate, flip and invert were dropped by the owner (2026-12-29) |
 | M2-4 | Slice scrolling by wheel, keys and slider; no text overlay and no orientation letters, as in the recorded reference; the "Show metadata overlay" setting |
 | M2-5 | Grid layouts up to 3x3 (the series tree with thumbnails is R2-1) |
 | M2-6 | Compressed transfer syntaxes, one test file each |
@@ -217,7 +217,7 @@ Requirements: MEAS-01, MEAS-02, MEAS-03, MEAS-04, MEAS-05, MEAS-06, MEAS-07, MEA
 | Slice | Content |
 |---|---|
 | M3-1 | Length and calibration marking, with geometry rules in `core` |
-| M3-2 | Rectangle and probe with statistics |
+| M3-2 | Dropped by the owner (2026-12-29): rectangle and probe with statistics |
 | M3-3 | Measurement storage API with authorization by study and author |
 | M3-4 | Measurement list: jump, rename, hide, delete, restore on reopen |
 | M3-5 | Bidirectional, arrow note, undo and redo |
