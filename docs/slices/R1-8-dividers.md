@@ -53,7 +53,8 @@ After the merge of the guided tour (`origin/slice/M5-12-tour` at 79288d6, [M5-12
 - `pnpm lint` and `pnpm typecheck` pass. `pnpm test`: 277 passed, 1 skipped.
 - Broken alone on a copy, and the new test failed: the ring's width cut for the series list, and for a card of the Analyze panel; the focus not given back to a bar; the widths reset when the tour ends.
 - The two "What's new" pictures and the tour's zoomed step 7 were taken again.
-- The whole end-to-end suite was not run after this merge.
+- The whole end-to-end suite on 2fb98aa (the dividers, the fixed tour and `dev` at e507c54), one build, two shards at the same time with 4 workers each: 426 passed, 1 skipped (a test for Windows only).
+- After that the all-models change (#326) was merged in. `pnpm lint`, `pnpm typecheck` and `pnpm test` ran again and passed (279 passed, 1 skipped); the whole end-to-end suite did not.
 
 Each of these was broken alone, on a copy, and a test failed: left button only; the left button let go while another is held; a move that changes nothing; lost capture; pointer capture; double click; the keys moving no image; modifiers; a key at a limit; the widest and narrowest limit; the viewer's room for a drag or key; the widest value never under the shown width; the watching of the panel and of the viewer; the series list giving way and its minimum; the AI panel giving way and its minimum; the viewer's 320px; no overflow without room; the narrow window defaults; the wider grab area; no system touch gesture; the focus ring; a long word breaking in a chat bubble; the chat's question field shrinking.
 
