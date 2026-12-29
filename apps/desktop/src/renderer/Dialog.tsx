@@ -169,6 +169,35 @@ export function Unsaved(props: UnsavedProps) {
   )
 }
 
+type ReplaceProps = { onCancel: () => void; onReplace: () => void }
+
+/** Asked before a new summary takes the place of changes that were not exported. */
+export function ReplaceSummary({ onCancel, onReplace }: ReplaceProps) {
+  return (
+    <Dialog
+      title="Replace the summary?"
+      onClose={onCancel}
+      actions={
+        <>
+          <button type="button" className="button" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="button" className="button" onClick={onReplace}>
+            Replace
+          </button>
+        </>
+      }
+    >
+      <div className="dialog-body">
+        <Warning />
+        <p className="dialog-text">
+          Your changes to the summary were not exported and will be lost.
+        </p>
+      </div>
+    </Dialog>
+  )
+}
+
 type ContextProps = { context: string; onSave: (context: string) => void; onClose: () => void }
 
 /** The notes that go with an analysis. Blank text removes them. */

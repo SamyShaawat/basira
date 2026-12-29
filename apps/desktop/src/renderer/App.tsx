@@ -5,7 +5,7 @@ import type { Models, ProviderId } from '../core/providers'
 import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
-import { Message, Progress, StudyContext, Unsaved, type Notice } from './Dialog'
+import { Message, Progress, StudyContext, Unsaved, type Notice, ReplaceSummary } from './Dialog'
 import { Help, type HelpPage } from './Help'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
@@ -200,6 +200,7 @@ export function App() {
     analysis.reset()
     chat.reset()
     writer.reset()
+    setReplacing(false)
     setScope('sample')
     setContext('')
     setShowContext(false)
@@ -234,8 +235,18 @@ export function App() {
           : undefined
   const canSummarize = !!series && !onStart && !noSummary && !writer.running
 
+  /** The question before changes to a summary are replaced is open. */
+  const [replacing, setReplacing] = useState(false)
+
   function createSummary() {
     setTab('Summary')
+    const { summary: kept } = writer
+    if (kept?.edited && !kept.exported) return setReplacing(true)
+    writeSummary()
+  }
+
+  function writeSummary() {
+    setReplacing(false)
     chat.seen()
     void writer.create({
       observations: run!.observations,
@@ -622,6 +633,10 @@ export function App() {
           onSaved={writer.saved}
           onClose={writer.close}
         />
+      )}
+      {/* One question at a time: the one about leaving goes first. */}
+      {replacing && !asked && (
+        <ReplaceSummary onCancel={() => setReplacing(false)} onReplace={writeSummary} />
       )}
       {asked && (
         <Unsaved

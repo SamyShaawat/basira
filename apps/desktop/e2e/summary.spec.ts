@@ -585,6 +585,151 @@ test('is unsaved work also when no observation is left', async ({ app, page, dat
   )
 })
 
+test('asks before it replaces a file under a name that the save dialog did not see', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  await study(app, page, data)
+  await analyze(page, fake)
+  await summarize(page, fake)
+  // Main's own question, answered here with the button at `response`.
+  const answer = (response: number) =>
+    app.evaluate(({ dialog }, response) => {
+      dialog.showMessageBox = (async (_window: unknown, options: unknown) => {
+        const { replacements = [] } = globalThis as { replacements?: unknown[] }
+        Object.assign(globalThis, { replacements: [...replacements, options] })
+        return { response }
+      }) as unknown as typeof dialog.showMessageBox
+    }, response)
+  const asked = () =>
+    app.evaluate(() => (globalThis as { replacements?: unknown[] }).replacements ?? [])
+  const file = join(data, 'scan.txt')
+  await writeFile(file, 'old')
+  await saveAs(app, join(data, 'scan'))
+  await format(page).selectOption('txt')
+
+  await answer(0)
+  await exportButton(page).click()
+  await expect.poll(asked).toEqual([
+    {
+      type: 'warning',
+      title: 'Export Summary',
+      message: '"scan.txt" already exists. Do you want to replace it?',
+      buttons: ['Cancel', 'Replace'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    },
+  ])
+  await expect(exportButton(page)).toBeEnabled()
+  await expect(complete(page)).toHaveCount(0)
+  await expect(failed(page)).toHaveCount(0)
+  expect(await readFile(file, 'utf8')).toBe('old')
+  await close(page).click()
+  await page.keyboard.press('Control+w')
+  await expect(question(page)).toContainText('a summary')
+  await question(page).getByRole('button', { name: 'Cancel' }).click()
+  await opener(page).click()
+
+  await answer(1)
+  await format(page).selectOption('txt')
+  await exportButton(page).click()
+  await expect(complete(page)).toContainText(file)
+  await ok(page)
+  expect(await readFile(file, 'utf8')).toContain(HEAD)
+  expect(await asked()).toHaveLength(2)
+
+  // With the suffix typed, in any case, the save dialog has asked: no second question.
+  await writeFile(join(data, 'UP.TXT'), 'old')
+  for (const name of ['scan.txt', 'UP.TXT']) {
+    await saveAs(app, join(data, name))
+    await exportButton(page).click()
+    await expect(complete(page)).toContainText(join(data, name))
+    await ok(page)
+  }
+  expect(await asked()).toHaveLength(2)
+})
+
+test('asks before a new summary replaces edits that were not exported', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  const replacing = page.getByRole('dialog', { name: 'Replace the summary?' })
+  const answer = (name: string) => replacing.getByRole('button', { name, exact: true }).click()
+  await study(app, page, data)
+  await analyze(page, fake)
+  await summarize(page, fake, 'First.')
+  await close(page).click()
+  // Not edited: replaced without a question.
+  await summarize(page, fake, 'Second.')
+  await editor(page).fill('My words.')
+  await close(page).click()
+
+  const ways = [
+    () => create(page).click(),
+    async () => {
+      await item(page, 'Analyze').click()
+      await item(page, 'Create summary').click()
+    },
+    () => page.keyboard.press('Control+Shift+S'),
+  ]
+  for (const start of ways) {
+    await start()
+    await expect(replacing).toContainText(
+      'Your changes to the summary were not exported and will be lost.',
+    )
+    await expect(replacing.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused()
+    // Nothing else opens over it from the keyboard.
+    await page.keyboard.press('Control+Shift+S')
+    await page.keyboard.press('Control+w')
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await answer('Cancel')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  await expect(card(page)).toHaveCount(0)
+  expect(requests(fake, '/api/chat')).toHaveLength(3)
+  await opener(page).click()
+  await expect(editor(page)).toHaveValue('My words.')
+  await close(page).click()
+
+  // Closing the window asks about leaving, alone.
+  await create(page).click()
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+  await expect(question(page)).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await question(page).getByRole('button', { name: 'Cancel' }).click()
+
+  const before = fake.chats.length
+  await answer('Replace')
+  await chat(fake, before + 1)
+  await expect(card(page)).toBeVisible()
+  finish(fake, said('Third.'), end())
+  await expect(editor(page)).toHaveValue(/Third\./)
+
+  // Exported since the edit: no question.
+  await editor(page).fill('Saved words.')
+  await exportAs(app, page, 'a.txt', data)
+  await close(page).click()
+  await summarize(page, fake, 'Fourth.')
+  await editor(page).fill('Lost with the study.')
+  await close(page).click()
+
+  // The study goes while the question is open: the question goes with it.
+  await create(page).click()
+  await expect(replacing).toBeVisible()
+  for (const name of ['File', 'Close study'])
+    await page
+      .locator('[role=menuitem]', { hasText: name })
+      .evaluate((entry: HTMLElement) => entry.click())
+  await question(page).getByRole('button', { name: 'Discard and continue' }).click()
+  await expect(panel(page)).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 test('asks the system where to save and writes text, HTML and Word with the notice', async ({
   app,
   page,

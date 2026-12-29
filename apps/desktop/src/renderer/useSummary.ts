@@ -26,6 +26,8 @@ export type Summary = {
   shortened: boolean
   /** Exported since it last changed. */
   exported: boolean
+  /** The user has changed the text. */
+  edited: boolean
 }
 
 export type Sources = {
@@ -117,7 +119,7 @@ export function useSummary() {
     if (answer.state !== 'done' || !answer.text.trim())
       return setError(`The summary was not created. ${why(answer, request.model)}`)
     const text = summaryText(NOTE, answer.text, lines)
-    setSummary({ ...kept, text, exported: false })
+    setSummary({ ...kept, text, exported: false, edited: false })
     setShown(true)
   }
 
@@ -138,7 +140,7 @@ export function useSummary() {
     close: () => setShown(false),
     create,
     stop,
-    edit: (text: string) => setSummary((now) => now && { ...now, text, exported: false }),
+    edit: (text: string) => setSummary((now) => now && { ...now, text, exported: false, edited: true }),
     /** `text` was saved to a file; an edit made meanwhile is still unsaved. */
     saved: (text: string) =>
       setSummary((now) => now && { ...now, exported: now.text === text }),

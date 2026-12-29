@@ -52,15 +52,18 @@ An export is a file that the user saves where they choose. It holds what the win
 - The line above the export row that says how many pictures go in, and the lines on cut text, are ours.
 - With several series, slides are numbered "Series 2, slide 3".
 - The preview's headings and the list of failures of an export are ours.
+- Ours: Create summary asks "Replace the summary?" (Cancel, Replace) when the text was edited and not exported since. Nothing is sent before Replace.
+- Ours: when the name is typed without its suffix and the file with the suffix exists, a second system question (Cancel, Replace) is asked, because the save dialog did not see that name.
 
 ## Results
 
 Run on Linux on 2026-12-30, with synthetic files and a fake Ollama. No real model wrote a summary.
 
 - Type check and lint: clean. Unit tests: 323 passed, 1 skipped.
-- `summary.spec.ts`: 20 tests, five times each, 100 passed. LibreOffice 26.2 opened the Word file and `pdftotext` 26.01 read the PDF pages; where one of them is missing, its checks are left out.
-- Whole end-to-end suite: 416 passed, 1 failed, 1 skipped (a Windows-only test). The failure was `isolation.spec.ts`, which lists the bridge methods; with the three new ones added, that spec passes.
+- `summary.spec.ts`: 22 tests, five times each, 110 passed. LibreOffice 26.2 opened the Word file and `pdftotext` 26.01 read the PDF pages; where one of them is missing, its checks are left out.
+- Whole end-to-end suite, before the review changes: 416 passed, 1 failed, 1 skipped (a Windows-only test). The failure was `isolation.spec.ts`, which lists the bridge methods; with the three new ones added, that spec passes.
 - Guards: 43 were broken one at a time on a copy, and each made a test fail. Two did not at first ("a summary is unsaved work" without observations, and a second press of Export); a test was added for each and fails without its guard.
+- Added after the review: the two questions before something is lost (a file the save dialog did not ask about, and edits of a summary). Eight more guards, each caught. `isolation`, `shell`, `help`, `analysis` and `chat` specs: 74 passed. The whole suite has not run on this code yet.
 - Existing tests adapted: `analysis.spec.ts`, `chat.spec.ts` and `model-test.spec.ts` share helpers now in `ollama.ts` and `app.ts`, and no longer expect a greyed Summary tab; `help.spec.ts` follows the new line of What's new; `shell.spec.ts` lists Ctrl+Shift+S; `isolation.spec.ts` names the three new bridge methods.
 
 Not run: Windows, Microsoft Word, a real model, a real save dialog.

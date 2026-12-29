@@ -1,7 +1,8 @@
 // The export of a summary: the system's save dialog names the file, so the page never does.
 import { type BrowserWindow, dialog } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { rename, rm, writeFile } from 'node:fs/promises'
+import { access, rename, rm, writeFile } from 'node:fs/promises'
+import { basename } from 'node:path'
 import css from '../core/print.css?raw'
 import { type ExportRequest, type ExportResult, formats } from '../core/report'
 import { wordDocument } from './docx'
@@ -41,6 +42,26 @@ export async function save(path: string, data: Buffer | string): Promise<void> {
   }
 }
 
+/** The system's question, for a name it was not asked about. */
+async function replace(window: BrowserWindow, path: string): Promise<boolean> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'warning',
+    title: 'Export Summary',
+    message: `"${basename(path)}" already exists. Do you want to replace it?`,
+    buttons: ['Cancel', 'Replace'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+  })
+  return response === 1
+}
+
+const exists = (path: string) =>
+  access(path).then(
+    () => true,
+    () => false,
+  )
+
 export async function exportSummary(
   window: BrowserWindow,
   request: ExportRequest,
@@ -55,6 +76,9 @@ export async function exportSummary(
   const path = filePath.toLowerCase().endsWith(`.${extension}`)
     ? filePath
     : `${filePath}.${extension}`
+  // The save dialog asked about the name as typed, not about the one with the suffix.
+  if (path !== filePath && (await exists(path)) && !(await replace(window, path)))
+    return { state: 'cancelled' }
   try {
     await save(path, await content(request))
     return { state: 'done', path }
