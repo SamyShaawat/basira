@@ -1,8 +1,8 @@
 # M1-1 sign-in wireframes
 
-Status: **waiting for the owner's approval**. No code is written for these screens yet. All names and data are invented.
+Status: **Approved by the owner, 2026-12-29**. No code is written for these screens yet. All names and data are invented.
 
-Sign-in is only for the institute's servers. Local folders, DICOMDIR and the samples open without it (our recommendation, open question 1). The password is typed only in the system browser (OpenID Connect with PKCE), never in Basira.
+Sign-in is only for the institute's servers. Local folders, DICOMDIR and the samples open without it (owner's decision 1). The password is typed only in the system browser (OpenID Connect with PKCE), never in Basira.
 
 All screens with their rules on one page: [index.html](index.html) (open it in a browser).
 
@@ -17,14 +17,13 @@ All screens with their rules on one page: [index.html](index.html) (open it in a
 ## Differences from the recording
 
 - The recorded original has no sign-in; all of this is ours.
-- APP-03 says the start page offers its entries "after sign-in". If local files need no sign-in, its wording must change.
 
-## Open questions
+## Decisions of the owner
 
-1. Is sign-in needed to open local files, a DICOMDIR or the samples? We recommend: no.
-2. How long is the idle time? 15 minutes is an assumption.
-3. May "Work on without signing in" exist on the lock screen?
-4. When the lock appears while a local study has unsaved measurements, are they kept or lost? Not decided; the drawing does not settle it.
+1. Local folders, DICOMDIR and the samples open without signing in.
+2. The idle time before the lock is 15 minutes.
+3. "Work on without signing in" stays on the lock screen.
+4. At the lock, unsaved measurements of a local study are kept, hidden, until the user is back. Institute images are removed all the same. At a manual sign-out the existing question still comes first.
 
 ## Screens and rules
 
@@ -54,7 +53,7 @@ All screens with their rules on one page: [index.html](index.html) (open it in a
 - Screen reader: Dialog "Sign in", the sentence, then "Cancel, button".
 - Sent: To the identity provider, through the system browser: client id, loopback redirect address, PKCE challenge, state and nonce. Basira listens on the loopback address only. The password is typed in the browser and Basira never sees it. After the answer, the main process sends the code and verifier to the identity provider, then GET /me with the access token to the institute server. Tokens stay in the main process's memory.
 - Buttons: "Open the browser again" opens the same request. "Cancel" stops listening; a late answer is ignored.
-- Time limit: 5 minutes (**assumption**), then screen 3b.
+- Time limit: 5 minutes, then screen 3b.
 - Removed: On cancel: the code verifier and state.
 
 ### 3a. Cancelled in the browser
@@ -120,7 +119,7 @@ All screens with their rules on one page: [index.html](index.html) (open it in a
 
 - Focus and keys: "Try again" has the focus. Tab moves between "Try again", "Close" and the title bar's ×. Esc is "Close"; focus returns to the button that started sign-in.
 - Screen reader: The dialog "Sign in" announces the sentence, then the focused button.
-- Sent: GET /me answered with no role. **proposed**: Basira also ends the session at the identity provider, and "Try again" asks for the password again, so that another account can be used.
+- Sent: GET /me answered with no role. Basira also ends the session at the identity provider, and "Try again" asks for the password again, so that another account can be used.
 - Removed: The tokens. The user is not signed in. No patient data was fetched.
 
 ### 4. Signed in, user menu open
@@ -160,8 +159,8 @@ All screens with their rules on one page: [index.html](index.html) (open it in a
 - Layout: The start page, signed out. An open study is closed.
 - Focus and keys: Focus on the top bar "Sign in".
 - Screen reader: The status bar message is announced once.
-- Sent: **proposed**: the main process asks the identity provider to end the session and revoke the tokens. Requests with the old session are refused (AUTH-03). If the identity provider cannot be reached, the local removal still happens.
-- Removed: Tokens, name and role, institute images in memory, the cache of institute images and its key. Settings, theme and the list of recent local folders stay.
+- Sent: The main process asks the identity provider to end the session and revoke the tokens. Requests with the old session are refused (AUTH-03). If the identity provider cannot be reached, the local removal still happens.
+- Removed: Tokens, name and role, institute images in memory, the cache of institute images and its key, and the list of recent local folders (IMP-11: paths can hold patient names). Settings and theme stay.
 
 ### 6. Idle lock
 
@@ -169,9 +168,11 @@ All screens with their rules on one page: [index.html](index.html) (open it in a
 
 ![6. Idle lock, light theme, 1024 by 700](06-locked-1024.png)
 
-- When: Signed in, and no key or pointer use in Basira for 15 minutes (**assumption**). The lock does not wait for the unsaved question (APP-08).
+- When: Signed in, and no key or pointer use in Basira for 15 minutes. The lock does not wait for the unsaved question (APP-08).
 - Layout: **new**: the whole window is covered, menu bar and status bar too. No study data is visible, also not in the window title. Open menus and dialogs are closed.
 - Focus and keys: "Sign in again" has the focus. Tab moves between the two buttons. Esc does nothing. Menus and shortcuts are off.
 - Screen reader: Alert dialog "Basira is locked", then the sentence, then "Sign in again, button".
-- Sent: The same as sign-out (5b). "Sign in again" opens the waiting dialog (screen 2) over the lock; **proposed**: the request asks for the password again (prompt=login). Cancel returns to the lock.
-- Removed: The same as sign-out (5b). "Work on without signing in" leads to the signed-out start page.
+- Sent: The same as sign-out (5b). "Sign in again" opens the waiting dialog (screen 2) over the lock; the request asks for the password again (prompt=login). Cancel returns to the lock.
+- Removed: As at sign-out (5b): tokens, name and role, institute images in memory, the cache of institute images and its key, and the list of recent local folders.
+- Kept: An open local study and its unsaved measurements, hidden until the user is back.
+- After the lock: After "Sign in again" or "Work on without signing in" the local study is as it was left. With none open, the start page follows: signed in after "Sign in again", signed out after "Work on without signing in".
