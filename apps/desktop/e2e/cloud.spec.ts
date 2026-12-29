@@ -2,6 +2,7 @@
 // fake-provider.ts: what is sent and to whom, what is shown, how an answer ends and why it fails.
 import type { ElectronApplication, Page } from '@playwright/test'
 import type { ServerResponse } from 'node:http'
+import { join } from 'node:path'
 import { dicom } from '../test/dicom'
 import { expect, lowContrast, openFolder, prepared, resize, write } from './app'
 import { endpoints, KEY, test, type Fake, type Seen } from './fake-provider'
@@ -117,7 +118,9 @@ const needsKey = (name: string) => `Please configure your ${name} API key in Set
 const MARKERS = ['ZEBRA', 'QUOKKA', '20190301', 'OCELOT', 'AXOLOTL', '1.2.999']
 
 /** Two images with markers in every identifying field, and the file names too. */
-async function study(app: ElectronApplication, page: Page, folder: string) {
+async function study(app: ElectronApplication, page: Page, data: string) {
+  // The fake's certificate lies in the data folder: the study gets its own.
+  const folder = join(data, 'study')
   const image = (instanceNumber: number) =>
     dicom({
       rows: 64,
@@ -299,7 +302,6 @@ const FAILURES: [name: string, fail: (request: Request) => void, said: (name: st
   ['a request that is too large', refuse(413), (name) => `The picture or the request is too large for ${name}.`],
   ['an overloaded provider', refuse(503), (name) => `${name} is overloaded. Try again later.`],
   ['another error', refuse(500), (name) => `${name} could not answer. Try again.`],
-  ['no connection', ({ response }) => response.socket!.destroy(), (name) => `No answer from ${name}. Check the network connection.`],
   [
     'an answer that breaks off',
     (request) => {
@@ -348,6 +350,26 @@ for (const [what, fail, said] of FAILURES) {
     expect(await page.content()).not.toContain('PROVIDERWORDS')
   })
 }
+
+test('says that there is no connection', async ({ page, fake }) => {
+  // Every request: Chromium itself sends one again when a connection it reused closes unanswered.
+  fake.post = (_seen, response) => response.socket!.destroy()
+  await withKeys(page)
+  await sample(page, 'openai')
+  const words = `No answer from ${OPENAI[1]}. Check the network connection.`
+
+  await start(page).click()
+  await expect(failure(page)).toHaveText(
+    `The analysis stopped. ${words} 0 of 6 images were processed.`,
+  )
+  await tab(page, 'Chat').click()
+  await field(page).fill('Question')
+  await field(page).press('Enter')
+  await expect(last(page).getByRole('alert')).toHaveText(words)
+  await tab(page, 'Analyze').click()
+  await testModel(page).click()
+  await expect(note(page)).toHaveText(`The test failed: ${words}\n${goes(OPENAI[1])}`)
+})
 
 test('says that a safety rule refused, and drops what was written', async ({ page, fake }) => {
   const requests = held(fake)

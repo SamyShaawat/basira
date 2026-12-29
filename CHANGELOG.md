@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+
+- With a cloud provider chosen, the rendered pictures, the typed study context and the chat now leave the PC. No names, identifiers, dates, UIDs, paths or file names are sent (ADR 0020, which replaces ADR 0019).
+
 ### Fixed
 
 - After a click on the image and a key press, an amber focus ring appeared around the image.
@@ -19,7 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - An angle is now taken with the corner first and then one point on each arm, as the recorded tooltip says; before, the corner was the second click.
 - A click with the Measure tool, with up to 3 pixels of movement, now sets the first point of a line, instead of nothing or a tiny line.
 - Settings, Appearance: the note about the other ways to switch the theme uses the recorded words.
-- The privacy sentence of the cloud providers now says that nothing of a study is sent to a provider.
+- The privacy sentence of the cloud providers now says what is sent to the chosen provider.
 - CI runs the desktop end-to-end tests in two shards on each system, so that a job stays within its time limit.
 - Plan: no study data goes to a cloud AI provider; AI uses a model on this PC or, later, the institute's server. The provider settings stay (ADR 0019, which replaces the sending part of ADR 0017).
 - A CT image whose file gives no usable window now takes the default window of Settings (400/40) instead of one from its smallest to its largest value. Other modalities and colour images are unchanged.
@@ -37,6 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Analysis, chat and Test model work with OpenAI, Gemini, Claude and OpenRouter, streamed, with Stop, under your own API key. Without a key a "Provider Configuration" dialog says so (#320).
 - Help > "What's new" lists what works today, and Help > "About and terms" has Terms, Disclaimer, Privacy, Report an issue and About, with the version. The texts are a draft that the owner has not approved.
 - The Chat tab: questions about the open study to a model on this PC. The answer shows as it is written, is marked unverified and can be stopped; Clear empties the conversation. The image on the screen goes with a question only when "Include the image on screen" is ticked. Nothing else of the study is sent, and nothing goes to a cloud provider. The question before unsaved work is lost now counts chat questions.
 - Series analysis with a model on this PC: the Depth row (Fast, Balanced, Deep), the card "2. Choose what to analyze" (this image, a quick sample, every image, every series), optional study context, the Analyze menu with Ctrl+Enter and Ctrl+., progress with Stop, and the Observations tab with each image's text, marked unverified. Only the rendered pictures, a fixed prompt and the typed context go to Ollama at 127.0.0.1; no study data goes to a cloud provider. A note warns before pictures that may hold text drawn into them. The question before unsaved work is lost now covers observations and a running analysis, and is titled "Unsaved work".

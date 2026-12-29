@@ -29,7 +29,8 @@ export const about = (cloud?: string, hasKey?: boolean) =>
       ? `The images you analyze leave this PC and go to ${cloud} under your own API key.`
       : `Add your ${cloud} API key in Settings before analyzing.`
 
-type Test = { state: 'testing'; text: string } | LocalTest
+/** `of` is the cloud provider that was asked: its reasons have no words for another. */
+type Test = ({ state: 'testing'; text: string } | LocalTest) & { of?: ProviderId }
 
 const short = (text: string) => {
   const letters = Array.from(text.trim())
@@ -120,19 +121,22 @@ export function AnalyzePanel(props: Props) {
   async function testModel() {
     if (running || held) return
     const mine = ++asked.current
+    const of = cloud?.provider.id
     if (testing) {
-      setTest({ state: 'stopped' })
+      setTest({ state: 'stopped', of })
       return void window.basira.localStopTest()
     }
-    setTest({ state: 'testing', text: '' })
+    setTest({ state: 'testing', text: '', of })
     const result = await window.basira
-      .localTest(cloud ? cloud.value : local, cloud?.provider.id)
+      .localTest(cloud ? cloud.value : local, of)
       .catch(() => ({ state: 'failed', reason: 'error' }) as const)
-    if (mine === asked.current) setTest(result)
+    if (mine === asked.current) setTest({ ...result, of })
   }
 
   /** What the test says, if there was one. */
-  const outcome = test && words(test, local, cloud?.provider.id)
+  // The old one is still there while the panel is first drawn for another choice.
+  const outcome =
+    test && test.of === cloud?.provider.id ? words(test, local, test.of) : undefined
   // A cloud provider's note keeps its sentence about what is sent under the result.
   const note =
     [outcome, cloud && about(cloud.provider.name, hasKey)].filter(Boolean).join('\n') || about()

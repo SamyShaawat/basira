@@ -350,57 +350,12 @@ test('sends no name, path, date or identifier of the study', async ({ app, page,
   expect(found[1]).not.toMatch(/tEXt|iTXt|zTXt|eXIf/)
 })
 
-test('sends nothing to a cloud provider, also with keys stored', async ({ app, page, fake }) => {
-  await app.evaluate(({ session }) => {
-    const requested: { url: string; body: string }[] = []
-    Object.assign(globalThis, { requested })
-    session.fromPartition('providers').fetch = async (url, init) => {
-      requested.push({ url: String(url), body: String(init?.body ?? '') })
-      return new Response('{}')
-    }
-  })
-  const asked = () =>
-    app.evaluate(
-      () => (globalThis as unknown as { requested: { url: string; body: string }[] }).requested,
-    )
+test('takes from the page no cloud model of Ollama and no words of its own', async ({
+  page,
+  fake,
+}) => {
   await study(page)
-  for (const id of ['openai', 'gemini', 'claude', 'openrouter'] as const)
-    await page.evaluate((id) => window.basira.saveKey(id, 'sk-synthetic-key'), id)
-  await box(page).check()
-  for (const [id, name] of [
-    ['openai', 'OpenAI'],
-    ['gemini', 'Gemini'],
-    ['claude', 'Claude'],
-    ['openrouter', 'OpenRouter'],
-  ]) {
-    await tab(page, 'Analyze').click()
-    await provider(page).selectOption(id!)
-    await tab(page, 'Chat').click()
-    await expect(reason(page)).toHaveText(`Nothing will be sent to ${name}. To chat, choose Ollama.`)
-    await expect(send(page)).toHaveAttribute('aria-disabled', 'true')
-    await expect(send(page)).toHaveAccessibleDescription(
-      `Nothing will be sent to ${name}. To chat, choose Ollama.`,
-    )
-    await field(page).fill(`SECRET QUESTION for ${name}`)
-    await field(page).press('Enter')
-    await send(page).click({ force: true })
-    await expect(bubbles(page)).toHaveCount(1)
-    await expect(field(page)).toHaveValue(`SECRET QUESTION for ${name}`)
-    await expect(status(page)).toHaveText('Loaded 12 images')
-  }
-  await page.waitForTimeout(500)
-  expect(fake.seen).toEqual([])
-
-  // A chat on this PC asks no provider either.
-  await tab(page, 'Analyze').click()
-  await provider(page).selectOption('ollama')
-  await tab(page, 'Chat').click()
-  await exchange(page, fake, 1, 'MARKERQUESTION', 'MARKERANSWER')
-  // Only the lists of models, which carry nothing.
-  for (const { url, body } of await asked()) {
-    expect(url).toMatch(/\/models|\/key/)
-    expect(body).toBe('')
-  }
+  await exchange(page, fake, 1, 'Question', 'Answer')
   // Main has no way to send a cloud model a question, nor to take words of the page's own.
   const refused = await page.evaluate(() => {
     const good = {
@@ -669,9 +624,9 @@ test('runs one answer at a time, and says why the others wait', async ({ page, f
   await expect(tab(page, 'Analyze')).toHaveAttribute('aria-selected', 'true')
   // Main refuses a second answer too.
   await expect(page.evaluate(() => window.basira.localTest('qwen3.5:2b'))).rejects.toThrow('refused')
-  // The key test of a cloud provider asks no model, and nothing is stopped.
+  // One at a time over all providers: a cloud provider waits too, and nothing is stopped.
   await provider(page).selectOption('openai')
-  await expect(testModel(page)).toHaveAttribute('aria-disabled', 'false')
+  await expect(testModel(page)).toHaveAttribute('aria-disabled', 'true')
   await provider(page).selectOption('ollama')
   await page.waitForTimeout(300)
   expect([fake.chats.length, fake.chatsCut]).toEqual([1, 0])

@@ -437,8 +437,9 @@ const CLOUD = [
     ['GPT-6.2 Sol (OpenRouter)', 'Claude Sonnet 5.6 (OpenRouter)', 'Gemini 3.8 Flash (OpenRouter)'],
   ],
 ] as const
-const standing = (name: string) =>
-  `Basira sends no study data to ${name}. To analyze images, choose Ollama.`
+const standing = (name: string) => `Add your ${name} API key in Settings before analyzing.`
+const goes = (name: string) =>
+  `The images you analyze leave this PC and go to ${name} under your own API key.`
 
 /** Answers in place of the providers, and notes every address that main asks. */
 async function watchProviders(app: ElectronApplication) {
@@ -491,7 +492,7 @@ test('offers every provider as recorded, and asks none by showing or choosing', 
   expect([fake.seen.length, fake.connections]).toEqual([0, 0])
 })
 
-test('tests a cloud provider by its key alone, with nothing of the study', async ({
+test('drops the late result of a cloud test, and shows a removed key at once', async ({
   app,
   page,
   fake,
@@ -502,69 +503,20 @@ test('tests a cloud provider by its key alone, with nothing of the study', async
     expect(await page.evaluate((id) => window.basira.saveKey(id, 'sk-synthetic-key'), id)).not.toBe(
       'failed',
     )
-  // Storing a key asks for the model list, as before this panel.
-  const lists: string[] = []
-  await expect
-    .poll(async () => lists.push(...(await asked()).map(({ url }) => url)))
-    .toBeGreaterThanOrEqual(3)
-  await page.waitForTimeout(500)
-  await asked()
   // Settings closed: the page reads which keys there are.
   await page.keyboard.press('Control+Comma')
   await settings(page).getByRole('button', { name: 'Cancel' }).click()
-  // Opening Settings may fetch the lists too.
-  await page.waitForTimeout(500)
-  await asked()
-
-  const TESTS = {
-    openai: 'https://api.openai.com/v1/models',
-    gemini: 'https://generativelanguage.googleapis.com/v1beta/models',
-    claude: 'https://api.anthropic.com/v1/models',
-    openrouter: 'https://openrouter.ai/api/v1/key',
-  }
-  for (const [id, name, models] of CLOUD) {
-    await chooser(page).selectOption(id)
-    await expect(top(page)).toHaveText(models[0].replace(' (recommended)', ''))
-    expect(await asked()).toEqual([])
-    await link(page, 'Test model').click()
-    await expect(note(page)).toHaveText(`${name} accepted the key.\n${standing(name)}`)
-    const seen = await asked()
-    expect(seen.map(({ method, body }) => [method, body])).toEqual([['GET', '']])
-    expect(seen[0]!.url).toBe(TESTS[id])
-    expect(seen[0]!.url).not.toMatch(/chat|completions|responses|messages|generateContent/)
-    for (const text of ['SAMPLE', 'SYNTHETIC', 'chest', 'Axial', '1.2.', 'sk-synthetic'])
-      expect(seen[0]!.url).not.toContain(text)
-  }
-
-  // Greyed while it runs, with no Stop; the focus stays.
-  await app.evaluate(() => {
-    const set = globalThis as unknown as { held?: Promise<void>; release?: () => void; status: number }
-    set.status = 401
-    set.held = new Promise((resolve) => (set.release = resolve))
-  })
-  await chooser(page).selectOption('openai')
-  await link(page, 'Test model').click()
-  await expect(link(page, 'Test model')).toHaveAttribute('aria-disabled', 'true')
-  await expect(note(page)).toHaveText(`Testing the key...\n${standing('OpenAI')}`)
-  await link(page, 'Test model').click({ force: true })
-  await expect(link(page, 'Test model')).toBeFocused()
-  const release = () =>
-    app.evaluate(() => (globalThis as unknown as { release: () => void }).release())
-  await release()
-  await expect(note(page)).toHaveText(`OpenAI refused this key.\n${standing('OpenAI')}`)
-  expect(await asked()).toHaveLength(1)
-
-  // Another provider meanwhile: the late result is dropped.
   await app.evaluate(() => {
     const set = globalThis as unknown as { held?: Promise<void>; release?: () => void }
     set.held = new Promise((resolve) => (set.release = resolve))
   })
   await link(page, 'Test model').click()
+  await expect(note(page)).toHaveText(`Testing the model...\n${goes('OpenAI')}`)
   await chooser(page).selectOption('gemini')
-  await release()
+  await app.evaluate(() => (globalThis as unknown as { release: () => void }).release())
   // Asked after it, so answered after it.
   await page.evaluate(() => window.basira.testKey('claude'))
-  await expect(note(page)).toHaveText(standing('Gemini'))
+  await expect(note(page)).toHaveText(goes('Gemini'))
   await asked()
 
   // A removed key shows at once in the top bar.
@@ -572,6 +524,7 @@ test('tests a cloud provider by its key alone, with nothing of the study', async
   await settings(page).getByRole('button', { name: 'Remove key' }).click()
   await settings(page).getByRole('button', { name: 'Save', exact: true }).click()
   await expect(top(page)).toHaveText('Needs key · Gemini 3.8 Flash')
+  await expect(note(page)).toHaveText(standing('Gemini'))
   expect([fake.seen.length, fake.connections]).toEqual([0, 0])
 })
 

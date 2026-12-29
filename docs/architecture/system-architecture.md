@@ -288,7 +288,7 @@ All calls need a valid access token. The server authorizes every call; errors ca
 | Evaluation | `GET /evaluation/export` | clinician with an evaluation permission (proposal) |
 | Operations | `GET /health`, `GET /metrics` | internal network |
 
-Desktop IPC exposes matching typed channels. The renderer passes ids, user text and rendered PNG images, never a URL or a path; main checks type and size. For the analysis on this PC ([M5-10](../slices/M5-10-series-analysis.md)) `local:analyze` carries one PNG picture, the model, the depth, the token limit and the typed context; main adds its own fixed prompt and answers with the text. `local:stop-analyze` ends it, and `local:analyze-text` tells the page how long the answer is so far.
+Desktop IPC exposes matching typed channels. The renderer passes ids, user text and rendered PNG images, never a URL or a path; main checks type and size. For the analysis on this PC ([M5-10](../slices/M5-10-series-analysis.md)) `local:analyze` carries one PNG picture, the model, the depth, the token limit and the typed context; main adds its own fixed prompt and answers with the text. `local:stop-analyze` ends it, and `local:analyze-text` tells the page how long the answer is so far. `local:test`, `local:analyze` and `local:chat` also take a cloud provider's id, with its model line or a custom model id; the page never names an address, a key, a header or a prompt ([R6-5](../slices/R6-5-cloud-analysis-chat.md)).
 
 ## 8. MCP tool contracts
 
@@ -505,7 +505,7 @@ Withdrawal filters results in the same query, so it takes effect at once.
 
 ## 17. Series analysis, summary and models
 
-**Models.** An administrator enables on-site chat models. Users pick one of them and an effort level (Fast, Balanced, Deep) and can test the connection. An effort level maps to model settings and image count (**Assumption**; not the Quick sample count, see below). On-site models need no user API key. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) adds a local Ollama provider on the user's PC. The desktop's main process calls it, never the page, in a session of its own that reaches only `http://127.0.0.1:11434`, without proxy or redirects. Models that Ollama runs in its own cloud are refused before anything is sent ([M5-14](../slices/M5-14-local-models.md)). Listing, checking and downloading models is built, a text-only test with nothing of a study ([R6-1](../slices/R6-1-model-connection.md)), the series analysis ([M5-10](../slices/M5-10-series-analysis.md)) and the chat ([R7-1](../slices/R7-1-chat.md): IPC `local:chat` with the typed questions, the answers and at most one rendered image, `local:stop-chat` and the event `local:chat-text`; main adds the fixed rules). Cloud provider settings stay; a cloud provider can be selected, but no analysis, chat or summary runs with it ([ADR 0019](../adr/0019-no-study-data-to-ai-providers.md)).
+**Models.** An administrator enables on-site chat models. Users pick one of them and an effort level (Fast, Balanced, Deep) and can test the connection. An effort level maps to model settings and image count (**Assumption**; not the Quick sample count, see below). On-site models need no user API key. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) adds a local Ollama provider on the user's PC. The desktop's main process calls it, never the page, in a session of its own that reaches only `http://127.0.0.1:11434`, without proxy or redirects. Models that Ollama runs in its own cloud are refused before anything is sent ([M5-14](../slices/M5-14-local-models.md)). Listing, checking and downloading models is built, a text-only test with nothing of a study ([R6-1](../slices/R6-1-model-connection.md)), the series analysis ([M5-10](../slices/M5-10-series-analysis.md)) and the chat ([R7-1](../slices/R7-1-chat.md): IPC `local:chat` with the typed questions, the answers and at most one rendered image, `local:stop-chat` and the event `local:chat-text`; main adds the fixed rules). With a cloud provider the same calls carry its id ([R6-5](../slices/R6-5-cloud-analysis-chat.md), [ADR 0020](../adr/0020-cloud-providers-receive-study-images.md)): main takes the exact model from its own lists and the key from the key store, and asks in the session of the key test.
 
 **Images sent to a model.** The desktop renders them, for source studies, local folders, DICOMDIR media and samples alike: PNG, long edge at most 1024 px (**Assumption**), from pixel data with the user's window, without overlays, annotations or file metadata. The orchestrator checks type, size and count and passes the bytes to the model unchanged. So the context-used panel shows the very images sent, and the server needs no image decoders for this path. The image AI worker (section 16) is separate and reads source instances itself.
 
@@ -515,7 +515,7 @@ Withdrawal filters results in the same query, so it takes effect at once.
 2. The desktop shows the count and the destination before sending.
 3. Only the rendered images are sent from the study: no DICOM files, file names, paths, patient names or identifiers. For a source study each image carries its study, series and instance ids, which the orchestrator authorizes and does not put in the model request. One exception: when the user lets the AI choose the series (ORC-17, on-site models only), the modality, series description and image count of each series are shown and then sent; no image follows without the user's yes.
 4. Each image gives an observation marked unverified. The run has its own time and token limits and can be stopped.
-5. Text burned into pixels stays in the image; the image goes only to a model on this PC or in the data centre ([ADR 0019](../adr/0019-no-study-data-to-ai-providers.md)).
+5. Text burned into pixels stays in the image; the image goes to the chosen model, also a cloud provider's, after a warning ([ADR 0020](../adr/0020-cloud-providers-receive-study-images.md)).
 
 In chat, the image on screen is sent only when the user ticks the box, after the count and destination are shown.
 
@@ -530,7 +530,7 @@ In chat, the image on screen is sent only when the user ticks the box, after the
 
 **Approval before export.** An administrator setting requires a clinician to approve the current text before export or print. The approval is bound to a hash of the text. It is on by default; a server set to synthetic-data mode (off unless configured) has it off by default.
 
-Additions from the recorded session approved by the owner on 2026-12-26. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) puts model calls behind one provider interface. The on-site server is the default. Until it exists, a local Ollama provider is available without an administrator's permission (our proposal); with a server, an administrator can turn it off. No study data goes to a cloud provider ([ADR 0019](../adr/0019-no-study-data-to-ai-providers.md)).
+Additions from the recorded session approved by the owner on 2026-12-26. [ADR 0014](../adr/0014-local-ollama-and-optional-cloud-providers.md) puts model calls behind one provider interface. The on-site server is the default. Until it exists, a local Ollama provider is available without an administrator's permission (our proposal); with a server, an administrator can turn it off. A cloud provider gets study data only as [ADR 0020](../adr/0020-cloud-providers-receive-study-images.md) says.
 
 ## 18. Viewer rendering
 
@@ -614,6 +614,7 @@ Architecture decisions are recorded in [docs/adr](../adr/README.md). Decisions w
 | 2026-12-26 | First deliver the published features of the original with our own code, name and design; then the orchestrator. Cloud providers and API keys are replaced by on-site models | Owner |
 | 2026-12-26 | Cloud AI providers are on by default until the owner turns them off, studies from institute sources included ([ADR 0017](../adr/0017-cloud-ai-on-by-default.md)). Replaces the cloud part of the earlier decisions | Owner |
 | 2026-12-28 | No study data goes to a cloud AI provider; the provider settings stay for now ([ADR 0019](../adr/0019-no-study-data-to-ai-providers.md)). Replaces the sending part of the row above | Owner |
+| 2026-12-29 | Cloud providers receive rendered pictures and typed text under the user's key, for now ([ADR 0020](../adr/0020-cloud-providers-receive-study-images.md)). Replaces the row above | Owner |
 
 ## 24. Open questions
 

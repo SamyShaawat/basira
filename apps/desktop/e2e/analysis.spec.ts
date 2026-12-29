@@ -538,67 +538,8 @@ test('sends no name, path, date or identifier of the study', async ({ app, page,
   expect(found[1]).not.toMatch(/tEXt|iTXt|zTXt|eXIf/)
 })
 
-test('sends nothing to a cloud provider, also with keys stored', async ({ app, page, data, fake }) => {
-  await app.evaluate(({ session }) => {
-    const requested: { url: string; body: string }[] = []
-    Object.assign(globalThis, { requested })
-    session.fromPartition('providers').fetch = async (url, init) => {
-      requested.push({ url: String(url), body: String(init?.body ?? '') })
-      return new Response('{}')
-    }
-  })
-  const asked = () =>
-    app.evaluate(
-      () => (globalThis as unknown as { requested: { url: string; body: string }[] }).requested,
-    )
-  await open(app, page, data, slices(2))
-  for (const id of ['openai', 'gemini', 'claude', 'openrouter'] as const)
-    await page.evaluate((id) => window.basira.saveKey(id, 'sk-synthetic-key'), id)
-  await menu(page, 'Analyze', 'Add study context...')
-  await notes(page).getByRole('textbox').fill('WOMBATNOTES')
-  await notes(page).getByRole('button', { name: 'Save' }).click()
-  for (const [id, name] of [
-    ['openai', 'OpenAI'],
-    ['gemini', 'Gemini'],
-    ['claude', 'Claude'],
-    ['openrouter', 'OpenRouter'],
-  ]) {
-    await provider(page).selectOption(id!)
-    await expect(start(page)).toHaveAttribute('aria-disabled', 'true')
-    await expect(sent(page)).toHaveText(
-      `No images will be sent to ${name}. To analyze images, choose Ollama.`,
-    )
-    await start(page).click({ force: true })
-    await page.keyboard.press('Control+Enter')
-    await item(page, 'Analyze').click()
-    for (const entry of [
-      'Start analysis',
-      'Analyze this image',
-      'Analyze a quick sample of this series',
-      'Analyze every image in this series',
-      'Analyze every series in this study',
-    ]) {
-      await expect(item(page, entry)).toHaveAttribute('aria-disabled', 'true')
-      await item(page, entry).click({ force: true })
-    }
-    await page.keyboard.press('Escape')
-    await expect(tab(page, 'Analyze')).toHaveAttribute('aria-selected', 'true')
-    await expect(progress(page)).toHaveCount(0)
-  }
-  await page.waitForTimeout(500)
-  expect(fake.seen).toEqual([])
-
-  // A run on this PC asks no provider either.
-  await provider(page).selectOption('ollama')
-  await start(page).click()
-  await reply(fake, 2)
-  await expect(status(page)).toHaveText('Analysis finished')
-  expect(bodies(fake)[0]!.messages[1]!.content).toContain('WOMBATNOTES')
-  // Only the lists of models, which carry nothing.
-  for (const { url, body } of await asked()) {
-    expect(url).toMatch(/\/models|\/key/)
-    expect(body).toBe('')
-  }
+test('takes from the page no cloud model of Ollama', async ({ page }) => {
+  await study(page)
   // Main has no way to send a cloud model a picture.
   await expect(
     page.evaluate(() =>
@@ -1094,9 +1035,9 @@ test('warns before text in the pictures may be sent', async ({ app, page, data, 
   // Every series of the study holds some of those.
   await what(page).selectOption('study')
   await expect(burned).toHaveText(BURNED)
-  // Nothing is sent to a cloud provider, so nothing is warned of.
+  // A cloud provider gets the pictures too, so the warning stays.
   await provider(page).selectOption('openai')
-  await expect(burned).toHaveCount(0)
+  await expect(burned).toHaveText(BURNED)
   expect(fake.seen).toEqual([])
 })
 

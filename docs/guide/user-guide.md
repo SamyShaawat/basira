@@ -54,7 +54,7 @@ This guide describes what works today. To start the application, see [Quick star
 - Ollama fetches a download from the internet. No study data is sent with it.
 - **Test model** sends one short message with nothing of the study. The reply appears as it is written, and you can stop it.
 
-Study data is sent to a model only when you start an [analysis](#analysis) or send a [chat](#chat) question with its image.
+Study data is sent to a model only when you start an [analysis](#analysis) or send a [chat](#chat) question.
 
 ## Analyze panel and cloud providers
 
@@ -62,12 +62,15 @@ Study data is sent to a model only when you start an [analysis](#analysis) or se
 - The button in the top bar names the model and opens Settings.
 - Cloud providers are OpenAI, Gemini, Claude and OpenRouter. For each you can set a default model and an API key.
 - Basira uses the newest version of the chosen model that the provider lists for your key. New model families are offered.
-- You can test a key in Settings. For a cloud provider, Test model also only tests the stored key.
-- A cloud provider can be selected, but no analysis, chat or summary runs with it.
+- You can test a key in Settings. **Test model** sends the chosen model one short question with nothing of the study.
+- With a stored key, analysis and chat work with the provider as with a model on this PC. The pictures and your words leave this computer and go to the provider under your key, which you pay for.
+- Depth sets the size of the picture and, for the listed model lines, how hard the model is asked to think. "Max tokens" of Settings limits each answer.
+- Without a key nothing is sent: a "Provider Configuration" dialog, or the message in Chat, names the missing key.
+- One answer is written at a time, over all providers. Basira never sends a request a second time by itself.
 
 ## Analysis
 
-A model on this PC describes the images one at a time. This is for education only: the text can be wrong and is not a diagnosis. It has been tried only with a fake Ollama.
+The chosen model describes the images one at a time. This is for education only: the text can be wrong and is not a diagnosis. It has been tried only with a fake Ollama and fake providers.
 
 Choose the provider Ollama, a model and a depth, then what to analyze:
 
@@ -146,9 +149,9 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 
 ## Chat
 
-The Chat tab asks a model on this PC about what you are viewing. This is for education only: the answers can be wrong and are not a diagnosis. It has been tried only with a fake Ollama.
+The Chat tab asks the chosen model about what you are viewing. This is for education only: the answers can be wrong and are not a diagnosis. It has been tried only with a fake Ollama and fake providers.
 
-- Choose the provider Ollama and a model. Type a question (at most 4000 characters) and press Enter or Send.
+- Choose a provider and a model. Type a question (at most 4000 characters) and press Enter or Send.
 - The model sees no image unless "Include the image on screen" is ticked. The box stays as you set it until the study is closed.
 - The image is the one on the screen when you send, with its window and without drawings. A line under the box says that one image will be sent. It warns when the image may have text drawn into it.
 - Earlier questions and answers go with each question, the oldest left out beyond 40. Earlier images are not sent again.
@@ -177,14 +180,15 @@ The Chat tab asks a model on this PC about what you are viewing. This is for edu
 
 ## What leaves this computer
 
-- Nothing you open is saved, and nothing of it leaves this computer.
+- Nothing you open is saved. With a model on this PC, nothing of it leaves this computer.
 - Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, Test model, an analysis or the chat.
-- An analysis sends Ollama the rendered pictures, a fixed request for a description and the context you typed. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
-- A chat question sends Ollama your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
-- No study data goes to a cloud provider.
-- The only requests to a cloud provider are the key test you start and the model list for a provider with a stored key.
+- An analysis sends the model the rendered pictures, a fixed request for a description and the context you typed. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- A chat question sends the model your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- With a cloud provider, those go over the internet to that provider and are handled by its terms. OpenAI, Gemini and OpenRouter are asked not to store them, and OpenRouter to use only hosts that do not collect them.
+- Text drawn into a picture is part of the picture that is sent. Basira warns before the send.
+- Besides your analyses, chats and tests, a cloud provider gets only the key test you start and the model list request for a stored key.
 - The model list is read when Settings is opened and the list is a day old, or after you save a key.
-- Each request holds the key and nothing of a study.
+- Those two hold the key and nothing of a study.
 
 ## Not built yet
 
