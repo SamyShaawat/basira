@@ -8,7 +8,7 @@ The recorded screens are the design (owner, 2026-12-26): frame 46 of the reviewe
 
 In: Help > "What's new" and Help > "About and terms".
 
-Out, for a second pull request after the tour (#190): the welcome dialog, "Welcome and tutorial...", and no greyed entry left in Help. #207 stays open.
+Out, for a second pull request after the tour (#190, [M5-12](M5-12-tour.md), which also added its line to What's new): the welcome dialog, "Welcome and tutorial...", and no greyed entry left in Help. #207 stays open.
 
 ## Contracts
 

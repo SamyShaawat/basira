@@ -3,12 +3,14 @@ import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { choose, expect, launch, test, write } from './app'
 import {
+  ai,
   area,
   canvas,
   ctrlWheel,
   draw,
   expectLine,
   fitted,
+  list,
   moveTo,
   open,
   type Place,
@@ -18,20 +20,10 @@ import {
   series,
   slices,
   tool,
+  widths,
   zoomed,
 } from './drawing'
 import { test as withOllama } from './ollama'
-
-const list = (page: Page) => page.getByRole('separator', { name: 'Width of the series list' })
-const ai = (page: Page) => page.getByRole('separator', { name: 'Width of the AI panel' })
-
-/** The widths on the screen, in whole CSS pixels. */
-const widths = (page: Page) =>
-  page.evaluate(() =>
-    ['.series', '.viewer', '.analyze'].map((name) =>
-      Math.round(document.querySelector(name)!.getBoundingClientRect().width),
-    ),
-  )
 
 // The window is never narrower than 1024: narrower pages are a zoomed window.
 

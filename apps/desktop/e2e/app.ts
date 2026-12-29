@@ -102,6 +102,8 @@ export async function openFolder(app: ElectronApplication, page: Page, path: str
 }
 
 /** Texts of elements that are not greyed and are below 4.5:1 against the nearest painted background. */
+export const status = (page: Page) => page.locator('.statusbar [role=status]')
+
 export function lowContrast(): string[] {
   const rgb = (color: string) => color.match(/[\d.]+/g)!.map(Number)
   const luminance = (color: number[]) => {

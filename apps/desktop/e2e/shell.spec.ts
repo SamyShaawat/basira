@@ -48,7 +48,7 @@ const menus = {
     'Create summary|Ctrl+Shift+S|off',
   ],
   Help: [
-    'Interactive tour|F1|off',
+    'Interactive tour|F1|on',
     'Welcome and tutorial...||off',
     "What's new||on",
     'Open sample study||on',
@@ -86,7 +86,7 @@ test('the Open button lists the ways to open, recent disabled', async ({ page })
   expect(await entries(page, 'Open')).toEqual([...open, '-', 'Open recent|▸|off'])
 })
 
-test('shows the start page with what does not work yet disabled', async ({ page }) => {
+test('shows the start page', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Basira')
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Start by opening a study')
   await expect(page.getByText('No study open')).toBeVisible()
@@ -96,11 +96,8 @@ test('shows the start page with what does not work yet disabled', async ({ page 
   await expect(
     page.getByRole('button', { name: 'Needs key · GPT-6.3 Astra', exact: true }),
   ).toBeEnabled()
-  for (const name of [
-    'Tour',
-    'Take the guided tour',
-  ])
-    await expect(page.getByRole('button', { name, exact: true })).toBeDisabled()
+  for (const name of ['Tour', 'Take the guided tour'])
+    await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
   for (const name of [/^Open a folder/, /^Open a DICOMDIR/, 'Open the sample study', /^Try the sample studies/, 'Keyboard shortcuts'])
     await expect(page.getByRole('button', { name })).toBeEnabled()
 })
@@ -190,7 +187,6 @@ test('the shortcuts of disabled commands do nothing', async ({ app, page }) => {
     'Control+Enter',
     'Control+Period',
     'Control+Shift+S',
-    'F1',
   ])
     await page.keyboard.press(keys)
   expect(await page.locator('body').innerHTML()).toBe(before)
@@ -471,6 +467,7 @@ const listed = [
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+,', 'Settings'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
+  ['F1', 'Interactive tour'],
   ['Ctrl+/', 'Keyboard shortcuts'],
   ['Ctrl+Q', 'Exit the application'],
 ]

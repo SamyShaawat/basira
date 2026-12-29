@@ -181,3 +181,15 @@ export const zoomed = ({ left, top, dx, dy }: Place, factor: number, x: number, 
   dx: dx * factor,
   dy: dy * factor,
 })
+
+/** The bars beside the viewer. */
+export const list = (page: Page) => page.getByRole('separator', { name: 'Width of the series list' })
+export const ai = (page: Page) => page.getByRole('separator', { name: 'Width of the AI panel' })
+
+/** The widths on the screen, in whole CSS pixels. */
+export const widths = (page: Page) =>
+  page.evaluate(() =>
+    ['.series', '.viewer', '.analyze'].map((name) =>
+      Math.round(document.querySelector(name)!.getBoundingClientRect().width),
+    ),
+  )

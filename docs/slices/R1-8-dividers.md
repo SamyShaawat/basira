@@ -46,6 +46,15 @@ Run on Linux on a hidden display, on the branch merged with `dev` at b0f199f:
 
 The first whole run after the merge had one failure, `model-test.spec.ts` "shows the recommended model names in full": the AI panel's content had become 2px narrower and one name no longer fitted. The panel's left padding is now 4px, the width of the border it replaced.
 
+After the merge of the guided tour (`origin/slice/M5-12-tour` at 79288d6, [M5-12](M5-12-tour.md)):
+
+- `tour.spec.ts` has a new test: with both panels widened by their bars (8 presses of an arrow key each), the ring fits its control at steps 1 to 7, which include "Pick a series" and both steps of the Analyze panel; after Esc the focus is back on the bar it was on and the widths are unchanged. `--repeat-each=5`: 5 passed. The three bar helpers of `dividers.spec.ts` moved to `e2e/drawing.ts`.
+- `tour`, `dividers`, `help`, `shell`, `chat` and `providers` specs, once: 109 passed, 1 skipped (a test for Windows only).
+- `pnpm lint` and `pnpm typecheck` pass. `pnpm test`: 277 passed, 1 skipped.
+- Broken alone on a copy, and the new test failed: the ring's width cut for the series list, and for a card of the Analyze panel; the focus not given back to a bar; the widths reset when the tour ends.
+- The two "What's new" pictures and the tour's zoomed step 7 were taken again.
+- The whole end-to-end suite was not run after this merge.
+
 Each of these was broken alone, on a copy, and a test failed: left button only; the left button let go while another is held; a move that changes nothing; lost capture; pointer capture; double click; the keys moving no image; modifiers; a key at a limit; the widest and narrowest limit; the viewer's room for a drag or key; the widest value never under the shown width; the watching of the panel and of the viewer; the series list giving way and its minimum; the AI panel giving way and its minimum; the viewer's 320px; no overflow without room; the narrow window defaults; the wider grab area; no system touch gesture; the focus ring; a long word breaking in a chat bubble; the chat's question field shrinking.
 
 At first no test failed for four of them: the widest value, the watching of the panel, the AI panel's minimum and the touch gesture. Assertions were added for each to two of the new tests.
