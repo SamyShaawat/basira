@@ -256,7 +256,7 @@ test(`drops a half-finished ${what} for another tool or image, and keeps it thro
       // The end of a line follows the pointer; an angle's first arm has both ends set.
       const wanted = [...canvas(place, 50, 14), ...canvas(place, 20, 32)].slice(0, count * 2)
       wanted.forEach((v, i) => expect(Math.abs(found[i]! - v)).toBeLessThanOrEqual(1.5))
-    }).toPass({ timeout: 5000 })
+    }).toPass()
   await stands(zoomed(home, 1.21, around[0]!, around[1]!))
   await tools(page).getByRole('combobox', { name: 'Window preset' }).selectOption('Lung')
   await page.keyboard.press('f')
@@ -419,7 +419,7 @@ for (const { name, fields, value, spacing, mm, text } of [
       expect(Math.abs(cy! - ry! - top)).toBeLessThanOrEqual(1.5)
       expect(Math.abs(cx! + rx! - right)).toBeLessThanOrEqual(1.5)
       expect(Math.abs(cy! + ry! - bottom)).toBeLessThanOrEqual(1.5)
-    }).toPass({ timeout: 5000 })
+    }).toPass()
   })
 
 test('draws a green oval with its value at its top left, and follows the drag', async ({

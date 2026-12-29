@@ -124,7 +124,7 @@ export async function expectLine(
   await expect(async () => {
     const found = await ends(line)
     found.forEach((v, i) => expect(Math.abs(v - wanted[i]!), `${i}`).toBeLessThanOrEqual(slack))
-  }).toPass({ timeout: 5000 })
+  }).toPass()
 }
 
 /** The number of "Distance: 12.3 mm", with its unit and marks checked. */
