@@ -1,5 +1,6 @@
 // What main, preload and renderer agree on. No Electron or Node here.
 import type { AnalysisRequest } from '../core/analysis'
+import type { ChatRequest } from '../core/chat'
 import type { Models, ProviderId } from '../core/providers'
 
 export const channels = {
@@ -33,6 +34,9 @@ export const channels = {
   localAnalyze: 'local:analyze',
   localStopAnalyze: 'local:stop-analyze',
   localAnalyzeText: 'local:analyze-text',
+  localChat: 'local:chat',
+  localStopChat: 'local:stop-chat',
+  localChatText: 'local:chat-text',
 } as const
 
 export type ServerStatus =
@@ -167,4 +171,9 @@ export type Bridge = {
   localStopAnalyze(): Promise<void>
   /** Calls back with how many characters the answer has so far; returns the unsubscribe function. */
   onLocalAnalyzeText(listener: (written: number) => void): () => void
+  /** Sends a model on this PC the questions and answers; refused while another answer is written. */
+  localChat(request: ChatRequest): Promise<LocalAnswer>
+  localStopChat(): Promise<void>
+  /** Calls back with the chat's answer so far; returns the unsubscribe function. */
+  onLocalChatText(listener: (text: string) => void): () => void
 }

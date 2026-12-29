@@ -82,12 +82,12 @@ type State = ReturnType<typeof start>
 
 /** Elements that take these keys for themselves. */
 const takes: Record<string, string> = {
-  // `.detail`: the text of an observation scrolls with them.
-  ' ': 'input:not([type=range]), textarea, select, button, summary, a, [contenteditable], .detail',
-  ArrowUp: 'input:not([type=range]), textarea, select, [contenteditable], .detail',
-  ArrowDown: 'input:not([type=range]), textarea, select, [contenteditable], .detail',
-  Home: 'input, textarea, select, [contenteditable], .detail',
-  End: 'input, textarea, select, [contenteditable], .detail',
+  // `.detail`, `.conversation`: the text of an observation and the chat scroll with them.
+  ' ': 'input:not([type=range]), textarea, select, button, summary, a, [contenteditable], .detail, .conversation',
+  ArrowUp: 'input:not([type=range]), textarea, select, [contenteditable], .detail, .conversation',
+  ArrowDown: 'input:not([type=range]), textarea, select, [contenteditable], .detail, .conversation',
+  Home: 'input, textarea, select, [contenteditable], .detail, .conversation',
+  End: 'input, textarea, select, [contenteditable], .detail, .conversation',
 }
 
 export function message(error: unknown): string {

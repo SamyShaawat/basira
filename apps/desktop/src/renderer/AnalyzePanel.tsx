@@ -7,14 +7,15 @@ import { catalogue } from '../core/local-models'
 import { providers, type Models } from '../core/providers'
 import type { Settings } from '../core/settings'
 import type { KeyTest, LocalTest } from '../shared/ipc'
+import { Chat, type ChatProps } from './Chat'
 import { unanswered } from './LocalModels'
 import { AnalysisProgress, Observations } from './Observations'
 import { cloudModels, results } from './Providers'
 import type { Run } from './useAnalysis'
 
-/** The first two work; the others come with their slices. */
+/** The first three work; the last comes with its slice. */
 const tabs = ['Analyze', 'Observations', 'Chat', 'Summary'] as const
-const open = ['Analyze', 'Observations'] as const
+const open = ['Analyze', 'Observations', 'Chat'] as const
 export type Tab = (typeof open)[number]
 const HERE = 'Runs on this PC with Ollama. Images stay on this computer.'
 const TESTING = 'Testing the model... The first answer can take minutes while Ollama loads the model.'
@@ -82,6 +83,7 @@ type Props = {
   hasKey: boolean
   onSettings: () => void
   onLocalModels: () => void
+  chat: ChatProps
 }
 
 export function AnalyzePanel(props: Props) {
@@ -89,6 +91,7 @@ export function AnalyzePanel(props: Props) {
   const { tab, onTab, scope, onScope, count, burned, noted, onContext, run, onPick } = props
   const { provider, local, depth } = settings
   const running = run?.state === 'running'
+  const answering = props.chat.chat.running
   const found = run?.observations.length
   const cloud =
     provider === 'ollama'
@@ -118,8 +121,11 @@ export function AnalyzePanel(props: Props) {
     [provider, cloud ? cloud.value : local, hasKey],
   )
 
+  // One answer at a time on this PC; the key test of a cloud provider is not held up.
+  const held = !cloud && answering
+
   async function testModel() {
-    if (checking || running) return
+    if (checking || running || held) return
     const mine = ++asked.current
     if (testing) {
       setTest({ state: 'stopped' })
@@ -187,6 +193,18 @@ export function AnalyzePanel(props: Props) {
       <div id="ai-panel" role="tabpanel" aria-labelledby={`ai-tab-${tab}`}>
         {tab === 'Observations' ? (
           <Observations run={run} onPick={onPick} />
+        ) : tab === 'Chat' ? (
+          <Chat
+            {...props.chat}
+            cloud={cloud?.provider.name}
+            blocked={
+              running
+                ? 'An analysis is running. Send works when it ends.'
+                : testing
+                  ? 'The model is being tested. Send works when the test ends.'
+                  : undefined
+            }
+          />
         ) : (
           <>
             <section aria-labelledby="ai-model">
@@ -270,7 +288,8 @@ export function AnalyzePanel(props: Props) {
                 <button
                   type="button"
                   // The second click of a double click must not stop what the first began.
-                  aria-disabled={checking || running}
+                  aria-disabled={checking || running || held}
+                  aria-describedby={held ? 'ai-sent' : undefined}
                   onClick={(event) => event.detail > 1 || void testModel()}
                 >
                   {testing ? 'Stop test' : 'Test model'}
@@ -309,15 +328,18 @@ export function AnalyzePanel(props: Props) {
               <button
                 type="button"
                 className="start-analysis"
-                aria-disabled={!!cloud || running}
-                onClick={() => cloud || running || props.onStart()}
+                aria-disabled={!!cloud || running || held}
+                aria-describedby={held ? 'ai-sent' : undefined}
+                onClick={() => cloud || running || held || props.onStart()}
               >
                 Start analysis
               </button>
-              <p className="sent">
+              <p id="ai-sent" className="sent">
                 {cloud
                   ? `No images will be sent to ${cloud.provider.name}. To analyze images, choose Ollama.`
-                  : `${images} will be sent to Ollama on this PC.`}
+                  : held
+                    ? 'An answer is being written in Chat. Start analysis and Test model work when it ends.'
+                    : `${images} will be sent to Ollama on this PC.`}
               </p>
             </section>
             <p className="disclaimer">
