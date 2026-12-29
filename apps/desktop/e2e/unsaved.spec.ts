@@ -18,7 +18,7 @@ import {
 } from './drawing'
 import { serve } from './servers'
 
-const question = (page: Page) => page.getByRole('dialog', { name: 'Unsaved measurements' })
+const question = (page: Page) => page.getByRole('dialog', { name: 'Unsaved work' })
 const answer = (page: Page, name: string) =>
   question(page).getByRole('button', { name, exact: true })
 const cancel = (page: Page) => answer(page, 'Cancel').click()

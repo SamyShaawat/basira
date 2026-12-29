@@ -1,15 +1,21 @@
-// The panel beside the viewer: the choice of the provider and model, and a test of it. A cloud
-// provider can be chosen, but nothing of a study goes to one (ADR 0019): its test is the key test.
+// The panel beside the viewer: the choice of the provider and model, a test of it, what to
+// analyze and what was found. A cloud provider can be chosen, but nothing of a study goes to one
+// (ADR 0019): its test is the key test, and no analysis starts.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { type Depth, depths, type Scope, scopes } from '../core/analysis'
 import { catalogue } from '../core/local-models'
 import { providers, type Models } from '../core/providers'
 import type { Settings } from '../core/settings'
 import type { KeyTest, LocalTest } from '../shared/ipc'
-import { refusals } from './LocalModels'
+import { unanswered } from './LocalModels'
+import { AnalysisProgress, Observations } from './Observations'
 import { cloudModels, results } from './Providers'
+import type { Run } from './useAnalysis'
 
-/** Only the first works; the others come with their slices. */
-const tabs = ['Analyze', 'Observations', 'Chat', 'Summary']
+/** The first two work; the others come with their slices. */
+const tabs = ['Analyze', 'Observations', 'Chat', 'Summary'] as const
+const open = ['Analyze', 'Observations'] as const
+export type Tab = (typeof open)[number]
 const HERE = 'Runs on this PC with Ollama. Images stay on this computer.'
 const TESTING = 'Testing the model... The first answer can take minutes while Ollama loads the model.'
 const STOPPED = 'The test was stopped.'
@@ -40,13 +46,7 @@ function words(test: LocalState, name: string): string {
   if (test.state === 'testing') return test.text ? `${TESTING}\n${test.text}` : TESTING
   if (test.state === 'stopped') return STOPPED
   if (test.state === 'failed') {
-    const why =
-      test.reason === 'missing'
-        ? `${name} is not installed. Open Local models to download it.`
-        : test.reason === 'error'
-          ? `Ollama could not answer with ${name}. Try again.`
-          : refusals[test.reason](name)
-    return `The test failed: ${why}`
+    return `The test failed: ${unanswered(test.reason, name)}`
   }
   const reply = short(test.text)
   return (
@@ -59,7 +59,22 @@ function words(test: LocalState, name: string): string {
 type Props = {
   settings: Settings
   /** Stored at once. */
-  onChoice: (change: Partial<Pick<Settings, 'provider' | 'local' | 'models'>>) => void
+  onChoice: (change: Partial<Pick<Settings, 'provider' | 'local' | 'models' | 'depth'>>) => void
+  tab: Tab
+  onTab: (tab: Tab) => void
+  scope: Scope
+  onScope: (scope: Scope) => void
+  /** How many images the choice sends. */
+  count: number
+  /** A picture of the choice may have text drawn into it. */
+  burned: boolean
+  /** Study context was added. */
+  noted: boolean
+  onContext: () => void
+  onStart: () => void
+  onStop: () => void
+  run: Run | undefined
+  onPick: (index: number) => void
   /** The exact model of each cloud line, as far as main knows. */
   models: Models | undefined
   onModels: () => void
@@ -71,7 +86,10 @@ type Props = {
 
 export function AnalyzePanel(props: Props) {
   const { settings, onChoice, models, onModels, hasKey, onSettings, onLocalModels } = props
-  const { provider, local } = settings
+  const { tab, onTab, scope, onScope, count, burned, noted, onContext, run, onPick } = props
+  const { provider, local, depth } = settings
+  const running = run?.state === 'running'
+  const found = run?.observations.length
   const cloud =
     provider === 'ollama'
       ? undefined
@@ -100,8 +118,8 @@ export function AnalyzePanel(props: Props) {
     [provider, cloud ? cloud.value : local, hasKey],
   )
 
-  async function run() {
-    if (checking) return
+  async function testModel() {
+    if (checking || running) return
     const mine = ++asked.current
     if (testing) {
       setTest({ state: 'stopped' })
@@ -130,108 +148,183 @@ export function AnalyzePanel(props: Props) {
   // A cloud provider's note keeps its sentence about study data under the result.
   const note = [outcome, cloud && about(cloud.provider.name)].filter(Boolean).join('\n') || about()
 
-  // The greyed tabs are not reached, so these keys stay where they are and move no image.
+  // The greyed tabs are not reached, and these keys move no image.
   const onTabKey = (event: KeyboardEvent) => {
-    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) event.preventDefault()
+    const at = open.indexOf(tab)
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: -1 }[event.key]
+    if (to === undefined) return
+    event.preventDefault()
+    const next = open.at(to % open.length)!
+    onTab(next)
+    document.getElementById(`ai-tab-${next}`)!.focus()
   }
+
+  const images = `${count} ${count === 1 ? 'image' : 'images'}`
 
   return (
     <aside className="analyze" aria-label="AI">
+      {running && <AnalysisProgress run={run} onStop={props.onStop} />}
       <div role="tablist" aria-label="AI" onKeyDown={onTabKey}>
-        {tabs.map((title, index) => (
-          <button
-            key={title}
-            id={`ai-tab-${title}`}
-            type="button"
-            role="tab"
-            aria-selected={!index}
-            aria-disabled={!!index}
-            aria-controls={index ? undefined : 'ai-panel'}
-            tabIndex={index ? -1 : 0}
-          >
-            {title}
-          </button>
-        ))}
-      </div>
-      <div id="ai-panel" role="tabpanel" aria-labelledby="ai-tab-Analyze">
-        <section aria-labelledby="ai-model">
-          <h2 id="ai-model">1. Choose an AI model</h2>
-          <div className="field">
-            <label htmlFor="ai-provider">Provider</label>
-            <select
-              id="ai-provider"
-              value={provider}
-              onChange={(event) =>
-                onChoice({ provider: event.target.value as Settings['provider'] })
-              }
+        {tabs.map((title) => {
+          const enabled = (open as readonly string[]).includes(title)
+          return (
+            <button
+              key={title}
+              id={`ai-tab-${title}`}
+              type="button"
+              role="tab"
+              aria-selected={title === tab}
+              aria-disabled={!enabled}
+              aria-controls={title === tab ? 'ai-panel' : undefined}
+              tabIndex={title === tab ? 0 : -1}
+              onClick={() => enabled && onTab(title as Tab)}
             >
-              {providers.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-              <option value="ollama">Ollama</option>
-            </select>
-            <label htmlFor="ai-model-id">Model</label>
-            {cloud ? (
+              {title === 'Observations' && found ? `Observations (${found})` : title}
+            </button>
+          )
+        })}
+      </div>
+      <div id="ai-panel" role="tabpanel" aria-labelledby={`ai-tab-${tab}`}>
+        {tab === 'Observations' ? (
+          <Observations run={run} onPick={onPick} />
+        ) : (
+          <>
+            <section aria-labelledby="ai-model">
+              <h2 id="ai-model">1. Choose an AI model</h2>
+              <div className="field">
+                <label htmlFor="ai-provider">Provider</label>
+                <select
+                  id="ai-provider"
+                  value={provider}
+                  disabled={running}
+                  onChange={(event) =>
+                    onChoice({ provider: event.target.value as Settings['provider'] })
+                  }
+                >
+                  {providers.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                  <option value="ollama">Ollama</option>
+                </select>
+                <label htmlFor="ai-model-id">Model</label>
+                {cloud ? (
+                  <select
+                    key="cloud"
+                    id="ai-model-id"
+                    value={cloud.value}
+                    disabled={running}
+                    // A key saved a moment ago may have brought newer names since.
+                    onFocus={onModels}
+                    onChange={(event) =>
+                      onChoice({
+                        models: { ...settings.models, [cloud.provider.id]: event.target.value },
+                      })
+                    }
+                  >
+                    {cloud.options}
+                  </select>
+                ) : (
+                  <select
+                    key="local"
+                    id="ai-model-id"
+                    value={local}
+                    disabled={running}
+                    onChange={(event) => onChoice({ local: event.target.value })}
+                  >
+                    {catalogue.map(({ id, name, size }) => (
+                      <option key={id} value={id}>
+                        {name} ({size})
+                      </option>
+                    ))}
+                    {!catalogue.some(({ id }) => id === local) && (
+                      <option value={local}>{local}</option>
+                    )}
+                  </select>
+                )}
+                <label htmlFor="ai-depth">Depth</label>
+                <select
+                  id="ai-depth"
+                  value={depth}
+                  disabled={running}
+                  onChange={(event) => onChoice({ depth: event.target.value as Depth })}
+                >
+                  {Object.entries(depths).map(([id, { name }]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className={cloud ? 'note warn' : 'note'}>{note}</p>
+              {/* The start and the end, not each piece of the answer. */}
+              <p className="announce" aria-live="polite">
+                {testing ? TESTING : outcome}
+              </p>
+              <div className="links">
+                <button type="button" onClick={onSettings}>
+                  API keys and models...
+                </button>
+                {/* One button, so that the focus stays while what it does changes. */}
+                <button
+                  type="button"
+                  // The second click of a double click must not stop what the first began.
+                  aria-disabled={checking || running}
+                  onClick={(event) => event.detail > 1 || void testModel()}
+                >
+                  {testing ? 'Stop test' : 'Test model'}
+                </button>
+                {!cloud && (
+                  <button type="button" onClick={onLocalModels}>
+                    Local models...
+                  </button>
+                )}
+              </div>
+            </section>
+            <section aria-labelledby="ai-what">
+              <h2 id="ai-what">2. Choose what to analyze</h2>
               <select
-                key="cloud"
-                id="ai-model-id"
-                value={cloud.value}
-                // A key saved a moment ago may have brought newer names since.
-                onFocus={onModels}
-                onChange={(event) =>
-                  onChoice({
-                    models: { ...settings.models, [cloud.provider.id]: event.target.value },
-                  })
-                }
+                aria-labelledby="ai-what"
+                value={scope}
+                disabled={running}
+                onChange={(event) => onScope(event.target.value as Scope)}
               >
-                {cloud.options}
-              </select>
-            ) : (
-              <select
-                key="local"
-                id="ai-model-id"
-                value={local}
-                onChange={(event) => onChoice({ local: event.target.value })}
-              >
-                {catalogue.map(({ id, name, size }) => (
-                  <option key={id} value={id}>
-                    {name} ({size})
+                {Object.entries(scopes).map(([id, { name }]) => (
+                  <option key={id} value={id} disabled={id === 'ai'}>
+                    {name}
                   </option>
                 ))}
-                {!catalogue.some(({ id }) => id === local) && <option value={local}>{local}</option>}
               </select>
-            )}
-          </div>
-          <p className={cloud ? 'note warn' : 'note'}>{note}</p>
-          {/* The start and the end, not each piece of the answer. */}
-          <p className="announce" aria-live="polite">
-            {testing ? TESTING : outcome}
-          </p>
-          <div className="links">
-            <button type="button" onClick={onSettings}>
-              API keys and models...
-            </button>
-            {/* One button, so that the focus stays while what it does changes. */}
-            <button
-              type="button"
-              // The second click of a double click must not stop what the first began.
-              aria-disabled={checking}
-              onClick={(event) => event.detail > 1 || void run()}
-            >
-              {testing ? 'Stop test' : 'Test model'}
-            </button>
-            {!cloud && (
-              <button type="button" onClick={onLocalModels}>
-                Local models...
+              <p className="hint-text">{scopes[scope].hint}</p>
+              {!cloud && burned && (
+                <p className="burned">
+                  These images may have text drawn into them, such as a name. It is part of the picture
+                  that is sent.
+                </p>
+              )}
+              <button type="button" className="context-link" onClick={onContext}>
+                {noted ? 'Study context added · Edit' : 'Add study context (optional)'}
               </button>
-            )}
-          </div>
-        </section>
-        <p className="disclaimer">
-          Educational use only. AI output can be wrong and is not a diagnosis.
-        </p>
+              <button
+                type="button"
+                className="start-analysis"
+                aria-disabled={!!cloud || running}
+                onClick={() => cloud || running || props.onStart()}
+              >
+                Start analysis
+              </button>
+              <p className="sent">
+                {cloud
+                  ? `No images will be sent to ${cloud.provider.name}. To analyze images, choose Ollama.`
+                  : `${images} will be sent to Ollama on this PC.`}
+              </p>
+            </section>
+            <p className="disclaimer">
+              Educational use only. AI output can be wrong and is not a diagnosis.
+            </p>
+          </>
+        )}
       </div>
     </aside>
   )

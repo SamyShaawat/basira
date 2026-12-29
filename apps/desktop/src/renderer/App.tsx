@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type Scope, scopes } from '../core/analysis'
 import { catalogue } from '../core/local-models'
 import type { Models, ProviderId } from '../core/providers'
 import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
-import { about, AnalyzePanel } from './AnalyzePanel'
-import { Message, Progress, Unsaved, type Notice } from './Dialog'
+import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
+import { Message, Progress, StudyContext, Unsaved, type Notice } from './Dialog'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
@@ -16,7 +17,9 @@ import { Settings } from './Settings'
 import { keep, settings } from './stored'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
+import { burned, targets, useAnalysis } from './useAnalysis'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
+import type { Voi } from './viewport'
 
 // The dev server reloads the page after some changes: that is not a close, and nothing is asked.
 let reloading = false
@@ -46,6 +49,18 @@ export function App() {
   const [measurements, setMeasurements] = useState<Measurements>({})
   const [recents, setRecents] = useState<RecentEntry[]>([])
   const busy = useRef(false)
+  const analysis = useAnalysis()
+  const { run } = analysis
+  const running = run?.state === 'running'
+  // What to analyze and the notes for it are not stored, and go with their study.
+  const [scope, setScope] = useState<Scope>('sample')
+  const [context, setContext] = useState('')
+  const [showContext, setShowContext] = useState(false)
+  const [tab, setTab] = useState<Tab>('Analyze')
+  /** An image the viewer is to go to. */
+  const [goto, setGoto] = useState<string>()
+  /** The image on the screen and the window chosen for its series. */
+  const screen = useRef<{ index: number; voi?: Voi }>({ index: 0 })
   // A study was just opened: the image area takes the focus, once no dialog is in the way.
   // State, not a ref: a late effect of the progress dialog's render must not see it.
   const [toImage, setToImage] = useState(false)
@@ -80,8 +95,11 @@ export function App() {
     setSaved(next)
   }
 
-  /** Finished measurements of all images of the open study: what closing it would lose. */
-  const unsaved = Object.values(measurements).reduce((sum, history) => sum + history.now.length, 0)
+  /** Finished measurements of all images of the open study, and the observations: what closing
+   * it would lose, and a run that is still writing. */
+  const measured = Object.values(measurements).reduce((sum, history) => sum + history.now.length, 0)
+  const observed = run?.observations.length ?? 0
+  const unsaved = measured > 0 || observed > 0 || running
   /** What waits for the answer to the question about them. */
   const [asked, setAsked] = useState<() => void>()
   // A read that was running has replaced the study: nothing is left to ask about.
@@ -139,6 +157,7 @@ export function App() {
     if (result.opened) {
       dropImages()
       setMeasurements({})
+      resetAnalysis()
       setStudies(result.studies)
       setSample(!!result.sample)
       // The samples open on the series with the most images, files on the first one.
@@ -164,6 +183,45 @@ export function App() {
     setOnStart(false)
     setTool('Select')
     setMeasurements({})
+    resetAnalysis()
+  }
+
+  /** The observations, the run and the notes end with their study. */
+  function resetAnalysis() {
+    analysis.reset()
+    setScope('sample')
+    setContext('')
+    setShowContext(false)
+    setTab('Analyze')
+    setGoto(undefined)
+  }
+
+  useEffect(() => analysis.seen(), [selected])
+
+  /** Images go to a model on this PC only (ADR 0019), from the viewer, one run at a time. */
+  const canAnalyze = !!series && !onStart && saved.provider === 'ollama' && !running
+
+  function analyze(chosen: Scope) {
+    setScope(chosen)
+    if (!canAnalyze) return
+    const { index, voi } = screen.current
+    const onScreen = new Set(series.instances)
+    const images = targets(chosen, study!, series, index, saved).map((target) =>
+      voi && onScreen.has(target.instance) ? { ...target, voi } : target,
+    )
+    setTab('Observations')
+    const { local: model, depth, tokens } = saved
+    void analysis.start({ images, model, depth, tokens, context })
+  }
+
+  /** The text of an observation, and its image in the viewer. */
+  function pick(index: number) {
+    const { instance } = run!.observations[index]!
+    analysis.pick(index)
+    // Another study may be on the screen by now.
+    const all = studies.flatMap((one) => one.series)
+    setSelected(all.find((one) => one.instances.includes(instance))!.id)
+    setGoto(instance)
   }
 
   function clearRecent() {
@@ -233,17 +291,24 @@ export function App() {
       { label: 'Start page', run: series && (() => setOnStart(true)) },
     ],
     Analyze: [
-      { label: 'Start analysis', keys: 'Ctrl+Enter' },
+      {
+        label: 'Start analysis',
+        keys: 'Ctrl+Enter',
+        run: canAnalyze ? () => analyze(scope) : undefined,
+      },
       '-',
-      { label: 'Analyze this image' },
-      { label: 'Analyze a quick sample of this series' },
-      { label: 'Analyze every image in this series' },
-      { label: 'Analyze every series in this study' },
-      { label: 'Let AI choose the series...' },
+      ...(['image', 'sample', 'series', 'study'] as const).map((id) => ({
+        label: scopes[id].menu,
+        run: canAnalyze ? () => analyze(id) : undefined,
+      })),
+      { label: scopes.ai.menu },
       '-',
-      { label: 'Stop analysis', keys: 'Ctrl+.' },
+      { label: 'Stop analysis', keys: 'Ctrl+.', run: running ? analysis.stop : undefined },
       '-',
-      { label: 'Add study context...' },
+      {
+        label: 'Add study context...',
+        run: series && !onStart ? () => setShowContext(true) : undefined,
+      },
       { label: 'Create summary', keys: 'Ctrl+Shift+S' },
     ],
     Help: [
@@ -278,6 +343,9 @@ export function App() {
         return
       }
       const pressed = shortcut(event)
+      // In a text field Ctrl+Enter belongs to the field.
+      const typing = 'input:not([type=range]), textarea, [contenteditable]'
+      if (pressed === 'Ctrl+Enter' && (event.target as Element).closest(typing)) return
       for (const entry of Object.values(menus).flat()) {
         if (entry === '-' || !pressed || entry.keys !== pressed || !entry.run) continue
         event.preventDefault()
@@ -384,6 +452,11 @@ export function App() {
             onTool={setTool}
             measurements={measurements}
             onMeasurements={setMeasurements}
+            goto={goto}
+            onWent={() => setGoto(undefined)}
+            onScreenImage={(index, voi) => {
+              screen.current = { index, voi }
+            }}
           />
           <AnalyzePanel
             settings={saved}
@@ -393,6 +466,25 @@ export function App() {
             hasKey={!!cloud && !!keys?.includes(cloud)}
             onSettings={() => setShowSettings(true)}
             onLocalModels={() => setShowLocal(true)}
+            tab={tab}
+            onTab={setTab}
+            scope={scope}
+            onScope={setScope}
+            count={targets(scope, study!, series, 0, saved).length}
+            burned={burned(scope, study!, series)}
+            noted={!!context}
+            onContext={() => setShowContext(true)}
+            onStart={() => {
+              analyze(scope)
+              // The button goes away with its tab.
+              document.getElementById('ai-tab-Observations')!.focus()
+            }}
+            onStop={() => {
+              analysis.stop()
+              document.getElementById(`ai-tab-${tab}`)!.focus()
+            }}
+            run={run}
+            onPick={pick}
           />
         </div>
       ) : (
@@ -437,9 +529,21 @@ export function App() {
           onClose={() => setShowSettings(false)}
         />
       )}
+      {showContext && (
+        <StudyContext
+          context={context}
+          onSave={(next) => {
+            setContext(next)
+            setShowContext(false)
+          }}
+          onClose={() => setShowContext(false)}
+        />
+      )}
       {asked && (
         <Unsaved
-          count={unsaved}
+          measurements={measured}
+          observations={observed}
+          running={running}
           onCancel={() => setAsked(undefined)}
           onDiscard={() => {
             setAsked(undefined)
@@ -454,10 +558,14 @@ export function App() {
               ? 'Preparing the sample studies'
               : `Reading files: ${reading}`
             : series
-              ? `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
+              ? run?.told
+                ? running
+                  ? `${observed} of ${run.total} images processed`
+                  : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
+                : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
               : 'Ready'}
         </span>
-        <span className="count">Observations: 0</span>
+        <span className="count">Observations: {observed}</span>
         <strong>{NOTICE}</strong>
       </footer>
     </>

@@ -11,6 +11,8 @@ export type Instance = {
   date: string
   seriesDescription: string
   modality: string
+  /** Burned In Annotation: whether text is drawn into the pixels. */
+  annotation?: string
   seriesNumber?: number
   instanceNumber?: number
   /** Image Position and Image Orientation (Patient), when the file has them. */
@@ -21,6 +23,9 @@ export type Instance = {
 /** A study that main still holds: instances are file paths, nothing has an id yet. */
 export type LocalSeries = Omit<Series, 'id'>
 export type LocalStudy = Omit<Study, 'id' | 'series'> & { series: LocalSeries[] }
+
+/** Devices that as a rule write the patient's name into the picture. */
+const WRITTEN = ['US', 'SC', 'XC', 'OT']
 
 const order = (a = Number.MAX_SAFE_INTEGER, b = Number.MAX_SAFE_INTEGER) => a - b
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -82,6 +87,8 @@ export function group(instances: Instance[]): { studies: LocalStudy[]; duplicate
         .map((series) => ({
           description: series[0]!.seriesDescription,
           modality: series[0]!.modality,
+          // Only a plain NO says that no text is drawn in.
+          burned: series.some((i) => i.annotation !== 'NO' || WRITTEN.includes(i.modality)),
           instances: sortInstances(series).map((i) => i.path),
         })),
     }))

@@ -20,7 +20,7 @@
 >
 > Basira is not a medical device. Use synthetic data only until milestone M10 is complete and the institute has approved real patient data.
 
-![Basira with the synthetic sample studies open: series list on the left, a chest CT image with tool bar and playback bar, and the Analyze panel on the right](docs/screenshots/R6-1/main-window.png)
+![Basira with a synthetic chest CT open and the Analyze panel ready to send a quick sample to a model on this PC](docs/screenshots/M5-10/main-window.png)
 
 | Measurements (taken before the Analyze panel was added) | Dark theme, testing a local model |
 |---|---|
@@ -45,11 +45,14 @@
 **Measure**
 
 - Distance, angle and oval region with mean, standard deviation and area.
-- Clear, undo and redo, and a question before measurements are lost.
+- Clear, undo and redo, and a question before measurements or observations are lost.
 
 **Local AI**
 
-- Download, choose and test a model that runs on this PC with [Ollama](https://ollama.com). No study is analyzed yet.
+- Download, choose and test a model that runs on this PC with [Ollama](https://ollama.com).
+- A model on this PC describes one image, a quick sample, a series or a study, one image at a time.
+- Optional study context, progress and Stop. Each observation is marked unverified.
+- For education only. Tried only with a fake Ollama so far.
 
 **Settings**
 
@@ -60,8 +63,9 @@ The [user guide](docs/guide/user-guide.md) describes how each feature behaves.
 
 ## Privacy
 
-- Opened studies are not saved or sent, so no study data goes to a cloud AI provider ([ADR 0019](docs/adr/0019-no-study-data-to-ai-providers.md)).
-- For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models or Test model.
+- Opened studies are not saved and do not leave this computer, so no study data goes to a cloud AI provider ([ADR 0019](docs/adr/0019-no-study-data-to-ai-providers.md)).
+- For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models, Test model or an analysis.
+- Rendered pictures and the context you type go to Ollama on this PC only when you start an analysis. Nothing of a study goes to a cloud provider.
 - The only requests to a cloud provider are the key test you start and the model list for a stored key. Each holds the key and nothing of a study.
 - When you download a model, Ollama fetches it from the internet.
 - Stored API keys are encrypted by the operating system. On Linux without a password manager, they are kept only until the application closes.
@@ -89,7 +93,7 @@ The first goal is every screen and feature of a recorded reference application, 
 | R3 Viewer | In progress | Scrolling, playback, contrast, zoom, pan and pointer values |
 | R4 Measurements on the image | In progress | Distance, angle and oval region |
 | R5 Settings | In progress | Providers, custom models, viewer and theme. Custom provider and administrator limits not built |
-| R6 AI analysis | In progress | Provider and model choice and Test model. No study is analyzed yet |
+| R6 AI analysis | In progress | Local model analysis with Stop; tried only with fake Ollama. AI series choice, auto-measurements not built |
 | R7 Chat and summary | Planned | Chat about the open patient; a summary to edit and export |
 | R8 Tour and help | Planned | Guided tour and help screens |
 | M1 Sign-in and study access | Planned | Institute identity, study search and audit |

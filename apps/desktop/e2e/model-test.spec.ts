@@ -65,9 +65,12 @@ test('shows the panel beside a study and asks Ollama nothing', async ({ page, fa
   await expect(panel(page)).toHaveCount(0)
   await study(page)
   await expect(panel(page).getByRole('tab')).toHaveText(['Analyze', 'Observations', 'Chat', 'Summary'])
-  for (const name of ['Observations', 'Chat', 'Summary'])
+  for (const name of ['Chat', 'Summary'])
     await expect(panel(page).getByRole('tab', { name })).toHaveAttribute('aria-disabled', 'true')
-  await expect(panel(page).getByRole('heading')).toHaveText('1. Choose an AI model')
+  await expect(panel(page).getByRole('heading')).toHaveText([
+    '1. Choose an AI model',
+    '2. Choose what to analyze',
+  ])
   await expect(chooser(page).locator('option')).toHaveText([
     'OpenAI',
     'Gemini',
@@ -87,16 +90,23 @@ test('shows the panel beside a study and asks Ollama nothing', async ({ page, fa
   await expect(panel(page)).toContainText(
     'Educational use only. AI output can be wrong and is not a diagnosis.',
   )
-  // By the keyboard only the first tab is reached, and its keys move no image.
-  const first = panel(page).getByRole('tab', { name: 'Analyze' })
-  await first.focus()
-  for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+  // By the keyboard the greyed tabs are not reached, and the keys of the tabs move no image.
+  const tab = (name: string) => panel(page).getByRole('tab', { name })
+  await tab('Analyze').focus()
+  for (const [key, name] of [
+    ['ArrowRight', 'Observations'],
+    ['ArrowRight', 'Analyze'],
+    ['ArrowLeft', 'Observations'],
+    ['Home', 'Analyze'],
+    ['End', 'Observations'],
+  ] as const) {
     await page.keyboard.press(key)
-    await expect(first).toBeFocused()
+    await expect(tab(name)).toBeFocused()
   }
   // The number follows once an image is drawn: a moved one gets the time to show.
   await page.waitForTimeout(500)
   await expect(page.getByText('Image 1 of 12')).toBeVisible()
+  await page.keyboard.press('Home')
   await page.keyboard.press('Tab')
   await expect(chooser(page)).toBeFocused()
   // The start page has no panel.

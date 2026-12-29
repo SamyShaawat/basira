@@ -1,6 +1,6 @@
 type Press = Pick<KeyboardEvent, 'key' | 'code' | 'altKey' | 'ctrlKey' | 'shiftKey'>
 
-const punctuation: Record<string, string> = { Comma: ',', Period: '.', Slash: '/' }
+const punctuation: Record<string, string> = { Comma: ',', Period: '.', Slash: '/', NumpadEnter: 'Enter' }
 
 // What the layout types when it is Latin (AZERTY has A where QWERTY has Q), else the
 // physical key, so that Arabic and other layouts still work.

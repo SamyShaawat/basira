@@ -43,7 +43,7 @@ This guide describes what works today. To start the application, see [Quick star
 - Clear removes the measurements of the image on the screen.
 - Ctrl+Z undoes and Ctrl+Y redoes a measurement or Clear on that image.
 - Measurements last only while the study is open.
-- Basira asks before closing the study, opening another or exiting would discard them.
+- Basira asks ("Unsaved work") before closing the study, opening another or exiting would discard them.
 
 ## Local AI models
 
@@ -54,16 +54,49 @@ This guide describes what works today. To start the application, see [Quick star
 - Ollama fetches a download from the internet. No study data is sent with it.
 - **Test model** sends one short message with nothing of the study. The reply appears as it is written, and you can stop it.
 
-No study is analyzed yet, and no study data is sent to any model.
+Study data is sent to a model only when you start an [analysis](#analysis).
 
 ## Analyze panel and cloud providers
 
-- The panel beside an open study chooses the provider and model.
+- The panel beside an open study chooses the provider, model and depth, and what to analyze.
 - The button in the top bar names the model and opens Settings.
 - Cloud providers are OpenAI, Gemini, Claude and OpenRouter. For each you can set a default model and an API key.
 - Basira uses the newest version of the chosen model that the provider lists for your key. New model families are offered.
 - You can test a key in Settings. For a cloud provider, Test model also only tests the stored key.
 - A cloud provider can be selected, but no analysis, chat or summary runs with it.
+
+## Analysis
+
+A model on this PC describes the images one at a time. This is for education only: the text can be wrong and is not a diagnosis. It has been tried only with a fake Ollama.
+
+Choose the provider Ollama, a model and a depth, then what to analyze:
+
+| Choice | Images sent |
+|---|---|
+| This image | The one on the screen |
+| Quick sample of this series (default) | A few evenly spaced images, with the first, middle and last |
+| Every image in this series | All of them |
+| Every series in this study | All images of all series, in the order of the list |
+
+"Let AI choose the series" is listed and cannot be chosen yet.
+
+| Depth | Longest side of the picture | Length of the answer | Model thinking |
+|---|---|---|---|
+| Fast | 512 pixels | At most 512 tokens | No |
+| Balanced (default) | 768 pixels | At most 1024 tokens | No |
+| Deep | 1024 pixels | Max tokens of Settings | Allowed |
+
+No answer is longer than Max tokens, and no picture is enlarged.
+
+- **Sample size:** 10 % of the series, at least 6 and at most 30 images. With "Use representative slices" ticked in Settings, its numbers are used instead. A sample never has more than 32 images, and a smaller series is sent whole.
+- **Picture:** the whole image, without measurements. The series on the screen uses the window on the screen, the others their file's window or the CT default.
+- **Study context:** optional notes of at most 4000 characters, sent with every image. They end with the study.
+- **Start:** Start analysis, the Analyze menu or Ctrl+Enter. In a text field Ctrl+Enter belongs to the field. A running model test is stopped first.
+- **Run:** progress is shown with Stop (Ctrl+.). The run goes on while you look at the start page or another series. A new run replaces the earlier observations.
+- **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why.
+- **Observations:** each is marked unverified. Choosing one shows its full text and its image.
+- **Text in the pictures:** text drawn into an image, such as a name, is part of the picture that is sent. A note warns before Start when the images may hold such text.
+- **Lost with the study:** observations, study context and a running analysis. Basira asks before observations or a running analysis would be discarded.
 
 ## Settings
 
@@ -75,7 +108,8 @@ Open Settings with Ctrl+, (comma). Settings are kept over a restart. Nothing cha
 | Appearance | Light or dark theme | Always |
 | Custom models | Your own models by display name and ID, offered as defaults | With advanced settings |
 | Viewer | Default window, playback speed, "Show metadata overlay" box | With advanced settings |
-| Analysis, Summary | Options that are kept but not used yet | With advanced settings |
+| Analysis | Representative slices and Max tokens, used by an analysis; other options are kept but not used yet | With advanced settings |
+| Summary | Options that are kept but not used yet | With advanced settings |
 
 The "Show metadata overlay" box is kept as recorded. Nothing is drawn over the image, on or off.
 
@@ -96,6 +130,7 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 | Esc, P, C | Select, Pan, Contrast |
 | M, A, R | Measure distance, angle, oval region |
 | Ctrl+Z, Ctrl+Y | Undo or redo a measurement |
+| Ctrl+Enter, Ctrl+. | Start or stop the analysis |
 | 1 to 5 | CT presets |
 | Ctrl+, | Settings |
 | Ctrl+Shift+L | Light or dark theme |
@@ -108,6 +143,7 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 |---|---|
 | Opened studies and images | Not saved. Local files are not changed |
 | Measurements | In memory while the study is open |
+| Observations and study context | In memory while the study is open |
 | Open recent | In memory until the application closes |
 | Settings and theme | On this computer |
 | API keys | On this computer, encrypted by the operating system |
@@ -117,8 +153,10 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 
 ## What leaves this computer
 
-- Nothing you open is saved or sent.
-- Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window or Test model.
+- Nothing you open is saved, and nothing of it leaves this computer.
+- Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, Test model or an analysis.
+- An analysis sends Ollama the rendered pictures, a fixed request for a description and the context you typed. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- No study data goes to a cloud provider.
 - The only requests to a cloud provider are the key test you start and the model list for a provider with a stored key.
 - The model list is read when Settings is opened and the list is a day old, or after you save a key.
 - Each request holds the key and nothing of a study.
@@ -127,7 +165,8 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 
 - Signing in with the institute's identity, and finding and opening its studies.
 - Grid layouts, multiplanar reconstruction and saved measurements with a list and export.
-- AI analysis of a series, chat about the open patient, and a summary to edit and export.
+- Letting AI choose the series, auto-measurements and analysis as soon as a study opens.
+- Chat about the open patient, and a summary to edit and export.
 - A custom provider and administrator limits.
 - The guided tour and help screens.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.

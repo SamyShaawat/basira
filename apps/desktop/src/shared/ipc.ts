@@ -1,4 +1,5 @@
 // What main, preload and renderer agree on. No Electron or Node here.
+import type { AnalysisRequest } from '../core/analysis'
 import type { Models, ProviderId } from '../core/providers'
 
 export const channels = {
@@ -29,6 +30,9 @@ export const channels = {
   localTest: 'local:test',
   localStopTest: 'local:stop-test',
   localTestText: 'local:test-text',
+  localAnalyze: 'local:analyze',
+  localStopAnalyze: 'local:stop-analyze',
+  localAnalyzeText: 'local:analyze-text',
 } as const
 
 export type ServerStatus =
@@ -54,14 +58,26 @@ export type LocalDownload =
   | { model: string; state: 'running'; done: number; total: number; speed: number }
   | { model: string; state: 'failed' }
 
-/** What a test of a model ends with. `cut`: the answer was cut off at its limit. */
-export type LocalTest =
-  | { state: 'done'; text: string; seconds: number; cut: boolean }
+/** What one answer of a model ends with. `cut`: it was cut off at its limit. */
+export type LocalAnswer =
+  | { state: 'done'; text: string; cut: boolean }
   | { state: 'stopped' }
   | { state: 'failed'; reason: Exclude<LocalCheck, 'ok'> }
 
+/** What a test of a model ends with: an answer, and how long it took. */
+export type LocalTest =
+  | (Extract<LocalAnswer, { state: 'done' }> & { seconds: number })
+  | Exclude<LocalAnswer, { state: 'done' }>
+
 // The page sees ids, never paths.
-export type Series = { id: string; description: string; modality: string; instances: string[] }
+export type Series = {
+  id: string
+  description: string
+  modality: string
+  /** The images may have text drawn into them, such as a name. */
+  burned: boolean
+  instances: string[]
+}
 export type Study = {
   id: string
   description: string
@@ -146,4 +162,9 @@ export type Bridge = {
   localStopTest(): Promise<void>
   /** Calls back with the test's answer so far; returns the unsubscribe function. */
   onLocalTestText(listener: (text: string) => void): () => void
+  /** Sends a model on this PC one picture; refused while another answer is being written. */
+  localAnalyze(request: AnalysisRequest): Promise<LocalAnswer>
+  localStopAnalyze(): Promise<void>
+  /** Calls back with how many characters the answer has so far; returns the unsubscribe function. */
+  onLocalAnalyzeText(listener: (written: number) => void): () => void
 }

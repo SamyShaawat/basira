@@ -26,6 +26,7 @@ test('reads what was stored', () => {
     tokens: 32768,
     withMeasurements: false,
     withImages: false,
+    depth: 'deep',
   }
   expect(parseSettings(JSON.stringify(stored))).toEqual(stored)
 })

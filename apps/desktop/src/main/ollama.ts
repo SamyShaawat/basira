@@ -1,7 +1,15 @@
 // The user's own Ollama on this PC. What it answers is not trusted, and its own words are never
 // shown or logged.
+import {
+  type AnalysisRequest,
+  depths,
+  MAX_CONTEXT,
+  MAX_PICTURE,
+  prompt,
+} from '../core/analysis'
 import { cloudName, localName, OLLAMA_ADDRESS } from '../core/local-models'
-import type { LocalCheck, LocalDownload, LocalList, LocalTest } from '../shared/ipc'
+import { limits, within } from '../core/settings'
+import type { LocalAnswer, LocalCheck, LocalDownload, LocalList, LocalTest } from '../shared/ipc'
 import type { Fetch } from './key-test'
 import { json } from './models'
 
@@ -13,12 +21,12 @@ export const MAX_ANSWER = 64 * 1024
 /** All that a test sends: nothing of a study. */
 const TEST = 'Reply with one short sentence to say that you are ready.'
 
-type Refusal = Exclude<LocalCheck, 'ok'>
-export type Message = { role: 'system' | 'user' | 'assistant'; content: string }
-export type Answer =
-  | { state: 'done'; text: string; cut: boolean }
-  | { state: 'stopped' }
-  | { state: 'failed'; reason: Refusal }
+export type Message = {
+  role: 'system' | 'user' | 'assistant'
+  content: string
+  /** Pictures as base64. */
+  images?: string[]
+}
 type Options = {
   /** Whether a model that can think should. */
   think?: boolean
@@ -32,6 +40,26 @@ const field = (value: unknown, name: string) =>
   (value as Record<string, unknown> | null | undefined)?.[name]
 /** Ollama names the server of a model it does not run here. Anything there counts. */
 const remote = (value: unknown) => !!(field(value, 'remote_host') || field(value, 'remote_model'))
+
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+/** Whether the page asked for one picture, and nothing else, in the ways there are. */
+export function analysisRequest(value: unknown): value is AnalysisRequest {
+  if (typeof value !== 'object' || value === null) return false
+  const { model, image, depth, tokens, context, ...rest } = value as Record<string, unknown>
+  return (
+    !Object.keys(rest).length &&
+    localName(model) &&
+    image instanceof Uint8Array &&
+    image.length <= MAX_PICTURE &&
+    PNG.every((byte, i) => image[i] === byte) &&
+    typeof depth === 'string' &&
+    Object.hasOwn(depths, depth) &&
+    within(tokens, limits.tokens) &&
+    typeof context === 'string' &&
+    context.length <= MAX_CONTEXT
+  )
+}
 
 export function readList(body: unknown): LocalList {
   const entries = field(body, 'models')
@@ -62,12 +90,14 @@ async function* lines(body: ReadableStream<Uint8Array>) {
 
 /**
  * `changed` is told the download's state: at once when it starts or ends, else a few times a
- * second. `wrote` is told a test's answer so far, at the same pace.
+ * second. `wrote` is told a test's answer so far, and `counted` how long an analysis's answer is,
+ * at the same pace.
  */
 export function ollama(
   fetch: Fetch,
   changed: (download: LocalDownload) => void,
   wrote: (text: string) => void = () => {},
+  counted: (written: number) => void = () => {},
 ) {
   const ask = (path: string, signal: AbortSignal, body?: object) =>
     fetch(`${OLLAMA_ADDRESS}${path}`, {
@@ -163,7 +193,7 @@ export function ollama(
     model: string,
     messages: Message[],
     { think = false, tokens, signal, onText }: Options,
-  ): Promise<Answer> {
+  ): Promise<LocalAnswer> {
     const { result, thinks, values } = await show(model, signal)
     if (signal.aborted) return { state: 'stopped' }
     if (result !== 'ok') return { state: 'failed', reason: result }
@@ -207,43 +237,75 @@ export function ollama(
     }
   }
 
-  /** The test that runs; there is one at a time. */
-  let testing: AbortController | undefined
+  /** The answer that is being written, for a test or an analysis; there is one at a time. */
+  let talking: { kind: 'test' | 'analysis'; stop: AbortController } | undefined
+
+  /** One answer, whose text is told a few times a second. */
+  async function talk(
+    kind: 'test' | 'analysis',
+    model: string,
+    messages: Message[],
+    options: { think?: boolean; tokens: number },
+    tell: (text: string) => void,
+  ): Promise<LocalAnswer> {
+    if (talking) throw new Error('refused')
+    const mine = (talking = { kind, stop: new AbortController() })
+    let latest: string | undefined
+    let timer: NodeJS.Timeout | undefined
+    const flush = () => {
+      clearTimeout(timer)
+      timer = undefined
+      // Nothing of a stopped answer reaches the page: it may be showing the next one.
+      if (latest !== undefined && talking === mine) tell(latest)
+      latest = undefined
+    }
+    const answer = await chat(model, messages, {
+      ...options,
+      signal: mine.stop.signal,
+      onText: (text) => {
+        latest = text
+        timer ??= setTimeout(flush, 250)
+      },
+    })
+    flush()
+    if (talking === mine) talking = undefined
+    return answer
+  }
+
+  /** Ends the transfer, so that the model does not go on writing for nobody. */
+  function stop(kind: 'test' | 'analysis'): void {
+    if (talking?.kind !== kind) return
+    talking.stop.abort()
+    talking = undefined
+  }
 
   return {
     chat,
 
     async test(model: string): Promise<LocalTest> {
-      if (testing) throw new Error('refused')
-      const mine = (testing = new AbortController())
       const start = Date.now()
-      let latest: string | undefined
-      let timer: NodeJS.Timeout | undefined
-      const flush = () => {
-        clearTimeout(timer)
-        timer = undefined
-        // Nothing of a stopped test reaches the page: it may be showing the next one.
-        if (latest !== undefined && testing === mine) wrote(latest)
-        latest = undefined
-      }
-      const answer = await chat(model, [{ role: 'user', content: TEST }], {
-        tokens: 200,
-        signal: mine.signal,
-        onText: (text) => {
-          latest = text
-          timer ??= setTimeout(flush, 250)
-        },
-      })
-      flush()
-      if (testing === mine) testing = undefined
+      const messages: Message[] = [{ role: 'user', content: TEST }]
+      const answer = await talk('test', model, messages, { tokens: 200 }, wrote)
       return answer.state === 'done' ? { ...answer, seconds: (Date.now() - start) / 1000 } : answer
     },
 
-    /** Ends the transfer, so that the model does not go on writing for nobody. */
-    stopTest(): void {
-      testing?.abort()
-      testing = undefined
+    stopTest: (): void => stop('test'),
+
+    /** One picture, with the fixed words and the notes of the user: nothing else of the study. */
+    analyze({ model, image, depth, tokens, context }: AnalysisRequest): Promise<LocalAnswer> {
+      const [rules, ask] = prompt(context)
+      const images = [Buffer.from(image).toString('base64')]
+      const { think, tokens: most } = depths[depth]
+      return talk(
+        'analysis',
+        model,
+        [rules!, { ...ask!, images }],
+        { think, tokens: Math.min(tokens, most) },
+        (text) => counted(text.length),
+      )
     },
+
+    stopAnalysis: (): void => stop('analysis'),
 
     async list(): Promise<LocalList> {
       const signal = AbortSignal.timeout(10_000)
