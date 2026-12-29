@@ -11,7 +11,7 @@ import { BurnedIn } from './Dialog'
 import { Chat, type ChatProps } from './Chat'
 import { unanswered } from './LocalModels'
 import { AnalysisProgress, Observations } from './Observations'
-import { cloudModels, results } from './Providers'
+import { cloudModels, results, useLocalChoices } from './Providers'
 import type { Run } from './useAnalysis'
 
 /** The first three work; the last comes with its slice. */
@@ -109,6 +109,7 @@ export function AnalyzePanel(props: Props) {
     provider === 'ollama'
       ? undefined
       : cloudModels(provider, settings.models, settings.custom, models)
+  const localChoices = useLocalChoices(local)
   const [test, setTest] = useState<Test>()
   // Counts what makes an awaited answer out of date.
   const asked = useRef(0)
@@ -180,7 +181,7 @@ export function AnalyzePanel(props: Props) {
   const images = `${count} ${count === 1 ? 'image' : 'images'}`
 
   return (
-    <aside className="analyze" aria-label="AI">
+    <aside id="ai-side" className="analyze" aria-label="AI">
       {running && <AnalysisProgress run={run} onStop={props.onStop} />}
       <div role="tablist" aria-label="AI" onKeyDown={onTabKey}>
         {tabs.map((title) => {
@@ -261,16 +262,10 @@ export function AnalyzePanel(props: Props) {
                     id="ai-model-id"
                     value={local}
                     disabled={running}
+                    onFocus={localChoices.read}
                     onChange={(event) => onChoice({ local: event.target.value })}
                   >
-                    {catalogue.map(({ id, name, size }) => (
-                      <option key={id} value={id}>
-                        {name} ({size})
-                      </option>
-                    ))}
-                    {!catalogue.some(({ id }) => id === local) && (
-                      <option value={local}>{local}</option>
-                    )}
+                    {localChoices.options}
                   </select>
                 )}
                 <label htmlFor="ai-depth">Depth</label>

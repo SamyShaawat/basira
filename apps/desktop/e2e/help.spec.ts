@@ -65,12 +65,14 @@ test("What's new lists what works, with the notice, and Close, Esc and x close i
   const lines = await dialog.getByRole('listitem').allTextContents()
   expect(lines.length).toBeGreaterThan(5)
   expect(lines.length).toBeLessThanOrEqual(10)
-  // Series analysis and the chat work, and their text is marked. Summaries and the tour are not built.
+  // Series analysis and the chat work, and their text is marked. Summaries are not built.
   expect(lines.join(' ')).toContain('offer an analysis when a study opens')
+  expect(lines.join(' ')).toContain('guided tour of the main screen with the Tour button or F1')
   expect(lines.join(' ')).toContain('observations are unverified')
   expect(lines.join(' ')).toContain('only when you tick its box. Its answers are unverified')
   expect(lines.join(' ')).toContain('observations or chat questions are lost')
-  expect(lines.join(' ')).not.toMatch(/summar|tour|soon|will/i)
+  expect(lines.join(' ')).toContain('drag the bars beside the image to set the panel widths')
+  expect(lines.join(' ')).not.toMatch(/summar|soon|will/i)
   await expect(dialog.getByText(NOTICE)).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused()
   // The text can be selected for copying.
@@ -180,10 +182,12 @@ test('with a study open, the keys of the viewer and the menus do nothing behind 
   ] as const) {
     await choice(page, name)
     await expect(dialog).toBeVisible()
-    for (const key of ['ArrowDown', 'ArrowUp', 'End', 'm', 'p', 'Space', 'Control+w', 'Control+o'])
+    for (const key of ['ArrowDown', 'ArrowUp', 'End', 'm', 'p', 'Space', 'Control+w', 'Control+o', 'F1'])
       // Space on a button would press it: the focus is on the dialog's text or tab.
       if (key !== 'Space' || name === 'About and terms') await page.keyboard.press(key)
     await expect(dialog).toBeVisible()
+    // F1 started no tour over it.
+    await expect(page.getByRole('dialog')).toHaveCount(1)
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await expect(number).toHaveText('Image 2 of 3')

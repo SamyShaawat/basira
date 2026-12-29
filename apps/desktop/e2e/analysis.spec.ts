@@ -1823,13 +1823,8 @@ test('asks once, after the help window that a study was dropped on is closed', a
   expect(fake.seen).toEqual([])
 })
 
-test('does not ask once a cloud provider was chosen while the study was read', async ({
-  app,
-  page,
-  data,
-  fake,
-}) => {
-  await set(app, page, AUTO)
+/** Opens the folder while Settings changes the provider, so that the question stays to come. */
+async function openWhileCloudIsChosen(app: ElectronApplication, page: Page, data: string) {
   await write(data, slices(2))
   await app.evaluate(({ dialog }) => {
     dialog.showOpenDialog = (() =>
@@ -1853,8 +1848,65 @@ test('does not ask once a cloud provider was chosen while the study was read', a
   await settings.getByRole('button', { name: 'Save' }).click()
   await expect(provider(page)).toHaveValue('openai')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
+test('does not ask once a cloud provider was chosen while the study was read', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  await set(app, page, AUTO)
+  await openWhileCloudIsChosen(app, page, data)
   expect(fake.seen).toEqual([])
 })
+
+const tour = (page: Page) => page.getByRole('dialog', { name: 'Interactive tour' })
+const takeTour = (page: Page) => page.getByRole('button', { name: 'Take the guided tour' }).click()
+/** Ends the tour and sees that no question is left behind it. */
+async function skipTour(page: Page) {
+  await page.keyboard.press('Escape')
+  await expect(tour(page)).toHaveCount(0)
+  await expect(offer(page)).toHaveCount(0)
+}
+
+test('asks neither during nor after the tour about the samples it opens', async ({
+  app,
+  page,
+  fake,
+}) => {
+  await set(app, page, AUTO)
+  await takeTour(page)
+  await expect(tour(page)).toBeVisible({ timeout: 20_000 })
+  await expect(offer(page)).toHaveCount(0)
+  await skipTour(page)
+  await expect(page.locator('.image')).toBeVisible()
+  expect(fake.seen).toEqual([])
+  await menu(page, 'Help', 'Open sample study')
+  await expect(offer(page)).toBeVisible({ timeout: 20_000 })
+})
+
+for (const closed of [false, true])
+  test(`asks nothing under a tour while a question is to come, ${closed ? 'the study closed' : 'over its study'}`, async ({
+    app,
+    page,
+    data,
+    fake,
+  }) => {
+    await set(app, page, AUTO)
+    await openWhileCloudIsChosen(app, page, data)
+    if (closed) await page.keyboard.press('Control+w')
+    else await menu(page, 'View', 'Start page')
+    await page.keyboard.press('Control+Comma')
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    await settings.getByLabel('Provider:').selectOption('ollama')
+    await settings.getByRole('button', { name: 'Save' }).click()
+    await takeTour(page)
+    await expect(tour(page)).toBeVisible({ timeout: 20_000 })
+    await expect(offer(page)).toHaveCount(0)
+    await skipTour(page)
+    expect(fake.seen).toEqual([])
+  })
 
 async function dismissOffer(page: Page) {
   await notNow(page).click()

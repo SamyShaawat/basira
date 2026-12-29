@@ -14,6 +14,7 @@ import {
   Unsaved,
   type Notice,
 } from './Dialog'
+import { Divider, type Widths } from './Divider'
 import { Help, type HelpPage } from './Help'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
@@ -26,6 +27,7 @@ import { Settings } from './Settings'
 import { keep, settings } from './stored'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
+import { Tour, TOUR_ENDED } from './Tour'
 import { burned, targets, useAnalysis } from './useAnalysis'
 import { useChat } from './useChat'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
@@ -34,6 +36,10 @@ import type { Voi } from './viewport'
 // The dev server reloads the page after some changes: that is not a close, and nothing is asked.
 let reloading = false
 import.meta.hot?.on('vite:beforeFullReload', () => void (reloading = true))
+
+const panelControls = () => [
+  ...document.querySelectorAll<HTMLElement>('#ai-panel :is(button, input, select, [tabindex])'),
+]
 
 export function App() {
   const [theme, setTheme] = useTheme()
@@ -58,6 +64,8 @@ export function App() {
   const [help, setHelp] = useState<HelpPage>()
   // Kept while a study is open, also on the start page.
   const [tool, setTool] = useState<Tool>('Select')
+  // Of the side panels, for this session.
+  const [widths, setWidths] = useState<Widths>({})
   // In memory only, and gone with their study.
   const [measurements, setMeasurements] = useState<Measurements>({})
   const [recents, setRecents] = useState<RecentEntry[]>([])
@@ -80,6 +88,18 @@ export function App() {
   const [toImage, setToImage] = useState(false)
   // "Auto-analyze on open": the question about the study that was just opened is still to come.
   const [offer, setOffer] = useState(false)
+  const [touring, setTouring] = useState(false)
+  /** What the tour puts back at its end. */
+  const beforeTour = useRef<{
+    focus: HTMLElement | null
+    /** Its place in the Analyze panel, or -1. */
+    inPanel: number
+    onStart: boolean
+    tab: Tab
+  }>(undefined)
+  const [afterTour, setAfterTour] = useState(false)
+  /** The status under the tour that has just ended: its message stays until the next one. */
+  const [toured, setToured] = useState<string>()
 
   const study = studies.find((s) => s.series.some((x) => x.id === selected))
   const series = study?.series.find((x) => x.id === selected)
@@ -153,12 +173,20 @@ export function App() {
   useEffect(listRecent, [])
 
   /** Every way of opening a study comes through here. */
-  function load(call: () => Promise<OpenResult>, waiting: 'samples' | null = null) {
+  function load(
+    call: () => Promise<OpenResult>,
+    waiting: 'samples' | null = null,
+    then?: () => void,
+  ) {
     // Asked before the file dialog or the reading; while one runs, another is not taken.
-    if (!busy.current) guard(() => void read(call, waiting))
+    if (!busy.current) guard(() => void read(call, waiting, then))
   }
 
-  async function read(call: () => Promise<OpenResult>, waiting: 'samples' | null) {
+  async function read(
+    call: () => Promise<OpenResult>,
+    waiting: 'samples' | null,
+    then?: () => void,
+  ) {
     busy.current = true
     setNotice(null)
     setReading(waiting)
@@ -185,14 +213,50 @@ export function App() {
       setSelected(result.sample ? longest.id : first!.id)
       setOnStart(false)
       setToImage(true)
-      // Only for a model on this PC (ADR 0019).
-      setOffer(saved.auto && saved.provider === 'ollama')
+      // Only for a model on this PC (ADR 0019). The study that the tour opens for itself
+      // brings no question, and ends one that is still to come: the user asked for a tour.
+      setOffer(!then && saved.auto && saved.provider === 'ollama')
+      then?.()
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
   }
   const openFolder = () => load(() => window.basira.openFolder())
   const openDicomdir = () => load(() => window.basira.openDicomdir())
   const openSamples = () => load(() => window.basira.openSamples(), 'samples')
+
+  /** Over the open study, else over the samples, which are opened first. Not during an open. */
+  function startTour() {
+    if (busy.current) return
+    const focus = document.activeElement as HTMLElement | null
+    const inPanel = panelControls().indexOf(focus!)
+    beforeTour.current = { focus, inPanel, onStart: !!series && onStart, tab: series ? tab : 'Analyze' }
+    if (!series) return load(() => window.basira.openSamples(), 'samples', () => setTouring(true))
+    setOnStart(false)
+    setTouring(true)
+  }
+
+  /** Finished or skipped: either way it was seen. */
+  function endTour() {
+    const { onStart, tab } = beforeTour.current!
+    setTouring(false)
+    choose({ toured: true })
+    setTab(tab)
+    if (onStart) setOnStart(true)
+    setToured(status)
+    setAfterTour(true)
+  }
+
+  // Once the dialog has gone. A button of the start page, and what another tab of the panel
+  // held, are new ones after the tour.
+  useEffect(() => {
+    if (!afterTour) return
+    setAfterTour(false)
+    const { focus, inPanel } = beforeTour.current!
+    const to = focus?.isConnected
+      ? focus
+      : (panelControls()[inPanel] ?? document.querySelector<HTMLElement>('.start .primary, .image'))
+    to?.focus()
+  }, [afterTour])
 
   const closeStudy = () => guard(discardStudy)
 
@@ -235,6 +299,7 @@ export function App() {
     offer &&
     canAnalyze &&
     !toImage &&
+    !touring &&
     !refusal &&
     !(notice || showKeys || help || showLocal || refused || showSettings)
 
@@ -297,7 +362,8 @@ export function App() {
     function drop(event: DragEvent) {
       event.preventDefault()
       const files = [...(event.dataTransfer?.files ?? [])]
-      if (files.length) load(() => window.basira.openDropped(files))
+      // Not under the tour, which changes no study.
+      if (files.length && !touring) load(() => window.basira.openDropped(files))
     }
     addEventListener('dragover', over)
     addEventListener('drop', drop)
@@ -367,7 +433,7 @@ export function App() {
       { label: 'Create summary', keys: 'Ctrl+Shift+S' },
     ],
     Help: [
-      { label: 'Interactive tour', keys: 'F1' },
+      { label: 'Interactive tour', keys: 'F1', run: startTour },
       { label: 'Welcome and tutorial...' },
       { label: "What's new", run: () => setHelp('new') },
       { label: 'Open sample study', run: openSamples },
@@ -423,6 +489,25 @@ export function App() {
       removeEventListener('blur', onBlur)
     }
   })
+
+  const status =
+    reading !== null
+      ? reading === 'samples'
+        ? 'Preparing the sample studies'
+        : `Reading files: ${reading}`
+      : chat.running
+        ? 'AI responding...'
+        : chat.told
+          ? 'Ready'
+          : series
+            ? run?.told
+              ? running
+                ? `${observed} of ${run.total} images processed`
+                : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
+              : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
+            : 'Ready'
+  // Gone for good with the next status.
+  if (toured !== undefined && toured !== status) setToured(undefined)
 
   return (
     <>
@@ -480,7 +565,12 @@ export function App() {
         >
           {modelLabel}
         </button>
-        <button type="button" className="button" disabled>
+        <button
+          type="button"
+          className="button tour-button"
+          title="Take the interactive tour (F1)"
+          onClick={startTour}
+        >
           Tour
         </button>
         <button
@@ -500,6 +590,11 @@ export function App() {
             onSelect={setSelected}
             window={`${saved.width}/${saved.center}`}
           />
+          <Divider
+            side="series"
+            width={widths.series}
+            onWidth={(series) => setWidths((all) => ({ ...all, series }))}
+          />
           <Viewer
             series={series}
             settings={saved}
@@ -512,6 +607,11 @@ export function App() {
             onScreenImage={(index, voi) => {
               screen.current = { index, voi }
             }}
+          />
+          <Divider
+            side="analyze"
+            width={widths.analyze}
+            onWidth={(analyze) => setWidths((all) => ({ ...all, analyze }))}
           />
           <AnalyzePanel
             settings={saved}
@@ -549,6 +649,7 @@ export function App() {
           onOpenDicomdir={openDicomdir}
           onOpenSamples={openSamples}
           onShortcuts={openShortcuts}
+          onTour={startTour}
           onReturn={
             series &&
             (() => {
@@ -560,6 +661,13 @@ export function App() {
       )}
       {reading !== null && (
         <Progress files={reading} onCancel={() => void window.basira.cancelOpen()} />
+      )}
+      {touring && (
+        <Tour
+          sample={sample}
+          onAnalyze={() => setTab('Analyze')}
+          onEnd={endTour}
+        />
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
       {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
@@ -623,23 +731,7 @@ export function App() {
         />
       )}
       <footer className="statusbar">
-        <span role="status">
-          {reading !== null
-            ? reading === 'samples'
-              ? 'Preparing the sample studies'
-              : `Reading files: ${reading}`
-            : chat.running
-              ? 'AI responding...'
-              : chat.told
-                ? 'Ready'
-                : series
-                  ? run?.told
-                    ? running
-                      ? `${observed} of ${run.total} images processed`
-                      : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
-                    : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
-                  : 'Ready'}
-        </span>
+        <span role="status">{toured === status ? TOUR_ENDED : status}</span>
         <span className="count">Observations: {observed}</span>
         <strong>{NOTICE}</strong>
       </footer>
