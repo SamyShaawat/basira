@@ -720,9 +720,9 @@ span.thumb {
   white-space: nowrap;
 }
 
-/* Heard, not seen. */
+/* Heard, not seen. Fixed: as absolute it left a scrolled panel and made the window scrollable. */
 .announce {
-  position: absolute;
+  position: fixed;
   width: 1px;
   height: 1px;
   overflow: hidden;

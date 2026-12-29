@@ -75,8 +75,27 @@ Each guard was broken alone, a test was seen to fail, and the source was not cha
 | Modal: the rest is inert | keeps the keyboard to itself |
 | Card inside the window and beside its control; control scrolled into sight; a tall card from its title; ring cut to what shows; follows the window | walks nine steps; stays inside the window |
 | A long status may shrink, and is cut with "..." | stays inside the window |
+| The hidden line for screen readers stays out of the page's scrolling | never moves the window, also where the first card of the panel is taller |
 
 Two breaks were not caught because the code had no effect, and both pieces were removed: a Tab loop of our own (the modal dialog goes round its buttons by itself) and `flex: none` on the status bar's notice and count (text on one line does not shrink).
+
+## Failure in CI and its fix
+
+On pull request #324 (Ubuntu 24.04, shard 2 of 2) "stays inside the window" failed: after a round the menu bar stood at y = -23.33 instead of 0. The application's content had been scrolled out of the window and stayed there.
+
+Cause: the line of the Analyze panel that only a screen reader hears (`.announce`) was `position: absolute` with no positioned ancestor. It did not scroll or clip with the panel, so below the window it made the page itself scrollable, and `scrollIntoView` scrolled it. Here the line ends 17 px above the window's edge at 150 % zoom; in CI it ended lower. That other fonts there make card 1 taller is an inference: it was not measured on the CI machine.
+
+Proof: with card 1 made taller by a style, the page could be scrolled by 47 px and bringing card 2 into sight moved the menu bar to -47 px. Fix: the line is `position: fixed`, which never adds to what scrolls. The new test makes card 1 taller and asserts that the page has nothing to scroll; without the fix it fails (47 px). The other absolutely positioned elements each have a positioned ancestor that does not scroll.
+
+| Check after the fix | Result |
+|---|---|
+| "stays inside the window" and "never moves the window", `--repeat-each=20 --workers=8` | pass, 40 runs |
+| `pnpm lint`, `pnpm typecheck` | pass |
+| `pnpm test` | pass, 277 tests, 1 skipped |
+| `tour`, `chat`, `shell` and `help` specs, once | pass, 54 tests |
+| All e2e files | still to run, after the next merge of `dev` |
+
+This does not explain the 12 earlier failures: they included tests that neither zoom nor start the tour, and came with crashed processes.
 
 ## Screenshots
 
