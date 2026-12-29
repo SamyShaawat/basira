@@ -55,6 +55,20 @@ An export is a file that the user saves where they choose. It holds what the win
 
 ## Results
 
-PENDING
+Run on Linux on 2026-12-30, with synthetic files and a fake Ollama. No real model wrote a summary.
+
+- Type check and lint: clean. Unit tests: 323 passed, 1 skipped.
+- `summary.spec.ts`: 20 tests, five times each, 100 passed. LibreOffice 26.2 opened the Word file and `pdftotext` 26.01 read the PDF pages; where one of them is missing, its checks are left out.
+- Whole end-to-end suite: 416 passed, 1 failed, 1 skipped (a Windows-only test). The failure was `isolation.spec.ts`, which lists the bridge methods; with the three new ones added, that spec passes.
+- Guards: 43 were broken one at a time on a copy, and each made a test fail. Two did not at first ("a summary is unsaved work" without observations, and a second press of Export); a test was added for each and fails without its guard.
+- Existing tests adapted: `analysis.spec.ts`, `chat.spec.ts` and `model-test.spec.ts` share helpers now in `ollama.ts` and `app.ts`, and no longer expect a greyed Summary tab; `help.spec.ts` follows the new line of What's new; `shell.spec.ts` lists Ctrl+Shift+S; `isolation.spec.ts` names the three new bridge methods.
+
+Not run: Windows, Microsoft Word, a real model, a real save dialog.
+
+![The card while a summary is written](../screenshots/M5-11/writing.png)
+
+![The Summary window](../screenshots/M5-11/window.png)
+
+![The Summary window, dark and small](../screenshots/M5-11/window-dark-small.png)
 
 Code review: Pending.

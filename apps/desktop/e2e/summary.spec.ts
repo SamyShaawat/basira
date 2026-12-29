@@ -554,6 +554,8 @@ test('opens one save dialog at a time, and an edit made meanwhile stays unsaved'
   await editor(page).press('End')
   await editor(page).press('z')
   expect(await calls()).toBe(1)
+  // The refused second press has not freed the button while the first dialog is open.
+  await expect(exportButton(page)).toBeDisabled()
   await app.evaluate(
     (_, path) =>
       (globalThis as unknown as { state: { choose: (path: string) => void } }).state.choose(path),
@@ -564,6 +566,23 @@ test('opens one save dialog at a time, and an edit made meanwhile stays unsaved'
   await close(page).click()
   await page.keyboard.press('Control+w')
   await expect(question(page)).toContainText('a summary')
+})
+
+test('is unsaved work also when no observation is left', async ({ app, page, data, fake }) => {
+  await study(app, page, data)
+  await analyze(page, fake)
+  await summarize(page, fake)
+  await close(page).click()
+  // A new run replaces the observations, and this one brings none.
+  fake.chatStatus = 500
+  await tab(page, 'Analyze').click()
+  await panel(page).getByRole('button', { name: 'Start analysis' }).click()
+  await expect(status(page)).toHaveText('Analysis failed')
+  await expect(page.locator('.statusbar')).toContainText('Observations: 0')
+  await page.keyboard.press('Control+w')
+  await expect(question(page)).toContainText(
+    'This study has a summary. It is not saved and will be lost.',
+  )
 })
 
 test('asks the system where to save and writes text, HTML and Word with the notice', async ({
