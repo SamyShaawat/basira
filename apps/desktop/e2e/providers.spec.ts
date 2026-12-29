@@ -1021,7 +1021,8 @@ test('asks for each list with its key, after Save and when a day old', async ({
   }
   check()
   // Not again within a day.
-  for (const hours of [0, 23]) {
+  // Not 0: the app's clock can be a little behind ours, and a time in the future is asked again.
+  for (const hours of [1, 23]) {
     await age(userData, hours)
     await current(page)
     expect(fake.listed, `${hours} hours`).toEqual([])
