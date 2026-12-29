@@ -37,6 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Sign-in wireframes (M1-1), approved by the owner on 2026-12-29: [docs/wireframes/M1-1-sign-in](docs/wireframes/M1-1-sign-in/README.md). No change to the application.
 - Tooltips on Open, the theme button, the tools, the preset list, Fit, Clear, Play, Previous and Next, with the keys.
 - The middle mouse button drags the image with any tool.
 - The Measure tool also takes two clicks: the line follows the pointer between them.
