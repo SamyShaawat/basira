@@ -1,6 +1,6 @@
 // The panel beside the viewer: the choice of the provider and model, a test of it, what to
 // analyze and what was found. A cloud provider can be chosen, but nothing of a study goes to one
-// (ADR 0019): its test is the key test, and no analysis starts.
+// (ADR 0019): its test is the key test, and a start of an analysis says why nothing starts.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { type Depth, depths, type Scope, scopes } from '../core/analysis'
 import { catalogue } from '../core/local-models'
@@ -26,6 +26,14 @@ export const about = (cloud?: string) =>
   cloud ? `Basira sends no study data to ${cloud}. To analyze images, choose Ollama.` : HERE
 
 type LocalState = { state: 'testing'; text: string } | LocalTest
+const needsKey = (name: string) => `Please configure your ${name} API key in Settings.`
+
+/** What a start of an analysis with a cloud provider says. The first is until sending is built. */
+export const cloudRefusal = (name: string, hasKey: boolean) =>
+  hasKey
+    ? `Analysis with ${name} is not built yet. Choose Ollama to run a model on this PC.`
+    : needsKey(name)
+
 /** `key` is the key test of a cloud provider, without a result while it runs. */
 type Test = LocalState | { state: 'key'; result?: KeyTest }
 
@@ -39,7 +47,7 @@ const keyWords = (result: KeyTest | undefined, name: string) =>
   !result
     ? 'Testing the key...'
     : result === 'no-key'
-      ? `The test failed: Please configure your ${name} API key in Settings.`
+      ? `The test failed: ${needsKey(name)}`
       : results[result](name)
 
 /** What the test of a model on this PC has to say. */
@@ -192,7 +200,7 @@ export function AnalyzePanel(props: Props) {
       </div>
       <div id="ai-panel" role="tabpanel" aria-labelledby={`ai-tab-${tab}`}>
         {tab === 'Observations' ? (
-          <Observations run={run} onPick={onPick} />
+          <Observations run={run} onPick={onPick} onLocalModels={onLocalModels} />
         ) : tab === 'Chat' ? (
           <Chat
             {...props.chat}
@@ -328,9 +336,9 @@ export function AnalyzePanel(props: Props) {
               <button
                 type="button"
                 className="start-analysis"
-                aria-disabled={!!cloud || running || held}
+                aria-disabled={running || answering}
                 aria-describedby={held ? 'ai-sent' : undefined}
-                onClick={() => cloud || running || held || props.onStart()}
+                onClick={() => running || answering || props.onStart()}
               >
                 Start analysis
               </button>

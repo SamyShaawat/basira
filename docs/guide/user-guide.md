@@ -63,7 +63,8 @@ Study data is sent to a model only when you start an [analysis](#analysis) or se
 - Cloud providers are OpenAI, Gemini, Claude and OpenRouter. For each you can set a default model and an API key.
 - Basira uses the newest version of the chosen model that the provider lists for your key. New model families are offered.
 - You can test a key in Settings. For a cloud provider, Test model also only tests the stored key.
-- A cloud provider can be selected, but no analysis, chat or summary runs with it.
+- A cloud provider can be selected, but no analysis, chat or summary runs with it, and nothing of a study is sent to it.
+- Starting an analysis with one opens "Provider Configuration". Without a stored key it asks you to configure the key in Settings. With a key it says that analysis with that provider is not built yet, and to choose Ollama.
 
 ## Analysis
 
@@ -93,7 +94,7 @@ No answer is longer than Max tokens, and no picture is enlarged.
 - **Study context:** optional notes of at most 4000 characters, sent with every image. They end with the study.
 - **Start:** Start analysis, the Analyze menu or Ctrl+Enter. In a text field Ctrl+Enter belongs to the field. A running model test is stopped first.
 - **Run:** progress is shown with Stop (Ctrl+.). The run goes on while you look at the start page or another series. A new run replaces the earlier observations.
-- **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why.
+- **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why. When the model could not be used, for example because Ollama does not answer or the model is not installed, the tab also has a Local models button.
 - **Observations:** each is marked unverified. Choosing one shows its full text and its image.
 - **Text in the pictures:** text drawn into an image, such as a name, is part of the picture that is sent. A note warns before Start when the images may hold such text.
 - **Lost with the study:** observations, study context and a running analysis. Basira asks before observations or a running analysis would be discarded.
