@@ -1621,7 +1621,16 @@ test('asks after the other dialog is closed', async ({ app, page, data, fake }) 
   await expect(skipped).toBeVisible()
   await expect(offer(page)).toHaveCount(0)
   await skipped.getByRole('button', { name: 'Close', exact: true }).click()
-  await notNow(page).click()
+  await expect(offer(page)).toBeVisible()
+
+  // A notice that comes while it is asked: the question makes way, and comes back.
+  await write(join(data, 'empty'), { 'note.txt': 'x' })
+  await drop(page, [join(data, 'empty')])
+  const none = page.getByRole('dialog', { name: 'No DICOM Files' })
+  await expect(none).toBeVisible()
+  await expect(offer(page)).toHaveCount(0)
+  await none.getByRole('button', { name: 'Close', exact: true }).click()
+  await dismissOffer(page)
   await expect(page.locator('.image')).toBeFocused()
 
   // Opened while the file dialog of the system is up: the answer of it comes later.
@@ -1641,20 +1650,20 @@ test('asks after the other dialog is closed', async ({ app, page, data, fake }) 
         }),
       path,
     )
-  await write(join(data, 'two'), slices(2))
-  for (const [name, show] of [
-    ['Keyboard shortcuts', () => page.keyboard.press('Control+/')],
-    ['Settings', () => page.keyboard.press('Control+Comma')],
-    ['Study context', () => contextLink(page).click()],
-    ['Local models', () => panel(page).getByRole('button', { name: 'Local models...' }).click()],
+  // Each round opens another count of images, so that its status is that of its own open.
+  for (const [images, name, show] of [
+    [2, 'Keyboard shortcuts', () => page.keyboard.press('Control+/')],
+    [3, 'Settings', () => page.keyboard.press('Control+Comma')],
+    [4, 'Local models', () => panel(page).getByRole('button', { name: 'Local models...' }).click()],
   ] as const) {
+    await write(join(data, `${images}`), slices(images))
     await later()
     await page.keyboard.press('Control+o')
     await show()
     const other = page.getByRole('dialog', { name })
     await expect(other).toBeVisible()
-    await chosen(join(data, 'two'))
-    await expect(status(page)).toHaveText('Loaded 2 images')
+    await chosen(join(data, `${images}`))
+    await expect(status(page)).toHaveText(`Loaded ${images} images`)
     await expect(offer(page)).toHaveCount(0)
     await expect(other).toBeVisible()
     await page.keyboard.press('Escape')

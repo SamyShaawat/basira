@@ -221,7 +221,7 @@ export function App() {
     offer &&
     canAnalyze &&
     !toImage &&
-    !(notice || showKeys || showLocal || showSettings || showContext)
+    !(notice || showKeys || showLocal || showSettings)
 
   function analyze(chosen: Scope) {
     setScope(chosen)
