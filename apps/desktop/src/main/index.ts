@@ -15,6 +15,7 @@ import { isAbsolute, join } from 'node:path'
 import iconIco from '../../resources/icon.ico?asset'
 import iconPng from '../../resources/icon.png?asset'
 import type { AnalysisRequest } from '../core/analysis'
+import type { ChatRequest } from '../core/chat'
 import { MAX_FILES } from '../core/limits'
 import { catalogue, localName, OLLAMA_ADDRESS, OLLAMA_DOWNLOAD } from '../core/local-models'
 import { keyText, providerIds, type ProviderId } from '../core/providers'
@@ -29,7 +30,7 @@ import { keyStore } from './keys'
 import { appId, writeLauncher } from './launcher'
 import { modelStore } from './models'
 import { lock } from './network'
-import { analysisRequest, ollama } from './ollama'
+import { analysisRequest, chatRequest, ollama } from './ollama'
 import { studySession } from './open'
 import { handleProtocols, registerSchemes } from './protocols'
 import { fixedProxy } from './proxy'
@@ -189,17 +190,18 @@ function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
 function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
   const send = (channel: string, value: unknown) =>
     BrowserWindow.getAllWindows()[0]?.webContents.send(channel, value)
-  const local = ollama(
-    fetch,
-    (download) => send(channels.localProgress, download),
-    (text) => send(channels.localTestText, text),
-    (written) => send(channels.localAnalyzeText, written),
-  )
+  const local = ollama(fetch, {
+    changed: (download) => send(channels.localProgress, download),
+    wrote: (text) => send(channels.localTestText, text),
+    counted: (written) => send(channels.localAnalyzeText, written),
+    answered: (text) => send(channels.localChatText, text),
+  })
   const stop = () => {
     local.stopTest()
     local.stopAnalysis()
+    local.stopChat()
   }
-  // A test and an analysis end with their page: closed, or loaded again.
+  // A test, an analysis and a chat end with their page: closed, or loaded again.
   app.on('web-contents-created', (_event, contents) => {
     contents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
       if (isMainFrame && !isSameDocument) stop()
@@ -245,6 +247,15 @@ function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
     (request) => local.analyze(request as AnalysisRequest),
   )
   handle(ipcMain, channels.localStopAnalyze, pageOrigin, none, () => local.stopAnalysis())
+  // The typed questions, their answers and at most one picture: the rules are main's own.
+  handle(
+    ipcMain,
+    channels.localChat,
+    pageOrigin,
+    ([request, ...rest]) => !rest.length && chatRequest(request),
+    (request) => local.answer(request as ChatRequest),
+  )
+  handle(ipcMain, channels.localStopChat, pageOrigin, none, () => local.stopChat())
 }
 
 async function lockSessions(): Promise<void> {

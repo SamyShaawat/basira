@@ -18,6 +18,7 @@ import { keep, settings } from './stored'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
 import { burned, targets, useAnalysis } from './useAnalysis'
+import { useChat } from './useChat'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
 import type { Voi } from './viewport'
 
@@ -52,6 +53,7 @@ export function App() {
   const analysis = useAnalysis()
   const { run } = analysis
   const running = run?.state === 'running'
+  const chat = useChat()
   // What to analyze and the notes for it are not stored, and go with their study.
   const [scope, setScope] = useState<Scope>('sample')
   const [context, setContext] = useState('')
@@ -99,7 +101,8 @@ export function App() {
    * it would lose, and a run that is still writing. */
   const measured = Object.values(measurements).reduce((sum, history) => sum + history.now.length, 0)
   const observed = run?.observations.length ?? 0
-  const unsaved = measured > 0 || observed > 0 || running
+  const questions = chat.exchanges.length
+  const unsaved = measured > 0 || observed > 0 || running || questions > 0
   /** What waits for the answer to the question about them. */
   const [asked, setAsked] = useState<() => void>()
   // A read that was running has replaced the study: nothing is left to ask about.
@@ -189,6 +192,7 @@ export function App() {
   /** The observations, the run and the notes end with their study. */
   function resetAnalysis() {
     analysis.reset()
+    chat.reset()
     setScope('sample')
     setContext('')
     setShowContext(false)
@@ -196,10 +200,14 @@ export function App() {
     setGoto(undefined)
   }
 
-  useEffect(() => analysis.seen(), [selected])
+  useEffect(() => {
+    analysis.seen()
+    chat.seen()
+  }, [selected])
 
   /** Images go to a model on this PC only (ADR 0019), from the viewer, one run at a time. */
-  const canAnalyze = !!series && !onStart && saved.provider === 'ollama' && !running
+  const canAnalyze =
+    !!series && !onStart && saved.provider === 'ollama' && !running && !chat.running
 
   function analyze(chosen: Scope) {
     setScope(chosen)
@@ -210,8 +218,19 @@ export function App() {
       voi && onScreen.has(target.instance) ? { ...target, voi } : target,
     )
     setTab('Observations')
+    chat.seen()
     const { local: model, depth, tokens } = saved
     void analysis.start({ images, model, depth, tokens, context })
+  }
+
+  /** The typed question, and the image on the screen if its box is ticked. */
+  function sendQuestion() {
+    // The Chat tab sends only with Ollama and while nothing else runs.
+    if (!series) return
+    const { index, voi } = screen.current
+    const { local: model, depth, tokens } = saved
+    const image = chat.picture ? { instance: series.instances[index]!, voi } : undefined
+    void chat.send({ question: chat.draft.trim(), model, depth, tokens, image })
   }
 
   /** The text of an observation, and its image in the viewer. */
@@ -485,6 +504,7 @@ export function App() {
             }}
             run={run}
             onPick={pick}
+            chat={{ chat, burned: !!series.burned, onSend: sendQuestion }}
           />
         </div>
       ) : (
@@ -544,6 +564,7 @@ export function App() {
           measurements={measured}
           observations={observed}
           running={running}
+          questions={questions}
           onCancel={() => setAsked(undefined)}
           onDiscard={() => {
             setAsked(undefined)
@@ -557,13 +578,17 @@ export function App() {
             ? reading === 'samples'
               ? 'Preparing the sample studies'
               : `Reading files: ${reading}`
-            : series
-              ? run?.told
-                ? running
-                  ? `${observed} of ${run.total} images processed`
-                  : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
-                : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
-              : 'Ready'}
+            : chat.running
+              ? 'AI responding...'
+              : chat.told
+                ? 'Ready'
+                : series
+                  ? run?.told
+                    ? running
+                      ? `${observed} of ${run.total} images processed`
+                      : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
+                    : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
+                  : 'Ready'}
         </span>
         <span className="count">Observations: {observed}</span>
         <strong>{NOTICE}</strong>

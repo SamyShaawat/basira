@@ -65,8 +65,10 @@ test('shows the panel beside a study and asks Ollama nothing', async ({ page, fa
   await expect(panel(page)).toHaveCount(0)
   await study(page)
   await expect(panel(page).getByRole('tab')).toHaveText(['Analyze', 'Observations', 'Chat', 'Summary'])
-  for (const name of ['Chat', 'Summary'])
-    await expect(panel(page).getByRole('tab', { name })).toHaveAttribute('aria-disabled', 'true')
+  await expect(panel(page).getByRole('tab', { name: 'Summary' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
   await expect(panel(page).getByRole('heading')).toHaveText([
     '1. Choose an AI model',
     '2. Choose what to analyze',
@@ -95,10 +97,11 @@ test('shows the panel beside a study and asks Ollama nothing', async ({ page, fa
   await tab('Analyze').focus()
   for (const [key, name] of [
     ['ArrowRight', 'Observations'],
+    ['ArrowRight', 'Chat'],
     ['ArrowRight', 'Analyze'],
-    ['ArrowLeft', 'Observations'],
+    ['ArrowLeft', 'Chat'],
     ['Home', 'Analyze'],
-    ['End', 'Observations'],
+    ['End', 'Chat'],
   ] as const) {
     await page.keyboard.press(key)
     await expect(tab(name)).toBeFocused()
