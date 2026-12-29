@@ -205,7 +205,6 @@ export function App() {
     setShowContext(false)
     setTab('Analyze')
     setGoto(undefined)
-    setOffer(false)
   }
 
   useEffect(() => analysis.seen(), [selected])

@@ -1450,7 +1450,8 @@ test('skips the images of a quick sample that look empty', async ({ app, page, d
 
   // Every one empty: the run fails and says what to do.
   await set(app, page, { threshold: 1 })
-  await open(app, page, data, lined(0, 0))
+  // In a folder of its own: the files above are more.
+  await open(app, page, join(data, 'blank'), lined(0, 0))
   fake.chats.length = 0
   await start(page).click()
   await expect(failure(page)).toHaveText(EMPTY)
@@ -1482,7 +1483,7 @@ test('scores the picture in the window that is sent', async ({ app, page, data, 
   await start(page).click()
   await expect(failure(page)).toHaveText(EMPTY)
   // In the lung window black is a light grey.
-  await page.keyboard.press('3')
+  await page.keyboard.press('2')
   await expect(page.getByRole('main').locator('.window')).toHaveText('W 1500 · L -600')
   await tab(page, 'Analyze').click()
   await start(page).click()
@@ -1604,7 +1605,7 @@ test('does not ask after a failed or cancelled open, or for a cloud provider', a
   await write(join(data, 'empty'), { 'note.txt': 'x' })
   await openFolder(app, page, join(data, 'empty'))
   const none = page.getByRole('dialog', { name: 'No DICOM Files' })
-  await none.getByRole('button', { name: 'OK' }).click()
+  await none.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(offer(page)).toHaveCount(0)
   await openFolder(app, page, null)
   await page.waitForTimeout(500)

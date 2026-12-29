@@ -1,0 +1,66 @@
+# R6-3: the Analysis settings take effect
+
+Issue #297. Covers the Analyse on open and Quick sample options of SET-06 for local studies and samples. Builds on [M5-10](M5-10-series-analysis.md) and [M5-13](M5-13-analysis-summary.md).
+
+The recorded screens are the design (owner, 2026-12-26). Frame 67 and the grey fields of frame 145 were used.
+
+## Scope
+
+In: the grey sample fields; Auto-analyze on open; Delay between slides; content-aware scoring; a line that names the settings without effect.
+
+Out:
+
+- Slides per batch: each image has its own request, so that each observation belongs to one image.
+- AI auto-measurements: the recording does not show what it does (#198).
+- The summary options (#188) and administrator limits (they need the server).
+
+## Privacy
+
+Nothing new leaves the page. The analysis goes only to Ollama at `http://127.0.0.1:11434` ([ADR 0019](../adr/0019-no-study-data-to-ai-providers.md)). The question after an open sends nothing until the user chooses Start analysis, and is not asked with a cloud provider. A skipped image is not sent.
+
+## Contracts
+
+No IPC, settings, database, API, CSP or dependency change. The page's run takes two more values from the settings, `delay` and `threshold`.
+
+## Behaviour
+
+- **Grey fields.** While "Use representative slices" is off, percent, minimum, maximum, the content-aware box and the threshold are disabled and keep their values. Wrong text left in one of them does not stop Save: the stored value stays. A minimum is never stored above the maximum.
+- **Auto-analyze on open.** After a study was opened (folder, files, DICOMDIR, recent, samples) with the setting on and Ollama chosen, "Analyze this study?" says how many images of the series go to which model, with the note about drawn-in text when it applies. "Not now" has the focus, and Esc is the same. It is asked once the image area has its focus and no other dialog is open. A failed or cancelled open asks nothing.
+- **Delay.** A pause between two images that are sent, not before the first, after the last or after a failure. The progress card says "Waiting before the next image...". Stop ends it at once. The run holds the value from its start.
+- **Content-aware scoring.** Only for the Quick sample while representative slices are on. The score of an image is the share of its pixels, drawn with a longest side of at most 64 in the window that is sent, that are brighter than 8 % of white. Below the threshold the image is skipped. This is our own rule; the original's is not known. The line under Start and the question say "Up to", a skipped image lowers the total of the run, and the first, middle and last can be skipped too. If every image is skipped the run fails and says to lower the threshold.
+- **No effect yet.** The Analysis tab ends with "Slides per batch and AI auto-measurements have no effect yet."
+
+## Differences from the recording
+
+- The question after an open, the waiting line, "Up to", the failure for an empty sample and the line about settings without effect are our texts.
+- What the original does with each of these settings was not recorded.
+
+## Test plan
+
+`e2e/analysis.spec.ts`, against the fake Ollama of `e2e/ollama.ts`: the pause (its length, its words, the held value, Stop, failure, a delay of 0); skipped images (which are sent, the totals, the line, every one skipped, when scoring does not count, the window of the screen); the question (both sizes and themes, focus, Esc, contrast, nothing sent, every way of opening, the count and the note, failed and cancelled opens, a cloud provider, other dialogs).
+
+`e2e/settings.spec.ts`: the grey fields, their values over a save, wrong text left in them, and the line.
+
+`test/analysis.test.ts`: the content score.
+
+## Results
+
+RESULTS
+
+## Screenshots
+
+Our application with the synthetic samples and a fake Ollama, 1440x900: [the Analysis tab](../screenshots/R6-3/settings.png), [the question](../screenshots/R6-3/question.png) and [a pause](../screenshots/R6-3/waiting.png). The answer in it is made-up words of the test.
+
+## Not tested
+
+- A real Ollama and any real model.
+- How well the score tells an empty image from another on real scans.
+- Windows, a packaged application and a screen reader.
+
+## Plan review
+
+By the delegating session.
+
+## Code review
+
+Pending.
