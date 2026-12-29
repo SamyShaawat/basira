@@ -9,10 +9,11 @@ import {
   modelName,
   newest,
   otherLine,
-  otherLines,
+  otherModels,
   providerIds,
   providers,
 } from '../src/core/providers'
+import { builtIn } from '../src/core/built-in-models'
 import { defaults, parseSettings } from '../src/core/settings'
 import { providerOrigins, testKey } from '../src/main/key-test'
 import { keyStore } from '../src/main/keys'
@@ -79,7 +80,7 @@ test.each([
 
 test('offers every other family once, at its newest version', () => {
   expect(
-    otherLines('openai', [
+    otherModels('openai', [
       'gpt-6.9-nova',
       'gpt-6.10-nova',
       'gpt-6-astra',
@@ -91,6 +92,8 @@ test('offers every other family once, at its newest version', () => {
       'chat',
     ]),
   ).toEqual({
+    '@gpt-6.9-nova': 'gpt-6.9-nova',
+    '@o3': 'o3',
     '+chat': 'chat',
     '+gpt-%o': 'gpt-4o',
     '+gpt-%-nova': 'gpt-6.10-nova',
@@ -98,26 +101,21 @@ test('offers every other family once, at its newest version', () => {
     '+o%': 'o4',
     '+o%-mini': 'o4-mini',
   })
-  expect(otherLines('claude', ['claude-fable-5-10', 'claude-fable-5-9'])).toEqual({
+  expect(otherModels('claude', ['claude-fable-5-10', 'claude-fable-5-9'])).toEqual({
     '+claude-fable-%': 'claude-fable-5-10',
+    '@claude-fable-5-9': 'claude-fable-5-9',
   })
-  for (const line of Object.keys(otherLines('openrouter', ['a/b-1.5', '__proto__'])))
+  for (const line of Object.keys(otherModels('openrouter', ['a/b-1.5', '__proto__'])))
     expect(otherLine.test(line), line).toBe(true)
 })
 
 test('leaves out variants, other kinds and ids it cannot trust', () => {
   const out = [
-    'x-preview',
     'x-exp-1',
     'x-experimental',
     'x-alpha',
     'x-beta',
     'x-latest',
-    'x-20261201',
-    'x-2026-12-01',
-    'x-12-11',
-    'x-001',
-    'x-0520',
     'ft:x',
     'x:free',
     'text-embedding-3',
@@ -147,17 +145,71 @@ test('leaves out variants, other kinds and ids it cannot trust', () => {
     '',
     'a'.repeat(129),
   ]
-  for (const id of out) expect(otherLines('openai', [id]), id).toEqual({})
+  for (const id of out) expect(otherModels('openai', [id]), id).toEqual({})
   // Only whole words: these are no kind of their own.
   for (const id of ['deliver-1', 'olive-1', 'express-1', 'alphabet-1', 'a'.repeat(128)])
-    expect(Object.values(otherLines('openai', [id])), id).toEqual([id])
+    expect(Object.values(otherModels('openai', [id])), id).toEqual([id])
   const many = Array.from({ length: MAX_MODELS + 5 }, (_, i) => familyName(i))
-  expect(Object.keys(otherLines('openai', many))).toHaveLength(MAX_MODELS)
+  expect(Object.keys(otherModels('openai', many))).toHaveLength(MAX_MODELS)
 })
 
 /** A different family for each number: no digits, and no word that is left out. */
 const familyName = (i: number) =>
   `q${[i % 26, Math.floor(i / 26) % 26, Math.floor(i / 676)].map((n) => String.fromCharCode(97 + n)).join('')}q`
+
+test('offers every single version, and no snapshot of one that is offered', () => {
+  const listed = [
+    'x-1.0',
+    'x-1.0-20261201',
+    'x-1.0-2026-12-01',
+    'x-1.0-12-11',
+    'x-1.0-001',
+    'x-1.0-0520',
+    'x-1.0-09-2026',
+    'x-2.0',
+    'x-2.0',
+    // Snapshots with no base in sight are models of their own.
+    'y-20261201',
+    'y-20260101',
+    'z-3-preview',
+    'z-3-preview-09-2026',
+    // Built-in ones are there already, also their snapshots.
+    'gpt-4.1',
+    'gpt-4.1-2025-04-14',
+  ]
+  expect(Object.entries(otherModels('openai', listed))).toEqual([
+    // Built-in, and kept for a choice that follows its family.
+    ['+gpt-%', 'gpt-4.1'],
+    ['@x-1.0', 'x-1.0'],
+    ['+x-%', 'x-2.0'],
+    ['@y-20260101', 'y-20260101'],
+    ['@y-20261201', 'y-20261201'],
+    ['@z-3-preview', 'z-3-preview'],
+  ])
+  // An older version that is built in is there already.
+  expect(otherModels('openai', ['gpt-5.5', 'gpt-5.4'])).toEqual({ '+gpt-%': 'gpt-5.5' })
+  // What is kept in the file gives the same again.
+  const offered = otherModels('openai', listed)
+  expect(otherModels('openai', Object.values(offered))).toEqual(offered)
+  expect(otherModels('claude', ['claude-haiku-4-5-20251001', 'claude-opus-4-9-20261201'])).toEqual({
+    '@claude-opus-4-9-20261201': 'claude-opus-4-9-20261201',
+  })
+  // "instruct" is an old kind of OpenAI's alone.
+  expect(Object.values(otherModels('openrouter', ['a/b-vl-instruct', 'openai/gpt-3.5-turbo-instruct'])))
+    .toEqual(['a/b-vl-instruct'])
+})
+
+test('has built-in models that its own rules take, each once, with a line model among them', () => {
+  for (const { id, models } of providers) {
+    const ids = builtIn[id].map((model) => model.id)
+    expect(new Set(ids).size, id).toBe(ids.length)
+    for (const one of ids) {
+      expect(one).toMatch(/^[A-Za-z0-9._/-]{1,128}$/)
+      expect(one).not.toMatch(/latest|experimental|:/)
+    }
+    for (const line of models) expect(ids, line.model).toContain(line.model)
+  }
+})
 
 test('reads a page of each list, and refuses what is none', () => {
   for (const id of providerIds)
@@ -183,6 +235,11 @@ test('reads the provider and each default model, or their defaults', () => {
   })
   for (const stored of ['{"provider":"other","models":null}', '{"provider":7,"models":"x"}'])
     expect(parseSettings(stored)).toEqual(defaults)
+  // One model that stays, by its id.
+  for (const openai of ['@gpt-5.5', '@not-in-any-list-yet'])
+    expect(parseSettings(JSON.stringify({ models: { openai } })).models.openai).toBe(openai)
+  for (const openai of ['@', '@a b', '@<b>', `@${'a'.repeat(129)}`])
+    expect(parseSettings(JSON.stringify({ models: { openai } })), openai).toEqual(defaults)
   // A model of another provider is not this one's, and another family has a form.
   for (const id of ['claude-haiku-5-5', 'gemini-%-neon', '+a b', '+<b>', `+${'a'.repeat(129)}`])
     expect(parseSettings(JSON.stringify({ models: { openai: id } })), id).toEqual(defaults)

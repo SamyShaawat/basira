@@ -44,3 +44,7 @@ The user chooses a model line, and the application uses the newest version of it
 
 - A provider can change how it writes ids. Our lines then stop moving, and a family may show twice or not at all.
 - **Assumption:** every model of our lines on OpenAI and Gemini accepts images; their lists do not say so.
+
+## Note, 2026-12-29
+
+The owner wants all models listed, not a few ([R5-5](../slices/R5-5-all-models.md)). The decision stands: the lines that take the newest version by themselves stay, and stay the default. Beside them every single version can be chosen; such a choice does not move. The built-in list of single models is fixed per release, so a new model reaches someone without a key only with a release, or as the newest of a line.
