@@ -118,7 +118,7 @@ async function expectPlaced(
     ])
       if (inside(Math.floor(x!), Math.floor(y!)))
         expect(taken.at(Math.floor(x!), Math.floor(y!))).toEqual([15, 8, 5])
-  }).toPass({ timeout: 5000 })
+  }).toPass()
 }
 
 /** The squares in the window of this width and level, as the text and the pixels show it. */
@@ -412,7 +412,7 @@ test('zooms by 1.1 a notch around the pointer, within limits, and leaves the pag
     for (let x = 0; x < taken.width; x++)
       if (taken.at(x, Math.floor(least.y))[1]! !== 8) lit.push(x)
     expect(Math.abs(lit.at(-1)! - lit[0]! + 1 - least.width)).toBeLessThanOrEqual(2)
-  }).toPass({ timeout: 5000 })
+  }).toPass()
   // One notch up from the limit is 1.1 times the limit: nothing was stored beyond it.
   await ctrlWheel(page, -100)
   await expect(async () => {
@@ -421,7 +421,7 @@ test('zooms by 1.1 a notch around the pointer, within limits, and leaves the pag
     for (let x = 0; x < taken.width; x++)
       if (taken.at(x, Math.floor(least.y))[1]! !== 8) lit.push(x)
     expect(Math.abs(lit.at(-1)! - lit[0]! + 1 - least.width * 1.1)).toBeLessThanOrEqual(2)
-  }).toPass({ timeout: 5000 })
+  }).toPass()
   for (let i = 0; i < 8; i++) await ctrlWheel(page, -1200)
   // At 20 times one square covers the whole area; one notch down from the limit is 20/1.1,
   // and the edge of that square, off the middle, shows it.
@@ -445,7 +445,7 @@ test('zooms by 1.1 a notch around the pointer, within limits, and leaves the pag
     let first = 0
     while (first < taken.width - 1 && taken.at(first, Math.floor(most.y))[1]! === 8) first++
     expect(Math.abs(first - home.x)).toBeLessThanOrEqual(8)
-  }).toPass({ timeout: 5000 })
+  }).toPass()
 })
 
 test('keeps the aspect ratio of unequal spacing when zoomed and panned, and Fit restores all', async ({

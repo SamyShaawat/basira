@@ -8,7 +8,7 @@ Owner: the project is kept up to date continuously, the README included, and the
 
 ## Scope
 
-In: documents and `tools/ci/check_readme.py`. README; new user and development guides; documentation index; workflow; changelog; the notes of the second decision in the requirements, implementation plan and parity test plan.
+In: documents, `tools/ci/check_readme.py` and, after CI failed, the end-to-end test settings (see CI). README; new user and development guides; documentation index; workflow; changelog; the notes of the second decision in the requirements, implementation plan and parity test plan.
 
 Out: application code, dependencies, new screenshots.
 
@@ -28,6 +28,14 @@ Out: application code, dependencies, new screenshots.
 No total in the parity test plan counts the dropped tools: its totals count features of the original.
 
 The measurement and question pictures were taken before the Analyze panel was added. The README says so for the measurement picture.
+
+## CI
+
+On 2026-12-29 the job `desktop (windows-2025, 2)` failed in `viewer.spec.ts:478` (dark) at its first picture check: "Timeout 5000ms exceeded while waiting on the predicate", with no inner error. So not one attempt of `toPass` finished: the first screenshot did not return within 5 s on a stalled machine.
+
+Cause: commit e30deac gave all checks 15 s, but `toPass` does not take `expect.timeout`, and its calls had their own 5 s or 10 s.
+
+Fix: `expect.toPass.timeout` is 15 s in `playwright.config.ts`, and the calls no longer set their own. No assertion changed. No product code changed.
 
 ## Test plan and results
 
