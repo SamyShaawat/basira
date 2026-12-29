@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- With a cloud provider selected, which is the default, the Analyze commands, Ctrl+Enter and "Start analysis" looked as if they were not built. They now stay active, as in the original, and say why nothing starts: without a key, to configure it in Settings; with a key, that analysis with that provider is not built yet. Nothing is sent to the provider.
+- An analysis that failed because the model on this PC could not be used now has a Local models button beside the reason.
 - After a click on the image and a key press, an amber focus ring appeared around the image.
 - On GNOME the window could lose its icon after `pnpm dev` had last run from a folder that was since deleted.
 - The desktop window could stay hidden on a machine without a GPU.
