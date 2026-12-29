@@ -60,7 +60,7 @@
 **Settings**
 
 - Light and dark themes, default window, playback speed and a list of the keyboard shortcuts.
-- Cloud provider keys, key test, model lists and your own model IDs. No study data is sent to them.
+- Cloud provider keys, key test, a list of every model to choose from and your own model IDs. No study data is sent to them.
 
 **Help**
 
@@ -71,7 +71,7 @@ The [user guide](docs/guide/user-guide.md) describes how each feature behaves.
 ## Privacy
 
 - Opened studies are not saved and do not leave this computer, so no study data goes to a cloud AI provider ([ADR 0019](docs/adr/0019-no-study-data-to-ai-providers.md)).
-- For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models, Test model, an analysis or the chat.
+- For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models, a list of local models, Test model, an analysis or the chat.
 - Rendered pictures, the context you type and your chat questions go to Ollama on this PC only, when you start an analysis or send a question. Nothing of a study goes to a cloud provider.
 - The only requests to a cloud provider are the key test you start and the model list for a stored key. Each holds the key and nothing of a study.
 - When you download a model, Ollama fetches it from the internet.

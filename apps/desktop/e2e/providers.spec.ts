@@ -1,15 +1,14 @@
 // The AI providers tab, the stored keys and the key test. No provider is contacted: their host
 // names lead to a fake server on loopback, whose certificate only the test accepts.
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import type { IncomingHttpHeaders, ServerResponse } from 'node:http'
 import { createServer } from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { once } from 'node:events'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { appDir, expect, launch, lowContrast, prepared, test as base } from './app'
-import { aside } from './drawing'
+import { appDir, expect, launch, lowContrast, prepared, resize, test as base } from './app'
 import { serve } from './servers'
 
 // Plainly fake: nothing a secret scanner could take for a key.
@@ -164,6 +163,8 @@ const alert = (page: Page) => dialog(page).getByRole('alert')
 const privacy = (page: Page) => dialog(page).getByRole('group', { name: 'Privacy' })
 const STORED = 'A key is stored. Type to replace it.'
 const EMPTY = 'Enter your API key'
+const newestOf = (page: Page) => model(page).locator('optgroup[label="Always the newest"] option')
+const versionsOf = (page: Page) => model(page).locator('optgroup[label="All versions"] option')
 const MEMORY = 'kept only until Basira closes'
 
 async function show(page: Page) {
@@ -299,7 +300,7 @@ test('offers each provider its models, and keeps the choice over a restart', asy
     ] as const) {
       await provider(page).selectOption(name)
       await expectModel(page, label, id)
-      await expect(model(page).locator('option')).toHaveCount(3)
+      await expect(newestOf(page)).toHaveCount(3)
     }
     await provider(page).selectOption('Gemini')
     await model(page).selectOption('carbon')
@@ -972,7 +973,11 @@ async function nextDay(page: Page, userData: string, id: Id) {
 }
 
 const chosen = (page: Page) => model(page).locator('option:checked')
-const others = (page: Page) => model(page).locator('optgroup option')
+const others = (page: Page) => model(page).locator('optgroup[label^="Also offered"] option')
+const groups = (page: Page) =>
+  model(page)
+    .locator('optgroup')
+    .evaluateAll((all) => all.map((group) => (group as HTMLOptGroupElement).label))
 const NEWEST = 'Basira uses the newest version of the model you choose.'
 const unchecked = (page: Page) =>
   dialog(page).getByText('Not checked by Basira: this model may not accept images.')
@@ -1091,8 +1096,15 @@ test('uses the newest version of the chosen line, and keeps the choice', async (
   await expect(chosen(page)).toHaveText('GPT-6.10 Sol')
   await expect(modelId(page)).toHaveText('gpt-6.10-sol')
   await expect(dialog(page).getByText(NEWEST)).toBeVisible()
-  // Of all the variants only the one that is another family is offered.
-  await expect(others(page)).toHaveText(['gpt-7-sol-pro'])
+  // Besides the built-in ones: the versions of the list, and of the variants only the other
+  // family, the snapshot that has no base and the preview.
+  await expect(others(page)).toHaveText([
+    'gpt-6.9-sol',
+    'gpt-6.10-sol',
+    'gpt-7-sol-2026-12-01',
+    'gpt-7-sol-pro',
+    'gpt-7-sol-preview (preview)',
+  ])
   await save(page)
 
   // An older one than the built-in wins too: the key may not have the newer.
@@ -1130,6 +1142,7 @@ test('takes only models that read images and write text, where the list says', a
       claude('claude-opus-6', true),
       claude('claude-fable-5-2', true),
       claude('claude-text-1', false),
+      claude('claude-nova-1', true),
     ],
   })
   expect(await addKey(page, 'claude')).toEqual({
@@ -1137,6 +1150,11 @@ test('takes only models that read images and write text, where the list says', a
     opus: 'claude-opus-6',
     haiku: 'claude-haiku-5-5',
     '+claude-fable-%': 'claude-fable-5-2',
+    '+claude-nova-%': 'claude-nova-1',
+    // One model each: snapshots with no base in the list, and the version of a line.
+    '@claude-opus-6': 'claude-opus-6',
+    '@claude-sonnet-20260101': 'claude-sonnet-20260101',
+    '@claude-sonnet-5-7-20261201': 'claude-sonnet-5-7-20261201',
   })
   const routed = (id: string, input: string[], output: string[]) => ({
     id,
@@ -1151,6 +1169,8 @@ test('takes only models that read images and write text, where the list says', a
       routed('maker/painter-1', ['text', 'image'], ['image']),
       routed('maker/seer-2', ['text', 'image'], ['text']),
       routed('maker/seer-2:free', ['text', 'image'], ['text']),
+      routed('maker/seer-1', ['text', 'image'], ['text']),
+      routed('maker/deaf-1', ['text'], ['text']),
     ],
   })
   expect(await addKey(page, 'openrouter')).toEqual({
@@ -1158,6 +1178,8 @@ test('takes only models that read images and write text, where the list says', a
     'claude-sonnet': 'anthropic/claude-sonnet-6',
     'gemini-flash': 'google/gemini-3.8-flash',
     '+maker/seer-%': 'maker/seer-2',
+    '@anthropic/claude-sonnet-6': 'anthropic/claude-sonnet-6',
+    '@maker/seer-1': 'maker/seer-1',
   })
   fake.lists[hostOf.gemini] = reply({
     models: [
@@ -1170,11 +1192,12 @@ test('takes only models that read images and write text, where the list says', a
     flash: 'gemini-3.8-flash',
     carbon: 'gemini-4-carbon',
     'flash-lite': 'gemini-5-flash-lite',
+    '@gemini-5-flash-lite': 'gemini-5-flash-lite',
   })
   // Claude's and OpenRouter's lists say it, so no line about it, also for another family.
   await show(page)
   await provider(page).selectOption('Claude')
-  await model(page).selectOption({ label: 'claude-fable-5-2' })
+  await model(page).selectOption({ label: 'claude-nova-1' })
   await expect(unchecked(page)).toHaveCount(0)
 })
 
@@ -1183,31 +1206,30 @@ test('offers a new family, follows its versions and says when it has gone', asyn
   userData,
   fake,
 }) => {
-  offer(fake, 'gemini', 'gemini-4-neon', 'gemma-4-31b-it', 'gemini-embedding-2', 'gemini-3.8-flash')
+  offer(fake, 'gemini', 'gemini-4-quartz', 'gemma-4-31b-it', 'gemini-embedding-2', 'gemini-3.8-flash')
   await addKey(page, 'gemini')
   await show(page)
   await provider(page).selectOption('Gemini')
   // Ours first and selected; a new family is never selected by itself.
-  await expect(model(page).locator('option')).toHaveText([
+  await expect(newestOf(page)).toHaveText([
     'Gemini 3.8 Flash (recommended)',
     'Gemini 4 Carbon',
     'Gemini 3.5 Flash-Lite',
-    'gemini-4-neon',
-    'gemma-4-31b-it',
   ])
-  await expect(model(page).locator('optgroup')).toHaveAttribute('label', 'Also offered by Gemini')
+  await expect(others(page)).toHaveText(['gemini-4-quartz', 'gemma-4-31b-it'])
+  expect(await groups(page)).toEqual(['Always the newest', 'All versions', 'Also offered by Gemini'])
   await expect(model(page)).toHaveValue('flash')
   await expect(unchecked(page)).toHaveCount(0)
-  await model(page).selectOption({ label: 'gemini-4-neon' })
-  await expect(modelId(page)).toHaveText('gemini-4-neon')
+  await model(page).selectOption({ label: 'gemini-4-quartz' })
+  await expect(modelId(page)).toHaveText('gemini-4-quartz')
   await expect(unchecked(page)).toBeVisible()
   await save(page)
 
-  offer(fake, 'gemini', 'gemini-4-neon', 'gemini-4.10-neon', 'gemini-4.9-neon')
+  offer(fake, 'gemini', 'gemini-4-quartz', 'gemini-4.10-quartz', 'gemini-4.9-quartz')
   await nextDay(page, userData, 'gemini')
   await show(page)
-  await expect(model(page)).toHaveValue('+gemini-%-neon')
-  await expect(modelId(page)).toHaveText('gemini-4.10-neon')
+  await expect(model(page)).toHaveValue('+gemini-%-quartz')
+  await expect(modelId(page)).toHaveText('gemini-4.10-quartz')
   await expect(gone(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
 
@@ -1220,13 +1242,13 @@ test('offers a new family, follows its versions and says when it has gone', asyn
     'Gemini does not list the model you chose now. Basira uses Gemini 3.8 Flash (recommended).',
   )
   await expect(unchecked(page)).toHaveCount(0)
-  await expect(model(page).locator('optgroup')).toHaveCount(0)
+  expect(await groups(page)).toEqual(['Always the newest', 'All versions'])
   // Saving something else does not lose the choice: it is used again when it comes back.
   await save(page)
-  offer(fake, 'gemini', 'gemini-5-neon')
+  offer(fake, 'gemini', 'gemini-5-quartz')
   await nextDay(page, userData, 'gemini')
   await show(page)
-  await expect(modelId(page)).toHaveText('gemini-5-neon')
+  await expect(modelId(page)).toHaveText('gemini-5-quartz')
   await expect(gone(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
   // With no list at all it is not offered either.
@@ -1327,7 +1349,8 @@ test('keeps the last good list through every failure, and says nothing', async (
   await show(page)
   await expect(dialog(page).getByRole('alert')).toHaveCount(0)
   await expect(result(page)).toHaveText('')
-  await expect(model(page).locator('option')).toHaveCount(4)
+  await expect(others(page)).toHaveText(['gpt-7-nova', 'gpt-7-sol'])
+  await expect(versionsOf(page)).toHaveCount(19)
 })
 
 test('takes no id but its own kind from a provider, and no name', async ({
@@ -1387,7 +1410,11 @@ test('reads a damaged or changed list file as no list', async ({ page, userData,
   // The next list repairs it.
   offer(fake, 'openai', 'gpt-7-sol')
   await writeFile(modelsFile(userData), '{')
-  expect(await addKey(page, 'openai')).toEqual({ ...builtIn, sol: 'gpt-7-sol' })
+  expect(await addKey(page, 'openai')).toEqual({
+    ...builtIn,
+    sol: 'gpt-7-sol',
+    '@gpt-7-sol': 'gpt-7-sol',
+  })
   expect((await storedModels(userData)).openai.models).toEqual({ sol: 'gpt-7-sol' })
 })
 
@@ -1438,8 +1465,27 @@ test('reads the exact model of the release before as its line', async ({ page })
   await expect(gone(page)).toHaveCount(0)
 })
 
-test('takes a list that arrives late without touching what the user does', async ({
-  app,
+// An open list is a window of its own, which any app that another test starts would close: the
+// test that holds one open runs on a screen of its own.
+const onOwnScreen = test.extend({
+  // Playwright requires a destructuring pattern, even an empty one.
+  // eslint-disable-next-line no-empty-pattern
+  env: async ({}, use) => {
+    if (process.platform !== 'linux') return use({})
+    // It writes the number of the display it took to the fourth pipe.
+    const server = spawn('Xvfb', ['-displayfd', '3', '-nolisten', 'tcp'], {
+      stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
+    })
+    const [number] = (await Promise.race([
+      once(server.stdio[3]!, 'data'),
+      once(server, 'exit').then(() => Promise.reject(new Error('Xvfb did not start'))),
+    ])) as [Buffer]
+    await use({ DISPLAY: `:${String(number).trim()}` })
+    server.kill()
+  },
+})
+
+onOwnScreen('takes a list that arrives late without touching what the user does', async ({
   page,
   userData,
   fake,
@@ -1450,9 +1496,6 @@ test('takes a list that arrives late without touching what the user does', async
   fake.lists[hostOf.openai] = (_url, response) => void held.push(response)
   const arrive = (id: string) => held.pop()!.end(JSON.stringify(listOf.openai([id])))
   const open = () => model(page).evaluate((element) => element.matches(':open'))
-  // An open list is a window of its own: another test's pointer would close it.
-  await aside(app)
-
   await age(userData, 25)
   await show(page)
   await expect.poll(() => held.length).toBe(1)
@@ -1541,6 +1584,229 @@ test('works by the keyboard and fits 1024 pixels with the longest ids', async ({
   expect(await page.evaluate(lowContrast)).toEqual([])
   await page.keyboard.press('Home')
   await expect(model(page)).toHaveValue('gpt-sol')
+})
+
+// Every model (docs/slices/R5-5-all-models.md).
+
+const VERSIONS = {
+  OpenAI: [
+    'GPT-6.3 Astra (most capable)',
+    'GPT-6.2 Astra',
+    'GPT-6.2 Sol',
+    'GPT-6.1 Terra (fast)',
+    'GPT-6.1 Sol',
+    'GPT-6 Luna (most efficient)',
+    'GPT-6 Sol',
+    'GPT-6 Astra',
+    'GPT-5.6 Sol',
+    'GPT-5.6 Terra',
+    'GPT-5.6 Luna',
+    'GPT-5.5',
+    'GPT-5.5 Pro',
+    'GPT-5.4 mini',
+    'GPT-5.4',
+    'GPT-5.4 Pro',
+    'GPT-5.2',
+    'GPT-5.2 Pro',
+    'GPT-4.1',
+  ],
+  Gemini: [
+    'Gemini Helium',
+    'Gemini 4 Neon',
+    'Gemini 4 Hydrogen',
+    'Gemini 4 Carbon (most capable)',
+    'Gemini 3.8 Flash',
+    'Gemini 3.6 Flash',
+    'Gemini 3.5 Flash-Lite (fastest)',
+    'Gemini 3.1 Flash-Lite',
+    'Gemini 3.1 Pro (preview)',
+    'Gemini 3 Flash (preview)',
+    'Gemini 2.5 Flash-Lite',
+  ],
+  Claude: [
+    'Claude Opus 5.6',
+    'Claude Sonnet 5.6',
+    'Claude Fable 5.2',
+    'Claude Haiku 5.5 (fastest)',
+    'Claude Sonnet 5.5',
+    'Claude Opus 5.5',
+    'Claude Fable 5.1',
+    'Claude Opus 5',
+    'Claude Sonnet 5',
+    'Claude Fable 5',
+    'Claude Opus 4.8',
+    'Claude Opus 4.7',
+    'Claude Sonnet 4.6',
+    'Claude Opus 4.6',
+    'Claude Haiku 4.5',
+  ],
+}
+const RECORDED_ROUTED = [
+  'GPT-6.2 Sol', 'GPT-6.2 Astra', 'GPT-6.2 Sol Pro', 'Claude Sonnet 5.5', 'Claude Opus 5.5',
+  'Claude Fable 5.2', 'Claude Haiku 5.5', 'Gemini 4 Neon', 'Gemini 4 Hydrogen', 'Gemini 3.6 Flash',
+  'Grok 4.7', 'Qwen4 Max', 'Qwen3.8 Flash', 'Kimi K3.1 Pro', 'Mistral Large 4', 'GLM 5.3 Flash',
+  'DeepSeek V4.1 Flash', 'Llama 4 Maverick',
+]
+
+test('offers every built-in model without a key, chosen by the keyboard and kept', async ({
+  page,
+  fake,
+}) => {
+  await show(page)
+  for (const [name, versions] of Object.entries(VERSIONS)) {
+    await provider(page).selectOption(name)
+    await expect(versionsOf(page), name).toHaveText(versions)
+    expect(await groups(page)).toEqual(['Always the newest', 'All versions'])
+  }
+  await provider(page).selectOption('OpenRouter')
+  await expect(versionsOf(page)).toHaveCount(201)
+  const routed = await versionsOf(page).allTextContents()
+  expect(routed).toEqual(
+    expect.arrayContaining(RECORDED_ROUTED.map((name) => `${name} (OpenRouter)`)),
+  )
+
+  // The keyboard alone: the last entry of the long list, then one step up.
+  await model(page).focus()
+  await page.keyboard.press('End')
+  await expect(chosen(page)).toHaveText(routed.at(-1)!)
+  await page.keyboard.press('ArrowUp')
+  await expect(chosen(page)).toHaveText(routed.at(-2)!)
+  // A version stays: there is no newest one to follow.
+  await expect(dialog(page).getByText(NEWEST)).toHaveCount(0)
+  await expect(unchecked(page)).toHaveCount(0)
+  await provider(page).selectOption('OpenAI')
+  await model(page).selectOption({ label: 'GPT-5.5' })
+  await expect(modelId(page)).toHaveText('gpt-5.5')
+  await save(page)
+  await page.reload()
+  await show(page)
+  await expect(model(page)).toHaveValue('@gpt-5.5')
+  await expect(chosen(page)).toHaveText('GPT-5.5')
+  await expect(gone(page)).toHaveCount(0)
+  expect(fake.connections).toBe(0)
+})
+
+test('offers every model of a key list, and a chosen one stays as it is', async ({
+  page,
+  userData,
+  fake,
+}) => {
+  const list = [
+    'gpt-5.5',
+    'gpt-5.5-2026-04-23',
+    'gpt-5.1',
+    'gpt-5.1-2025-11-13',
+    'gpt-4o-2024-05-13',
+    'gpt-8-sol-preview',
+    'gpt-4o-mini',
+    'chatgpt-4o-latest',
+    'gpt-image-2',
+    'o3',
+    'o4',
+  ]
+  offer(fake, 'openai', ...list)
+  await addKey(page, 'openai')
+  await show(page)
+  await expect(others(page)).toHaveText([
+    'gpt-4o-2024-05-13',
+    'gpt-4o-mini',
+    'gpt-5.1',
+    'o3',
+    'o4',
+    'gpt-8-sol-preview (preview)',
+  ])
+  await expect(versionsOf(page)).toHaveCount(19)
+  await model(page).selectOption({ label: 'o3' })
+  await expect(modelId(page)).toHaveText('o3')
+  await expect(unchecked(page)).toBeVisible()
+  await expect(dialog(page).getByText(NEWEST)).toHaveCount(0)
+  await save(page)
+
+  // A newer one does not move the choice; one that leaves the list is said to be gone.
+  offer(fake, 'openai', ...list, 'o5')
+  await nextDay(page, userData, 'openai')
+  await show(page)
+  await expect(model(page)).toHaveValue('@o3')
+  await expect(modelId(page)).toHaveText('o3')
+  await page.keyboard.press('Escape')
+  // Also when it becomes the newest of its family, and is listed as that: it still does not move.
+  offer(fake, 'openai', 'gpt-5.5', 'o3')
+  await nextDay(page, userData, 'openai')
+  await show(page)
+  await expect(chosen(page)).toHaveText('o3')
+  await expect(gone(page)).toHaveCount(0)
+  await expect(dialog(page).getByText(NEWEST)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  offer(fake, 'openai', 'gpt-5.5')
+  await nextDay(page, userData, 'openai')
+  await show(page)
+  await expect(gone(page)).toBeVisible()
+  await expect(model(page)).toHaveValue('astra')
+  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
+})
+
+test('stays usable with hundreds of models in a list', async ({ app, page, fake }) => {
+  const many = Array.from({ length: 600 }, (_, i) => `maker/seer-${i + 1}`)
+  offer(fake, 'openrouter', ...many)
+  await addKey(page, 'openrouter')
+  await resize(app, page, 1024, 700)
+  await show(page)
+  await provider(page).selectOption('OpenRouter')
+  await expect(others(page)).toHaveCount(600)
+  await model(page).focus()
+  await page.keyboard.press('End')
+  await expect(modelId(page)).toHaveText('maker/seer-600')
+  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
+  await page.keyboard.press('ArrowUp')
+  await expect(modelId(page)).toHaveText('maker/seer-599')
+  await expect(model(page)).toHaveValue('@maker/seer-599')
+  expect(
+    await dialog(page).evaluate((element) => [
+      element.scrollHeight - element.clientHeight,
+      element.scrollWidth - element.clientWidth,
+    ]),
+  ).toEqual([0, 0])
+  await expect(button(page, 'Save')).toBeInViewport({ ratio: 1 })
+})
+
+test('keeps a choice of the release before after the update', async ({ page, userData, fake }) => {
+  // What that release left: its choices and, of each family, the newest id.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'settings',
+      JSON.stringify({
+        provider: 'claude',
+        models: { openai: 'sol', claude: '+claude-fable-%', gemini: 'gemini-4-carbon' },
+      }),
+    ),
+  )
+  await writeFile(
+    modelsFile(userData),
+    JSON.stringify({
+      claude: { at: Date.now(), models: {}, others: ['claude-fable-5-2'] },
+    }),
+  )
+  await page.reload()
+  await show(page)
+  // The family's newest model is built in: it is shown there, and still follows the family.
+  await expect(chosen(page)).toHaveText('Claude Fable 5.2')
+  await expect(modelId(page)).toHaveText('claude-fable-5-2')
+  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
+  await expect(gone(page)).toHaveCount(0)
+  await expect(others(page)).toHaveCount(0)
+  await provider(page).selectOption('OpenAI')
+  await expect(model(page)).toHaveValue('sol')
+  await provider(page).selectOption('Gemini')
+  await expect(model(page)).toHaveValue('carbon')
+  await provider(page).selectOption('Claude')
+  await save(page)
+
+  offer(fake, 'claude', 'claude-fable-5-2', 'claude-fable-5-3')
+  await addKey(page, 'claude')
+  await show(page)
+  await expect(model(page)).toHaveValue('+claude-fable-%')
+  await expect(modelId(page)).toHaveText('claude-fable-5-3')
+  await expect(chosen(page)).toHaveText('claude-fable-5-3')
 })
 
 // Custom models (docs/slices/R5-2-custom-models.md).
@@ -1698,7 +1964,7 @@ test('offers a custom model as the default, by its exact id, with no request', a
   userData,
   fake,
 }) => {
-  offer(fake, 'gemini', 'gemini-3.8-flash', 'gemini-4-neon')
+  offer(fake, 'gemini', 'gemini-3.8-flash', 'gemini-4-quartz')
   await addKey(page, 'gemini')
   const asked = () => [...fake.listed, ...fake.seen]
   const before = asked().length
@@ -1709,13 +1975,13 @@ test('offers a custom model as the default, by its exact id, with no request', a
 
   await tab(page, 'AI providers').click()
   await provider(page).selectOption('Gemini')
-  await expect(model(page).locator('optgroup').first()).toHaveAttribute('label', 'Custom models')
+  await expect(model(page).locator('optgroup').nth(1)).toHaveAttribute('label', 'Custom models')
   await expect(model(page).locator('optgroup').last()).toHaveAttribute(
     'label',
     'Also offered by Gemini',
   )
   // Only this provider's, by name; HTML in a name is text.
-  await expect(model(page).locator('optgroup').first().locator('option')).toHaveText([
+  await expect(model(page).locator('optgroup').nth(1).locator('option')).toHaveText([
     'Mine',
     '<img src=x><b>Bold</b>',
   ])

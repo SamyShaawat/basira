@@ -182,3 +182,15 @@ export async function connections(netLog: string): Promise<string[]> {
   // Chromium's IPv6 route check connects a UDP socket to this address and sends nothing.
   return targets.filter((target) => target !== '[2001:4860:4860::8888]:443')
 }
+
+export async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
+  await app.evaluate(
+    ({ BrowserWindow }, [width, height, zoom]) => {
+      const window = BrowserWindow.getAllWindows()[0]!
+      window.setContentSize(width!, height!)
+      window.webContents.setZoomFactor(zoom!)
+    },
+    [width, height, zoom],
+  )
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
+}
