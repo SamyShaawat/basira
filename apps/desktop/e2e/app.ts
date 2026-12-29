@@ -133,6 +133,19 @@ export function lowContrast(): string[] {
   })
 }
 
+/** The window's content at this size and zoom, once the page has it. */
+export async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
+  await app.evaluate(
+    ({ BrowserWindow }, [width, height, zoom]) => {
+      const window = BrowserWindow.getAllWindows()[0]!
+      window.setContentSize(width!, height!)
+      window.webContents.setZoomFactor(zoom!)
+    },
+    [width, height, zoom],
+  )
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
+}
+
 export const fetchInstance = (page: Page, id: string) =>
   page.evaluate(async (id) => {
     const response = await fetch(`dicom://instance/${id}`)

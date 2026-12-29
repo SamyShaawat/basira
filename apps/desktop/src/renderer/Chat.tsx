@@ -16,7 +16,7 @@ export type ChatProps = {
 }
 
 type Props = ChatProps & {
-  /** The chosen cloud provider, to which nothing goes. */
+  /** The chosen cloud provider, which gets the questions and the ticked picture. */
   cloud?: string
   /** Why no question can be sent now. */
   blocked?: string
@@ -51,7 +51,7 @@ export function Chat({ chat, burned, onSend, cloud, blocked }: Props) {
   useLayoutEffect(() => {
     if (atEnd.current) list.current!.scrollTop = list.current!.scrollHeight
   })
-  const off = !!cloud || !!blocked
+  const off = !!blocked
 
   function send() {
     if (off || running || !draft.trim()) return
@@ -59,9 +59,14 @@ export function Chat({ chat, burned, onSend, cloud, blocked }: Props) {
     onSend()
   }
 
-  const reason = cloud
-    ? `Nothing will be sent to ${cloud}. To chat, choose Ollama.`
-    : (blocked ?? (picture ? '1 image will be sent to Ollama on this PC.' : ''))
+  const where = cloud ?? 'Ollama on this PC'
+  const reason =
+    blocked ??
+    (picture
+      ? `1 image will be sent to ${where}.`
+      : cloud
+        ? `Your questions will be sent to ${cloud}.`
+        : '')
 
   return (
     <div className="chat">

@@ -1,5 +1,6 @@
 // The models of the user's own Ollama: the ones Basira offers for download, and which names it
-// takes at all. No study data goes to a cloud model (ADR 0019).
+// takes at all. A model of Ollama's own cloud is not taken: study data goes to a cloud only through the
+// providers Basira names (ADR 0020).
 import { MODEL_ID } from './providers'
 
 /** The only address Basira talks to Ollama at. No setting changes it. */

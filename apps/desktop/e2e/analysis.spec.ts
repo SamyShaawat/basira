@@ -3,7 +3,7 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { dicom, type Fields } from '../test/dicom'
-import { appDir, choose, expect, lowContrast, openFolder, prepared, write } from './app'
+import { appDir, choose, expect, lowContrast, openFolder, prepared, resize, write } from './app'
 import { type Fake, requests, test } from './ollama'
 
 // Written out, so that a changed word fails here.
@@ -169,18 +169,6 @@ const greys = async (app: ElectronApplication, fake: Fake) =>
 function near(found: number[], wanted: number[]) {
   expect(found).toHaveLength(wanted.length)
   found.forEach((value, i) => expect(Math.abs(value - wanted[i]!), `${found}`).toBeLessThanOrEqual(2))
-}
-
-async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
 }
 
 type Held = { held: (() => void)[]; read: number; made: number }

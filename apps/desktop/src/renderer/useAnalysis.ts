@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Depth, depths, sample, type Scope } from '../core/analysis'
 import { catalogue } from '../core/local-models'
+import { providers, type ProviderId } from '../core/providers'
 import type { Settings } from '../core/settings'
-import type { LocalAnswer, Series, Study } from '../shared/ipc'
+import type { CloudFailure, LocalCheck, ModelAnswer, Series, Study } from '../shared/ipc'
 import { unanswered } from './LocalModels'
+import { unansweredBy } from './Providers'
 import { loadViewport, message } from './Viewer'
 import type { Voi } from './viewport'
 
@@ -19,7 +21,15 @@ export type Target = {
 }
 export type Observation = Target & { text: string; cut: boolean }
 /** All that a run works with, held from its start. */
-export type Job = { images: Target[]; model: string; depth: Depth; tokens: number; context: string }
+export type Job = {
+  images: Target[]
+  /** A cloud provider; without one the model is on this PC. */
+  provider?: ProviderId
+  model: string
+  depth: Depth
+  tokens: number
+  context: string
+}
 
 export type Run = {
   state: 'running' | 'done' | 'cancelled' | 'failed'
@@ -69,11 +79,18 @@ export const burned = (scope: Scope, study: Study, series: Series) =>
 
 const modelName = (model: string) => catalogue.find(({ id }) => id === model)?.name ?? model
 
-export function why(answer: LocalAnswer, model: string): string {
-  const name = modelName(model)
-  if (answer.state === 'done') return `${name} answered with no text.`
+export function why(answer: ModelAnswer, model: string, provider?: ProviderId): string {
+  const cloud = providers.find(({ id }) => id === provider)?.name
+  const name = cloud ?? modelName(model)
   if (answer.state === 'stopped') return 'It was stopped.'
-  return unanswered(answer.reason, name)
+  if (answer.state === 'failed')
+    return cloud
+      ? unansweredBy[answer.reason as CloudFailure](cloud)
+      : unanswered(answer.reason as Exclude<LocalCheck, 'ok'>, name)
+  // A provider's model can spend every token on its thinking.
+  return cloud && answer.cut
+    ? `${name} reached the token limit before it answered. Raise "Max tokens" in Settings.`
+    : `${name} answered with no text.`
 }
 
 export function useAnalysis() {
@@ -92,7 +109,7 @@ export function useAnalysis() {
   const change = (next: (run: Run) => Partial<Run>) =>
     setRun((now) => now && { ...now, ...next(now) })
 
-  async function start({ images, model, depth, tokens, context }: Job) {
+  async function start({ images, provider, model, depth, tokens, context }: Job) {
     if (current.current) return
     const mine = (current.current = {})
     const total = images.length
@@ -121,11 +138,11 @@ export function useAnalysis() {
       }
       if (current.current !== mine) return
       const answer = await window.basira
-        .localAnalyze({ model, image, depth, tokens, context })
-        .catch((): LocalAnswer => ({ state: 'failed', reason: 'error' }))
+        .localAnalyze({ ...(provider && { provider }), model, image, depth, tokens, context })
+        .catch((): ModelAnswer => ({ state: 'failed', reason: 'error' }))
       if (current.current !== mine) return
       if (answer.state !== 'done' || !answer.text.trim())
-        return end('failed', `${stopped} ${why(answer, model)}`)
+        return end('failed', `${stopped} ${why(answer, model, provider)}`)
       const { text, cut } = answer
       change(({ observations }) => ({ observations: [...observations, { ...target, text, cut }] }))
     }

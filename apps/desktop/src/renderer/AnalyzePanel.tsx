@@ -1,54 +1,49 @@
 // The panel beside the viewer: the choice of the provider and model, a test of it, what to
-// analyze and what was found. A cloud provider can be chosen, but nothing of a study goes to one
-// (ADR 0019): its test is the key test, and no analysis starts.
+// analyze and what was found. A cloud provider gets what is analyzed or asked (ADR 0020), and the
+// panel says so before anything is sent.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { type Depth, depths, type Scope, scopes } from '../core/analysis'
 import { catalogue } from '../core/local-models'
-import { providers, type Models } from '../core/providers'
+import { providers, type Models, type ProviderId } from '../core/providers'
 import type { Settings } from '../core/settings'
-import type { KeyTest, LocalTest } from '../shared/ipc'
+import type { LocalTest } from '../shared/ipc'
 import { Chat, type ChatProps } from './Chat'
-import { unanswered } from './LocalModels'
 import { AnalysisProgress, Observations } from './Observations'
-import { cloudModels, results } from './Providers'
-import type { Run } from './useAnalysis'
+import { cloudModels } from './Providers'
+import { why, type Run } from './useAnalysis'
 
 /** The first three work; the last comes with its slice. */
 const tabs = ['Analyze', 'Observations', 'Chat', 'Summary'] as const
 const open = ['Analyze', 'Observations', 'Chat'] as const
 export type Tab = (typeof open)[number]
 const HERE = 'Runs on this PC with Ollama. Images stay on this computer.'
-const TESTING = 'Testing the model... The first answer can take minutes while Ollama loads the model.'
+const ASKING = 'Testing the model...'
+const TESTING = `${ASKING} The first answer can take minutes while Ollama loads the model.`
 const STOPPED = 'The test was stopped.'
 
 /** Where the chosen model runs and what goes there; also the top bar's tooltip. */
-export const about = (cloud?: string) =>
-  cloud ? `Basira sends no study data to ${cloud}. To analyze images, choose Ollama.` : HERE
+export const about = (cloud?: string, hasKey?: boolean) =>
+  !cloud
+    ? HERE
+    : hasKey
+      ? `The images you analyze leave this PC and go to ${cloud} under your own API key.`
+      : `Add your ${cloud} API key in Settings before analyzing.`
 
-type LocalState = { state: 'testing'; text: string } | LocalTest
-/** `key` is the key test of a cloud provider, without a result while it runs. */
-type Test = LocalState | { state: 'key'; result?: KeyTest }
+type Test = { state: 'testing'; text: string } | LocalTest
 
 const short = (text: string) => {
   const letters = Array.from(text.trim())
   return letters.length > 200 ? `${letters.slice(0, 200).join('')}...` : letters.join('')
 }
 
-/** What the test of a cloud provider's key has to say. */
-const keyWords = (result: KeyTest | undefined, name: string) =>
-  !result
-    ? 'Testing the key...'
-    : result === 'no-key'
-      ? `The test failed: Please configure your ${name} API key in Settings.`
-      : results[result](name)
-
-/** What the test of a model on this PC has to say. */
-function words(test: LocalState, name: string): string {
-  if (test.state === 'testing') return test.text ? `${TESTING}\n${test.text}` : TESTING
-  if (test.state === 'stopped') return STOPPED
-  if (test.state === 'failed') {
-    return `The test failed: ${unanswered(test.reason, name)}`
+/** What the test of a model has to say. */
+function words(test: Test, name: string, provider?: ProviderId): string {
+  if (test.state === 'testing') {
+    const waiting = provider ? ASKING : TESTING
+    return test.text ? `${waiting}\n${test.text}` : waiting
   }
+  if (test.state === 'stopped') return STOPPED
+  if (test.state === 'failed') return `The test failed: ${why(test, name, provider)}`
   const reply = short(test.text)
   return (
     `The model works (${test.seconds.toFixed(1)} s). ` +
@@ -101,8 +96,6 @@ export function AnalyzePanel(props: Props) {
   // Counts what makes an awaited answer out of date.
   const asked = useRef(0)
   const testing = test?.state === 'testing'
-  const checking = test?.state === 'key' && !test.result
-  const name = catalogue.find(({ id }) => id === local)?.name ?? local
 
   useEffect(
     () =>
@@ -121,38 +114,28 @@ export function AnalyzePanel(props: Props) {
     [provider, cloud ? cloud.value : local, hasKey],
   )
 
-  // One answer at a time on this PC; the key test of a cloud provider is not held up.
-  const held = !cloud && answering
+  // One answer at a time, over every provider.
+  const held = answering
 
   async function testModel() {
-    if (checking || running || held) return
+    if (running || held) return
     const mine = ++asked.current
     if (testing) {
       setTest({ state: 'stopped' })
       return void window.basira.localStopTest()
     }
-    if (provider === 'ollama') {
-      setTest({ state: 'testing', text: '' })
-      const result = await window.basira
-        .localTest(local)
-        .catch(() => ({ state: 'failed', reason: 'error' }) as const)
-      if (mine === asked.current) setTest(result)
-    } else {
-      // No prompt goes to a cloud provider: the stored key is tested, as in Settings.
-      setTest({ state: 'key' })
-      const result = await window.basira.testKey(provider).catch(() => 'error' as const)
-      if (mine === asked.current) setTest({ state: 'key', result })
-    }
+    setTest({ state: 'testing', text: '' })
+    const result = await window.basira
+      .localTest(cloud ? cloud.value : local, cloud?.provider.id)
+      .catch(() => ({ state: 'failed', reason: 'error' }) as const)
+    if (mine === asked.current) setTest(result)
   }
 
   /** What the test says, if there was one. */
-  const outcome =
-    test &&
-    (test.state === 'key'
-      ? keyWords(test.result, cloud?.provider.name ?? '')
-      : words(test, name))
-  // A cloud provider's note keeps its sentence about study data under the result.
-  const note = [outcome, cloud && about(cloud.provider.name)].filter(Boolean).join('\n') || about()
+  const outcome = test && words(test, local, cloud?.provider.id)
+  // A cloud provider's note keeps its sentence about what is sent under the result.
+  const note =
+    [outcome, cloud && about(cloud.provider.name, hasKey)].filter(Boolean).join('\n') || about()
 
   // The greyed tabs are not reached, and these keys move no image.
   const onTabKey = (event: KeyboardEvent) => {
@@ -278,7 +261,7 @@ export function AnalyzePanel(props: Props) {
               <p className={cloud ? 'note warn' : 'note'}>{note}</p>
               {/* The start and the end, not each piece of the answer. */}
               <p className="announce" aria-live="polite">
-                {testing ? TESTING : outcome}
+                {testing ? (cloud ? ASKING : TESTING) : outcome}
               </p>
               <div className="links">
                 <button type="button" onClick={onSettings}>
@@ -288,7 +271,7 @@ export function AnalyzePanel(props: Props) {
                 <button
                   type="button"
                   // The second click of a double click must not stop what the first began.
-                  aria-disabled={checking || running || held}
+                  aria-disabled={running || held}
                   aria-describedby={held ? 'ai-sent' : undefined}
                   onClick={(event) => event.detail > 1 || void testModel()}
                 >
@@ -316,7 +299,7 @@ export function AnalyzePanel(props: Props) {
                 ))}
               </select>
               <p className="hint-text">{scopes[scope].hint}</p>
-              {!cloud && burned && (
+              {burned && (
                 <p className="burned">
                   These images may have text drawn into them, such as a name. It is part of the picture
                   that is sent.
@@ -328,18 +311,16 @@ export function AnalyzePanel(props: Props) {
               <button
                 type="button"
                 className="start-analysis"
-                aria-disabled={!!cloud || running || held}
+                aria-disabled={running || answering}
                 aria-describedby={held ? 'ai-sent' : undefined}
-                onClick={() => cloud || running || held || props.onStart()}
+                onClick={() => running || answering || props.onStart()}
               >
                 Start analysis
               </button>
               <p id="ai-sent" className="sent">
-                {cloud
-                  ? `No images will be sent to ${cloud.provider.name}. To analyze images, choose Ollama.`
-                  : held
-                    ? 'An answer is being written in Chat. Start analysis and Test model work when it ends.'
-                    : `${images} will be sent to Ollama on this PC.`}
+                {held
+                  ? 'An answer is being written in Chat. Start analysis and Test model work when it ends.'
+                  : `${images} will be sent to ${cloud?.provider.name ?? 'Ollama on this PC'}.`}
               </p>
             </section>
             <p className="disclaimer">

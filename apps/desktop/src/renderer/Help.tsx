@@ -13,10 +13,10 @@ const news = [
   'Change contrast by dragging or with CT presets, move and zoom the image, and fit it to the window.',
   'Measure distances, angles and oval regions, undo and redo, and be asked before measurements, observations or chat questions are lost.',
   'See the position and value of the pixel under the pointer.',
-  'Set up an AI model on this PC with Ollama: download it, choose it and test it.',
-  'Let that model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Its observations are unverified.',
-  'Ask that model questions about the open study; the image on the screen goes along only when you tick its box. Its answers are unverified.',
-  'Store the API key of a cloud provider and test it. Nothing of a study is sent to a provider.',
+  'Set up an AI model: one on this PC through Ollama, or one of a cloud provider with your own API key, and test it.',
+  'Let the model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Its observations are unverified.',
+  'Ask the model questions about the open study; the image on the screen goes along only when you tick its box. Its answers are unverified.',
+  'With a cloud provider, the pictures you analyze or attach leave this PC and go to that provider.',
   'Light and dark themes, settings that are kept, and a list of keyboard shortcuts.',
 ]
 
@@ -37,9 +37,9 @@ const pages: [title: string, ...paragraphs: string[]][] = [
   ],
   [
     'Privacy',
-    'Your images stay on this PC. Basira sends no study data over the internet.',
-    'Only an AI model running on this PC, through Ollama, is ever given anything of a study. A cloud AI provider gets none.',
-    'A cloud provider API key is only tested: with a stored key, Basira asks that provider to check the key and for its list of models. These requests hold the key and nothing of a study.',
+    'With a model on this PC, through Ollama, your images and questions stay on this PC.',
+    'With a cloud provider (OpenAI, Gemini, Claude or OpenRouter) they are sent to that provider over the internet, under your own API key: the pictures you analyze or attach, the study context you typed and your chat questions and answers. Names, identifiers, dates and file names are not sent, but text drawn into a picture is part of the picture. The provider handles what it receives by its own terms.',
+    'With a stored key, Basira also asks the provider to check the key and for its list of models.',
     'Settings are kept on this PC. API keys are encrypted by the operating system; where it cannot do that, they are kept only until Basira closes. Measurements, observations, study context, chat questions and answers and the list of recent studies are gone when Basira closes.',
     'Basira has no telemetry: it reports nothing about you or your use of it.',
   ],

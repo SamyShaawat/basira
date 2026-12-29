@@ -1,9 +1,10 @@
-// The conversation with a model on this PC. It lives in the App, like the analysis: it goes on
+// The conversation with the chosen model. It lives in the App, like the analysis: it goes on
 // while another tab, the start page or another series is shown. It ends with its study.
 import { useEffect, useRef, useState } from 'react'
 import { type Depth, depths } from '../core/analysis'
 import { turns } from '../core/chat'
-import type { LocalAnswer } from '../shared/ipc'
+import type { ProviderId } from '../core/providers'
+import type { ModelAnswer } from '../shared/ipc'
 import { why } from './useAnalysis'
 import { loadViewport, message } from './Viewer'
 import type { Voi } from './viewport'
@@ -18,6 +19,7 @@ export type Exchange = {
 }
 export type Ask = {
   question: string
+  provider?: ProviderId
   model: string
   depth: Depth
   tokens: number
@@ -52,7 +54,7 @@ export function useChat() {
     [],
   )
 
-  async function send({ question, model, depth, tokens, image }: Ask) {
+  async function send({ question, provider, model, depth, tokens, image }: Ask) {
     if (current.current) return
     const mine = (current.current = {})
     const sent = turns(exchanges, question)
@@ -76,12 +78,19 @@ export function useChat() {
       if (current.current !== mine) return
     }
     const answer = await window.basira
-      .localChat({ model, turns: sent, depth, tokens, ...(picture && { image: picture }) })
-      .catch((): LocalAnswer => ({ state: 'failed', reason: 'error' }))
+      .localChat({
+        ...(provider && { provider }),
+        model,
+        turns: sent,
+        depth,
+        tokens,
+        ...(picture && { image: picture }),
+      })
+      .catch((): ModelAnswer => ({ state: 'failed', reason: 'error' }))
     if (current.current !== mine) return
     if (answer.state === 'done' && answer.text.trim())
       return end({ state: 'done', text: answer.text, cut: answer.cut })
-    end({ state: 'failed', error: why(answer, model) })
+    end({ state: 'failed', error: why(answer, model, provider) })
   }
 
   /** Keeps what is written and drops the rest. */

@@ -80,11 +80,13 @@ export type CloudFailure =
   | 'offline'
   | 'error'
 export type CloudAnswer = Answer<CloudFailure>
+/** Of a model on this PC or at a provider. */
+export type ModelAnswer = LocalAnswer | CloudAnswer
 
 /** What a test of a model ends with: an answer, and how long it took. */
 export type LocalTest =
-  | (Extract<LocalAnswer, { state: 'done' }> & { seconds: number })
-  | Exclude<LocalAnswer, { state: 'done' }>
+  | (Extract<ModelAnswer, { state: 'done' }> & { seconds: number })
+  | Exclude<ModelAnswer, { state: 'done' }>
 
 // The page sees ids, never paths.
 export type Series = {
@@ -182,13 +184,13 @@ export type Bridge = {
   localStopTest(): Promise<void>
   /** Calls back with the test's answer so far; returns the unsubscribe function. */
   onLocalTestText(listener: (text: string) => void): () => void
-  /** Sends a model on this PC one picture; refused while another answer is being written. */
-  localAnalyze(request: AnalysisRequest): Promise<LocalAnswer>
+  /** Sends the model one picture; refused while another answer is being written. */
+  localAnalyze(request: AnalysisRequest): Promise<ModelAnswer>
   localStopAnalyze(): Promise<void>
   /** Calls back with how many characters the answer has so far; returns the unsubscribe function. */
   onLocalAnalyzeText(listener: (written: number) => void): () => void
-  /** Sends a model on this PC the questions and answers; refused while another answer is written. */
-  localChat(request: ChatRequest): Promise<LocalAnswer>
+  /** Sends the model the questions and answers; refused while another answer is written. */
+  localChat(request: ChatRequest): Promise<ModelAnswer>
   localStopChat(): Promise<void>
   /** Calls back with the chat's answer so far; returns the unsubscribe function. */
   onLocalChatText(listener: (text: string) => void): () => void

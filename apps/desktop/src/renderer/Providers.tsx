@@ -4,7 +4,7 @@ import { keyText, modelName, providers, type Models, type ProviderId } from '../
 import type { Settings } from '../core/settings'
 import { catalogue } from '../core/local-models'
 import { LocalModels } from './LocalModels'
-import type { KeyList, KeyTest } from '../shared/ipc'
+import type { CloudFailure, KeyList, KeyTest } from '../shared/ipc'
 
 /** What Save has to do with the keys. */
 export type KeyDraft = {
@@ -20,6 +20,21 @@ export const results: Record<KeyTest, (name: string) => string> = {
   offline: (name) => `No answer from ${name}. Check the network connection.`,
   'no-key': () => 'Enter an API key first.',
   workspace: () => 'This key covers a whole organization. Use a key made for one workspace.',
+}
+
+export const needsKey = (name: string) => `Please configure your ${name} API key in Settings.`
+
+/** Why a cloud provider gave no answer, to a test, an analysis or a chat. */
+export const unansweredBy: Record<CloudFailure, (name: string) => string> = {
+  'no-key': needsKey,
+  refused: (name) => `${name} refused your API key. Check it in Settings.`,
+  limit: (name) => `Your ${name} account has no credit left or has reached a limit.`,
+  unavailable: (name) => `${name} does not offer this model to your key. Choose another model.`,
+  'too-large': (name) => `The picture or the request is too large for ${name}.`,
+  overloaded: (name) => `${name} is overloaded. Try again later.`,
+  declined: (name) => `${name} did not answer: its safety rules refused the request.`,
+  offline: results.offline,
+  error: (name) => `${name} could not answer. Try again.`,
 }
 
 /**
@@ -286,7 +301,8 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
       <fieldset>
         <legend>Privacy</legend>
         <p className="muted">
-          Nothing of a study is sent to a provider.{' '}
+          The images you analyze or attach, your study context and your chat questions are sent to{' '}
+          {provider.name} under your own API key.{' '}
           {list?.memory
             ? 'This computer has no protected key store, so a key is kept only until Basira closes.'
             : 'API keys are encrypted by your operating system.'}

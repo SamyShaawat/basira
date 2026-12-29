@@ -43,9 +43,14 @@ const picture = (image: unknown): image is Uint8Array =>
   image.length <= MAX_PICTURE &&
   PNG.every((byte, i) => image[i] === byte)
 
+/** The one switch of ADR 0020: false, and nothing of a study goes to a cloud provider. */
+const CLOUD_RECEIVES_STUDIES = true
+
 /** A model on this PC by its name, or a cloud provider and the model chosen for it. */
 const chosen = (provider: unknown, model: unknown) =>
-  provider === undefined ? localName(model) : cloudChoice(provider, model)
+  provider === undefined
+    ? localName(model)
+    : CLOUD_RECEIVES_STUDIES && cloudChoice(provider, model)
 
 /** Whether the page asked for one picture, and nothing else, in the ways there are. */
 export function analysisRequest(value: unknown): value is AnalysisRequest {
