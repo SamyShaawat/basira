@@ -93,13 +93,15 @@ Proof: with card 1 made taller by a style, the page could be scrolled by 47 px a
 | `pnpm lint`, `pnpm typecheck` | pass |
 | `pnpm test` | pass, 277 tests, 1 skipped |
 | `tour`, `chat`, `shell` and `help` specs, once | pass, 54 tests |
-| All e2e files | still to run, after the next merge of `dev` |
+| After the merge of `dev` at e507c54: `pnpm lint`, `pnpm typecheck` | pass |
+| After that merge: `pnpm test` | pass, 277 tests, 1 skipped |
+| After that merge: all e2e files, after one build, in two shards at the same time with 4 workers each | pass, 411 tests, 1 skipped (Windows only) |
 
 This does not explain the 12 earlier failures: they included tests that neither zoom nor start the tour, and came with crashed processes.
 
 ## Screenshots
 
-Our application with the synthetic samples, 1440x900: [step 1](../screenshots/M5-12/step-1.png), [step 8](../screenshots/M5-12/step-8.png), [step 5](../screenshots/M5-12/step-5.png), [step 7](../screenshots/M5-12/step-7.png) and [step 6, dark](../screenshots/M5-12/dark-step-6.png). Step 7 at [1024x700](../screenshots/M5-12/small-step-7.png) and at [150 % zoom](../screenshots/M5-12/zoom-step-7.png).
+Our application with the synthetic samples, 1440x900: [step 1](../screenshots/M5-12/step-1.png), [step 8](../screenshots/M5-12/step-8.png), [step 5](../screenshots/M5-12/step-5.png), [step 7](../screenshots/M5-12/step-7.png) and [step 6, dark](../screenshots/M5-12/dark-step-6.png). Step 7 at [1024x700](../screenshots/M5-12/small-step-7.png) and at [150 % zoom](../screenshots/M5-12/zoom-step-7.png). They were taken before [R6-4](R6-4-analyze-commands.md) was merged: where they show "Start analysis" greyed with a cloud provider, it is now active.
 
 ## Not tested
 
