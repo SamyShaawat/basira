@@ -91,6 +91,12 @@ export async function moveTo(page: Page, [x, y]: readonly [number, number]) {
   await page.mouse.move(Math.round(box.x + x), Math.round(box.y + y))
 }
 
+export async function clickAt(page: Page, at: readonly [number, number]) {
+  await moveTo(page, at)
+  await page.mouse.down()
+  await page.mouse.up()
+}
+
 export async function draw(
   page: Page,
   from: readonly [number, number],

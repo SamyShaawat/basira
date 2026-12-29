@@ -400,7 +400,14 @@ export function App() {
       </nav>
       <header className="topbar">
         <h1>Basira</h1>
-        <Menu name="Open" entries={openList} open={open} setOpen={setOpen} className="button open">
+        <Menu
+          name="Open"
+          entries={openList}
+          open={open}
+          setOpen={setOpen}
+          className="button open"
+          title="Open a folder, a DICOMDIR, the sample study or a recent study"
+        >
           Open
         </Menu>
         <span className="study">
@@ -421,7 +428,12 @@ export function App() {
         <button type="button" className="button" disabled>
           Tour
         </button>
-        <button type="button" className="button theme" onClick={toggleTheme}>
+        <button
+          type="button"
+          className="button theme"
+          title={`Switch to the ${theme === 'dark' ? 'light' : 'dark'} appearance (Ctrl+Shift+L)`}
+          onClick={toggleTheme}
+        >
           {themeLabel}
         </button>
       </header>

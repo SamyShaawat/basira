@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The README is a short project page; how the application behaves and how to work on it are in the new user and development guides.
+- Plan: no rotate, flip, invert, rectangular region or point probe, as the recorded original has none (owner, 2026-12-29; #55 and #69 closed as not planned).
+- An angle is now taken with the corner first and then one point on each arm, as the recorded tooltip says; before, the corner was the second click.
+- A click with the Measure tool, with up to 3 pixels of movement, now sets the first point of a line, instead of nothing or a tiny line.
+- Settings, Appearance: the note about the other ways to switch the theme uses the recorded words.
 - The privacy sentence of the cloud providers now says that nothing of a study is sent to a provider.
 - CI runs the desktop end-to-end tests in two shards on each system, so that a job stays within its time limit.
 - Plan: no study data goes to a cloud AI provider; AI uses a model on this PC or, later, the institute's server. The provider settings stay (ADR 0019, which replaces the sending part of ADR 0017).
@@ -33,6 +38,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Series analysis with a model on this PC: the Depth row (Fast, Balanced, Deep), the card "2. Choose what to analyze" (this image, a quick sample, every image, every series), optional study context, the Analyze menu with Ctrl+Enter and Ctrl+., progress with Stop, and the Observations tab with each image's text, marked unverified. Only the rendered pictures, a fixed prompt and the typed context go to Ollama at 127.0.0.1; no study data goes to a cloud provider. A note warns before pictures that may hold text drawn into them. The question before unsaved work is lost now covers observations and a running analysis, and is titled "Unsaved work".
+- Tooltips on Open, the theme button, the tools, the preset list, Fit, Clear, Play, Previous and Next, with the keys.
+- The middle mouse button drags the image with any tool.
+- The Measure tool also takes two clicks: the line follows the pointer between them.
 - The Analyze panel beside the viewer: choose the provider (the cloud providers or Ollama) and the model, and "Test model". A model on this PC gets one short message with nothing of a study, its reply shows as it is written, and "Stop test" ends it. For a cloud provider it tests the stored key; no study data is sent to one. The button in the top bar names the chosen model, says "Needs key" without a stored key, and opens Settings. Observations, Chat and Summary are greyed until they are built.
 - Ollama as a provider in Settings, and the Local models window: the state of Ollama on this PC, twelve listed models with download, progress and cancel, other installed models, and the choice of one. Models that Ollama runs in its cloud, or that cannot read images, are refused. No study data is sent yet.
 - Before measurements are lost, a question: "Unsaved measurements", with their number, Cancel and "Discard and continue". It is asked before the study is closed, before another one is opened (before the file dialog or the reading), and before the application ends by Exit, Ctrl+Q, its window's close button or a normal quit. Cancel keeps everything. A shutdown or sign-out of Windows does not ask.

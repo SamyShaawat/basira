@@ -78,7 +78,7 @@ Class: **Same**, **Different by design** (DbD), or "-" where there is nothing to
 | PT-12 | VIEW-02, VIEW-03 | Drag window/level; apply each preset | Window Level default tool; presets Soft tissue 400/40, Lung 1500/-600, Liver 150/90, Bone 2500/480, Brain 80/40 | As in PT-111 and PT-112 (our default tool and preset values) | DbD |
 | PT-13 | VIEW-04, VIEW-07 | Zoom, pan, fit, reset | Zoom, Pan, Reset View tools | Works; reset restores initial state | Same |
 | PT-14 | VIEW-05 | Wheel, arrow keys, Home, End, slider | Wheel and Down key moved 1/80 to 3/80; slider present | Each moves the expected slice | Same |
-| PT-15 | VIEW-06 | Rotate, flip both ways, invert | Rotate Right, Flip Horizontal, Invert in menu; keys R, L, H, V, I | Correct transform | Same |
+| PT-15 | VIEW-06 | Dropped by the owner (2026-12-29), not run: rotate, flip both ways, invert | Rotate Right, Flip Horizontal, Invert in menu; keys R, L, H, V, I | Correct transform | Same |
 | PT-16 | VIEW-08 | Look at the image with the metadata overlay box on and off | Date and description top left, W/L bottom left, instance and index bottom right, letters A top, R left | Nothing is drawn over the image, no text and no orientation letters (owner, 2026-12-27) | DbD |
 | PT-17 | VIEW-09 | Choose layouts up to 3x3, drag series in | Common presets and custom grid picker seen | Grid as chosen | Same |
 | PT-18 | VIEW-10 | Play, pause, change speed | Cine in menu; playback not observed | Plays in order | Same |
@@ -90,8 +90,8 @@ Class: **Same**, **Different by design** (DbD), or "-" where there is nothing to
 | PT-24 | MPR-01 | Open MPR on the phantom | Three planes side by side | Three correct planes | Same |
 | PT-25 | MPR-02 | Move crosshairs to the nodule | Coloured reference lines in 3 planes; Crosshairs tool | All planes follow within 1 voxel | Same |
 | PT-26 | MPR-03 | Open MPR on each ineligible variant | Not observed | Clear message, no volume | - |
-| PT-27 | MEAS-01 | Draw a length | Value in mm, listed with series and instance; tracking prompt | Value in mm, listed; no tracking prompt | DbD |
-| PT-28 | MEAS-02, MEAS-03, MEAS-04, MEAS-05 | Draw angle, ellipse, rectangle; probe | Tools present in menus; results not observed | Values within tolerance | Same |
+| PT-27 | MEAS-01 | Draw a length, by two clicks and by a drag | Value in mm, listed with series and instance; tracking prompt | Value in mm, listed; no tracking prompt | DbD |
+| PT-28 | MEAS-02, MEAS-03, MEAS-04, MEAS-05 | Draw angle (corner first), ellipse (rectangle and probe dropped by the owner, 2026-12-29) | Tools present in menus; results not observed | Values within tolerance | Same |
 | PT-29 | MEAS-06 | Draw bidirectional and arrow note | Bidirectional and Annotation in menu | Works, listed | Same |
 | PT-30 | MEAS-07 | Jump, rename, hide, delete; reopen the study | List with label and actions; jump, rename, hide not observed | All four work and persist | Same |
 | PT-31 | MEAS-08 | Measure as clinician A; reopen the study on another PC; open it as clinician B; B tries to change it; measure on a local file and sign out | Not observed | Same position, value and label; B sees but cannot change it; local measurements are gone | - |
@@ -232,7 +232,7 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-107 | IMP-10 | Open a study; then try a text file as DICOMDIR, an empty folder and a folder of text files | Each gives the reason; the study that was open stays open |
 | PT-108 | IMP-11 | Open two folders, use Open recent, remove one, restart and sign out | The list reopens; a missing folder gives a message; nothing is on disk; the list is empty after restart and sign-out |
 | PT-109 | APP-03 | With a study open, choose View > Start page and go back | The start page shows; the same study returns unchanged |
-| PT-110 | VIEW-18 | Use each tool by button and by key with focus in the image, the series tree and a text field; use Fit after a contrast change | One active tool is shown; keys work except in text fields, where they type; Fit restores zoom and contrast |
+| PT-110 | VIEW-18 | Use each tool by button and by key with focus in the image, the series tree and a text field; use Fit after a contrast change; read the tooltips; drag with the middle button under each tool | One active tool is shown; keys work except in text fields, where they type; Fit restores zoom and contrast; each tooltip names its key; the middle button pans and changes nothing else |
 | PT-111 | VIEW-02 | Drag with Select, then with Contrast right, left, up and down | Select changes no window; right widens and up lowers the level |
 | PT-112 | VIEW-03 | Apply each preset and key on CT, open the list on MR and DX, then drag the contrast | Exact values; other modalities offer Image default and Auto only; the name changes to "Custom" |
 | PT-113 | VIEW-10 | Play a series without changing settings | 10 images per second and loops |
@@ -300,8 +300,8 @@ References are computed in NumPy from the stored pixels, never from the applicat
 | Angle | theta = acos(u.v / (\|u\| \|v\|)) on vectors in mm | 0.5 degree |
 | ROI mean | mean of HU over the same pixel mask | Within 1 HU |
 | ROI SD, min, max | Over the same mask; SD form: population, fixed in M3-8 | SD within 1 HU; min and max exact |
-| Ellipse and rectangle area | pi x a x b, or width x height, in mm | Within 2% |
-| Probe | HU at the pixel | Exact |
+| Ellipse and rectangle area | pi x a x b in mm (rectangle dropped by the owner, 2026-12-29) | Within 2% |
+| Probe | Dropped by the owner (2026-12-29): HU at the pixel | Exact |
 | Presets | Defined width/level pairs | Exactly equal |
 | MPR landmark | Nodule centre (-72, -20, 30) mm from grid centre | Within 1 voxel |
 

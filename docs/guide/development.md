@@ -1,0 +1,132 @@
+# Development guide
+
+The rules for changes are in [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [delivery workflow](../process/workflow.md).
+
+## Requirements
+
+- Node 24 or newer and pnpm 10.28.2.
+- [uv](https://docs.astral.sh/uv/) for desktop end-to-end tests, the server and the contracts.
+
+## Run
+
+From the project root:
+
+```bash
+pnpm install     # also downloads Electron
+nx serve basira  # run, applying code changes
+pnpm dev         # the same
+```
+
+`nx serve basira` needs `npm install -g nx` once. `npx nx serve basira` and `pnpm dev` work without it.
+
+Code changes show without a restart:
+
+- Interface changes update in place.
+- Preload changes reload the window.
+- Main process changes relaunch the application, which closes the open study.
+- After dependencies change, stop it, run `pnpm install` and start it again.
+
+## Linux launcher files
+
+On Linux, the application started this way also writes two things, so that the dock and the overview show the logo:
+
+- `~/.local/share/applications/io.github.samyshaawat.Basira.desktop`
+- a copy of the logo in `~/.local/share/io.github.samyshaawat.Basira/`
+
+Both are under `XDG_DATA_HOME` if it is set. Delete that file and that folder to remove them. A launcher file that Basira did not write is left alone.
+
+## Ubuntu
+
+If Electron does not start with a sandbox error, see the [skeleton notes](../slices/M0-1-desktop-skeleton.md#linux-sandbox). Do not use `--no-sandbox`.
+
+## Environment variables
+
+The desktop reads two optional variables. Each is an `https` address, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password. Anything else stops the application.
+
+| Variable | Server |
+|---|---|
+| `BASIRA_ORCHESTRATOR_URL` | The orchestrator |
+| `BASIRA_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
+
+## Proxy
+
+The desktop disables proxy discovery and scripts.
+
+- For HTTPS, set `HTTPS_PROXY` (or `https_proxy`) to one HTTP or HTTPS proxy address without credentials.
+- An empty value selects direct connections.
+- When unset, Windows uses the current user's manual Internet Settings proxy for HTTPS. Linux uses direct connections.
+- Loopback stays direct.
+- System bypass lists and proxy authentication are not supported.
+
+See [ADR 0016](../adr/0016-fixed-desktop-proxy.md).
+
+## Checks
+
+From the project root:
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test            # unit tests
+pnpm build
+pnpm e2e             # builds, then runs the end-to-end tests in the app
+pnpm services:check  # server lint, format, types and tests
+pnpm licenses:check  # licences of shipped dependencies
+pnpm gate            # all of these and contracts:check
+```
+
+The scripts in `tools/ci` need Python 3.12 or newer and Git.
+
+## Foundations in place
+
+- The desktop window is isolated, and it can call the server's health check.
+- A [synthetic test stack](../../deploy/test-stack/) runs in Docker.
+- A codec test renders seven synthetic transfer syntaxes.
+- The performance baseline waits until after R1 to R8.
+
+## End-to-end tests
+
+Cache the test-only encoders once, before `pnpm e2e` or `pnpm gate`:
+
+```bash
+uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
+```
+
+The tests drive the built application with Playwright and use fakes for every server. On Linux, this runs them on a hidden screen, as CI does:
+
+```bash
+env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 xvfb-run -a --server-args="-screen 0 1920x1080x24" pnpm e2e
+```
+
+## Contracts
+
+```bash
+pnpm contracts:generate  # after an API change
+pnpm contracts:check     # fails if packages/contracts differs from the server
+```
+
+## Server
+
+In `services/orchestrator`. Settings and how to run it are in [its README](../../services/orchestrator/README.md).
+
+```bash
+uv sync --locked
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+uv run pytest
+```
+
+## Synthetic test data
+
+From the project root, into a new directory outside the repository:
+
+```bash
+uv run --no-project --with pydicom --with numpy python tools/phantom/make_phantom.py <OUT>
+```
+
+Geometry and ground truth are in [the phantom notes](../../tools/phantom/README.md). Never commit DICOM files, generated ones included.
+
+## CI
+
+CI runs on pull requests into `dev` only. Its `gate` check must pass before a merge. See [Gates](../process/workflow.md#gates-definition-of-done).

@@ -136,4 +136,4 @@ By the delegating session.
 
 ## Code review
 
-Pending.
+By the delegating session, 2026-12-29: the code, the tests and the documents were read in full. No open remark.

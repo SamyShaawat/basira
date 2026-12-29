@@ -342,7 +342,24 @@ test('drops only an unfinished drawing, and redoes nothing meanwhile', async ({
   await shows(page, both)
   await undo(page)
 
+  // A line after its first click: the same.
+  await page.keyboard.press('m')
+  await click(page, home, [50, 14])
+  await moveTo(page, canvas(home, 20, 32))
+  await expect(lines(page)).toHaveCount(2)
+  await redo(page)
+  await expect(lines(page)).toHaveCount(2)
+  await undo(page)
+  await shows(page, one)
+  await expect(announced(page)).toHaveText('')
+  await moveTo(page, canvas(home, 52, 44))
+  await expect(lines(page)).toHaveCount(1)
+  await redo(page)
+  await shows(page, both)
+  await undo(page)
+
   // A press that has set no point yet: the release sets none either.
+  await page.keyboard.press('a')
   await moveTo(page, canvas(home, 50, 14))
   await page.mouse.down()
   await undo(page)
