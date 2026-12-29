@@ -49,14 +49,15 @@ Existing tests changed, where the behaviour was meant to change:
 
 ## Results
 
-Linux, 2026-12-28, hidden under `xvfb-run`.
+Linux, 2026-12-29, hidden under `xvfb-run`, with `dev` merged in.
 
 | Check | Result |
 |---|---|
 | `pnpm lint`, `pnpm typecheck` | pass |
 | `pnpm test` | pass, 265 tests, 1 skipped |
-| `middle`, `tooltips`, `measure`, `regions`, `undo`, `unsaved` and `tools` specs, `--repeat-each=5 --workers=4` | pass, 600 runs |
-| All e2e files, after one build, in two shards at the same time with 4 workers each | pass, 352 tests, 1 skipped |
+| `middle`, `tooltips`, `measure`, `regions`, `undo`, `unsaved` and `tools` specs, `--repeat-each=5 --workers=4` | pass, 600 runs on 2026-12-28, before the click tolerance |
+| `measure`, `regions`, `undo` and `tools` specs, `--repeat-each=5 --workers=8` | pass, 360 runs |
+| All e2e files, after one build, in two shards at the same time with 4 workers each | pass, 353 tests, 1 skipped |
 | markdownlint, link, README, parity and no-DICOM checks, `git diff --check` | pass |
 
 Each guard was broken alone, a test was seen to fail, and the source was restored.
@@ -67,6 +68,7 @@ Each guard was broken alone, a test was seen to fail, and the source was restore
 | The middle press starts a pan; capture; ends at release; ends when the pointer is taken; only with an image shown; autoscroll and paste prevented | `middle` |
 | The second click of a line is a click; no new first point at the second press; a line has two points | `measure` |
 | A press without a move sets the first point; a moved drag is not one; only with Measure still chosen | `measure` |
+| A click may move up to 3 pixels, not 0 and not 6; a drag that comes back stays a drag | `measure` |
 | An interrupted drag is dropped; a waiting line survives the release of the button | `measure` |
 | A waiting line or angle goes with its tool; a tool change during the second press | `regions` |
 | A second click on the start, or a third on the corner, sets nothing | `measure`, `regions` |
