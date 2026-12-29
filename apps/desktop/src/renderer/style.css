@@ -1520,6 +1520,134 @@ dialog:has(> .local) > :not(.local) {
   color: var(--muted);
 }
 
+/* The list takes the room that is left; in a low window the whole panel scrolls. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+  gap: 8px;
+}
+
+.chat .head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chat .head h2 {
+  margin: 0;
+}
+
+.chat .head .button {
+  margin: 0;
+}
+
+.conversation {
+  flex: 1 1 0;
+  min-height: 120px;
+  overflow: auto;
+}
+
+.conversation:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.conversation ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.bubble {
+  align-self: flex-start;
+  max-width: 92%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.bubble strong,
+.bubble em {
+  display: block;
+  font-size: 12px;
+}
+
+.bubble p {
+  margin-top: 4px;
+}
+
+.bubble em {
+  color: var(--warn);
+}
+
+.bubble [role='alert'] {
+  color: var(--danger);
+}
+
+.bubble.you {
+  align-self: flex-end;
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.chat .include,
+.chat .sent,
+.chat .burned {
+  flex: none;
+  margin: 0;
+}
+
+.chat .include {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ask {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.ask input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+}
+
+.send {
+  flex: none;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 500;
+}
+
+.send.stop {
+  background: #b42318;
+}
+
+.send[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
 /* A zoomed window: the side panels and the tool bars give room to the image. */
 @media (max-width: 900px) {
   .series {

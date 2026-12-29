@@ -930,26 +930,24 @@ test('shows the observations as recorded, and the image of the one chosen', asyn
   await expect(imageNumber(page)).toHaveText('Image 1 of 3')
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false)
 
-  // The tabs by the keyboard: the greyed ones are not reached, and no image moves.
+  // The tabs by the keyboard: the greyed one is not reached, and no image moves.
   await page.keyboard.press('ArrowDown')
   await tab(page, /Observations/).focus()
   for (const [key, name] of [
+    ['ArrowRight', 'Chat'],
     ['ArrowRight', 'Analyze'],
-    ['ArrowRight', 'Observations (5)'],
-    ['ArrowLeft', 'Analyze'],
+    ['ArrowLeft', 'Chat'],
     ['ArrowLeft', 'Observations (5)'],
     ['Home', 'Analyze'],
-    ['End', 'Observations (5)'],
+    ['End', 'Chat'],
   ] as const) {
     await page.keyboard.press(key)
     await expect(tab(page, name)).toBeFocused()
     await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
   }
-  for (const name of ['Chat', 'Summary']) {
-    await expect(tab(page, name)).toHaveAttribute('aria-disabled', 'true')
-    await tab(page, name).click({ force: true })
-    await expect(tab(page, name)).toHaveAttribute('aria-selected', 'false')
-  }
+  await expect(tab(page, 'Summary')).toHaveAttribute('aria-disabled', 'true')
+  await tab(page, 'Summary').click({ force: true })
+  await expect(tab(page, 'Summary')).toHaveAttribute('aria-selected', 'false')
   await expect(imageNumber(page)).toHaveText('Image 2 of 3')
 })
 
@@ -1670,6 +1668,23 @@ test('asks after the other dialog is closed', async ({ app, page, data, fake }) 
     await dismissOffer(page)
   }
   expect(requests(fake, '/api/chat')).toEqual([])
+})
+
+test('asks after an open that ended a chat answer', async ({ app, page, fake }) => {
+  await set(app, page, AUTO)
+  await openSample(page)
+  await dismissOffer(page)
+  await tab(page, 'Chat').click()
+  const field = panel(page).getByRole('textbox')
+  await field.fill('What is this?')
+  await field.press('Enter')
+  await chat(fake, 1)
+  await menu(page, 'File', 'Open sample study')
+  await answer(page, 'Discard and continue').click()
+  await expect.poll(() => fake.chatsCut).toBe(1)
+  await offer(page).getByRole('button', { name: 'Start analysis' }).click({ timeout: 20_000 })
+  await reply(fake, 7, 2)
+  await expect(status(page)).toHaveText('Analysis finished')
 })
 
 async function dismissOffer(page: Page) {

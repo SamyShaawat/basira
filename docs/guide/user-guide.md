@@ -54,7 +54,7 @@ This guide describes what works today. To start the application, see [Quick star
 - Ollama fetches a download from the internet. No study data is sent with it.
 - **Test model** sends one short message with nothing of the study. The reply appears as it is written, and you can stop it.
 
-Study data is sent to a model only when you start an [analysis](#analysis).
+Study data is sent to a model only when you start an [analysis](#analysis) or send a [chat](#chat) question with its image.
 
 ## Analyze panel and cloud providers
 
@@ -142,6 +142,22 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 | Ctrl+/ | Keyboard shortcuts |
 | Ctrl+Q | Exit |
 
+## Chat
+
+The Chat tab asks a model on this PC about what you are viewing. This is for education only: the answers can be wrong and are not a diagnosis. It has been tried only with a fake Ollama.
+
+- Choose the provider Ollama and a model. Type a question (at most 4000 characters) and press Enter or Send.
+- The model sees no image unless "Include the image on screen" is ticked. The box stays as you set it until the study is closed.
+- The image is the one on the screen when you send, with its window and without drawings. A line under the box says that one image will be sent. It warns when the image may have text drawn into it.
+- Earlier questions and answers go with each question, the oldest left out beyond 40. Earlier images are not sent again.
+- Study context is not sent with a chat; it goes with an analysis only.
+- The answer shows as it is written and begins with "Informational note only (unverified):" when it is finished. Stop keeps what is written.
+- One answer is written at a time: while a chat answer, an analysis or a model test runs, the others wait.
+- Clear empties the conversation at once, without a question.
+- The conversation goes on while you use other tabs, series or the start page, and ends with the study. Basira asks before discarding it.
+- A folder or disc can hold more than one study. The conversation goes on over all of them, and earlier questions and answers go along with the next question. Press Clear before you ask about another study.
+- In a long conversation Ollama may leave the earliest questions and answers out without saying so. How many it keeps depends on the context length set in Ollama.
+
 ## What is kept, and where
 
 | What | Kept |
@@ -149,6 +165,7 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 | Opened studies and images | Not saved. Local files are not changed |
 | Measurements | In memory while the study is open |
 | Observations and study context | In memory while the study is open |
+| Chat | In memory while the study is open |
 | Open recent | In memory until the application closes |
 | Settings and theme | On this computer |
 | API keys | On this computer, encrypted by the operating system |
@@ -159,8 +176,9 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 ## What leaves this computer
 
 - Nothing you open is saved, and nothing of it leaves this computer.
-- Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, Test model or an analysis.
+- Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, Test model, an analysis or the chat.
 - An analysis sends Ollama the rendered pictures, a fixed request for a description and the context you typed. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- A chat question sends Ollama your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
 - No study data goes to a cloud provider.
 - The only requests to a cloud provider are the key test you start and the model list for a provider with a stored key.
 - The model list is read when Settings is opened and the list is a day old, or after you save a key.
@@ -171,7 +189,7 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 - Signing in with the institute's identity, and finding and opening its studies.
 - Grid layouts, multiplanar reconstruction and saved measurements with a list and export.
 - Letting AI choose the series, and auto-measurements.
-- Chat about the open patient, and a summary to edit and export.
+- A summary to edit and export.
 - A custom provider and administrator limits.
 - The guided tour and help screens.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.

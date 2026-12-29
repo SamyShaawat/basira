@@ -7,6 +7,7 @@ import {
   MAX_PICTURE,
   prompt,
 } from '../core/analysis'
+import { type ChatRequest, chatRules, MAX_QUESTION, MAX_TURNS } from '../core/chat'
 import { cloudName, localName, OLLAMA_ADDRESS } from '../core/local-models'
 import { limits, within } from '../core/settings'
 import type { LocalAnswer, LocalCheck, LocalDownload, LocalList, LocalTest } from '../shared/ipc'
@@ -43,6 +44,12 @@ const remote = (value: unknown) => !!(field(value, 'remote_host') || field(value
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 
+/** A PNG that is not too large. */
+const picture = (image: unknown): image is Uint8Array =>
+  image instanceof Uint8Array &&
+  image.length <= MAX_PICTURE &&
+  PNG.every((byte, i) => image[i] === byte)
+
 /** Whether the page asked for one picture, and nothing else, in the ways there are. */
 export function analysisRequest(value: unknown): value is AnalysisRequest {
   if (typeof value !== 'object' || value === null) return false
@@ -50,14 +57,41 @@ export function analysisRequest(value: unknown): value is AnalysisRequest {
   return (
     !Object.keys(rest).length &&
     localName(model) &&
-    image instanceof Uint8Array &&
-    image.length <= MAX_PICTURE &&
-    PNG.every((byte, i) => image[i] === byte) &&
+    picture(image) &&
     typeof depth === 'string' &&
     Object.hasOwn(depths, depth) &&
     within(tokens, limits.tokens) &&
     typeof context === 'string' &&
     context.length <= MAX_CONTEXT
+  )
+}
+
+/** Whether the page asked for one answer, and nothing else: a question after alternating turns. */
+export function chatRequest(value: unknown): value is ChatRequest {
+  if (typeof value !== 'object' || value === null) return false
+  const { model, turns, image, depth, tokens, ...rest } = value as Record<string, unknown>
+  return (
+    !Object.keys(rest).length &&
+    localName(model) &&
+    Array.isArray(turns) &&
+    turns.length <= MAX_TURNS &&
+    // A question first and last, so an odd number of them.
+    turns.length % 2 === 1 &&
+    turns.every((turn: unknown, i) => {
+      if (typeof turn !== 'object' || turn === null) return false
+      const { role, text, ...rest } = turn as Record<string, unknown>
+      return (
+        !Object.keys(rest).length &&
+        role === (i % 2 ? 'assistant' : 'user') &&
+        typeof text === 'string' &&
+        !!text.trim() &&
+        text.length <= (i % 2 ? MAX_ANSWER : MAX_QUESTION)
+      )
+    }) &&
+    (image === undefined || picture(image)) &&
+    typeof depth === 'string' &&
+    Object.hasOwn(depths, depth) &&
+    within(tokens, limits.tokens)
   )
 }
 
@@ -88,17 +122,20 @@ async function* lines(body: ReadableStream<Uint8Array>) {
   if (rest) yield rest
 }
 
-/**
- * `changed` is told the download's state: at once when it starts or ends, else a few times a
- * second. `wrote` is told a test's answer so far, and `counted` how long an analysis's answer is,
- * at the same pace.
- */
-export function ollama(
-  fetch: Fetch,
-  changed: (download: LocalDownload) => void,
-  wrote: (text: string) => void = () => {},
-  counted: (written: number) => void = () => {},
-) {
+type Listeners = {
+  /** The download's state: at once when it starts or ends, else a few times a second. */
+  changed: (download: LocalDownload) => void
+  /** A test's answer so far, at the same pace, as are the two below. */
+  wrote: (text: string) => void
+  /** How long an analysis's answer is. */
+  counted: (written: number) => void
+  /** A chat's answer so far. */
+  answered: (text: string) => void
+}
+
+export function ollama(fetch: Fetch, listeners: Partial<Listeners> = {}) {
+  const none = () => {}
+  const { changed = none, wrote = none, counted = none, answered = none } = listeners
   const ask = (path: string, signal: AbortSignal, body?: object) =>
     fetch(`${OLLAMA_ADDRESS}${path}`, {
       ...(body && {
@@ -237,12 +274,13 @@ export function ollama(
     }
   }
 
-  /** The answer that is being written, for a test or an analysis; there is one at a time. */
-  let talking: { kind: 'test' | 'analysis'; stop: AbortController } | undefined
+  /** The answer that is being written, for a test, an analysis or a chat; there is one at a time. */
+  type Kind = 'test' | 'analysis' | 'chat'
+  let talking: { kind: Kind; stop: AbortController } | undefined
 
   /** One answer, whose text is told a few times a second. */
   async function talk(
-    kind: 'test' | 'analysis',
+    kind: Kind,
     model: string,
     messages: Message[],
     options: { think?: boolean; tokens: number },
@@ -273,7 +311,7 @@ export function ollama(
   }
 
   /** Ends the transfer, so that the model does not go on writing for nobody. */
-  function stop(kind: 'test' | 'analysis'): void {
+  function stop(kind: Kind): void {
     if (talking?.kind !== kind) return
     talking.stop.abort()
     talking = undefined
@@ -306,6 +344,20 @@ export function ollama(
     },
 
     stopAnalysis: (): void => stop('analysis'),
+
+    /** The typed questions and their answers, with the fixed words: nothing else of the study. */
+    answer({ model, turns, image, depth, tokens }: ChatRequest): Promise<LocalAnswer> {
+      const messages: Message[] = [
+        { role: 'system', content: chatRules(!!image) },
+        ...turns.map(({ role, text }) => ({ role, content: text })),
+      ]
+      // With the last question only: an earlier picture is never sent again.
+      if (image) messages.at(-1)!.images = [Buffer.from(image).toString('base64')]
+      const { think, tokens: most } = depths[depth]
+      return talk('chat', model, messages, { think, tokens: Math.min(tokens, most) }, answered)
+    },
+
+    stopChat: (): void => stop('chat'),
 
     async list(): Promise<LocalList> {
       const signal = AbortSignal.timeout(10_000)

@@ -119,27 +119,30 @@ type UnsavedProps = {
   observations: number
   /** An analysis is being written. */
   running: boolean
+  /** Questions of the chat. */
+  questions: number
   onCancel: () => void
   onDiscard: () => void
 }
 
 /** "This study has 2 measurements and 3 observations. They are not saved and will be lost." */
-function lost(measurements: number, observations: number, running: boolean): string {
+function lost(measurements: number, observations: number, running: boolean, questions: number) {
   const some = (n: number, word: string) => n > 0 && `${n} ${word}${n === 1 ? '' : 's'}`
   const named = [
     some(measurements, 'measurement'),
     some(observations, 'observation'),
     running && 'an analysis under way',
+    some(questions, 'chat question'),
   ].filter(Boolean)
   const last = named.pop()
   const all = named.length ? `${named.join(', ')} and ${last}` : last
-  const one = !named.length && measurements + observations <= 1
+  const one = !named.length && measurements + observations + questions <= 1
   return `This study has ${all}. ${one ? 'It is' : 'They are'} not saved and will be lost.`
 }
 
 /** Asked before work is lost. Cancel is first, so it has the focus. */
 export function Unsaved(props: UnsavedProps) {
-  const { measurements, observations, running, onCancel, onDiscard } = props
+  const { measurements, observations, running, questions, onCancel, onDiscard } = props
   return (
     <Dialog
       title="Unsaved work"
@@ -157,7 +160,7 @@ export function Unsaved(props: UnsavedProps) {
     >
       <div className="dialog-body">
         <Warning />
-        <p className="dialog-text">{lost(measurements, observations, running)}</p>
+        <p className="dialog-text">{lost(measurements, observations, running, questions)}</p>
       </div>
     </Dialog>
   )
