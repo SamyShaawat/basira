@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { MAX_CONTEXT } from '../core/analysis'
 import type { OpenResult, SkipReason } from '../shared/ipc'
 
 export type Notice = Extract<OpenResult, { state: 'failed' | 'done' }>
@@ -113,13 +114,35 @@ const Warning = () => (
   </svg>
 )
 
-type UnsavedProps = { count: number; onCancel: () => void; onDiscard: () => void }
+type UnsavedProps = {
+  measurements: number
+  observations: number
+  /** An analysis is being written. */
+  running: boolean
+  onCancel: () => void
+  onDiscard: () => void
+}
 
-/** Asked before measurements are lost. Cancel is first, so it has the focus. */
-export function Unsaved({ count, onCancel, onDiscard }: UnsavedProps) {
+/** "This study has 2 measurements and 3 observations. They are not saved and will be lost." */
+function lost(measurements: number, observations: number, running: boolean): string {
+  const some = (n: number, word: string) => n > 0 && `${n} ${word}${n === 1 ? '' : 's'}`
+  const named = [
+    some(measurements, 'measurement'),
+    some(observations, 'observation'),
+    running && 'an analysis under way',
+  ].filter(Boolean)
+  const last = named.pop()
+  const all = named.length ? `${named.join(', ')} and ${last}` : last
+  const one = !named.length && measurements + observations <= 1
+  return `This study has ${all}. ${one ? 'It is' : 'They are'} not saved and will be lost.`
+}
+
+/** Asked before work is lost. Cancel is first, so it has the focus. */
+export function Unsaved(props: UnsavedProps) {
+  const { measurements, observations, running, onCancel, onDiscard } = props
   return (
     <Dialog
-      title="Unsaved measurements"
+      title="Unsaved work"
       onClose={onCancel}
       actions={
         <>
@@ -134,10 +157,47 @@ export function Unsaved({ count, onCancel, onDiscard }: UnsavedProps) {
     >
       <div className="dialog-body">
         <Warning />
-        <p className="dialog-text">
-          This study has {count === 1 ? '1 measurement. It is' : `${count} measurements. They are`}{' '}
-          not saved and will be lost.
-        </p>
+        <p className="dialog-text">{lost(measurements, observations, running)}</p>
+      </div>
+    </Dialog>
+  )
+}
+
+type ContextProps = { context: string; onSave: (context: string) => void; onClose: () => void }
+
+/** The notes that go with an analysis. Blank text removes them. */
+export function StudyContext({ context, onSave, onClose }: ContextProps) {
+  const [text, setText] = useState(context)
+  return (
+    <Dialog
+      title="Study context"
+      onClose={onClose}
+      focus="textarea"
+      actions={
+        <>
+          <button type="button" className="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={() => onSave(text.trim() ? text.slice(0, MAX_CONTEXT) : '')}
+          >
+            Save
+          </button>
+        </>
+      }
+    >
+      <div className="context">
+        <label htmlFor="study-context">
+          Enter any additional context or notes for the AI (optional):
+        </label>
+        <textarea
+          id="study-context"
+          maxLength={MAX_CONTEXT}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
       </div>
     </Dialog>
   )

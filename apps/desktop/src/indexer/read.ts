@@ -81,6 +81,7 @@ function parse(bytes: Buffer, size: number, path: string): Instance | SkipReason
     date: date.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'),
     seriesDescription: text('x0008103e'),
     modality: text('x00080060'),
+    annotation: text('x00280301'),
     seriesNumber: integer('x00200011'),
     instanceNumber: integer('x00200013'),
     position: numbers('x00200032', 3),

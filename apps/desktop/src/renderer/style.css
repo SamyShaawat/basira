@@ -1261,6 +1261,10 @@ dialog:has(> .local) > :not(.local) {
   padding: 10px 8px 8px;
 }
 
+.analyze section + section {
+  margin-top: 10px;
+}
+
 .analyze section {
   padding: 12px 10px;
   border: 1px solid var(--line);
@@ -1297,6 +1301,193 @@ dialog:has(> .local) > :not(.local) {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   user-select: text;
+}
+
+/* The line under the choice, and under Start. */
+.hint-text,
+.sent {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.burned {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--warn-line);
+  border-radius: 8px;
+  background: var(--warn-page);
+  color: var(--warn);
+}
+
+.context-link {
+  display: block;
+  margin-top: 10px;
+  color: var(--link);
+}
+
+.context-link:hover {
+  text-decoration: underline;
+}
+
+.start-analysis {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 12px;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 500;
+  text-align: center;
+}
+
+.start-analysis[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+/* Above the tabs, while an analysis runs. */
+.progress {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin: 6px 6px 0;
+  padding: 8px 10px;
+  gap: 4px 8px;
+  border: 1px solid var(--focus);
+  border-radius: 10px;
+  background: var(--hover);
+}
+
+.progress .stop {
+  margin: 0;
+  background: var(--surface);
+  color: var(--danger);
+}
+
+.progress .detail-line {
+  grid-column: 1 / -1;
+  color: var(--text-2);
+}
+
+.progress progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--focus);
+}
+
+/* The list takes the room that is left; in a low window the whole panel scrolls. */
+.observations {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  height: 100%;
+  gap: 8px;
+}
+
+.observations .head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+
+.observations .head h2 {
+  margin: 0;
+}
+
+.observations .head span,
+.placeholder {
+  color: var(--muted);
+}
+
+.observations > .note {
+  flex: none;
+}
+
+.observations ul {
+  flex: 1 1 0;
+  min-height: 140px;
+  overflow: auto;
+  list-style: none;
+}
+
+.observations li button {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.observations li button[aria-current='true'] {
+  border-color: var(--focus);
+  background: var(--hover);
+}
+
+.observations li span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: 4px;
+  color: var(--text-2);
+}
+
+.observations em {
+  display: block;
+  color: var(--warn);
+}
+
+.detail {
+  flex: 0 0 40%;
+  min-height: 90px;
+  overflow: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.detail:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.detail p + p {
+  margin-top: 8px;
+}
+
+.context {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - 42px));
+  padding: 14px 14px 0;
+  gap: 8px;
+}
+
+.context textarea {
+  height: min(240px, calc(100vh - 190px));
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: none;
+  user-select: text;
+}
+
+.context textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
 }
 
 .note.warn {

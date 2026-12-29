@@ -466,6 +466,8 @@ const listed = [
   ['A', 'Measure an angle'],
   ['Ctrl+Z, Ctrl+Y', 'Undo or redo a measurement'],
   ['C', 'Drag to adjust contrast'],
+  ['Ctrl+Enter', 'Start the analysis'],
+  ['Ctrl+.', 'Stop the analysis'],
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+,', 'Settings'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
@@ -549,9 +551,11 @@ test('Keyboard shortcuts keeps the keyboard to itself and leaves the open study 
 })
 
 test('the shortcuts list names the keys that work, and no others', async ({ page }) => {
-  // With a study open, so that Close study is enabled.
+  // With a study open, so that Close study is enabled, and a model on this PC, so that Start
+  // analysis is.
   await page.getByRole('button', { name: 'Open the sample study' }).click()
   await prepared(page)
+  await page.getByRole('complementary', { name: 'AI' }).getByLabel('Provider').selectOption('ollama')
   const inMenus: string[] = []
   const enabled: string[] = []
   for (const name of Object.keys(menus)) {
@@ -573,7 +577,9 @@ test('the shortcuts list names the keys that work, and no others', async ({ page
   expect(rows).toEqual(listed)
   await expect(shortcuts(page).locator('kbd')).toHaveText(listed.map(([keys]) => keys!))
   const keys = rows.map(([keys]) => keys!)
-  expect(keys.filter((key) => inMenus.includes(key)).sort()).toEqual([...new Set(enabled)].sort())
+  // Stop analysis is enabled only while an analysis runs (analysis.spec.ts).
+  const working = [...new Set([...enabled, 'Ctrl+.'])]
+  expect(keys.filter((key) => inMenus.includes(key)).sort()).toEqual(working.sort())
 })
 
 test('the shortcuts list is readable in both themes and scrolls when it is long', async ({

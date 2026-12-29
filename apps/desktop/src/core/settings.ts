@@ -1,4 +1,5 @@
 // The settings and their limits. What is stored is not trusted.
+import { depths, type Depth } from './analysis'
 import { localName } from './local-models'
 import { MODEL_ID, otherLine, providerIds, providers, type ProviderId } from './providers'
 
@@ -32,7 +33,9 @@ export type Settings = {
   /** A line, or '=' and the id of a custom model. */
   models: Record<ProviderId, string>
   custom: Custom[]
-  /** The Analysis and Summary tabs. Kept for analysis and summaries, which do not exist yet. */
+  /** How much each image of an analysis is looked at. */
+  depth: Depth
+  /** The Analysis and Summary tabs. An analysis takes the sample and the tokens; the rest waits. */
   auto: boolean
   measure: boolean
   sample: boolean
@@ -62,6 +65,7 @@ export const defaults: Settings = {
   local: 'qwen3.5:2b',
   models: models((p) => p.models[0].id),
   custom: [],
+  depth: 'balanced',
   auto: false,
   measure: false,
   sample: false,
@@ -162,6 +166,7 @@ export function parseSettings(text: string | null): Settings {
       return typeof id === 'string' && otherLine.test(id) ? id : defaults.models[p.id]
     }),
     custom,
+    depth: (Object.keys(depths) as Depth[]).find((id) => id === stored.depth) ?? defaults.depth,
     auto: box('auto'),
     measure: box('measure'),
     sample: box('sample'),

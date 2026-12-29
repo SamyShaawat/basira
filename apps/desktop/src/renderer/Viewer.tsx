@@ -72,11 +72,12 @@ type State = ReturnType<typeof start>
 
 /** Elements that take these keys for themselves. */
 const takes: Record<string, string> = {
-  ' ': 'input:not([type=range]), textarea, select, button, summary, a, [contenteditable]',
-  ArrowUp: 'input:not([type=range]), textarea, select, [contenteditable]',
-  ArrowDown: 'input:not([type=range]), textarea, select, [contenteditable]',
-  Home: 'input, textarea, select, [contenteditable]',
-  End: 'input, textarea, select, [contenteditable]',
+  // `.detail`: the text of an observation scrolls with them.
+  ' ': 'input:not([type=range]), textarea, select, button, summary, a, [contenteditable], .detail',
+  ArrowUp: 'input:not([type=range]), textarea, select, [contenteditable], .detail',
+  ArrowDown: 'input:not([type=range]), textarea, select, [contenteditable], .detail',
+  Home: 'input, textarea, select, [contenteditable], .detail',
+  End: 'input, textarea, select, [contenteditable], .detail',
 }
 
 export function message(error: unknown): string {
@@ -97,9 +98,16 @@ type Props = {
   onTool: (tool: Tool) => void
   measurements: Measurements
   onMeasurements: (change: (all: Measurements) => Measurements) => void
+  /** An image to go to, once it is of the series shown; `onWent` then says it was done. */
+  goto: string | undefined
+  onWent: () => void
+  /** Told which image is on the screen, and the window chosen for the series. */
+  onScreenImage: (index: number, voi: Voi | undefined) => void
 }
 
-export function Viewer({ series, settings, tool, onTool, measurements, onMeasurements }: Props) {
+export function Viewer(props: Props) {
+  const { series, settings, tool, onTool, measurements, onMeasurements } = props
+  const { goto, onWent, onScreenImage } = props
   const element = useRef<HTMLDivElement>(null)
   const area = useRef<HTMLDivElement>(null)
   const [state, setState] = useState(() => start(series))
@@ -149,6 +157,15 @@ export function Viewer({ series, settings, tool, onTool, measurements, onMeasure
     choose(undefined)
     withViewport((loaded) => loaded.fit())
   }
+
+  useEffect(() => {
+    const at = goto === undefined ? -1 : series.instances.indexOf(goto)
+    if (at < 0) return
+    move(() => at)
+    onWent()
+  }, [goto, series])
+
+  useLayoutEffect(() => onScreenImage(drawn?.index ?? index, chosen))
 
   // Before the image is asked for: it is drawn with this window.
   useEffect(() => withViewport((loaded) => loaded.setWindow(chosen)), [chosen])

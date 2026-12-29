@@ -18,6 +18,8 @@ const shortcuts = [
   ['A', 'Measure an angle'],
   ['Ctrl+Z, Ctrl+Y', 'Undo or redo a measurement'],
   ['C', 'Drag to adjust contrast'],
+  ['Ctrl+Enter', 'Start the analysis'],
+  ['Ctrl+.', 'Stop the analysis'],
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+,', 'Settings'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],

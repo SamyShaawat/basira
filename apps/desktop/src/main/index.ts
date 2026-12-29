@@ -14,6 +14,7 @@ import {
 import { isAbsolute, join } from 'node:path'
 import iconIco from '../../resources/icon.ico?asset'
 import iconPng from '../../resources/icon.png?asset'
+import type { AnalysisRequest } from '../core/analysis'
 import { MAX_FILES } from '../core/limits'
 import { catalogue, localName, OLLAMA_ADDRESS, OLLAMA_DOWNLOAD } from '../core/local-models'
 import { keyText, providerIds, type ProviderId } from '../core/providers'
@@ -28,7 +29,7 @@ import { keyStore } from './keys'
 import { appId, writeLauncher } from './launcher'
 import { modelStore } from './models'
 import { lock } from './network'
-import { ollama } from './ollama'
+import { analysisRequest, ollama } from './ollama'
 import { studySession } from './open'
 import { handleProtocols, registerSchemes } from './protocols'
 import { fixedProxy } from './proxy'
@@ -192,13 +193,18 @@ function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
     fetch,
     (download) => send(channels.localProgress, download),
     (text) => send(channels.localTestText, text),
+    (written) => send(channels.localAnalyzeText, written),
   )
-  // A test ends with its page: closed, or loaded again.
+  const stop = () => {
+    local.stopTest()
+    local.stopAnalysis()
+  }
+  // A test and an analysis end with their page: closed, or loaded again.
   app.on('web-contents-created', (_event, contents) => {
     contents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
-      if (isMainFrame && !isSameDocument) local.stopTest()
+      if (isMainFrame && !isSameDocument) stop()
     })
-    contents.on('destroyed', () => local.stopTest())
+    contents.on('destroyed', stop)
   })
   const none = (args: unknown[]) => args.length === 0
   handle(ipcMain, channels.localList, pageOrigin, none, () => local.list())
@@ -230,6 +236,15 @@ function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
     (name) => local.test(name as string),
   )
   handle(ipcMain, channels.localStopTest, pageOrigin, none, () => local.stopTest())
+  // One picture and the user's notes: the words around them are main's own.
+  handle(
+    ipcMain,
+    channels.localAnalyze,
+    pageOrigin,
+    ([request, ...rest]) => !rest.length && analysisRequest(request),
+    (request) => local.analyze(request as AnalysisRequest),
+  )
+  handle(ipcMain, channels.localStopAnalyze, pageOrigin, none, () => local.stopAnalysis())
 }
 
 async function lockSessions(): Promise<void> {

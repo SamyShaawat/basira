@@ -5,12 +5,19 @@ import { catalogue, OLLAMA_ADDRESS } from '../core/local-models'
 import type { LocalCheck, LocalDownload, LocalList } from '../shared/ipc'
 import { Dialog } from './Dialog'
 
-export const refusals: Record<Exclude<LocalCheck, 'ok'>, (name: string) => string> = {
+const refusals: Record<Exclude<LocalCheck, 'ok'>, (name: string) => string> = {
   cloud: (name) => `${name} runs in Ollama's cloud, so Basira does not use it.`,
   'no-images': (name) => `${name} cannot read images.`,
   missing: (name) => `${name} is not installed any more. Click Refresh.`,
   offline: () => 'Ollama does not answer. Start it, then try again.',
   error: (name) => `Ollama could not check ${name}. Try again.`,
+}
+
+/** Why a chosen model gave no answer, to a test or an analysis. */
+export function unanswered(reason: Exclude<LocalCheck, 'ok'>, name: string): string {
+  if (reason === 'missing') return `${name} is not installed. Open Local models to download it.`
+  if (reason === 'error') return `Ollama could not answer with ${name}. Try again.`
+  return refusals[reason](name)
 }
 
 const failed =

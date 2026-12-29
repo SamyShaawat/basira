@@ -354,14 +354,23 @@ export function fit(): void {
 /** The longer side of a thumbnail: twice its box, so that it is sharp on a scaled screen. */
 const THUMB = 72
 
-/** The image as the viewer draws it, small and with square pixels, as a data: address. */
-function shrink(image: Types.IImage): string {
-  const { data, width, height } = rendering.renderToImageDataCPU(image)
+/**
+ * The image as the viewer draws it, with square pixels and its longest side as asked. Without
+ * `enlarge` it keeps its size or gets smaller, in both directions.
+ */
+function picture(image: Types.IImage, longest: number, enlarge: boolean, voi?: Voi) {
+  const { data, width, height } = rendering.renderToImageDataCPU(
+    // A window of the screen counts, not the table of the file.
+    voi ? { ...image, voiLUT: undefined } : image,
+    voi && { viewport: { voi: { windowWidth: voi.width, windowCenter: voi.center } } },
+  )
   const full = Object.assign(document.createElement('canvas'), { width, height })
   full.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0)
-  const across = image.columns * (image.columnPixelSpacing || 1)
-  const down = image.rows * (image.rowPixelSpacing || 1)
-  const scale = THUMB / Math.max(across, down)
+  const spacing = [image.columnPixelSpacing || 1, image.rowPixelSpacing || 1] as const
+  const across = image.columns * spacing[0]
+  const down = image.rows * spacing[1]
+  const fit = longest / Math.max(across, down)
+  const scale = enlarge ? fit : Math.min(fit, 1 / Math.max(...spacing))
   const small = Object.assign(document.createElement('canvas'), {
     width: Math.max(1, Math.round(across * scale)),
     height: Math.max(1, Math.round(down * scale)),
@@ -369,11 +378,15 @@ function shrink(image: Types.IImage): string {
   const context = small.getContext('2d')!
   context.imageSmoothingQuality = 'high'
   context.drawImage(full, 0, 0, small.width, small.height)
-  return small.toDataURL()
+  return small
 }
 
-/** Reads and draws the middle image, after whatever the viewer is waiting for. */
-async function draw(instance: string, study: number): Promise<string> {
+/** Reads an image after whatever the viewer is waiting for, and makes something of it. */
+async function use<T>(
+  instance: string,
+  study: number,
+  make: (image: Types.IImage) => T | Promise<T>,
+): Promise<T> {
   while (reading) {
     await reading
     // The viewer goes on first, and may ask for its next file.
@@ -384,8 +397,9 @@ async function draw(instance: string, study: number): Promise<string> {
   const had = cache.isLoaded(imageId)
   try {
     const image = await read(imageId)
+    if (study !== dropped) throw new Error('The study is closed')
     complete(image)
-    return shrink(image)
+    return await make(image)
   } finally {
     // Only the small picture is kept, unless the viewer holds the image.
     if (!had && !asked?.includes(instance)) forget(imageId)
@@ -400,10 +414,26 @@ export function thumbnail(instances: string[]): Promise<string> {
   if (had?.[0] === window) return had[1]
   const study = dropped
   // ponytail: in the order asked for, also for rows scrolled past meanwhile.
-  const made = queue.then(() => draw(instances[Math.floor(instances.length / 2)]!, study))
+  const middle = instances[Math.floor(instances.length / 2)]!
+  const made = queue.then(() =>
+    use(middle, study, (image) => picture(image, THUMB, true).toDataURL()),
+  )
   queue = made.catch(() => {})
   thumbnails.set(instances, [window, made])
   return made
+}
+
+/**
+ * One image as the bytes of a PNG: the whole of it, without overlay or drawings, in the window
+ * given or else in its own.
+ */
+export function png(instance: string, longest: number, voi?: Voi): Promise<Uint8Array> {
+  return use(instance, dropped, async (image) => {
+    const canvas = picture(image, longest, false, voi)
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
+    if (!blob) throw new Error('The picture cannot be made')
+    return new Uint8Array(await blob.arrayBuffer())
+  })
 }
 
 /** Removes the viewport and every image and file that is held. */

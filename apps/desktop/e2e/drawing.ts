@@ -26,7 +26,7 @@ export const slices = (count: number, more: Fields = {}) =>
 /** Answers the question asked before measurements are lost. */
 export const discard = (page: Page) =>
   page
-    .getByRole('dialog', { name: 'Unsaved measurements' })
+    .getByRole('dialog', { name: 'Unsaved work' })
     .getByRole('button', { name: 'Discard and continue' })
     .click()
 

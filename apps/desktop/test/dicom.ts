@@ -44,9 +44,13 @@ export type Fields = Partial<{
   width: number[]
   intercept: number
   slope: number
+  /** Burned In Annotation. */
+  annotation: string
+  /** A VOI LUT Sequence of one table of 8 bits, whose first entry is for the stored value 0. */
+  lut: number[]
 }>
 
-const long = new Set(['OB', 'OW', 'UN'])
+const long = new Set(['OB', 'OW', 'SQ', 'UN'])
 
 function element(tag: number, vr: string, value: Value, implicit: boolean): Buffer {
   if (value === undefined) return Buffer.alloc(0)
@@ -120,10 +124,12 @@ export function dicom(fields: Fields = {}): Buffer {
     e(0x00280101, 'US', f.colour ? 8 : 16),
     e(0x00280102, 'US', f.colour ? 7 : 15),
     e(0x00280103, 'US', f.signed ? 1 : 0),
+    e(0x00280301, 'CS', f.annotation),
     e(0x00281050, 'DS', join(f.center)),
     e(0x00281051, 'DS', join(f.width)),
     e(0x00281052, 'DS', f.intercept?.toString()),
     e(0x00281053, 'DS', f.slope?.toString()),
+    f.lut ? e(0x00283010, 'SQ', table(f.lut, implicit)) : Buffer.alloc(0),
     e(0x00291000, 'OB', f.padding ? new Uint8Array(f.padding) : undefined),
     e(0x3004000e, 'DS', f.doseScaling?.toString()),
     !f.pixels ? Buffer.alloc(0) : f.frame
@@ -134,6 +140,18 @@ export function dicom(fields: Fields = {}): Buffer {
             f.colour ? Buffer.from(f.values ?? new Uint8Array(f.rows * f.columns * 3).fill(90)) : raw(f),
           ),
   ])
+}
+
+/** The one item of a VOI LUT Sequence: its descriptor and its data. */
+function table(entries: number[], implicit: boolean): Buffer {
+  const words = (values: number[]) => raw({ values })
+  const content = Buffer.concat([
+    element(0x00283002, 'US', words([entries.length, 0, 8]), implicit),
+    element(0x00283006, 'OW', words(entries), implicit),
+  ])
+  const item = Buffer.from([0xfe, 0xff, 0x00, 0xe0, 0, 0, 0, 0])
+  item.writeUInt32LE(content.length, 4)
+  return Buffer.concat([item, content])
 }
 
 function raw({ rows = 0, columns = 0, values }: Fields): Buffer {
