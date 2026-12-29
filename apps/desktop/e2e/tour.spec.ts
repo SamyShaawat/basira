@@ -554,3 +554,27 @@ test('rings the panels at the widths the bars gave them, and leaves widths and f
   await expect(ai(page)).toBeFocused()
   await expect.poll(() => widths(page)).toEqual([383, 1440 - 13 - 383 - 468, 468])
 })
+
+test('never moves the window, also where the first card of the panel is taller', async ({
+  app,
+  page,
+}) => {
+  await resize(app, page, 1024, 700, 1.5)
+  await page.getByRole('button', { name: 'Open the sample study' }).click()
+  await prepared(page)
+  // Card 1 taller than here, as with a wider font: its hidden line for screen readers then lies
+  // below the window. The page itself must have nothing to scroll.
+  await page.addStyleTag({ content: '.analyze .field { row-gap: 40px }' })
+  const beyond = () =>
+    page.evaluate(() => {
+      const { scrollHeight, clientHeight } = document.scrollingElement!
+      return scrollHeight - clientHeight
+    })
+  expect(await beyond()).toBe(0)
+  await page.keyboard.press('F1')
+  for (let step = 0; step < 6; step++) await page.keyboard.press('ArrowRight')
+  // Card 2 is scrolled into sight, inside the panel only.
+  await placed(page, 6)
+  expect(await beyond()).toBe(0)
+  expect((await page.locator('.menubar').boundingBox())!.y).toBe(0)
+})
