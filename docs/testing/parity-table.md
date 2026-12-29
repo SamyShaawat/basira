@@ -66,5 +66,5 @@ The [M0-5 network checks](../slices/M0-5-isolation.md) cover desktop isolation. 
 | Appearance setting | 70 | SET-01, SET-04 | M2 | done | same | PT-95; `apps/desktop/e2e/settings.spec.ts` (theme, kept over a restart; "Reset to defaults" is our addition), `apps/desktop/e2e/tooltips.spec.ts` (the note under the list); [screenshot](../screenshots/M2-15/appearance.png) |
 | Guided tour, 9 steps | 90-99 | APP-05 | M5 | not done | same | PT-94 |
 | Welcome dialog | 47 | APP-09 | M5 | not done | same | PT-117 |
-| What's new | 46 | APP-09 | M5 | not done | same | PT-117 |
-| About: terms, disclaimer, privacy, report a problem | 44, 51-55 | APP-09 | M5 | not done | same | PT-117 |
+| What's new | 46 | APP-09 | M5 | done | same | PT-117, the What's new part; `apps/desktop/e2e/help.spec.ts`; the list is ours and the heading has no version; [screenshot](../screenshots/M5-15/whats-new.png) |
+| About: terms, disclaimer, privacy, report a problem | 44, 51-55 | APP-09 | M5 | partly | different by design | PT-117, the About part; `apps/desktop/e2e/help.spec.ts`; our own draft texts, not yet approved by the owner, no contact address and no "I Agree"; [screenshot](../screenshots/M5-15/about.png) |

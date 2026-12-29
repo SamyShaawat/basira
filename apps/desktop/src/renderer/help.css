@@ -1,0 +1,58 @@
+/* Help > What's new, and About and terms. */
+dialog:has(> .about) {
+  max-width: calc(100vw - 40px);
+}
+
+.about {
+  width: min(640px, calc(100vw - 42px));
+}
+
+/* One height for every tab, so that Close does not move; less in a low window. */
+.about [role='tabpanel'] {
+  height: min(390px, calc(100vh - 200px));
+  margin: 10px 12px 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.about p,
+.about h3 {
+  margin-bottom: 10px;
+}
+
+.about .draft {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.whats-new {
+  /* Room for the title bar and the Close button. */
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 16px 22px 0;
+}
+
+.whats-new h3 {
+  margin-bottom: 10px;
+  font-size: 19px;
+  line-height: 26px;
+}
+
+.whats-new ul {
+  padding-left: 30px;
+}
+
+.whats-new li {
+  margin-bottom: 5px;
+}
+
+.help-notice {
+  align-self: center;
+  margin-right: auto;
+  padding-right: 12px;
+  color: var(--danger);
+  font-size: 12px;
+}
