@@ -18,11 +18,13 @@ import type { AnalysisRequest } from '../core/analysis'
 import type { ChatRequest } from '../core/chat'
 import { MAX_FILES } from '../core/limits'
 import { catalogue, localName, OLLAMA_ADDRESS, OLLAMA_DOWNLOAD } from '../core/local-models'
-import { keyText, providerIds, type ProviderId } from '../core/providers'
+import { cloudChoice, keyText, providerIds, type ProviderId } from '../core/providers'
 import indexerPath from '../indexer/index?modulePath'
 import type { IndexRequest } from '../indexer/read'
 import { channels } from '../shared/ipc'
 import { appOrigin } from './app-path'
+import { analysisRequest, assistant, chatRequest } from './assistant'
+import { cloud } from './cloud'
 import { readConfig, type Config } from './config'
 import { handle } from './ipc'
 import { providerOrigins, testKey } from './key-test'
@@ -30,7 +32,7 @@ import { keyStore } from './keys'
 import { appId, writeLauncher } from './launcher'
 import { modelStore } from './models'
 import { lock } from './network'
-import { analysisRequest, chatRequest, ollama } from './ollama'
+import { ollama } from './ollama'
 import { studySession } from './open'
 import { handleProtocols, registerSchemes } from './protocols'
 import { fixedProxy } from './proxy'
@@ -136,7 +138,8 @@ function handleStudy(): void {
   )
 }
 
-function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
+/** Returns what asks a provider for an answer: the key and the exact model stay in main. */
+function handleKeys(fetch: Parameters<typeof testKey>[2]): ReturnType<typeof cloud> {
   const keys = keyStore(join(app.getPath('userData'), 'provider-keys.json'), safeStorage)
   const models = modelStore(join(app.getPath('userData'), 'provider-models.json'), keys.get, fetch)
   const known = (id: unknown) => providerIds.includes(id as ProviderId)
@@ -185,21 +188,25 @@ function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
     async (id, key) =>
       testKey(id as ProviderId, keyText(key) ?? (await keys.get(id as ProviderId)), fetch),
   )
+  return cloud(fetch, keys.get, models.current)
 }
 
-function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
+function handleModels(
+  fetch: Parameters<typeof ollama>[0],
+  provider: ReturnType<typeof cloud>,
+): void {
   const send = (channel: string, value: unknown) =>
     BrowserWindow.getAllWindows()[0]?.webContents.send(channel, value)
-  const local = ollama(fetch, {
-    changed: (download) => send(channels.localProgress, download),
+  const local = ollama(fetch, { changed: (download) => send(channels.localProgress, download) })
+  const models = assistant({ local: local.chat, cloud: provider }, {
     wrote: (text) => send(channels.localTestText, text),
     counted: (written) => send(channels.localAnalyzeText, written),
     answered: (text) => send(channels.localChatText, text),
   })
   const stop = () => {
-    local.stopTest()
-    local.stopAnalysis()
-    local.stopChat()
+    models.stopTest()
+    models.stopAnalysis()
+    models.stopChat()
   }
   // A test, an analysis and a chat end with their page: closed, or loaded again.
   app.on('web-contents-created', (_event, contents) => {
@@ -229,33 +236,34 @@ function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
   handle(ipcMain, channels.localState, pageOrigin, none, () => local.state())
   // A fixed address: the page cannot make the system open another one.
   handle(ipcMain, channels.localGet, pageOrigin, none, () => shell.openExternal(OLLAMA_DOWNLOAD))
-  // The page names the model and nothing else: what is sent is main's own.
+  // The page names the model, and the provider of a cloud one: what is sent is main's own.
   handle(
     ipcMain,
     channels.localTest,
     pageOrigin,
-    ([name, ...rest]) => !rest.length && localName(name),
-    (name) => local.test(name as string),
+    ([name, ...rest]) =>
+      rest.length ? rest.length === 1 && cloudChoice(rest[0], name) : localName(name),
+    (name, provider) => models.test(name as string, provider as ProviderId | undefined),
   )
-  handle(ipcMain, channels.localStopTest, pageOrigin, none, () => local.stopTest())
+  handle(ipcMain, channels.localStopTest, pageOrigin, none, () => models.stopTest())
   // One picture and the user's notes: the words around them are main's own.
   handle(
     ipcMain,
     channels.localAnalyze,
     pageOrigin,
     ([request, ...rest]) => !rest.length && analysisRequest(request),
-    (request) => local.analyze(request as AnalysisRequest),
+    (request) => models.analyze(request as AnalysisRequest),
   )
-  handle(ipcMain, channels.localStopAnalyze, pageOrigin, none, () => local.stopAnalysis())
+  handle(ipcMain, channels.localStopAnalyze, pageOrigin, none, () => models.stopAnalysis())
   // The typed questions, their answers and at most one picture: the rules are main's own.
   handle(
     ipcMain,
     channels.localChat,
     pageOrigin,
     ([request, ...rest]) => !rest.length && chatRequest(request),
-    (request) => local.answer(request as ChatRequest),
+    (request) => models.answer(request as ChatRequest),
   )
-  handle(ipcMain, channels.localStopChat, pageOrigin, none, () => local.stopChat())
+  handle(ipcMain, channels.localStopChat, pageOrigin, none, () => models.stopChat())
 }
 
 async function lockSessions(): Promise<void> {
@@ -278,10 +286,10 @@ async function lockSessions(): Promise<void> {
   // And one for Ollama on this PC. It is never given the proxy.
   const local = session.fromPartition('ollama')
   lock(local, ({ origin }) => origin === OLLAMA_ADDRESS)
-  handleLocal((url, init) => local.fetch(url, init))
   for (const target of proxy ? [server, providers] : [])
     await target.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
-  handleKeys((url, init) => providers.fetch(url, init))
+  const provider = handleKeys((url, init) => providers.fetch(url, init))
+  handleModels((url, init) => local.fetch(url, init), provider)
   handle(
     ipcMain,
     channels.serverStatus,

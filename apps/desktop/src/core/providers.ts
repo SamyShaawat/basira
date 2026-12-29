@@ -142,6 +142,18 @@ export function otherLines(provider: ProviderId, ids: readonly string[]): Record
   )
 }
 
+/** Whether the page named a provider and a line, family or custom model of it, and no more. */
+export const cloudChoice = (provider: unknown, model: unknown) =>
+  providerIds.includes(provider as ProviderId) &&
+  typeof model === 'string' &&
+  (otherLine.test(model) || MODEL_ID.test(model.replace(/^=/, '')))
+
+/** Whether this is a model of one of our lines, of the built-in version or a later one. */
+export const isOwnLine = (provider: ProviderId, id: string) =>
+  providers
+    .find((one) => one.id === provider)!
+    .models.some((line) => newest(line, [id, line.model]) === id)
+
 /** A key as it is kept and sent: trimmed, 1 to 512 printable ASCII characters. */
 export function keyText(value: unknown): string | undefined {
   const key = typeof value === 'string' ? value.trim() : ''

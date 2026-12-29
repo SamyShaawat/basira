@@ -1,0 +1,227 @@
+// What a model is asked, on this PC or at a cloud provider: a test, one picture of an analysis or
+// a question of the chat. There is one answer at a time, over all of them. The words around what
+// the user typed are constants of core; the page never sends one (ADR 0020).
+import {
+  type AnalysisRequest,
+  type Depth,
+  depths,
+  MAX_CONTEXT,
+  MAX_PICTURE,
+  prompt,
+} from '../core/analysis'
+import { type ChatRequest, chatRules, MAX_QUESTION, MAX_TURNS } from '../core/chat'
+import { localName } from '../core/local-models'
+import { cloudChoice, type ProviderId } from '../core/providers'
+import { limits, within } from '../core/settings'
+import type { CloudAnswer, LocalAnswer } from '../shared/ipc'
+
+/** An answer of a model, in characters. A longer one is cut off there. */
+export const MAX_ANSWER = 64 * 1024
+/** All that a test sends: nothing of a study. */
+const TEST = 'Reply with one short sentence to say that you are ready.'
+/** A provider's model may think before it answers, and that counts as part of the answer. */
+const TEST_TOKENS = { local: 200, cloud: 1024 }
+
+export type Message = {
+  role: 'system' | 'user' | 'assistant'
+  content: string
+  /** Pictures as base64. */
+  images?: string[]
+}
+export type Options = {
+  tokens: number
+  signal: AbortSignal
+  /** The answer so far. */
+  onText: (text: string) => void
+}
+
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+/** A PNG that is not too large. */
+const picture = (image: unknown): image is Uint8Array =>
+  image instanceof Uint8Array &&
+  image.length <= MAX_PICTURE &&
+  PNG.every((byte, i) => image[i] === byte)
+
+/** A model on this PC by its name, or a cloud provider and the model chosen for it. */
+const chosen = (provider: unknown, model: unknown) =>
+  provider === undefined ? localName(model) : cloudChoice(provider, model)
+
+/** Whether the page asked for one picture, and nothing else, in the ways there are. */
+export function analysisRequest(value: unknown): value is AnalysisRequest {
+  if (typeof value !== 'object' || value === null) return false
+  const { provider, model, image, depth, tokens, context, ...rest } = value as Record<
+    string,
+    unknown
+  >
+  return (
+    !Object.keys(rest).length &&
+    chosen(provider, model) &&
+    picture(image) &&
+    typeof depth === 'string' &&
+    Object.hasOwn(depths, depth) &&
+    within(tokens, limits.tokens) &&
+    typeof context === 'string' &&
+    context.length <= MAX_CONTEXT
+  )
+}
+
+/** Whether the page asked for one answer, and nothing else: a question after alternating turns. */
+export function chatRequest(value: unknown): value is ChatRequest {
+  if (typeof value !== 'object' || value === null) return false
+  const { provider, model, turns, image, depth, tokens, ...rest } = value as Record<string, unknown>
+  return (
+    !Object.keys(rest).length &&
+    chosen(provider, model) &&
+    Array.isArray(turns) &&
+    turns.length <= MAX_TURNS &&
+    // A question first and last, so an odd number of them.
+    turns.length % 2 === 1 &&
+    turns.every((turn: unknown, i) => {
+      if (typeof turn !== 'object' || turn === null) return false
+      const { role, text, ...rest } = turn as Record<string, unknown>
+      return (
+        !Object.keys(rest).length &&
+        role === (i % 2 ? 'assistant' : 'user') &&
+        typeof text === 'string' &&
+        !!text.trim() &&
+        text.length <= (i % 2 ? MAX_ANSWER : MAX_QUESTION)
+      )
+    }) &&
+    (image === undefined || picture(image)) &&
+    typeof depth === 'string' &&
+    Object.hasOwn(depths, depth) &&
+    within(tokens, limits.tokens)
+  )
+}
+
+type Listeners = {
+  /** A test's answer so far, a few times a second, as are the two below. */
+  wrote: (text: string) => void
+  /** How long an analysis's answer is. */
+  counted: (written: number) => void
+  /** A chat's answer so far. */
+  answered: (text: string) => void
+}
+
+type Models = {
+  local: (
+    model: string,
+    messages: Message[],
+    options: Options & { think?: boolean },
+  ) => Promise<LocalAnswer>
+  cloud: (
+    provider: ProviderId,
+    model: string,
+    messages: Message[],
+    options: Options & { depth?: Depth },
+  ) => Promise<CloudAnswer>
+}
+
+type Kind = 'test' | 'analysis' | 'chat'
+type Where = { provider?: ProviderId; model: string }
+type Result = LocalAnswer | CloudAnswer
+
+export function assistant({ local, cloud }: Models, listeners: Partial<Listeners> = {}) {
+  const none = () => {}
+  const { wrote = none, counted = none, answered = none } = listeners
+
+  /** The answer that is being written. */
+  let talking: { kind: Kind; stop: AbortController } | undefined
+
+  /** One answer, whose text is told a few times a second. */
+  async function talk(
+    kind: Kind,
+    { provider, model }: Where,
+    messages: Message[],
+    { tokens, depth }: { tokens: number; depth?: Depth },
+    tell: (text: string) => void,
+  ): Promise<Result> {
+    if (talking) throw new Error('refused')
+    const mine = (talking = { kind, stop: new AbortController() })
+    let latest: string | undefined
+    let timer: NodeJS.Timeout | undefined
+    const flush = () => {
+      clearTimeout(timer)
+      timer = undefined
+      // Nothing of a stopped answer reaches the page: it may be showing the next one.
+      if (latest !== undefined && talking === mine) tell(latest)
+      latest = undefined
+    }
+    const options = {
+      tokens,
+      signal: mine.stop.signal,
+      onText: (text: string) => {
+        latest = text
+        timer ??= setTimeout(flush, 250)
+      },
+    }
+    const answer = await (provider
+      ? cloud(provider, model, messages, { ...options, depth })
+      : local(model, messages, { ...options, think: !!depth && depths[depth].think }))
+    flush()
+    if (talking === mine) talking = undefined
+    return answer
+  }
+
+  /** Ends the transfer, so that the model does not go on writing for nobody. */
+  function stop(kind: Kind): void {
+    if (talking?.kind !== kind) return
+    talking.stop.abort()
+    talking = undefined
+  }
+
+  /**
+   * The most tokens of one answer. Depth bounds it on this PC only: a provider's model thinks
+   * within the same number, and a short one would leave nothing for the answer.
+   */
+  const most = ({ provider }: Where, depth: Depth, tokens: number) =>
+    provider ? tokens : Math.min(tokens, depths[depth].tokens)
+
+  const base64 = (image: Uint8Array) => Buffer.from(image).toString('base64')
+
+  return {
+    async test(model: string, provider?: ProviderId) {
+      const start = Date.now()
+      const messages: Message[] = [{ role: 'user', content: TEST }]
+      const options = provider
+        ? { tokens: TEST_TOKENS.cloud, depth: 'fast' as const }
+        : { tokens: TEST_TOKENS.local }
+      const answer = await talk('test', { provider, model }, messages, options, wrote)
+      if (answer.state !== 'done') return answer
+      return { ...answer, seconds: (Date.now() - start) / 1000 }
+    },
+
+    stopTest: (): void => stop('test'),
+
+    /** One picture, with the fixed words and the notes of the user: nothing else of the study. */
+    analyze(request: AnalysisRequest): Promise<Result> {
+      const { image, depth, tokens, context } = request
+      const [rules, ask] = prompt(context)
+      return talk(
+        'analysis',
+        request,
+        [rules!, { ...ask!, images: [base64(image)] }],
+        { depth, tokens: most(request, depth, tokens) },
+        (text) => counted(text.length),
+      )
+    },
+
+    stopAnalysis: (): void => stop('analysis'),
+
+    /** The typed questions and their answers, with the fixed words: nothing else of the study. */
+    answer(request: ChatRequest): Promise<Result> {
+      const { turns, image, depth, tokens } = request
+      const messages: Message[] = [
+        { role: 'system', content: chatRules(!!image) },
+        ...turns.map(({ role, text }) => ({ role, content: text })),
+      ]
+      // With the last question only: an earlier picture is never sent again.
+      if (image) messages.at(-1)!.images = [base64(image)]
+      const options = { depth, tokens: most(request, depth, tokens) }
+      return talk('chat', request, messages, options, answered)
+    },
+
+    stopChat: (): void => stop('chat'),
+  }
+}

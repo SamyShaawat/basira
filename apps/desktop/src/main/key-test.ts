@@ -1,4 +1,5 @@
-// One request that only checks a key: it costs nothing and holds no study data.
+// How a request to a provider is made, and the one that only checks a key: that one costs nothing
+// and holds no study data.
 import type { ProviderId } from '../core/providers'
 import type { KeyTest } from '../shared/ipc'
 
@@ -7,7 +8,7 @@ export type Fetch = (url: string, init: RequestInit) => Promise<Response>
 const bearer = (key: string) => ({ authorization: `Bearer ${key}` })
 
 // The key goes in a header, never in the address.
-const checks: Record<ProviderId, { url: string; headers: (key: string) => HeadersInit }> = {
+const checks: Record<ProviderId, { url: string; headers: (key: string) => Record<string, string> }> = {
   openai: { url: 'https://api.openai.com/v1/models', headers: bearer },
   gemini: {
     url: 'https://generativelanguage.googleapis.com/v1beta/models',
@@ -24,15 +25,23 @@ const checks: Record<ProviderId, { url: string; headers: (key: string) => Header
 /** The only origins the providers' session may reach. */
 export const providerOrigins = Object.values(checks).map(({ url }) => new URL(url).origin)
 
-/** A request with a key: the key test and the model list are asked for by the same rules. */
-export const ask = (id: ProviderId, url: string, key: string, fetch: Fetch) =>
+/** A request with a key: the key test, the model list and an answer go by the same rules. */
+export const ask = (
+  id: ProviderId,
+  url: string,
+  key: string,
+  fetch: Fetch,
+  // An answer is a POST and ends when the user stops it: a model can think for minutes.
+  init: { method?: 'POST'; headers?: Record<string, string>; body?: string; signal?: AbortSignal } = {},
+) =>
   fetch(url, {
-    headers: checks[id].headers(key),
+    ...init,
+    headers: { ...checks[id].headers(key), ...init.headers },
     // A redirect could name any host.
     redirect: 'error',
     cache: 'no-store',
     credentials: 'omit',
-    signal: AbortSignal.timeout(10_000),
+    signal: init.signal ?? AbortSignal.timeout(10_000),
   })
 
 export async function testKey(

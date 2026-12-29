@@ -2,7 +2,7 @@ import { describe, expect, it, test } from 'vitest'
 import { depths, MAX_CONTEXT, MAX_PICTURE, prompt, sample } from '../src/core/analysis'
 import { defaults, parseSettings, type Settings } from '../src/core/settings'
 import { group, type Instance } from '../src/core/study'
-import { analysisRequest } from '../src/main/ollama'
+import { analysisRequest } from '../src/main/assistant'
 
 describe('the quick sample', () => {
   const ticked: Settings = { ...defaults, sample: true, percent: 50, min: 8, max: 12 }

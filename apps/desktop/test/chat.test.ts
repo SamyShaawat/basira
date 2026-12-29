@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { MAX_PICTURE } from '../src/core/analysis'
 import { chatRules, turns } from '../src/core/chat'
-import { chatRequest } from '../src/main/ollama'
+import { chatRequest } from '../src/main/assistant'
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])
 const user = (text = 'q') => ({ role: 'user', text })

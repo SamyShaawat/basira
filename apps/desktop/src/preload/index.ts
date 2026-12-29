@@ -42,7 +42,8 @@ const bridge: Bridge = {
     return () => void ipcRenderer.removeListener(channels.localProgress, forward)
   },
   localGet: () => ipcRenderer.invoke(channels.localGet),
-  localTest: (name) => ipcRenderer.invoke(channels.localTest, name),
+  localTest: (name, provider) =>
+    ipcRenderer.invoke(channels.localTest, name, ...(provider === undefined ? [] : [provider])),
   localStopTest: () => ipcRenderer.invoke(channels.localStopTest),
   onLocalTestText: (listener) => {
     const forward = (_event: IpcRendererEvent, text: string) => listener(text)

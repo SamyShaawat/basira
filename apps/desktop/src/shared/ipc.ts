@@ -63,10 +63,23 @@ export type LocalDownload =
   | { model: string; state: 'failed' }
 
 /** What one answer of a model ends with. `cut`: it was cut off at its limit. */
-export type LocalAnswer =
+export type Answer<Reason> =
   | { state: 'done'; text: string; cut: boolean }
   | { state: 'stopped' }
-  | { state: 'failed'; reason: Exclude<LocalCheck, 'ok'> }
+  | { state: 'failed'; reason: Reason }
+export type LocalAnswer = Answer<Exclude<LocalCheck, 'ok'>>
+/** Why a cloud provider did not answer. `declined`: by its safety rules. */
+export type CloudFailure =
+  | 'no-key'
+  | 'refused'
+  | 'limit'
+  | 'unavailable'
+  | 'too-large'
+  | 'overloaded'
+  | 'declined'
+  | 'offline'
+  | 'error'
+export type CloudAnswer = Answer<CloudFailure>
 
 /** What a test of a model ends with: an answer, and how long it took. */
 export type LocalTest =
@@ -161,8 +174,11 @@ export type Bridge = {
   onLocalProgress(listener: (download: LocalDownload) => void): () => void
   /** Opens Ollama's download page in the system's browser. */
   localGet(): Promise<void>
-  /** Sends the model one short message with nothing of a study; refused while a test runs. */
-  localTest(name: string): Promise<LocalTest>
+  /**
+   * Sends the model one short message with nothing of a study; refused while an answer is written.
+   * The calls below serve a cloud provider too, where one is named.
+   */
+  localTest(name: string, provider?: ProviderId): Promise<LocalTest>
   localStopTest(): Promise<void>
   /** Calls back with the test's answer so far; returns the unsubscribe function. */
   onLocalTestText(listener: (text: string) => void): () => void
