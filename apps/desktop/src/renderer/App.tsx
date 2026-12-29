@@ -6,6 +6,7 @@ import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
 import { Message, Progress, StudyContext, Unsaved, type Notice } from './Dialog'
+import { Help, type HelpPage } from './Help'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
@@ -44,6 +45,7 @@ export function App() {
   const [sample, setSample] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [showKeys, setShowKeys] = useState(false)
+  const [help, setHelp] = useState<HelpPage>()
   // Kept while a study is open, also on the start page.
   const [tool, setTool] = useState<Tool>('Select')
   // In memory only, and gone with their study.
@@ -333,11 +335,11 @@ export function App() {
     Help: [
       { label: 'Interactive tour', keys: 'F1' },
       { label: 'Welcome and tutorial...' },
-      { label: "What's new" },
+      { label: "What's new", run: () => setHelp('new') },
       { label: 'Open sample study', run: openSamples },
       { label: 'Keyboard shortcuts', keys: 'Ctrl+/', run: openShortcuts },
       '-',
-      { label: 'About and terms' },
+      { label: 'About and terms', run: () => setHelp('about') },
     ],
   }
   const names = Object.keys(menus)
@@ -527,6 +529,7 @@ export function App() {
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
       {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
+      {help && <Help page={help} onClose={() => setHelp(undefined)} />}
       {showLocal && (
         <LocalModels
           onUse={(name) => {
