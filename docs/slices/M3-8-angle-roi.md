@@ -51,6 +51,8 @@ Changed: `e2e/viewer.spec.ts` (all tools work), `e2e/shell.spec.ts` (the shortcu
 
 - The texts have a thin dark outline, as in M3-1.
 
+Correction, 2026-12-28: how the points are taken is recorded after all, in the tooltip of Angle in the second capture folder: the corner first, then one point on each arm. [R3-2](R3-2-tooltips.md) changed the order.
+
 ## Not tested
 
 - Windows and CI, a packaged application and a real GPU.

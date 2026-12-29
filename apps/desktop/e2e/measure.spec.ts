@@ -5,6 +5,7 @@ import {
   announced,
   area,
   canvas,
+  clickAt,
   colour,
   ctrlWheel,
   discard,
@@ -77,6 +78,223 @@ for (const { name, spacing, mm, pixel } of [
     expect(Math.abs((await distance(page, 'mm')) - mm)).toBeLessThanOrEqual(pixel)
     await expectLine(page, placed, POINTS)
   })
+
+for (const { name, spacing, mm, pixel } of [
+  { name: 'equal', spacing: [1.5, 1.5], mm: 75, pixel: 1.5 },
+  { name: 'unequal', spacing: [2, 0.5], mm: Math.hypot(40 * 0.5, 30 * 2), pixel: 0.5 },
+])
+  test(`measures by two clicks with ${name} spacing, also zoomed between them`, async ({
+    app,
+    page,
+    data,
+  }) => {
+    await open(app, page, data, { a: series(1, { spacing }) })
+    await page.keyboard.press('m')
+    const home = await fitted(page, spacing)
+    await clickAt(page, canvas(home, 8, 16))
+    // The first point alone: nothing is drawn, counted or read out.
+    await expect(lines(page)).toHaveCount(0)
+    await expect(tool(page, 'Clear')).toBeDisabled()
+    await expect(announced(page)).toHaveText('')
+    // No button is held: the line follows the pointer with its value.
+    await moveTo(page, canvas(home, 48, 46))
+    await expectLine(page, home, POINTS)
+    expect(Math.abs((await distance(page, 'mm')) - mm)).toBeLessThanOrEqual(pixel)
+    await expect(labels(page)).toHaveText(/ mm$/)
+    await expect(announced(page)).toHaveText('')
+    await expect(tool(page, 'Clear')).toBeDisabled()
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect(announced(page)).toHaveText(/^Distance: /)
+    await expect(tool(page, 'Clear')).toBeEnabled()
+    // Finished: the pointer moves it no more.
+    await moveTo(page, canvas(home, 30, 30))
+    await expectLine(page, home, POINTS)
+    await expect(readout(page)).toHaveText('x 30, y 30 · value 1000.0')
+
+    await tool(page, 'Clear').click()
+    await clickAt(page, canvas(home, 8, 16))
+    const box = (await area(page).boundingBox())!
+    await moveTo(page, [box.width / 2, box.height / 2])
+    await ctrlWheel(page, -240)
+    const around = [Math.round(box.x + box.width / 2) - box.x, Math.round(box.y + box.height / 2) - box.y]
+    const near = zoomed(home, 1.21, around[0]!, around[1]!)
+    await clickAt(page, canvas(near, 48, 46))
+    await expect(announced(page)).toHaveText(/^Distance: /)
+    await expectLine(page, near, POINTS)
+    await moveTo(page, [3, 3])
+    expect(Math.abs((await distance(page, 'mm')) - mm)).toBeLessThanOrEqual(pixel)
+  })
+
+test('takes the second point of a line: not on the first, onto the image, or by a drag', async ({
+  app,
+  page,
+  data,
+}) => {
+  // A wide image: there is dark above and below it. In colour, which a length takes too.
+  const spacing = [1, 2]
+  await open(app, page, data, { a: series(1, { spacing, colour: true, values: undefined }) })
+  await page.keyboard.press('m')
+  const home = await fitted(page, spacing)
+  const first = canvas(home, 8, 16)
+  // Outside the image no first point is set.
+  await clickAt(page, [home.left + 20, home.top - 10])
+  await moveTo(page, canvas(home, 30, 30))
+  await expect(lines(page)).toHaveCount(0)
+
+  // The same point again sets nothing: the first still waits, also after a click elsewhere.
+  await clickAt(page, first)
+  await clickAt(page, first)
+  await expect(tool(page, 'Clear')).toBeDisabled()
+  await expect(announced(page)).toHaveText('')
+  await page.locator('.statusbar').click()
+  await moveTo(page, canvas(home, 48, 46))
+  await expect(lines(page)).toHaveCount(1)
+  await page.mouse.down()
+  await page.mouse.up()
+  await expectLine(page, home, POINTS)
+  await expect(announced(page)).toHaveText(/^Distance: /)
+  await expect(lines(page)).toHaveCount(1)
+
+  // A second click outside the image ends at its edge.
+  await tool(page, 'Clear').click()
+  await clickAt(page, first)
+  await clickAt(page, [first[0], home.top - 30])
+  await expectLine(page, home, [8, 16, 8, -0.5])
+
+  // A second press that is dragged ends where it is let go.
+  await tool(page, 'Clear').click()
+  await clickAt(page, first)
+  await draw(page, canvas(home, 30, 30), canvas(home, 48, 46))
+  await expect(announced(page)).toHaveText(/^Distance: /)
+  await expect(lines(page)).toHaveCount(1)
+  await expectLine(page, home, POINTS)
+})
+
+test('takes a press that moves a little as a click, and one that moves 5 pixels as a drag', async ({
+  app,
+  page,
+  data,
+}) => {
+  await open(app, page, data, { a: series(1, {}) })
+  await page.keyboard.press('m')
+  const home = await fitted(page)
+  await clickAt(page, canvas(home, 8, 16))
+  await clickAt(page, canvas(home, 48, 46))
+  const exact = await labels(page).textContent()
+  await tool(page, 'Clear').click()
+
+  const box = (await area(page).boundingBox())!
+  const [x, y] = canvas(home, 8, 16).map((v, i) => Math.round(v + [box.x, box.y][i]!)) as [number, number]
+  const press = async (by: number) => {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + by, y)
+  }
+  await press(2)
+  await expect(lines(page)).toHaveCount(0)
+  await page.mouse.up()
+  await expect(lines(page)).toHaveCount(0)
+  await expect(tool(page, 'Clear')).toBeDisabled()
+  // The first point is where the button went down, not where it was let go.
+  await clickAt(page, canvas(home, 48, 46))
+  await expect(labels(page)).toHaveText(exact!)
+  await expectLine(page, home, POINTS)
+
+  // The second click may be as near to the first as wanted.
+  await tool(page, 'Clear').click()
+  await press(0)
+  await page.mouse.up()
+  await page.mouse.move(x + 2, y)
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(announced(page)).toHaveText(/^Distance: /)
+  await expect(lines(page)).toHaveCount(1)
+
+  await tool(page, 'Clear').click()
+  await press(5)
+  await page.mouse.up()
+  await expect(announced(page)).toHaveText(/^Distance: /)
+  await expect(lines(page)).toHaveCount(1)
+})
+
+test('sets no first point when the tool changed during the press', async ({ app, page, data }) => {
+  await open(app, page, data, { a: series(1, {}) })
+  await page.keyboard.press('m')
+  const home = await fitted(page)
+  await moveTo(page, canvas(home, 8, 16))
+  await page.mouse.down()
+  await page.keyboard.press('p')
+  await page.mouse.up()
+  await page.keyboard.press('m')
+  await moveTo(page, canvas(home, 48, 46))
+  await expect(lines(page)).toHaveCount(0)
+})
+
+test('does not take a half-finished line for a drawing, and pauses playback at its first click', async ({
+  app,
+  page,
+  data,
+}) => {
+  await open(app, page, data, slices(3))
+  const home = await fitted(page)
+  await page.keyboard.press('r')
+  await draw(page, canvas(home, 10, 10), canvas(home, 30, 30))
+  await page.keyboard.press('m')
+  await clickAt(page, canvas(home, 8, 16))
+  await moveTo(page, canvas(home, 48, 46))
+  await expect(lines(page)).toHaveCount(1)
+  await tool(page, 'Clear').click()
+  await expect(lines(page)).toHaveCount(0)
+  await expect(area(page).locator('.drawings ellipse')).toHaveCount(0)
+  await moveTo(page, canvas(home, 30, 30))
+  await expect(lines(page)).toHaveCount(0)
+
+  // Nothing to remove: the button takes no press, and the line waits.
+  await clickAt(page, canvas(home, 8, 16))
+  await moveTo(page, canvas(home, 48, 46))
+  await tool(page, 'Clear').click({ force: true })
+  await expect(lines(page)).toHaveCount(1)
+  await page.keyboard.press('Escape')
+
+  const play = playback(page).locator('.play')
+  await page.keyboard.press('m')
+  await page.keyboard.press(' ')
+  await expect(play).toHaveText('Pause')
+  await clickAt(page, canvas(home, 8, 16))
+  await expect(play).toHaveText('Play')
+  await moveTo(page, canvas(home, 48, 46))
+  await expect(lines(page)).toHaveCount(1)
+})
+
+test('drops a line whose drag lost the pointer, and keeps the first of two clicks', async ({
+  app,
+  page,
+  data,
+}) => {
+  await open(app, page, data, { a: series(1, {}) })
+  await page.keyboard.press('m')
+  const home = await fitted(page)
+  // As when the system takes the pointer away; the mouse is pointer 1.
+  const lose = () => area(page).evaluate((node) => node.releasePointerCapture(1))
+  await moveTo(page, canvas(home, 8, 16))
+  await page.mouse.down()
+  await moveTo(page, canvas(home, 30, 30))
+  await lose()
+  await moveTo(page, canvas(home, 48, 46))
+  await expect(lines(page)).toHaveCount(0)
+  await page.mouse.up()
+
+  await clickAt(page, canvas(home, 8, 16))
+  await moveTo(page, canvas(home, 30, 30))
+  await page.mouse.down()
+  await moveTo(page, canvas(home, 40, 40))
+  await lose()
+  await moveTo(page, canvas(home, 48, 46))
+  await expectLine(page, home, POINTS)
+  await page.mouse.up()
+  await expect(tool(page, 'Clear')).toBeDisabled()
+})
 
 test('shows pixels marked uncalibrated without spacing, and nowhere mm', async ({
   app,
@@ -348,7 +566,11 @@ test('follows the drag, and adds nothing without a move or from outside the imag
   await page.mouse.up()
   await expect(lines(page)).toHaveCount(0)
   await expect(tool(page, 'Clear')).toBeDisabled()
-  // Away and back: no length.
+  // That was the first point of two clicks: dropped here.
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('m')
+  // Away and back: a drag, and no length.
+  await moveTo(page, start)
   await page.mouse.down()
   await moveTo(page, canvas(home, 30, 30))
   await expect(lines(page)).toHaveCount(1)
