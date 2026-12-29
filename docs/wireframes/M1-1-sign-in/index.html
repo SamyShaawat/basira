@@ -1,0 +1,2742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>M1-1 sign-in wireframes</title>
+<style>
+/* Sizes are the recorded screens' pixels divided by their 125% scaling. */
+.win {
+  color-scheme: light;
+  --page: #f4f7fb;
+  --surface: #ffffff;
+  --line: #e4eaf3;
+  --border: #d6dee9;
+  --text: #172033;
+  --text-2: #475569;
+  /* The recorded #64748b, darkened just enough: it misses 4.5:1 on the page colour. */
+  --muted: #627289;
+  --off: #94a3b8;
+  --link: #2563eb;
+  --hover: #dbeafe;
+  /* The recorded blue of the active tool, darkened: on the hover colour it misses 4.5:1. */
+  --active: #1d4ed8;
+  --pill: #f8fafc;
+  --danger: #b42318;
+  --focus: #2563eb;
+  /* The recorded amber of a note. */
+  --warn: #9a4a08;
+  --warn-page: #fff9ec;
+  --warn-line: #fbdc8e;
+}
+
+.win[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b1120;
+  --surface: #111827;
+  --line: #202d41;
+  --border: #2b374d;
+  --text: #e5edf8;
+  --text-2: #cbd5e1;
+  --muted: #94a3b8;
+  --off: #64748b;
+  --link: #3b82f6;
+  --hover: #1e3a5f;
+  --active: #93c5fd;
+  --pill: #172033;
+  --danger: #fca5a5;
+  --focus: #3b82f6;
+  --warn: #fcd34d;
+  --warn-page: #2a2112;
+  --warn-line: #6b5016;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.win {
+  background: var(--page);
+  color: var(--text);
+  font: 13px/18px 'Segoe UI', system-ui, sans-serif;
+  user-select: none;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.menubar,
+.topbar,
+.statusbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.menubar {
+  height: 34px;
+  padding-left: 12px;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.menu-anchor {
+  position: relative;
+}
+
+.menu-title {
+  height: 29px;
+  padding: 0 10px;
+  border-radius: 5px;
+}
+
+.menu-title:hover,
+.menu-title:focus-visible,
+.menu-title[aria-expanded='true'] {
+  background: var(--hover);
+}
+
+.menu {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 1px 2px 5px rgb(0 0 0 / 25%);
+}
+
+.menu button {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  height: 31px;
+  padding: 0 14px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.menu button:not([aria-disabled='true']):hover,
+.menu button:focus {
+  background: var(--hover);
+}
+
+.menu button[aria-disabled='true'] {
+  color: var(--off);
+}
+
+.menu button[aria-haspopup] .keys {
+  justify-self: end;
+}
+
+.menu [role='separator'] {
+  grid-column: 1 / -1;
+  height: 1px;
+  margin: 5px 9px;
+  background: var(--line);
+}
+
+.submenu {
+  left: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  width: max-content;
+  min-width: 180px;
+  max-width: 320px;
+}
+
+.submenu span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* One column: an empty shortcut would take a second row and push the name up. */
+.submenu .keys {
+  display: none;
+}
+
+.menu-File {
+  min-width: 244px;
+}
+
+.menu-View {
+  min-width: 198px;
+}
+
+.menu-Analyze {
+  min-width: 333px;
+  column-gap: 4px;
+}
+
+.menu-Help {
+  min-width: 218px;
+}
+
+.menu-Open {
+  min-width: 245px;
+}
+
+.topbar {
+  height: 53px;
+  padding: 0 14px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar h1 {
+  margin-right: 20px;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.button {
+  height: 35px;
+  margin-left: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.button:enabled:hover {
+  border-color: var(--off);
+}
+
+.open {
+  position: relative;
+  width: 86px;
+  margin: 0;
+  padding: 0 12px 0 8px;
+}
+
+.open::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 5px;
+  border: 4px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--muted);
+}
+
+.open[aria-expanded='true'] {
+  border-color: var(--focus);
+  background: var(--hover);
+}
+
+.study {
+  min-width: 0;
+  margin-left: 19px;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+}
+
+.model {
+  max-width: 240px;
+  height: 34px;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 14px;
+  background: var(--pill);
+}
+
+.button.model + .button {
+  min-width: 55px;
+}
+
+.theme {
+  min-width: 94px;
+}
+
+.start {
+  flex: 1;
+  overflow: auto;
+}
+
+.column {
+  max-width: 1168px;
+  margin: 0 auto;
+  padding: 24px 24px 16px;
+}
+
+.banner {
+  position: relative;
+  overflow: hidden;
+  height: 250px;
+  padding: 64px 36px 0;
+  border-radius: 14px;
+  background: #0a1022 linear-gradient(90deg, #0a0f1f 45%, #18325e);
+  color: #fff;
+}
+
+.art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 53%;
+  height: 100%;
+  /* No hard edge next to the text, at any width. */
+  mask-image: linear-gradient(90deg, transparent, #000 35%);
+}
+
+/* Narrow windows: keep the drawings clear of the text. */
+@media (max-width: 1150px) {
+  .art {
+    width: 42%;
+  }
+}
+
+.banner > :not(.art) {
+  position: relative;
+}
+
+.banner h2 {
+  font-size: 27px;
+  line-height: 36px;
+}
+
+.banner p {
+  max-width: 545px;
+  margin-top: 9px;
+  color: #dbe3ef;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.banner div {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.primary,
+.secondary {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.primary {
+  min-width: 151px;
+  border-color: #2563eb;
+  background: #2563eb;
+  text-align: center;
+}
+
+.secondary {
+  min-width: 165px;
+  border-color: #4c505d;
+  background: #272c3b;
+  text-align: center;
+}
+
+.column h3 {
+  margin: 18px 0 16px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: 93px;
+  padding: 14px 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.card strong {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.card span,
+.muted {
+  color: var(--muted);
+}
+
+.card span {
+  margin-top: 4px;
+}
+
+.hint {
+  margin-top: 19px;
+}
+
+.link {
+  display: block;
+  margin: 23px 0 24px 2px;
+  color: var(--link);
+}
+
+.statusbar {
+  height: 29px;
+  padding: 0 16px 0 12px;
+  border-top: 1px solid var(--line);
+}
+
+.count {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.statusbar strong {
+  margin-left: 22px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.topbar > :not(.study) {
+  flex: none;
+}
+
+.card:enabled:hover {
+  border-color: var(--focus);
+}
+
+.return {
+  display: block;
+  margin-top: 18px;
+  color: #fff;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 5px;
+}
+
+.series {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 255px;
+  margin-right: 1px;
+  padding: 12px 6px 0 10px;
+  border-right: 4px solid var(--line);
+}
+
+.series h2 {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.series p {
+  margin: 4px 0 10px;
+  color: var(--muted);
+}
+
+.tree {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.tree summary,
+.row {
+  list-style: none;
+  padding: 7px 8px 7px 23px;
+}
+
+.tree summary {
+  position: relative;
+}
+
+.tree summary::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: 6px;
+  border: 4px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--muted);
+}
+
+.tree details:not([open]) summary::before {
+  transform: rotate(-90deg);
+}
+
+.tree summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.tree summary span,
+.row span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding-left: 37px;
+  gap: 6px;
+}
+
+/* The dark of the image area, in both themes. As wide as the image, at most a square. */
+.thumb {
+  flex: none;
+  height: 36px;
+  max-width: 36px;
+  background: #05080f;
+  object-fit: contain;
+}
+
+span.thumb {
+  width: 36px;
+}
+
+.row span.broken {
+  display: grid;
+  place-content: center;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.broken::before {
+  content: '!';
+}
+
+.row[aria-current='true'] {
+  background: var(--hover);
+}
+
+.viewer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  margin: 10px 10px 0 2px;
+  gap: 7px;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.bar .button {
+  height: 37px;
+  margin: 0;
+  padding: 0 14px;
+}
+
+.bar .button[aria-pressed='true'] {
+  border-color: var(--focus);
+  background: var(--hover);
+  color: var(--active);
+}
+
+.preset {
+  width: 139px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+/* A disabled select is greyed by the browser; the other disabled controls are not. */
+.preset:disabled {
+  opacity: 1;
+}
+
+.fit {
+  margin-left: auto !important;
+}
+
+.play {
+  min-width: 70px;
+}
+
+/* The playback buttons and Clear are grey when they can do nothing. */
+.bar .button[aria-disabled='true'] {
+  color: var(--off);
+}
+
+.bar input {
+  flex: 1;
+  min-width: 60px;
+  margin: 0 6px;
+}
+
+.window {
+  color: var(--muted);
+}
+
+.bar span {
+  padding: 0 4px;
+}
+
+.bar .divider {
+  width: 1px;
+  height: 26px;
+  margin: 0 5px;
+  padding: 0;
+  background: var(--line);
+}
+
+/* The image area is dark in both themes. */
+.image {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #05080f;
+  color: #94a3b8;
+  font-size: 16px;
+  /* Focused by script only, after an open: no ring. */
+  outline: none;
+}
+
+.image[data-tool='Pan'] {
+  cursor: grab;
+}
+
+.image[data-tool='Pan']:active {
+  cursor: grabbing;
+}
+
+.image[data-tool='Measure'],
+.image[data-tool='Angle'],
+.image[data-tool='ROI'],
+.image[data-tool='Contrast'] {
+  cursor: crosshair;
+}
+
+.image[data-tool='Select'] {
+  cursor: default;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Cornerstone lets it take the focus, on a click: not a control, so no ring. */
+  outline: none;
+}
+
+/* Over the canvas, at its size; it takes no pointer. */
+.drawings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.drawings line,
+.drawings ellipse {
+  fill: none;
+  stroke: #ffdc00;
+  stroke-width: 2px;
+}
+
+.drawings .roi ellipse {
+  stroke: #4ade80;
+}
+
+/* The dark outline is ours: the recorded text is lost on bright tissue. */
+.drawings text {
+  fill: #ffdc00;
+  stroke: #000;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 14px;
+}
+
+.drawings .length text {
+  text-anchor: middle;
+}
+
+.drawings .roi text {
+  fill: #4ade80;
+}
+
+/* The recorded line under the playback bar. */
+.readout {
+  flex: none;
+  height: 16px;
+  margin-top: -3px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* Heard, not seen. */
+.announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.image p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 0 24px;
+  place-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.dialog {
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--text);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 35%);
+  min-width: 256px;
+  max-width: min(520px, calc(100vw - 40px));
+}
+
+.dialog-title {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding-left: 10px;
+  background: var(--surface);
+}
+
+.dialog-title h2 {
+  flex: 1;
+  margin-right: 24px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.dialog-title button {
+  width: 40px;
+  height: 30px;
+  font-size: 16px;
+  text-align: center;
+}
+
+.dialog-title button:hover {
+  background: var(--hover);
+}
+
+.dialog-body {
+  display: flex;
+  gap: 22px;
+  padding: 14px 14px 0;
+}
+
+.dialog-body svg {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+
+.dialog-text {
+  flex: 1;
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.dialog-text ul {
+  max-height: 260px;
+  margin-top: 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  list-style: none;
+  user-select: text;
+}
+
+.dialog-text li {
+  padding: 5px 10px;
+  overflow-wrap: anywhere;
+}
+
+.dialog-text li span {
+  display: block;
+  color: var(--muted);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 11px 11px;
+}
+
+.dialog-actions button {
+  min-width: 46px;
+  background: var(--surface);
+}
+
+.dialog-actions .primary {
+  min-width: 60px;
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+.shortcuts {
+  /* Room for the title bar and the Close button. */
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 16px 22px 0;
+  user-select: text;
+}
+
+.shortcuts table {
+  width: 416px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.shortcuts th,
+.shortcuts td {
+  padding: 6px 0;
+}
+
+.shortcuts th {
+  width: 168px;
+}
+
+.shortcuts kbd {
+  font: inherit;
+  font-weight: 700;
+}
+
+dialog:has(.settings) {
+  max-width: calc(100vw - 40px);
+}
+
+.settings {
+  width: min(620px, calc(100vw - 42px));
+}
+
+[role='tablist'] {
+  display: flex;
+  gap: 4px;
+  margin: 8px 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+[role='tab'] {
+  padding: 8px 13px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+}
+
+[role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--focus);
+  color: var(--active);
+}
+
+/* All panels lie in one cell, so that the highest gives the height of all and the buttons do not move. */
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* In a low window a high panel scrolls. */
+.panels > [role='tabpanel'] {
+  grid-area: 1 / 1;
+  max-height: calc(100vh - 192px);
+  overflow-y: auto;
+  padding: 14px 12px 0;
+}
+
+/* Keeps its place, but not for the keyboard or a screen reader. */
+.panels > [role='tabpanel'][hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+}
+
+#panel-Viewer .field {
+  grid-template-columns: 240px 1fr;
+}
+
+/* Narrower than on Viewer, so that the longest checkbox text stays on one line. */
+#panel-Analysis .field {
+  grid-template-columns: 210px 1fr;
+}
+
+.settings input,
+.settings select,
+.analyze select {
+  height: 35px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.settings input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.field p {
+  grid-column: 2;
+  color: var(--danger);
+}
+
+.key {
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 6px;
+}
+
+.key .button {
+  margin: 0 8px 0 0;
+  background: var(--surface);
+}
+
+.key > div,
+.key p {
+  grid-column: 2 / -1;
+}
+
+.key p:empty {
+  margin-top: -6px;
+}
+
+.key [role='alert'] {
+  color: var(--danger);
+}
+
+#setting-provider {
+  justify-self: start;
+  min-width: 145px;
+}
+
+.settings fieldset > p {
+  margin-bottom: 10px;
+}
+
+.model-id {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+/* A provider's model ids can be 128 characters: they do not widen the window. */
+.field:has(#setting-model) {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+#setting-model {
+  min-width: 0;
+  width: 100%;
+}
+
+.settings fieldset {
+  margin-bottom: 10px;
+  padding: 10px 12px 2px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.advanced,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+}
+
+/* In the column of the inputs, as recorded. */
+.field .check {
+  grid-column: 2;
+}
+
+#panel-Summary .check {
+  margin-bottom: 10px;
+}
+
+.advanced input,
+.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--focus);
+}
+
+.custom-table {
+  height: 280px;
+  margin: 10px 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.custom-table table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  overflow-wrap: anywhere;
+}
+
+/* Stays while the rows scroll. */
+.custom-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+.custom-table th,
+.custom-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+
+.custom-table th:last-child {
+  width: 150px;
+}
+
+.custom-table td .button {
+  height: 28px;
+  margin: 0 2px;
+  padding: 0 10px;
+}
+
+.custom-add {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* The primary button outside a dialog's own row of buttons. */
+.custom-add .primary {
+  color: #fff;
+  background: #2563eb;
+}
+
+.custom-add .primary[aria-disabled='true'] {
+  opacity: 0.5;
+}
+
+.custom-form {
+  width: min(518px, calc(100vw - 42px));
+  padding: 14px 14px 0;
+}
+
+.custom-form > p {
+  margin-bottom: 14px;
+}
+
+.custom-form .field {
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+
+.custom-form ul {
+  margin-bottom: 8px;
+  list-style: none;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* The recorded blue ring on the field that has the focus. */
+.custom-form input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.button.local-open {
+  margin: 0 0 10px;
+  background: var(--surface);
+}
+
+/* The Local models window, over Settings: the list of models takes the room that is left. */
+dialog:has(> .local) {
+  max-width: calc(100vw - 40px);
+}
+
+/* The title and the buttons keep their room in a low window: the middle shrinks and scrolls.
+   Only while open, so that a closed dialog stays hidden. */
+dialog[open]:has(> .local) {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog:has(> .local) > :not(.local) {
+  flex: none;
+}
+
+.local {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(620px, calc(100vw - 42px));
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 14px 0;
+  /* A model's name can be 128 characters: it does not widen the window. */
+  overflow-wrap: anywhere;
+}
+
+.local > * {
+  flex: none;
+}
+
+.local h3 {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.local .box {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.local .inline-link {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.local-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.local > .local-list {
+  flex: 1 1 auto;
+  min-height: 130px;
+  overflow: auto;
+}
+
+.local-list li {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.local-list li > p,
+.local-list li > progress {
+  grid-column: 1 / -1;
+}
+
+.local-list progress {
+  width: 100%;
+  accent-color: var(--focus);
+}
+
+.local-list span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.local .button {
+  margin: 0;
+  background: var(--surface);
+}
+
+.local .button[aria-disabled='true'],
+.dialog-actions button[aria-disabled='true'] {
+  color: var(--off);
+}
+
+/* Also where the window is not over Settings. */
+.local select {
+  height: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.local [role='alert'] {
+  color: var(--danger);
+}
+
+.dialog-actions .first {
+  margin-left: 0;
+}
+
+.dialog-actions .last {
+  margin-left: auto;
+}
+
+/* The panel beside the viewer. The tabs stay; what is under them scrolls. */
+.analyze {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 340px;
+  border-left: 4px solid var(--line);
+}
+
+/* Four tabs in 340px; in the narrow panel they wrap. */
+.analyze [role='tablist'] {
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 8px 8px 0;
+}
+
+.analyze [role='tab'] {
+  padding: 8px 9px;
+}
+
+.analyze [role='tab'][aria-disabled='true'] {
+  color: var(--off);
+}
+
+.analyze [role='tabpanel'] {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 8px 8px;
+}
+
+.analyze section {
+  padding: 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.analyze h2 {
+  margin-bottom: 10px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.analyze .field {
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 6px;
+}
+
+/* Little padding, so that the recommended names fit; a longer one ends with "...". */
+.analyze select {
+  width: 100%;
+  padding: 0 2px 0 4px;
+  text-overflow: ellipsis;
+}
+
+/* A long answer scrolls, and a long word wraps. */
+.note {
+  max-height: 160px;
+  overflow: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.note.warn {
+  border-color: var(--warn-line);
+  background: var(--warn-page);
+  color: var(--warn);
+}
+
+.links button[aria-disabled='true'] {
+  color: var(--off);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+
+.links button {
+  color: var(--link);
+}
+
+.links button:hover {
+  text-decoration: underline;
+}
+
+.analyze .disclaimer {
+  margin-top: 14px;
+  color: var(--muted);
+}
+
+/* A zoomed window: the side panels and the tool bars give room to the image. */
+@media (max-width: 900px) {
+  .series {
+    width: 170px;
+  }
+
+  .analyze {
+    width: 220px;
+  }
+
+  .bar {
+    gap: 3px;
+    padding: 3px;
+  }
+
+  .bar .button {
+    height: 28px;
+    padding: 0 7px;
+  }
+
+  .bar .preset {
+    width: 120px;
+  }
+
+  .bar .play {
+    min-width: 0;
+  }
+
+  .bar .divider {
+    display: none;
+  }
+}
+
+
+.doc { max-width: 1400px; margin: 0 auto; padding: 24px; font-size: 14px; line-height: 20px; }
+html:has(.doc), body.page { height: auto; overflow: auto; }
+body.page { margin: 0; background: #e9edf3; color: #172033; font-family: 'Segoe UI', system-ui, sans-serif; user-select: text; }
+.doc > h1 { font-size: 22px; line-height: 30px; }
+.doc > p, .doc > ul { margin: 8px 0; }
+.doc ul { padding-left: 20px; }
+.doc > section { margin-top: 36px; }
+.doc > section > h2 { font-size: 17px; margin-bottom: 10px; }
+.row2 { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.shots { display: grid; gap: 10px; }
+.rules { flex: 1; min-width: 300px; }
+.rules dt { font-weight: 700; margin-top: 8px; }
+.win { position: relative; display: flex; flex-direction: column; overflow: hidden; width: 1440px; height: 900px; zoom: 0.5; text-align: left; }
+.win.w1024 { width: 1024px; height: 700px; }
+.win:target { position: fixed; top: 0; left: 0; z-index: 9; zoom: 1; }
+html:has(.win:target) { overflow: hidden; }
+.win .art { width: 53%; }
+.win.w1024 .art { width: 42%; }
+.win .cards { grid-template-columns: repeat(4, 1fr); }
+.institute { cursor: default; padding-bottom: 8px; }
+.institute .primary { align-self: flex-start; height: 26px; min-width: 90px; margin-top: 6px; color: #fff; }
+.institute span { margin-top: 4px; }
+.focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+.menu button.focus { outline-offset: -2px; background: var(--hover); }
+.win u { text-underline-offset: 2px; }
+.user { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+.usermenu { left: auto; right: 0; top: 38px; z-index: 2; display: block; min-width: 190px; }
+.usermenu p { padding: 4px 14px; white-space: nowrap; }
+.usermenu p + p { color: var(--muted); }
+.usermenu [role='separator'] { display: block; }
+.usermenu button { display: flex; width: 100%; }
+.veil { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgb(0 0 0 / 10%); }
+.veil .dialog { width: max-content; min-width: 360px; max-width: 520px; }
+.dialog-body + .dialog-actions { gap: 0; }
+.lock { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; background: var(--page); text-align: center; }
+.lock h2 { font-size: 27px; line-height: 36px; }
+.lock p { max-width: 460px; color: var(--text-2); font-size: 15px; line-height: 22px; }
+.lock .primary { color: #fff; margin-top: 6px; }
+.lock .link { margin: 0; }
+.row svg.thumb { background: #05080f; }
+.image svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.image svg line { stroke: #ffdc00; stroke-width: 1.2; }
+.image svg text { fill: #ffdc00; font-size: 8px; }
+</style>
+</head>
+<body class="page">
+<main class="doc">
+<h1>M1-1 sign-in wireframes</h1>
+<p>Status: <strong>waiting for the owner's approval</strong>. No code is written for these screens yet. All names and data are invented.</p>
+<p>Sign-in is only for the institute's servers. Local folders, DICOMDIR and the samples open without it (our recommendation, open question 1). The password is typed only in the system browser (OpenID Connect with PKCE), never in Basira.</p>
+<p>Drawings are at half size: 1440×900 and 1024×700 (the minimum window). Colours and sizes come from the application's style sheet.</p>
+<section><h2>1. Start page, signed out</h2><div class="row2"><div class="shots"><div class="win" id="s1" data-theme="light" role="img" aria-label="1. Start page, signed out, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+<div class="win w1024" id="s1-1024" data-theme="light" role="img" aria-label="1. Start page, signed out, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+<div class="win" id="s1-dark" data-theme="dark" role="img" aria-label="1. Start page, signed out, dark theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Light mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+<div class="win w1024" id="s1-dark-1024" data-theme="dark" role="img" aria-label="1. Start page, signed out, dark theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Light mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+</div><dl class="rules"><dt>Layout</dt><dd><strong>new</strong>: a fourth card "Institute studies" and a "Sign in" button right of the theme button. The other cards keep their words and functions and become narrower.</dd><dt>Focus and keys</dt><dd>Focus as today. Tab reaches the top bar "Sign in" after the theme button and the card's "Sign in" after "Try the sample studies". Enter or Space starts sign-in. No new shortcut.</dd><dt>Screen reader</dt><dd>Heading "Institute studies", its sentence, button "Sign in".</dd><dt>Sent</dt><dd>Nothing. No request leaves the computer for sign-in until "Sign in" is pressed.</dd><dt>Removed</dt><dd>Nothing.</dd></dl></div></section>
+<section><h2>2. Waiting for the browser</h2><div class="row2"><div class="shots"><div class="win" id="s2" data-theme="light" role="img" aria-label="2. Waiting for the browser, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><p class="dialog-text">Your browser has opened. Sign in there, then come back to Basira.</p></div><div class="dialog-actions"><button class="button">Open the browser again</button><button class="button focus">Cancel</button></div></div></div></div>
+<div class="win w1024" id="s2-1024" data-theme="light" role="img" aria-label="2. Waiting for the browser, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><p class="dialog-text">Your browser has opened. Sign in there, then come back to Basira.</p></div><div class="dialog-actions"><button class="button">Open the browser again</button><button class="button focus">Cancel</button></div></div></div></div>
+</div><dl class="rules"><dt>Focus and keys</dt><dd>"Cancel" has the focus. Esc and × are "Cancel". The rest of the window is inert. Focus then returns to the button that started sign-in.</dd><dt>Screen reader</dt><dd>Dialog "Sign in", the sentence, then "Cancel, button".</dd><dt>Sent</dt><dd>To the identity provider, through the system browser: client id, loopback redirect address, PKCE challenge, state and nonce. Basira listens on the loopback address only. The password is typed in the browser and Basira never sees it. After the answer, the main process sends the code and verifier to the identity provider, then GET /me with the access token to the institute server. Tokens stay in the main process's memory.</dd><dt>Buttons</dt><dd>"Open the browser again" opens the same request. "Cancel" stops listening; a late answer is ignored.</dd><dt>Time limit</dt><dd>5 minutes (<strong>assumption</strong>), then screen 3b.</dd><dt>Removed</dt><dd>On cancel: the code verifier and state.</dd></dl></div></section>
+<section><h2>3a. Cancelled in the browser</h2><div class="row2"><div class="shots"><div class="win" id="s3a" data-theme="light" role="img" aria-label="3a. Cancelled in the browser, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">Sign-in was cancelled in the browser.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+<div class="win w1024" id="s3a-1024" data-theme="light" role="img" aria-label="3a. Cancelled in the browser, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">Sign-in was cancelled in the browser.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+</div><dl class="rules"><dt>Focus and keys</dt><dd>"Try again" has the focus. Tab moves between "Try again", "Close" and the title bar's ×. Esc is "Close"; focus returns to the button that started sign-in.</dd><dt>Screen reader</dt><dd>The dialog "Sign in" announces the sentence, then the focused button.</dd><dt>Sent</dt><dd>Nothing more. Shown when the identity provider answers that the user refused. A closed browser tab sends no answer and ends in 3b.</dd><dt>Removed</dt><dd>The code verifier and state of this attempt. No token is kept. No patient data was fetched.</dd></dl></div></section>
+<section><h2>3b. No answer in time</h2><div class="row2"><div class="shots"><div class="win" id="s3b" data-theme="light" role="img" aria-label="3b. No answer in time, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">No answer came from the browser in time.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+<div class="win w1024" id="s3b-1024" data-theme="light" role="img" aria-label="3b. No answer in time, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">No answer came from the browser in time.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+</div><dl class="rules"><dt>Focus and keys</dt><dd>"Try again" has the focus. Tab moves between "Try again", "Close" and the title bar's ×. Esc is "Close"; focus returns to the button that started sign-in.</dd><dt>Screen reader</dt><dd>The dialog "Sign in" announces the sentence, then the focused button.</dd><dt>Sent</dt><dd>Nothing more. Basira stops listening.</dd><dt>Removed</dt><dd>The code verifier and state of this attempt. No token is kept. No patient data was fetched.</dd></dl></div></section>
+<section><h2>3c. The sign-in service cannot be reached</h2><div class="row2"><div class="shots"><div class="win" id="s3c" data-theme="light" role="img" aria-label="3c. The sign-in service cannot be reached, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">The sign-in service cannot be reached.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+<div class="win w1024" id="s3c-1024" data-theme="light" role="img" aria-label="3c. The sign-in service cannot be reached, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">The sign-in service cannot be reached.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+</div><dl class="rules"><dt>Focus and keys</dt><dd>"Try again" has the focus. Tab moves between "Try again", "Close" and the title bar's ×. Esc is "Close"; focus returns to the button that started sign-in.</dd><dt>Screen reader</dt><dd>The dialog "Sign in" announces the sentence, then the focused button.</dd><dt>Sent</dt><dd>A request to the identity provider or the institute server failed (network, proxy or server). Basira does not retry by itself.</dd><dt>Removed</dt><dd>The code verifier and state of this attempt. No token is kept. No patient data was fetched.</dd></dl></div></section>
+<section><h2>3d. The browser could not be opened</h2><div class="row2"><div class="shots"><div class="win" id="s3d" data-theme="light" role="img" aria-label="3d. The browser could not be opened, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">Your browser could not be opened.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+<div class="win w1024" id="s3d-1024" data-theme="light" role="img" aria-label="3d. The browser could not be opened, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">Your browser could not be opened.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+</div><dl class="rules"><dt>Focus and keys</dt><dd>"Try again" has the focus. Tab moves between "Try again", "Close" and the title bar's ×. Esc is "Close"; focus returns to the button that started sign-in.</dd><dt>Screen reader</dt><dd>The dialog "Sign in" announces the sentence, then the focused button.</dd><dt>Sent</dt><dd>Nothing.</dd><dt>Removed</dt><dd>The code verifier and state of this attempt. No token is kept. No patient data was fetched.</dd></dl></div></section>
+<section><h2>3e. The answer was refused</h2><div class="row2"><div class="shots"><div class="win" id="s3e" data-theme="light" role="img" aria-label="3e. The answer was refused, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">The answer from the sign-in service was refused.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+<div class="win w1024" id="s3e-1024" data-theme="light" role="img" aria-label="3e. The answer was refused, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">The answer from the sign-in service was refused.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+</div><dl class="rules"><dt>Focus and keys</dt><dd>"Try again" has the focus. Tab moves between "Try again", "Close" and the title bar's ×. Esc is "Close"; focus returns to the button that started sign-in.</dd><dt>Screen reader</dt><dd>The dialog "Sign in" announces the sentence, then the focused button.</dd><dt>Sent</dt><dd>Nothing more. Shown when state or nonce does not match, the code is not accepted, or the token or GET /me is refused.</dd><dt>Removed</dt><dd>The code verifier and state of this attempt. No token is kept. No patient data was fetched.</dd></dl></div></section>
+<section><h2>3f. Signed in, but without a role</h2><div class="row2"><div class="shots"><div class="win" id="s3f" data-theme="light" role="img" aria-label="3f. Signed in, but without a role, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">Your account has no access to Basira. Ask your administrator.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+<div class="win w1024" id="s3f-1024" data-theme="light" role="img" aria-label="3f. Signed in, but without a role, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Sign in</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">Your account has no access to Basira. Ask your administrator.</p></div><div class="dialog-actions"><button class="button focus">Try again</button><button class="button">Close</button></div></div></div></div>
+</div><dl class="rules"><dt>Focus and keys</dt><dd>"Try again" has the focus. Tab moves between "Try again", "Close" and the title bar's ×. Esc is "Close"; focus returns to the button that started sign-in.</dd><dt>Screen reader</dt><dd>The dialog "Sign in" announces the sentence, then the focused button.</dd><dt>Sent</dt><dd>GET /me answered with no role. <strong>proposed</strong>: Basira also ends the session at the identity provider, and "Try again" asks for the password again, so that another account can be used.</dd><dt>Removed</dt><dd>The tokens. The user is not signed in. No patient data was fetched.</dd></dl></div></section>
+<section><h2>4. Signed in, user menu open</h2><div class="row2"><div class="shots"><div class="win" id="s4" data-theme="light" role="img" aria-label="4. Signed in, user menu open, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><div class="menu-anchor"><button class="button user" aria-expanded="true">Dr. Sample User ▾</button><div class="menu usermenu"><p><strong>Dr. Sample User</strong></p><p>Clinician</p><div role="separator"></div><button class="focus">Sign out</button></div></div></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Study search is not built yet.</span></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+<div class="win w1024" id="s4-1024" data-theme="light" role="img" aria-label="4. Signed in, user menu open, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><div class="menu-anchor"><button class="button user" aria-expanded="true">Dr. Sample User ▾</button><div class="menu usermenu"><p><strong>Dr. Sample User</strong></p><p>Clinician</p><div role="separator"></div><button class="focus">Sign out</button></div></div></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Study search is not built yet.</span></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+<div class="win" id="s4-dark" data-theme="dark" role="img" aria-label="4. Signed in, user menu open, dark theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Light mode</button><div class="menu-anchor"><button class="button user" aria-expanded="true">Dr. Sample User ▾</button><div class="menu usermenu"><p><strong>Dr. Sample User</strong></p><p>Clinician</p><div role="separator"></div><button class="focus">Sign out</button></div></div></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Study search is not built yet.</span></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+<div class="win w1024" id="s4-dark-1024" data-theme="dark" role="img" aria-label="4. Signed in, user menu open, dark theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Light mode</button><div class="menu-anchor"><button class="button user" aria-expanded="true">Dr. Sample User ▾</button><div class="menu usermenu"><p><strong>Dr. Sample User</strong></p><p>Clinician</p><div role="separator"></div><button class="focus">Sign out</button></div></div></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Study search is not built yet.</span></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Ready</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+</div><dl class="rules"><dt>Layout</dt><dd><strong>new</strong>: the button shows the user's name (cut with "…" if long). The menu holds the name, the role "Clinician" and "Sign out". The card says "Study search is not built yet." until slice M1-3.</dd><dt>Focus and keys</dt><dd>Like the other menus: Enter, Space or Down opens with "Sign out" focused. Esc or a click outside closes and returns focus to the name button. Name and role are text, not items.</dd><dt>Screen reader</dt><dd>Button "Dr. Sample User", with its open or closed state. Menu "Dr. Sample User, Clinician", item "Sign out". After sign-in the dialog closes and focus goes to the name button, which announces it.</dd><dt>Sent</dt><dd>Nothing when the menu opens. Name and role come from the sign-in and GET /me.</dd><dt>Removed</dt><dd>Nothing.</dd></dl></div></section>
+<section><h2>5a. Sign out with unsaved work</h2><div class="row2"><div class="shots"><div class="win" id="s5a" data-theme="light" role="img" aria-label="5a. Sign out with unsaved work, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">Sample study · synthetic CT, X-ray and MRI</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><div class="menu-anchor"><button class="button user" aria-expanded="false">Dr. Sample User ▾</button></div></header><div class="workspace"><aside class="series"><h2>Series</h2><p>Pick a series to view it.</p><div class="tree">
+<details open><summary><span>CT chest (synthetic sample)</span><span>SAMPLE SYNTHETIC · 2026-01-12</span></summary><button class="row"><svg class="thumb" viewBox="688 0 248 232" style="width:36px"><rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><span><span>Scout</span><span>CT · 1 image</span></span></button><button class="row" aria-current="true"><svg class="thumb" viewBox="688 0 248 232" style="width:36px"><rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><span><span>Axial chest 5 mm (12 images)</span><span>CT · 12 images</span></span></button></details>
+<details open><summary><span>MRI brain (synthetic sample)</span><span>SAMPLE SYNTHETIC · 2025-11-20</span></summary><button class="row"><svg class="thumb" viewBox="688 0 248 232" style="width:36px"><rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><span><span>Axial T2</span><span>MR · 6 images</span></span></button></details></div></aside>
+<div class="viewer"><div class="bar"><button class="button" aria-pressed="false">Select</button><button class="button" aria-pressed="false">Pan</button><button class="button" aria-pressed="true">Measure</button><button class="button" aria-pressed="false">Angle</button><button class="button" aria-pressed="false">ROI</button><button class="button" aria-pressed="false">Contrast</button><button class="button fit">Fit</button><button class="button">Clear</button></div>
+<div class="image"><svg viewBox="688 0 248 232"><rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    <line x1="740" y1="80" x2="790" y2="70"/><text x="745" y="70">42.1 mm</text><line x1="838" y1="130" x2="880" y2="150"/><text x="850" y="128">37.6 mm</text></svg></div>
+<div class="bar"><button class="button play">Play</button><button class="button">Previous</button><input type="range" value="36"><button class="button">Next</button><span class="window">W 1700 · L -200</span><span>Image 5 of 12</span></div>
+<div class="readout">Point at the image to see the position and value.</div></div>
+<aside class="analyze"><section style="margin:8px"><h2>1. Choose an AI model</h2><p class="muted">No AI model</p></section></aside></div><footer class="statusbar"><span>Loaded 12 images</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Unsaved measurements</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">This study has 2 measurements. They are not saved and will be lost.</p></div><div class="dialog-actions"><button class="button focus">Cancel</button><button class="button">Discard and continue</button></div></div></div></div>
+<div class="win w1024" id="s5a-1024" data-theme="light" role="img" aria-label="5a. Sign out with unsaved work, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">Sample study · synthetic CT, X-ray and MRI</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><div class="menu-anchor"><button class="button user" aria-expanded="false">Dr. Sample User ▾</button></div></header><div class="workspace"><aside class="series"><h2>Series</h2><p>Pick a series to view it.</p><div class="tree">
+<details open><summary><span>CT chest (synthetic sample)</span><span>SAMPLE SYNTHETIC · 2026-01-12</span></summary><button class="row"><svg class="thumb" viewBox="688 0 248 232" style="width:36px"><rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><span><span>Scout</span><span>CT · 1 image</span></span></button><button class="row" aria-current="true"><svg class="thumb" viewBox="688 0 248 232" style="width:36px"><rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><span><span>Axial chest 5 mm (12 images)</span><span>CT · 12 images</span></span></button></details>
+<details open><summary><span>MRI brain (synthetic sample)</span><span>SAMPLE SYNTHETIC · 2025-11-20</span></summary><button class="row"><svg class="thumb" viewBox="688 0 248 232" style="width:36px"><rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><span><span>Axial T2</span><span>MR · 6 images</span></span></button></details></div></aside>
+<div class="viewer"><div class="bar"><button class="button" aria-pressed="false">Select</button><button class="button" aria-pressed="false">Pan</button><button class="button" aria-pressed="true">Measure</button><button class="button" aria-pressed="false">Angle</button><button class="button" aria-pressed="false">ROI</button><button class="button" aria-pressed="false">Contrast</button><button class="button fit">Fit</button><button class="button">Clear</button></div>
+<div class="image"><svg viewBox="688 0 248 232"><rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    <line x1="740" y1="80" x2="790" y2="70"/><text x="745" y="70">42.1 mm</text><line x1="838" y1="130" x2="880" y2="150"/><text x="850" y="128">37.6 mm</text></svg></div>
+<div class="bar"><button class="button play">Play</button><button class="button">Previous</button><input type="range" value="36"><button class="button">Next</button><span class="window">W 1700 · L -200</span><span>Image 5 of 12</span></div>
+<div class="readout">Point at the image to see the position and value.</div></div>
+<aside class="analyze"><section style="margin:8px"><h2>1. Choose an AI model</h2><p class="muted">No AI model</p></section></aside></div><footer class="statusbar"><span>Loaded 12 images</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer><div class="veil"><div class="dialog"><div class="dialog-title"><h2>Unsaved measurements</h2><button>×</button></div><div class="dialog-body"><svg viewBox="0 0 42 42" aria-hidden="true"><path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412"/><path d="M21 14v13M21 32v2" stroke="#3b2f00" stroke-width="4" stroke-linecap="round"/></svg><p class="dialog-text">This study has 2 measurements. They are not saved and will be lost.</p></div><div class="dialog-actions"><button class="button focus">Cancel</button><button class="button">Discard and continue</button></div></div></div></div>
+</div><dl class="rules"><dt>When</dt><dd>Only with unsaved work of a local study or sample (APP-08). This is the existing question; "sign out" is what waits. With nothing unsaved, sign-out runs at once.</dd><dt>Focus and keys</dt><dd>"Cancel" has the focus. Esc is "Cancel": the user stays signed in and nothing changes. "Discard and continue" signs out.</dd><dt>Screen reader</dt><dd>As today: dialog "Unsaved measurements", its sentence, "Cancel, button".</dd><dt>Sent</dt><dd>Nothing until "Discard and continue".</dd><dt>Removed</dt><dd>Nothing until "Discard and continue".</dd></dl></div></section>
+<section><h2>5b. After sign-out</h2><div class="row2"><div class="shots"><div class="win" id="s5b" data-theme="light" role="img" aria-label="5b. After sign-out, light theme, 1440 by 900" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button focus">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Signed out. The institute's images were removed from this computer.</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+<div class="win w1024" id="s5b-1024" data-theme="light" role="img" aria-label="5b. After sign-out, light theme, 1024 by 700" inert><nav class="menubar"><button class="menu-title"><u>F</u>ile</button><button class="menu-title"><u>V</u>iew</button><button class="menu-title"><u>A</u>nalyze</button><button class="menu-title"><u>H</u>elp</button></nav><header class="topbar"><h1>Basira</h1><button class="button open">Open</button><span class="study">No study open</span><button class="button model">No AI model</button><button class="button">Tour</button><button class="button theme">Dark mode</button><button class="button focus">Sign in</button></header><main class="start"><div class="column">
+<section class="banner"><svg class="art" viewBox="530 0 590 250" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <g transform="rotate(-8 645 155)">
+        <rect x="545" y="40" width="200" height="240" rx="18" fill="#3a3f47" />
+        <ellipse cx="605" cy="155" rx="45" ry="90" fill="#15181d" />
+        <ellipse cx="690" cy="155" rx="45" ry="90" fill="#15181d" />
+        <path d="M647 45V260" stroke="#8b929c" stroke-width="20" stroke-dasharray="13 4" />
+        <g fill="none" stroke="#7b828c" stroke-width="5" opacity="0.55">
+          <path d="M640 62q-55-16-80 30M654 62q55-16 80 30"/><path d="M640 84q-55-16-80 30M654 84q55-16 80 30"/><path d="M640 106q-55-16-80 30M654 106q55-16 80 30"/><path d="M640 128q-55-16-80 30M654 128q55-16 80 30"/><path d="M640 150q-55-16-80 30M654 150q55-16 80 30"/><path d="M640 172q-55-16-80 30M654 172q55-16 80 30"/><path d="M640 194q-55-16-80 30M654 194q55-16 80 30"/>
+        </g>
+        <ellipse cx="668" cy="190" rx="34" ry="40" fill="#8b929c" opacity="0.6" />
+      </g>
+
+      <g transform="rotate(6 1015 140)">
+        <rect x="925" y="28" width="180" height="240" rx="18" fill="#050608" />
+        <ellipse cx="1012" cy="142" rx="68" ry="90" fill="#8a8d92" />
+        <ellipse cx="1012" cy="142" rx="60" ry="82" fill="#1b1d21" />
+        <ellipse cx="1012" cy="142" rx="56" ry="78" fill="#6d7076" />
+        <g fill="none" stroke="#b4b7bc" stroke-width="4" stroke-linecap="round">
+          <path d="M1012 66v34M1012 182v36" />
+          <path d="M985 90q-20 10-12 24t-14 24M1040 90q20 10 12 24t14 24" />
+          <path d="M975 165q18 4 12 20t10 20M1050 165q-18 4-12 20t-10 20" />
+        </g>
+        <path d="M1008 118q-20 8-12 26t-8 26q22-6 20-28zM1016 118q20 8 12 26t8 26q-22-6-20-28z" fill="#101216" />
+      </g>
+
+      <rect x="688" y="0" width="248" height="232" rx="20" fill="#050608" />
+      <ellipse cx="812" cy="108" rx="122" ry="96" fill="#9a9da2" />
+      <ellipse cx="812" cy="108" rx="106" ry="82" fill="#777b81" />
+      <path d="M800 46c-50-12-90 22-88 62s42 62 82 48c14-30-6-48 6-110zM824 46c50-12 90 22 88 62s-42 62-82 48c-14-30 6-48-6-110z" fill="#17191d" />
+      <g stroke="#777b81" stroke-width="2" fill="none">
+        <path d="M790 100l-40-12-20-20M750 88l-28 14M788 116l-34 20-8 14M834 100l40-12 20-20M874 88l28 14M836 116l34 20 8 14" />
+      </g>
+      <circle cx="812" cy="96" r="17" fill="#c4c7cb" />
+      <circle cx="798" cy="122" r="10" fill="#c4c7cb" />
+      <circle cx="812" cy="170" r="21" fill="#d6d9dc" />
+      <circle cx="812" cy="170" r="7" fill="#55585e" />
+      <path d="M690 206q122 34 244 0" stroke="#8a8d92" stroke-width="3" fill="none" />
+    </svg><h2>Start by opening a study</h2>
+<p>Look at scans and measure them, then have an AI model describe them for learning. First time? A short guided tour walks you through with a synthetic sample study.</p>
+<div><button class="primary">Take the guided tour</button><button class="secondary">Open the sample study</button></div></section>
+<h3>Start</h3><div class="cards">
+<button class="card"><strong>Open a folder</strong><span>Reads the folder and its subfolders.</span></button>
+<button class="card"><strong>Open a DICOMDIR</strong><span>The index file on CDs, DVDs and USB exports.</span></button>
+<button class="card"><strong>Try the sample studies</strong><span>Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.</span></button>
+<div class="card institute"><strong>Institute studies</strong><span>Sign in to search the institute's studies.</span><button class="primary">Sign in</button></div></div>
+<p class="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+<button class="link">Keyboard shortcuts</button>
+<p class="muted">Non-Diagnostic Viewer — For Educational &amp; Reference Use Only. This app is not a medical device and AI output is not a diagnosis.</p>
+</div></main><footer class="statusbar"><span>Signed out. The institute's images were removed from this computer.</span><span class="count">Observations: 0</span><strong>Non-Diagnostic Viewer — For Educational &amp; Reference Use Only</strong></footer></div>
+</div><dl class="rules"><dt>Layout</dt><dd>The start page, signed out. An open study is closed.</dd><dt>Focus and keys</dt><dd>Focus on the top bar "Sign in".</dd><dt>Screen reader</dt><dd>The status bar message is announced once.</dd><dt>Sent</dt><dd><strong>proposed</strong>: the main process asks the identity provider to end the session and revoke the tokens. Requests with the old session are refused (AUTH-03). If the identity provider cannot be reached, the local removal still happens.</dd><dt>Removed</dt><dd>Tokens, name and role, institute images in memory, the cache of institute images and its key. Settings, theme and the list of recent local folders stay.</dd></dl></div></section>
+<section><h2>6. Idle lock</h2><div class="row2"><div class="shots"><div class="win" id="s6" data-theme="light" role="img" aria-label="6. Idle lock, light theme, 1440 by 900" inert><div class="lock"><h2>Basira is locked</h2><p>You were away for 15 minutes. The institute's images were removed from this computer.</p><button class="primary focus">Sign in again</button><button class="link">Work on without signing in</button></div></div>
+<div class="win w1024" id="s6-1024" data-theme="light" role="img" aria-label="6. Idle lock, light theme, 1024 by 700" inert><div class="lock"><h2>Basira is locked</h2><p>You were away for 15 minutes. The institute's images were removed from this computer.</p><button class="primary focus">Sign in again</button><button class="link">Work on without signing in</button></div></div>
+</div><dl class="rules"><dt>When</dt><dd>Signed in, and no key or pointer use in Basira for 15 minutes (<strong>assumption</strong>). The lock does not wait for the unsaved question (APP-08).</dd><dt>Layout</dt><dd><strong>new</strong>: the whole window is covered, menu bar and status bar too. No study data is visible, also not in the window title. Open menus and dialogs are closed.</dd><dt>Focus and keys</dt><dd>"Sign in again" has the focus. Tab moves between the two buttons. Esc does nothing. Menus and shortcuts are off.</dd><dt>Screen reader</dt><dd>Alert dialog "Basira is locked", then the sentence, then "Sign in again, button".</dd><dt>Sent</dt><dd>The same as sign-out (5b). "Sign in again" opens the waiting dialog (screen 2) over the lock; <strong>proposed</strong>: the request asks for the password again (prompt=login). Cancel returns to the lock.</dd><dt>Removed</dt><dd>The same as sign-out (5b). "Work on without signing in" leads to the signed-out start page.</dd></dl></div></section>
+<section><h2>Open questions</h2><ul><li>Is sign-in needed to open local files, a DICOMDIR or the samples? We recommend: no.</li><li>How long is the idle time? 15 minutes is an assumption.</li><li>May "Work on without signing in" exist on the lock screen?</li><li>When the lock appears while a local study has unsaved measurements, are they kept or lost? Not decided; the drawing does not settle it.</li></ul></section>
+</main>
+</body>
+</html>
