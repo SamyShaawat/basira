@@ -1,8 +1,8 @@
 // The panel beside the viewer and "Test model", against the fake of ollama.ts.
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
-import { appDir, expect, launch, lowContrast, prepared } from './app'
-import { type Fake, hosts, installed, requests, test } from './ollama'
+import { appDir, expect, launch, lowContrast, prepared, resize } from './app'
+import { type Fake, hosts, installed, requests, test, end, finish } from './ollama'
 
 const HERE = 'Runs on this PC with Ollama. Images stay on this computer.'
 const TESTING = 'Testing the model... The first answer can take minutes while Ollama loads the model.'
@@ -21,7 +21,6 @@ const choice = (page: Page) => panel(page).getByLabel('Model', { exact: true })
 const link = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true })
 const test_ = (page: Page) => panel(page).locator('.links button').nth(1)
 const piece = (content: string) => ({ message: { role: 'assistant', content }, done: false })
-const end = (reason = 'stop') => ({ message: { content: '' }, done: true, done_reason: reason })
 
 const chooser = (page: Page) => panel(page).getByLabel('Provider')
 const top = (page: Page) => page.locator('.topbar .model')
@@ -42,33 +41,12 @@ async function begin(page: Page, fake: Fake) {
   await expect(test_(page)).toHaveText('Stop test')
 }
 
-/** Writes the last lines of the newest answer and ends it. */
-function finish(fake: Fake, ...lines: (object | string)[]) {
-  for (const line of lines) fake.say(line)
-  fake.chats.at(-1)!.end()
-}
-
-async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
-}
 
 test('shows the panel beside a study and asks Ollama nothing', async ({ page, fake }) => {
   await expect(page.getByRole('menubar')).toBeVisible()
   await expect(panel(page)).toHaveCount(0)
   await study(page)
   await expect(panel(page).getByRole('tab')).toHaveText(['Analyze', 'Observations', 'Chat', 'Summary'])
-  await expect(panel(page).getByRole('tab', { name: 'Summary' })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
   await expect(panel(page).getByRole('heading')).toHaveText([
     '1. Choose an AI model',
     '2. Choose what to analyze',
@@ -92,16 +70,17 @@ test('shows the panel beside a study and asks Ollama nothing', async ({ page, fa
   await expect(panel(page)).toContainText(
     'Educational use only. AI output can be wrong and is not a diagnosis.',
   )
-  // By the keyboard the greyed tabs are not reached, and the keys of the tabs move no image.
+  // The keyboard goes round all four tabs, and the keys of the tabs move no image.
   const tab = (name: string) => panel(page).getByRole('tab', { name })
   await tab('Analyze').focus()
   for (const [key, name] of [
     ['ArrowRight', 'Observations'],
     ['ArrowRight', 'Chat'],
+    ['ArrowRight', 'Summary'],
     ['ArrowRight', 'Analyze'],
-    ['ArrowLeft', 'Chat'],
+    ['ArrowLeft', 'Summary'],
     ['Home', 'Analyze'],
-    ['End', 'Chat'],
+    ['End', 'Summary'],
   ] as const) {
     await page.keyboard.press(key)
     await expect(tab(name)).toBeFocused()

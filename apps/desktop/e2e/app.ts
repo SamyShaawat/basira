@@ -82,6 +82,25 @@ export const test = base.extend<{
   },
 })
 
+/** The window's content at this size and zoom. */
+export async function resize(
+  app: ElectronApplication,
+  page: Page,
+  width: number,
+  height: number,
+  zoom = 1,
+) {
+  await app.evaluate(
+    ({ BrowserWindow }, [width, height, zoom]) => {
+      const window = BrowserWindow.getAllWindows()[0]!
+      window.setContentSize(width!, height!)
+      window.webContents.setZoomFactor(zoom!)
+    },
+    [width, height, zoom],
+  )
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
+}
+
 /** The native dialog cannot be driven: main's call to it is answered here. */
 export const choose = (app: ElectronApplication, path: string | null) =>
   app.evaluate(({ dialog }, path) => {

@@ -1,11 +1,11 @@
 // The chat about the open study with a model on this PC, against the fake of ollama.ts: what is
 // sent, what is shown, and how an answer ends.
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
-import { expect, lowContrast, openFolder, prepared, write } from './app'
-import { type Fake, requests, test } from './ollama'
+import { expect, lowContrast, openFolder, prepared, write, resize } from './app'
+import { type Body, type Fake, test, bodies, chat, end, finish, said } from './ollama'
 
 // Written out, so that a changed word fails here.
 const RULES =
@@ -63,18 +63,7 @@ async function study(page: Page, chosen = 'ollama') {
   await tab(page, 'Chat').click()
 }
 
-const said = (content: string) => ({ message: { role: 'assistant', content }, done: false })
-const end = (why = 'stop') => ({ message: { content: '' }, done: true, done_reason: why })
 
-/** Waits for the chat with this number, the first being 1. */
-const chat = async (fake: Fake, number: number) => {
-  await expect.poll(() => fake.chats.length, { timeout: 20_000 }).toBe(number)
-}
-/** Answers the newest chat and ends it. */
-function finish(fake: Fake, ...lines: (object | string)[]) {
-  for (const line of lines) fake.say(line)
-  fake.chats.at(-1)!.end()
-}
 /** Sends a question by the key. */
 async function ask(page: Page, text: string) {
   await field(page).fill(text)
@@ -89,27 +78,7 @@ async function exchange(page: Page, fake: Fake, number: number, text: string, re
   await expect(send(page)).toHaveText('Send')
 }
 
-type Body = {
-  model: string
-  messages: { role: string; content: string; images?: string[] }[]
-  stream: boolean
-  options: { num_predict: number }
-  think?: boolean
-}
-const bodies = (fake: Fake) => requests(fake, '/api/chat').map(({ body }) => JSON.parse(body) as Body)
 const sent = (fake: Fake) => bodies(fake).at(-1)!.messages
-
-async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
-}
 
 test('shows the tab as recorded, and asks Ollama nothing', async ({ page, fake }) => {
   await study(page)

@@ -7,16 +7,17 @@ import { catalogue } from '../core/local-models'
 import { providers, type Models } from '../core/providers'
 import type { Settings } from '../core/settings'
 import type { KeyTest, LocalTest } from '../shared/ipc'
+import { arrowed } from './arrowed'
 import { Chat, type ChatProps } from './Chat'
 import { unanswered } from './LocalModels'
 import { AnalysisProgress, Observations } from './Observations'
 import { cloudModels, results } from './Providers'
+import { SummaryProgress, SummaryTab, type SummaryTabProps } from './SummaryTab'
+import './summary.css'
 import type { Run } from './useAnalysis'
 
-/** The first three work; the last comes with its slice. */
 const tabs = ['Analyze', 'Observations', 'Chat', 'Summary'] as const
-const open = ['Analyze', 'Observations', 'Chat'] as const
-export type Tab = (typeof open)[number]
+export type Tab = (typeof tabs)[number]
 const HERE = 'Runs on this PC with Ollama. Images stay on this computer.'
 const TESTING = 'Testing the model... The first answer can take minutes while Ollama loads the model.'
 const STOPPED = 'The test was stopped.'
@@ -84,6 +85,8 @@ type Props = {
   onSettings: () => void
   onLocalModels: () => void
   chat: ChatProps
+  summary: SummaryTabProps
+  onStopSummary: () => void
 }
 
 export function AnalyzePanel(props: Props) {
@@ -92,6 +95,13 @@ export function AnalyzePanel(props: Props) {
   const { provider, local, depth } = settings
   const running = run?.state === 'running'
   const answering = props.chat.chat.running
+  const summarizing = props.summary.running
+  /** What holds Start analysis and Test model back. */
+  const writing = answering
+    ? 'An answer is being written in Chat.'
+    : summarizing
+      ? 'A summary is being written.'
+      : undefined
   const found = run?.observations.length
   const cloud =
     provider === 'ollama'
@@ -122,7 +132,7 @@ export function AnalyzePanel(props: Props) {
   )
 
   // One answer at a time on this PC; the key test of a cloud provider is not held up.
-  const held = !cloud && answering
+  const held = !cloud && !!writing
 
   async function testModel() {
     if (checking || running || held) return
@@ -154,13 +164,12 @@ export function AnalyzePanel(props: Props) {
   // A cloud provider's note keeps its sentence about study data under the result.
   const note = [outcome, cloud && about(cloud.provider.name)].filter(Boolean).join('\n') || about()
 
-  // The greyed tabs are not reached, and these keys move no image.
+  // These keys move no image.
   const onTabKey = (event: KeyboardEvent) => {
-    const at = open.indexOf(tab)
-    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: -1 }[event.key]
+    const to = arrowed(event.key, tabs.indexOf(tab), tabs.length)
     if (to === undefined) return
     event.preventDefault()
-    const next = open.at(to % open.length)!
+    const next = tabs[to]!
     onTab(next)
     document.getElementById(`ai-tab-${next}`)!.focus()
   }
@@ -170,29 +179,28 @@ export function AnalyzePanel(props: Props) {
   return (
     <aside className="analyze" aria-label="AI">
       {running && <AnalysisProgress run={run} onStop={props.onStop} />}
+      {summarizing && <SummaryProgress onStop={props.onStopSummary} />}
       <div role="tablist" aria-label="AI" onKeyDown={onTabKey}>
-        {tabs.map((title) => {
-          const enabled = (open as readonly string[]).includes(title)
-          return (
-            <button
-              key={title}
-              id={`ai-tab-${title}`}
-              type="button"
-              role="tab"
-              aria-selected={title === tab}
-              aria-disabled={!enabled}
-              aria-controls={title === tab ? 'ai-panel' : undefined}
-              tabIndex={title === tab ? 0 : -1}
-              onClick={() => enabled && onTab(title as Tab)}
-            >
-              {title === 'Observations' && found ? `Observations (${found})` : title}
-            </button>
-          )
-        })}
+        {tabs.map((title) => (
+          <button
+            key={title}
+            id={`ai-tab-${title}`}
+            type="button"
+            role="tab"
+            aria-selected={title === tab}
+            aria-controls={title === tab ? 'ai-panel' : undefined}
+            tabIndex={title === tab ? 0 : -1}
+            onClick={() => onTab(title)}
+          >
+            {title === 'Observations' && found ? `Observations (${found})` : title}
+          </button>
+        ))}
       </div>
       <div id="ai-panel" role="tabpanel" aria-labelledby={`ai-tab-${tab}`}>
         {tab === 'Observations' ? (
           <Observations run={run} onPick={onPick} />
+        ) : tab === 'Summary' ? (
+          <SummaryTab {...props.summary} />
         ) : tab === 'Chat' ? (
           <Chat
             {...props.chat}
@@ -200,8 +208,10 @@ export function AnalyzePanel(props: Props) {
             blocked={
               running
                 ? 'An analysis is running. Send works when it ends.'
-                : testing
-                  ? 'The model is being tested. Send works when the test ends.'
+                : summarizing
+                  ? 'A summary is being written. Send works when it ends.'
+                  : testing
+                    ? 'The model is being tested. Send works when the test ends.'
                   : undefined
             }
           />
@@ -338,7 +348,7 @@ export function AnalyzePanel(props: Props) {
                 {cloud
                   ? `No images will be sent to ${cloud.provider.name}. To analyze images, choose Ollama.`
                   : held
-                    ? 'An answer is being written in Chat. Start analysis and Test model work when it ends.'
+                    ? `${writing} Start analysis and Test model work when it ends.`
                     : `${images} will be sent to Ollama on this PC.`}
               </p>
             </section>

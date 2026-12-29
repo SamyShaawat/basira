@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { type Depth, depths, sample, type Scope } from '../core/analysis'
 import { catalogue } from '../core/local-models'
 import type { Settings } from '../core/settings'
+import { MAX_KEY_IMAGES } from '../core/summary'
 import type { LocalAnswer, Series, Study } from '../shared/ipc'
 import { unanswered } from './LocalModels'
 import { loadViewport, message } from './Viewer'
@@ -17,7 +18,12 @@ export type Target = {
   series?: string
   voi?: Voi
 }
-export type Observation = Target & { text: string; cut: boolean }
+export type Observation = Target & {
+  text: string
+  cut: boolean
+  /** The picture that was sent, kept for the export: of the first ones only. */
+  image?: Uint8Array
+}
 /** All that a run works with, held from its start. */
 export type Job = { images: Target[]; model: string; depth: Depth; tokens: number; context: string }
 
@@ -127,7 +133,10 @@ export function useAnalysis() {
       if (answer.state !== 'done' || !answer.text.trim())
         return end('failed', `${stopped} ${why(answer, model)}`)
       const { text, cut } = answer
-      change(({ observations }) => ({ observations: [...observations, { ...target, text, cut }] }))
+      change(({ observations }) => {
+        const kept = observations.length < MAX_KEY_IMAGES && { image }
+        return { observations: [...observations, { ...target, text, cut, ...kept }] }
+      })
     }
     end('done')
   }

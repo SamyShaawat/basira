@@ -3,8 +3,8 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { dicom, type Fields } from '../test/dicom'
-import { appDir, choose, expect, lowContrast, openFolder, prepared, write } from './app'
-import { type Fake, requests, test } from './ollama'
+import { appDir, choose, expect, lowContrast, openFolder, prepared, write, resize } from './app'
+import { type Fake, requests, test, bodies, chat, end, finish, said } from './ollama'
 
 // Written out, so that a changed word fails here.
 const RULES =
@@ -115,18 +115,7 @@ async function open(
   await provider(page).selectOption('ollama')
 }
 
-const said = (content: string) => ({ message: { role: 'assistant', content }, done: false })
-const end = (reason = 'stop') => ({ message: { content: '' }, done: true, done_reason: reason })
 
-/** Waits for the chat with this number, the first being 1. */
-const chat = async (fake: Fake, number: number) => {
-  await expect.poll(() => fake.chats.length, { timeout: 20_000 }).toBe(number)
-}
-/** Answers the newest chat and ends it. */
-function finish(fake: Fake, ...lines: object[]) {
-  for (const line of lines) fake.say(line)
-  fake.chats.at(-1)!.end()
-}
 /** Answers the chats from `from` to `to`, each with its number. */
 async function reply(fake: Fake, to: number, from = 1) {
   for (let i = from; i <= to; i++) {
@@ -135,13 +124,6 @@ async function reply(fake: Fake, to: number, from = 1) {
   }
 }
 
-type Body = {
-  model: string
-  messages: { role: string; content: string; images?: string[] }[]
-  options: { num_predict: number }
-  think?: boolean
-}
-const bodies = (fake: Fake) => requests(fake, '/api/chat').map(({ body }) => JSON.parse(body) as Body)
 
 type Picture = { width: number; height: number; grey: number[] }
 /** The pictures that were sent, decoded: the red of each pixel, row after row. */
@@ -169,18 +151,6 @@ const greys = async (app: ElectronApplication, fake: Fake) =>
 function near(found: number[], wanted: number[]) {
   expect(found).toHaveLength(wanted.length)
   found.forEach((value, i) => expect(Math.abs(value - wanted[i]!), `${found}`).toBeLessThanOrEqual(2))
-}
-
-async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
 }
 
 type Held = { held: (() => void)[]; read: number; made: number }
@@ -930,24 +900,23 @@ test('shows the observations as recorded, and the image of the one chosen', asyn
   await expect(imageNumber(page)).toHaveText('Image 1 of 3')
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false)
 
-  // The tabs by the keyboard: the greyed one is not reached, and no image moves.
+  // The tabs by the keyboard, around at the ends: no image moves.
   await page.keyboard.press('ArrowDown')
   await tab(page, /Observations/).focus()
   for (const [key, name] of [
     ['ArrowRight', 'Chat'],
+    ['ArrowRight', 'Summary'],
     ['ArrowRight', 'Analyze'],
+    ['ArrowLeft', 'Summary'],
     ['ArrowLeft', 'Chat'],
     ['ArrowLeft', 'Observations (5)'],
     ['Home', 'Analyze'],
-    ['End', 'Chat'],
+    ['End', 'Summary'],
   ] as const) {
     await page.keyboard.press(key)
     await expect(tab(page, name)).toBeFocused()
     await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
   }
-  await expect(tab(page, 'Summary')).toHaveAttribute('aria-disabled', 'true')
-  await tab(page, 'Summary').click({ force: true })
-  await expect(tab(page, 'Summary')).toHaveAttribute('aria-selected', 'false')
   await expect(imageNumber(page)).toHaveText('Image 2 of 3')
 })
 

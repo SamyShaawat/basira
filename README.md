@@ -45,7 +45,7 @@
 **Measure**
 
 - Distance, angle and oval region with mean, standard deviation and area.
-- Clear, undo and redo, and a question before measurements or observations are lost.
+- Clear, undo and redo, and a question before measurements, observations or a summary are lost.
 
 **Local AI**
 
@@ -53,6 +53,7 @@
 - A model on this PC describes one image, a quick sample, a series or a study, one image at a time.
 - Optional study context, progress and Stop. Each observation is marked unverified.
 - Chat with a model on this PC about the open study. The image on screen goes along only when you tick the box.
+- Summary of the observations and your measurements, to edit and export as PDF, Word, HTML or text, with a non-diagnostic notice on every page.
 - For education only. Tried only with a fake Ollama so far.
 
 **Settings**
@@ -69,8 +70,8 @@ The [user guide](docs/guide/user-guide.md) describes how each feature behaves.
 ## Privacy
 
 - Opened studies are not saved and do not leave this computer, so no study data goes to a cloud AI provider ([ADR 0019](docs/adr/0019-no-study-data-to-ai-providers.md)).
-- For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models, Test model, an analysis or the chat.
-- Rendered pictures, the context you type and your chat questions go to Ollama on this PC only, when you start an analysis or send a question. Nothing of a study goes to a cloud provider.
+- For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models, Test model, an analysis, a summary or the chat.
+- Rendered pictures, the context you type and your chat questions go to Ollama on this PC only, when you start an analysis or send a question; a summary sends the observations and measurements there. For now nothing of a study goes to a cloud provider.
 - The only requests to a cloud provider are the key test you start and the model list for a stored key. Each holds the key and nothing of a study.
 - When you download a model, Ollama fetches it from the internet.
 - Stored API keys are encrypted by the operating system. On Linux without a password manager, they are kept only until the application closes.
@@ -99,7 +100,7 @@ The first goal is every screen and feature of a recorded reference application, 
 | R4 Measurements on the image | In progress | Distance, angle and oval region |
 | R5 Settings | In progress | Providers, custom models, viewer and theme. Custom provider and administrator limits not built |
 | R6 AI analysis | In progress | Local model analysis with Stop; tried only with fake Ollama. AI series choice, auto-measurements not built |
-| R7 Chat and summary | In progress | Chat with a local model, tried only with fake Ollama. The summary is not built |
+| R7 Chat and summary | In progress | Chat and summary with a local model, export included; tried only with fake Ollama. Print preview not built |
 | R8 Tour and help | In progress | What's new and About and terms; guided tour and welcome dialog not built |
 | M1 Sign-in and study access | Planned | Institute identity, study search and audit |
 | M2 2D viewer | Planned | The rest of the institute 2D viewer |

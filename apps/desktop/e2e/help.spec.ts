@@ -65,11 +65,12 @@ test("What's new lists what works, with the notice, and Close, Esc and x close i
   const lines = await dialog.getByRole('listitem').allTextContents()
   expect(lines.length).toBeGreaterThan(5)
   expect(lines.length).toBeLessThanOrEqual(10)
-  // Series analysis and the chat work, and their text is marked. Summaries and the tour are not built.
+  // Series analysis, the chat and the summary work, and their text is marked. No tour is built.
   expect(lines.join(' ')).toContain('observations are unverified')
   expect(lines.join(' ')).toContain('only when you tick its box. Its answers are unverified')
-  expect(lines.join(' ')).toContain('observations or chat questions are lost')
-  expect(lines.join(' ')).not.toMatch(/summar|tour|soon|will/i)
+  expect(lines.join(' ')).toContain('observations, chat questions or a summary are lost')
+  expect(lines.join(' ')).toContain('into a summary with that model, edit it and export it')
+  expect(lines.join(' ')).not.toMatch(/tour|soon|will/i)
   await expect(dialog.getByText(NOTICE)).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused()
   // The text can be selected for copying.

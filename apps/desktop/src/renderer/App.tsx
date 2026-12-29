@@ -13,6 +13,7 @@ import { NOTICE } from './notice'
 import { cloudModels } from './Providers'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
+import { SummaryWindow } from './SummaryWindow'
 import { SeriesPanel } from './SeriesPanel'
 import { Settings } from './Settings'
 import { keep, settings } from './stored'
@@ -20,6 +21,7 @@ import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
 import { burned, targets, useAnalysis } from './useAnalysis'
 import { useChat } from './useChat'
+import { useSummary } from './useSummary'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
 import type { Voi } from './viewport'
 
@@ -56,6 +58,7 @@ export function App() {
   const { run } = analysis
   const running = run?.state === 'running'
   const chat = useChat()
+  const writer = useSummary()
   // What to analyze and the notes for it are not stored, and go with their study.
   const [scope, setScope] = useState<Scope>('sample')
   const [context, setContext] = useState('')
@@ -104,7 +107,8 @@ export function App() {
   const measured = Object.values(measurements).reduce((sum, history) => sum + history.now.length, 0)
   const observed = run?.observations.length ?? 0
   const questions = chat.exchanges.length
-  const unsaved = measured > 0 || observed > 0 || running || questions > 0
+  const summary = !!writer.summary && !writer.summary.exported
+  const unsaved = measured > 0 || observed > 0 || running || questions > 0 || summary
   /** What waits for the answer to the question about them. */
   const [asked, setAsked] = useState<() => void>()
   // A read that was running has replaced the study: nothing is left to ask about.
@@ -195,6 +199,7 @@ export function App() {
   function resetAnalysis() {
     analysis.reset()
     chat.reset()
+    writer.reset()
     setScope('sample')
     setContext('')
     setShowContext(false)
@@ -205,11 +210,41 @@ export function App() {
   useEffect(() => {
     analysis.seen()
     chat.seen()
+    writer.seen()
   }, [selected])
 
   /** Images go to a model on this PC only (ADR 0019), from the viewer, one run at a time. */
   const canAnalyze =
-    !!series && !onStart && saved.provider === 'ollama' && !running && !chat.running
+    !!series &&
+    !onStart &&
+    saved.provider === 'ollama' &&
+    !running &&
+    !chat.running &&
+    !writer.running
+
+  /** Why the notes of an analysis cannot go to a model now (ADR 0019 for the provider). */
+  const noSummary = !observed
+    ? 'Analyze at least one image first.'
+    : cloud
+      ? `Nothing will be sent to ${chosen!.provider.name}. To create a summary, choose Ollama.`
+      : running
+        ? 'An analysis is running. Create summary works when it ends.'
+        : chat.running
+          ? 'An answer is being written in Chat. Create summary works when it ends.'
+          : undefined
+  const canSummarize = !!series && !onStart && !noSummary && !writer.running
+
+  function createSummary() {
+    setTab('Summary')
+    chat.seen()
+    void writer.create({
+      observations: run!.observations,
+      series: studies.flatMap((one) => one.series),
+      measurements,
+      settings: saved,
+      context,
+    })
+  }
 
   function analyze(chosen: Scope) {
     setScope(chosen)
@@ -221,6 +256,7 @@ export function App() {
     )
     setTab('Observations')
     chat.seen()
+    writer.seen()
     const { local: model, depth, tokens } = saved
     void analysis.start({ images, model, depth, tokens, context })
   }
@@ -232,6 +268,7 @@ export function App() {
     const { index, voi } = screen.current
     const { local: model, depth, tokens } = saved
     const image = chat.picture ? { instance: series.instances[index]!, voi } : undefined
+    writer.seen()
     void chat.send({ question: chat.draft.trim(), model, depth, tokens, image })
   }
 
@@ -330,7 +367,11 @@ export function App() {
         label: 'Add study context...',
         run: series && !onStart ? () => setShowContext(true) : undefined,
       },
-      { label: 'Create summary', keys: 'Ctrl+Shift+S' },
+      {
+        label: 'Create summary',
+        keys: 'Ctrl+Shift+S',
+        run: canSummarize ? createSummary : undefined,
+      },
     ],
     Help: [
       { label: 'Interactive tour', keys: 'F1' },
@@ -507,6 +548,18 @@ export function App() {
             run={run}
             onPick={pick}
             chat={{ chat, burned: !!series.burned, onSend: sendQuestion }}
+            summary={{
+              hint: noSummary,
+              running: writer.running,
+              exists: !!writer.summary,
+              error: writer.error,
+              onCreate: createSummary,
+              onOpen: writer.open,
+            }}
+            onStopSummary={() => {
+              writer.stop()
+              document.getElementById(`ai-tab-${tab}`)!.focus()
+            }}
           />
         </div>
       ) : (
@@ -562,12 +615,21 @@ export function App() {
           onClose={() => setShowContext(false)}
         />
       )}
+      {writer.shown && writer.summary && (
+        <SummaryWindow
+          summary={writer.summary}
+          onEdit={writer.edit}
+          onSaved={writer.saved}
+          onClose={writer.close}
+        />
+      )}
       {asked && (
         <Unsaved
           measurements={measured}
           observations={observed}
           running={running}
           questions={questions}
+          summary={summary}
           onCancel={() => setAsked(undefined)}
           onDiscard={() => {
             setAsked(undefined)
@@ -581,17 +643,19 @@ export function App() {
             ? reading === 'samples'
               ? 'Preparing the sample studies'
               : `Reading files: ${reading}`
-            : chat.running
-              ? 'AI responding...'
-              : chat.told
+            : writer.running
+              ? 'Generating summary...'
+              : writer.told || (chat.told && !chat.running)
                 ? 'Ready'
-                : series
-                  ? run?.told
-                    ? running
-                      ? `${observed} of ${run.total} images processed`
-                      : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
-                    : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
-                  : 'Ready'}
+                : chat.running
+                  ? 'AI responding...'
+                  : series
+                    ? run?.told
+                      ? running
+                        ? `${observed} of ${run.total} images processed`
+                        : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
+                      : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
+                    : 'Ready'}
         </span>
         <span className="count">Observations: {observed}</span>
         <strong>{NOTICE}</strong>
