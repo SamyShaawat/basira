@@ -2,13 +2,17 @@ import logging
 from importlib.metadata import version
 
 import pytest
+from fastapi import Depends
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from orchestrator.app import create_app
+from orchestrator.auth import public
 from orchestrator.settings import Settings
 
-SETTINGS = Settings(scope_signing_key=SecretStr("k" * 32))
+SETTINGS = Settings(
+    scope_signing_key=SecretStr("k" * 32), issuer="https://issuer.invalid", audience="api"
+)
 
 
 def test_health_returns_status_and_version_only() -> None:
@@ -35,7 +39,7 @@ def test_unknown_error_gives_generic_body_and_message_is_not_logged(
 ) -> None:
     app = create_app(SETTINGS)
 
-    @app.get("/boom")
+    @app.get("/boom", dependencies=[Depends(public)])
     async def boom(value: str) -> None:
         raise RuntimeError(f"failed for {value}")
 

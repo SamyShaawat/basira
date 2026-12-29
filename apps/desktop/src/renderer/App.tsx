@@ -4,15 +4,17 @@ import { catalogue } from '../core/local-models'
 import type { Models, ProviderId } from '../core/providers'
 import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
-import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
+import { about, AnalyzePanel, cloudRefusal, type Tab } from './AnalyzePanel'
 import {
   AnalyzeQuestion,
   Message,
+  ProviderConfiguration,
   Progress,
   StudyContext,
   Unsaved,
   type Notice,
 } from './Dialog'
+import { Help, type HelpPage } from './Help'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
@@ -39,6 +41,8 @@ export function App() {
   const [saved, setSaved] = useState(settings)
   const [showSettings, setShowSettings] = useState(false)
   const [showLocal, setShowLocal] = useState(false)
+  /** Why the analysis that was asked for did not start, while the dialog says so. */
+  const [refused, setRefused] = useState<string>()
   const [open, setOpen] = useState<Open>(null)
   // The one tab stop of the menu bar.
   const [current, setCurrent] = useState(0)
@@ -51,6 +55,7 @@ export function App() {
   const [sample, setSample] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
   const [showKeys, setShowKeys] = useState(false)
+  const [help, setHelp] = useState<HelpPage>()
   // Kept while a study is open, also on the start page.
   const [tool, setTool] = useState<Tool>('Select')
   // In memory only, and gone with their study.
@@ -98,6 +103,8 @@ export function App() {
     : (keys && !keys.includes(chosen.provider.id) ? 'Needs key · ' : '') + chosen.name
   // As the recorded tooltip is built: the provider, the panel's note, what a click does.
   const modelTip = `${chosen?.provider.name ?? 'Ollama'}: ${about(chosen?.provider.name)} Click to change the model.`
+  const refusal =
+    chosen && cloudRefusal(chosen.provider.name, !keys || keys.includes(chosen.provider.id))
 
   /** Stored at once: the panel and Local models have no Save. */
   function choose(change: Partial<Values>) {
@@ -216,9 +223,8 @@ export function App() {
     chat.seen()
   }, [selected])
 
-  /** Images go to a model on this PC only (ADR 0019), from the viewer, one run at a time. */
-  const canAnalyze =
-    !!series && !onStart && saved.provider === 'ollama' && !running && !chat.running
+  /** From the viewer, one run at a time. */
+  const canAnalyze = !!series && !onStart && !running && !chat.running
 
   /** "Use content-aware scoring" counts for the quick sample of representative slices only. */
   const skips = (chosen: Scope) => chosen === 'sample' && saved.sample && saved.score
@@ -229,11 +235,17 @@ export function App() {
     offer &&
     canAnalyze &&
     !toImage &&
-    !(notice || showKeys || showLocal || showSettings)
+    !refusal &&
+    !(notice || showKeys || help || showLocal || refused || showSettings)
 
+  /** True if a run started: with a cloud provider nothing is sent, and a dialog says why. */
   function analyze(chosen: Scope) {
     setScope(chosen)
-    if (!canAnalyze) return
+    if (!canAnalyze) return false
+    if (refusal) {
+      setRefused(refusal)
+      return false
+    }
     const { index, voi } = screen.current
     const onScreen = new Set(series.instances)
     const images = targets(chosen, study!, series, index, saved).map((target) =>
@@ -244,6 +256,7 @@ export function App() {
     const { local: model, depth, tokens, delay } = saved
     const threshold = skips(chosen) ? saved.threshold : undefined
     void analysis.start({ images, model, depth, tokens, context, delay, threshold })
+    return true
   }
 
   /** The typed question, and the image on the screen if its box is ticked. */
@@ -356,11 +369,11 @@ export function App() {
     Help: [
       { label: 'Interactive tour', keys: 'F1' },
       { label: 'Welcome and tutorial...' },
-      { label: "What's new" },
+      { label: "What's new", run: () => setHelp('new') },
       { label: 'Open sample study', run: openSamples },
       { label: 'Keyboard shortcuts', keys: 'Ctrl+/', run: openShortcuts },
       '-',
-      { label: 'About and terms' },
+      { label: 'About and terms', run: () => setHelp('about') },
     ],
   }
   const names = Object.keys(menus)
@@ -518,9 +531,8 @@ export function App() {
             noted={!!context}
             onContext={() => setShowContext(true)}
             onStart={() => {
-              analyze(scope)
               // The button goes away with its tab.
-              document.getElementById('ai-tab-Observations')!.focus()
+              if (analyze(scope)) document.getElementById('ai-tab-Observations')!.focus()
             }}
             onStop={() => {
               analysis.stop()
@@ -551,6 +563,7 @@ export function App() {
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
       {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
+      {help && <Help page={help} onClose={() => setHelp(undefined)} />}
       {showLocal && (
         <LocalModels
           onUse={(name) => {
@@ -560,6 +573,7 @@ export function App() {
           onClose={() => setShowLocal(false)}
         />
       )}
+      {refused && <ProviderConfiguration text={refused} onClose={() => setRefused(undefined)} />}
       {showSettings && (
         <Settings
           settings={saved}

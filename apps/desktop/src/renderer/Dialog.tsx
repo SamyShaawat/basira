@@ -166,6 +166,26 @@ export function Unsaved(props: UnsavedProps) {
   )
 }
 
+/** Why an analysis with the chosen cloud provider did not start. */
+export function ProviderConfiguration({ text, onClose }: { text: string; onClose: () => void }) {
+  return (
+    <Dialog
+      title="Provider Configuration"
+      onClose={onClose}
+      actions={
+        <button type="button" className="button" onClick={onClose}>
+          OK
+        </button>
+      }
+    >
+      <div className="dialog-body">
+        <Warning />
+        <p className="dialog-text">{text}</p>
+      </div>
+    </Dialog>
+  )
+}
+
 type ContextProps = { context: string; onSave: (context: string) => void; onClose: () => void }
 
 /** The notes that go with an analysis. Blank text removes them. */

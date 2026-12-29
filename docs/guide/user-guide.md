@@ -63,7 +63,8 @@ Study data is sent to a model only when you start an [analysis](#analysis) or se
 - Cloud providers are OpenAI, Gemini, Claude and OpenRouter. For each you can set a default model and an API key.
 - Basira uses the newest version of the chosen model that the provider lists for your key. New model families are offered.
 - You can test a key in Settings. For a cloud provider, Test model also only tests the stored key.
-- A cloud provider can be selected, but no analysis, chat or summary runs with it.
+- A cloud provider can be selected, but no analysis, chat or summary runs with it, and nothing of a study is sent to it.
+- Starting an analysis with one opens "Provider Configuration". Without a stored key it asks you to configure the key in Settings. With a key it says that analysis with that provider is not built yet, and to choose Ollama.
 
 ## Analysis
 
@@ -96,7 +97,7 @@ No answer is longer than Max tokens, and no picture is enlarged.
 - **Auto-analyze on open:** off by default. With it on and Ollama chosen, Basira asks "Analyze this study?" after a study is opened, with the number of images and the model. Nothing is sent unless you choose Start analysis. There is no question with a cloud provider.
 - **Delay between slides:** a pause of this length (500 ms by default) between two images. Stop ends it at once. A change applies from the next run.
 - **Run:** progress is shown with Stop (Ctrl+.). The run goes on while you look at the start page or another series. A new run replaces the earlier observations.
-- **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why.
+- **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why. When the model could not be used, for example because Ollama does not answer or the model is not installed, the tab also has a Local models button.
 - **Observations:** each is marked unverified. Choosing one shows its full text and its image.
 - **Text in the pictures:** text drawn into an image, such as a name, is part of the picture that is sent. A note warns before Start when the images may hold such text.
 - **Lost with the study:** observations, study context and a running analysis. Basira asks before observations or a running analysis would be discarded.
@@ -117,6 +118,13 @@ Open Settings with Ctrl+, (comma). Settings are kept over a restart. Nothing cha
 The sample numbers, content-aware scoring and its threshold can be changed only while "Use representative slices" is ticked. They keep their values.
 
 The "Show metadata overlay" box is kept as recorded. Nothing is drawn over the image, on or off.
+
+## Help
+
+- **What's new** lists what works today.
+- **About and terms** has the tabs Terms, Disclaimer, Privacy, Report an issue and About, with the version. The arrow keys, Home and End move between them.
+- The texts are a draft that the owner has not approved. There is no contact address yet: your institute gives one.
+- Both show the non-diagnostic notice. Nothing in them opens a browser.
 
 ## Menus and keys
 
@@ -191,7 +199,7 @@ The Chat tab asks a model on this PC about what you are viewing. This is for edu
 - Letting AI choose the series, and auto-measurements.
 - A summary to edit and export.
 - A custom provider and administrator limits.
-- The guided tour and help screens.
+- The guided tour and the welcome dialog.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
 

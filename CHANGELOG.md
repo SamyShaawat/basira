@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- With a cloud provider selected, which is the default, the Analyze commands, Ctrl+Enter and "Start analysis" looked as if they were not built. They now stay active, as in the original, and say why nothing starts: without a key, to configure it in Settings; with a key, that analysis with that provider is not built yet. Nothing is sent to the provider.
+- An analysis that failed because the model on this PC could not be used now has a Local models button beside the reason.
 - After a click on the image and a key press, an amber focus ring appeared around the image.
 - On GNOME the window could lose its icon after `pnpm dev` had last run from a folder that was since deleted.
 - The desktop window could stay hidden on a machine without a GPU.
@@ -38,6 +40,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - The Analysis settings take effect: "Auto-analyze on open" asks before anything is sent, "Delay between slides" pauses between two images, and "Use content-aware scoring" leaves empty-looking images of a quick sample out. The sample fields are greyed while "Use representative slices" is off. Slides per batch and AI auto-measurements have no effect yet, and the tab says so.
+- Server sign-in and roles: the orchestrator accepts only access tokens of the configured identity provider and audience, lets each route be used by the roles it names (clinician, administrator, auditor), and has `GET /me` and `POST /session/end`. It now needs `ORCHESTRATOR_ISSUER` and `ORCHESTRATOR_AUDIENCE` to start. The test stack has a sign-in client and four synthetic users. The application cannot sign in yet.
+- Help > "What's new" lists what works today, and Help > "About and terms" has Terms, Disclaimer, Privacy, Report an issue and About, with the version. The texts are a draft that the owner has not approved.
 - The Chat tab: questions about the open study to a model on this PC. The answer shows as it is written, is marked unverified and can be stopped; Clear empties the conversation. The image on the screen goes with a question only when "Include the image on screen" is ticked. Nothing else of the study is sent, and nothing goes to a cloud provider. The question before unsaved work is lost now counts chat questions.
 - Series analysis with a model on this PC: the Depth row (Fast, Balanced, Deep), the card "2. Choose what to analyze" (this image, a quick sample, every image, every series), optional study context, the Analyze menu with Ctrl+Enter and Ctrl+., progress with Stop, and the Observations tab with each image's text, marked unverified. Only the rendered pictures, a fixed prompt and the typed context go to Ollama at 127.0.0.1; no study data goes to a cloud provider. A note warns before pictures that may hold text drawn into them. The question before unsaved work is lost now covers observations and a running analysis, and is titled "Unsaved work".
 - Sign-in wireframes (M1-1), approved by the owner on 2026-12-29: [docs/wireframes/M1-1-sign-in](docs/wireframes/M1-1-sign-in/README.md). No change to the application.
