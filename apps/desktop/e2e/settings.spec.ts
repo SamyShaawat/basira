@@ -930,7 +930,7 @@ async function expectShown(
       const found = await colour(app, page, canvas(place, x, SIZE / 2), [grey, grey, grey])
       for (const channel of found) expect(Math.abs(channel - grey), `half ${i}`).toBeLessThanOrEqual(2)
     }
-  }).toPass({ timeout: 5000 })
+  }).toPass()
 }
 
 /** The greys of the two halves of a row's thumbnail. */
@@ -949,7 +949,7 @@ async function expectThumbnail(page: Page, row: number, wanted: number[]) {
         return [w / 4, (w * 3) / 4].map((x) => context.getImageData(x, h / 2, 1, 1).data[0]!)
       }, undefined, { timeout: 1000 })
     found.forEach((grey, i) => expect(Math.abs(grey - wanted[i]!), `half ${i}`).toBeLessThanOrEqual(2))
-  }).toPass({ timeout: 10_000 })
+  }).toPass()
 }
 
 test('gives a CT image without a usable window the default one, also its thumbnail', async ({

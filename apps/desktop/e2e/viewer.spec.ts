@@ -129,7 +129,7 @@ async function expectImage(
     expect(Math.abs(found.ratio / ratio - 1)).toBeLessThan(0.02)
     expect(found.offCentre).toBeLessThanOrEqual(3)
     expect(found.spare).toBeLessThanOrEqual(4)
-  }).toPass({ timeout: 5000 })
+  }).toPass()
 }
 
 /** Nothing of any image is on the screen. */
@@ -595,7 +595,7 @@ test('shows every series of the sample study, the axial chest first', async ({ a
     expect(alike(taken, first)).toBeGreaterThan(0.99)
     // The check tells the images apart: the second one is not the one shown.
     expect(alike(taken, sampled('ct-1-2-02.dcm', taken))).toBeLessThan(0.97)
-  }).toPass({ timeout: 10_000 })
+  }).toPass()
 
   for (const [row, window] of [
     [0, 'W 4096 · L 1024'],
@@ -609,7 +609,7 @@ test('shows every series of the sample study, the axial chest first', async ({ a
     await expect(async () => {
       const { width, height } = bounds(await shot(app, page))
       expect(Math.min(width, height)).toBeGreaterThan(200)
-    }).toPass({ timeout: 5000 })
+    }).toPass()
   }
 })
 
@@ -762,7 +762,7 @@ test('moves through the sample CT, whose images all differ', async ({ app, page 
       const taken = await shot(app, page)
       expect(alike(taken, sampled(file(n), taken))).toBeGreaterThan(0.99)
       expect(alike(taken, sampled(file(n === 1 ? 2 : n - 1), taken))).toBeLessThan(0.97)
-    }).toPass({ timeout: 10_000 })
+    }).toPass()
   }
   await at(1)
   await page.keyboard.press('End')
@@ -1264,7 +1264,7 @@ test('gives the image the keys when the sample study is opened from a menu', asy
     await expect(async () => {
       const taken = await shot(app, page)
       expect(alike(taken, sampled('ct-1-2-02.dcm', taken))).toBeGreaterThan(0.99)
-    }).toPass({ timeout: 10_000 })
+    }).toPass()
   }
 })
 
