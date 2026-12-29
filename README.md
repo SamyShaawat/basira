@@ -34,6 +34,7 @@
 
 - Open a folder, a DICOMDIR, dropped files or the built-in synthetic sample studies.
 - Progress with Cancel, a list of skipped files, and the folders and discs of the session under Open recent.
+- A guided tour of the main screen in nine steps, from the Tour button, Help, F1 or the start page.
 
 **View**
 
@@ -100,7 +101,7 @@ The first goal is every screen and feature of a recorded reference application, 
 | R5 Settings | In progress | Providers, custom models, viewer and theme. Custom provider and administrator limits not built |
 | R6 AI analysis | In progress | Local model analysis with Stop; tried only with fake Ollama. AI series choice, auto-measurements not built |
 | R7 Chat and summary | In progress | Chat with a local model, tried only with fake Ollama. The summary is not built |
-| R8 Tour and help | In progress | What's new and About and terms; guided tour and welcome dialog not built |
+| R8 Tour and help | In progress | Guided tour, What's new and About and terms; welcome dialog not built |
 | M1 Sign-in and study access | In progress | The server checks sign-in and roles; the application cannot sign in yet. Study search and audit not built |
 | M2 2D viewer | Planned | The rest of the institute 2D viewer |
 | M3 Measurements | Planned | Saved measurements, list and export |

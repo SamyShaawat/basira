@@ -15,6 +15,16 @@ This guide describes what works today. To start the application, see [Quick star
 - The studies and series are listed. Each series has a thumbnail of its middle image.
 - Close study (Ctrl+W) closes it. The start page offers a way back while a study is open.
 
+## Guided tour
+
+The tour shows the main screen in nine steps. Start it with the Tour button, Help > Interactive tour, F1, or "Take the guided tour" on the start page. With no study open it opens the sample studies first; with a study open it runs over that study.
+
+- The window is dimmed and the control of the step stays bright, with its explanation beside it.
+- While the tour is open the chat keeps what is typed and sends nothing; an answer that is being written goes on.
+- Next and Back (or Right and Left) move through the steps. Skip tour, Close on the last step, or Esc ends it, and so does Finish.
+- Nothing else can be used while it runs. It changes no study data and sends nothing. The tool, image and tab are afterwards as they were.
+- F1 does nothing while a dialog is open or a study is being opened.
+
 ## Viewing
 
 - Each image is shown with its file's own window.
@@ -141,6 +151,7 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 | 1 to 5 | CT presets |
 | Ctrl+, | Settings |
 | Ctrl+Shift+L | Light or dark theme |
+| F1 | Guided tour |
 | Ctrl+/ | Keyboard shortcuts |
 | Ctrl+Q | Exit |
 
@@ -193,7 +204,7 @@ The Chat tab asks a model on this PC about what you are viewing. This is for edu
 - Letting AI choose the series, auto-measurements and analysis as soon as a study opens.
 - A summary to edit and export.
 - A custom provider and administrator limits.
-- The guided tour and the welcome dialog.
+- The welcome dialog.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
 
