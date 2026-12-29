@@ -60,6 +60,7 @@ The tour shows the main screen in nine steps. Start it with the Tour button, Hel
 - Choose the provider Ollama. Ollama runs on this PC and you install it yourself.
 - The Local models window shows whether Ollama runs and what is installed.
 - It downloads one of twelve listed models, with progress and cancel.
+- The Model lists show those twelve and every other installed model. Ollama is asked for them when a list gets the focus.
 - A model is chosen after a check that it runs on this PC and reads images. Ollama's cloud models are refused.
 - Ollama fetches a download from the internet. No study data is sent with it.
 - **Test model** sends one short message with nothing of the study. The reply appears as it is written, and you can stop it.
@@ -71,7 +72,7 @@ Study data is sent to a model only when you start an [analysis](#analysis) or se
 - The panel beside an open study chooses the provider, model and depth, and what to analyze.
 - The button in the top bar names the model and opens Settings.
 - Cloud providers are OpenAI, Gemini, Claude and OpenRouter. For each you can set a default model and an API key.
-- Basira uses the newest version of the chosen model that the provider lists for your key. New model families are offered.
+- The Model list has groups. **Always the newest** follows the newest version of a model that the provider lists for your key; its first entry is the recommended one and the default. **All versions** holds single models that stay as you chose them, also without a key. **Also offered by** holds what else your key's list has: new families, older versions and previews.
 - You can test a key in Settings. For a cloud provider, Test model also only tests the stored key.
 - A cloud provider can be selected, but no analysis, chat or summary runs with it, and nothing of a study is sent to it.
 - Starting an analysis with one opens "Provider Configuration". Without a stored key it asks you to configure the key in Settings. With a key it says that analysis with that provider is not built yet, and to choose Ollama.
@@ -190,7 +191,7 @@ The Chat tab asks a model on this PC about what you are viewing. This is for edu
 ## What leaves this computer
 
 - Nothing you open is saved, and nothing of it leaves this computer.
-- Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, Test model, an analysis or the chat.
+- Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, a list of local models, Test model, an analysis or the chat.
 - An analysis sends Ollama the rendered pictures, a fixed request for a description and the context you typed. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
 - A chat question sends Ollama your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
 - No study data goes to a cloud provider.

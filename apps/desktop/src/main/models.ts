@@ -1,7 +1,7 @@
 // The newest version of each model line, from the list the provider gives for the stored key.
 // What a provider sends is not trusted: only ids that match our own patterns are kept.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { newest, otherLines, providerIds, providers, type Models, type ProviderId } from '../core/providers'
+import { newest, otherModels, providerIds, providers, type Models, type ProviderId } from '../core/providers'
 import { ask, type Fetch } from './key-test'
 
 /** One page of a list. The largest, OpenRouter's public one, was 1 MB on 2026-12-27. */
@@ -107,7 +107,7 @@ export async function json(response: Response): Promise<unknown> {
 
 type Entry = {
   at: number
-  /** Our lines, and the other families of the last good list. */
+  /** Our lines, and what else the last good list held. */
   models: Record<string, string>
   others: Record<string, string>
 }
@@ -136,7 +136,7 @@ export function modelStore(
           return typeof id === 'string' && line.pattern.test(id) ? [[line.id, id]] : []
         })
         const listed = field(entry, 'others')
-        const others = otherLines(
+        const others = otherModels(
           provider.id,
           Array.isArray(listed) ? listed.filter((id) => typeof id === 'string') : [],
         )
@@ -166,12 +166,12 @@ export function modelStore(
       }
       const entries = read()
       const { models } = entries[id]
-      // A line of ours that the list does not have keeps what it had; other families are the list's.
+      // A line of ours that the list does not have keeps what it had; the rest is the list's.
       for (const line of providers.find((provider) => provider.id === id)!.models) {
         const found = newest(line, ids)
         if (found) models[line.id] = found
       }
-      entries[id] = { at: Date.now(), models, others: otherLines(id, ids) }
+      entries[id] = { at: Date.now(), models, others: otherModels(id, ids) }
       const stored = providerIds.map((id) => {
         const { at, models, others } = entries[id]
         return [id, { at, models, others: Object.values(others) }]
