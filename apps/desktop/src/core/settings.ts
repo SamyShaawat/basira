@@ -35,7 +35,8 @@ export type Settings = {
   custom: Custom[]
   /** How much each image of an analysis is looked at. */
   depth: Depth
-  /** The Analysis and Summary tabs. An analysis takes the sample and the tokens; the rest waits. */
+  /** The Analysis and Summary tabs. An analysis takes all of them but `measure` and `batch`, which
+   * have no effect yet; the rest waits. */
   auto: boolean
   measure: boolean
   sample: boolean

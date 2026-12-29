@@ -203,6 +203,50 @@ export function StudyContext({ context, onSave, onClose }: ContextProps) {
   )
 }
 
+/** Text drawn into an image goes out with its picture. */
+export const BurnedIn = () => (
+  <p className="burned">
+    These images may have text drawn into them, such as a name. It is part of the picture that is
+    sent.
+  </p>
+)
+
+type QuestionProps = {
+  /** The images that go, as words: "6 images". */
+  images: string
+  model: string
+  burned: boolean
+  onClose: () => void
+  onStart: () => void
+}
+
+/** Asked after an open with "Auto-analyze on open". Nothing is sent before the yes. */
+export function AnalyzeQuestion({ images, model, burned, onClose, onStart }: QuestionProps) {
+  return (
+    <Dialog
+      title="Analyze this study?"
+      onClose={onClose}
+      actions={
+        <>
+          <button type="button" className="button" onClick={onClose}>
+            Not now
+          </button>
+          <button type="button" className="button" onClick={onStart}>
+            Start analysis
+          </button>
+        </>
+      }
+    >
+      <div className="context">
+        <p>
+          {images} of this series will be sent to {model} on this PC.
+        </p>
+        {burned && <BurnedIn />}
+      </div>
+    </Dialog>
+  )
+}
+
 export function Message({ notice, onClose }: { notice: Notice; onClose: () => void }) {
   const [title, text] = words(notice)
   const skipped = notice.state === 'done' ? notice.skipped : []

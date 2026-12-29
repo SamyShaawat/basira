@@ -63,6 +63,17 @@ export function sample(count: number, settings: Settings): number[] {
   ]
 }
 
+/**
+ * How much of a picture is not background: the share of its pixels, given as RGBA bytes, that are
+ * brighter than 8 % of white. This is our own simple rule; the original's is not known.
+ */
+export function contentScore(rgba: ArrayLike<number>): number {
+  let bright = 0
+  for (let i = 0; i < rgba.length; i += 4)
+    if ((rgba[i]! + rgba[i + 1]! + rgba[i + 2]!) / 3 > 0.08 * 255) bright++
+  return bright / (rgba.length / 4)
+}
+
 export const MAX_CONTEXT = 4000
 /** The bytes of one picture, at most. */
 export const MAX_PICTURE = 8 * 1024 * 1024

@@ -7,6 +7,7 @@ import { catalogue } from '../core/local-models'
 import { providers, type Models } from '../core/providers'
 import type { Settings } from '../core/settings'
 import type { KeyTest, LocalTest } from '../shared/ipc'
+import { BurnedIn } from './Dialog'
 import { unanswered } from './LocalModels'
 import { AnalysisProgress, Observations } from './Observations'
 import { cloudModels, results } from './Providers'
@@ -66,6 +67,8 @@ type Props = {
   onScope: (scope: Scope) => void
   /** How many images the choice sends. */
   count: number
+  /** Images of the choice that look empty are left out. */
+  upTo: boolean
   /** A picture of the choice may have text drawn into it. */
   burned: boolean
   /** Study context was added. */
@@ -86,7 +89,8 @@ type Props = {
 
 export function AnalyzePanel(props: Props) {
   const { settings, onChoice, models, onModels, hasKey, onSettings, onLocalModels } = props
-  const { tab, onTab, scope, onScope, count, burned, noted, onContext, run, onPick } = props
+  const { tab, onTab, scope, onScope, count, upTo, burned } = props
+  const { noted, onContext, run, onPick } = props
   const { provider, local, depth } = settings
   const running = run?.state === 'running'
   const found = run?.observations.length
@@ -297,12 +301,7 @@ export function AnalyzePanel(props: Props) {
                 ))}
               </select>
               <p className="hint-text">{scopes[scope].hint}</p>
-              {!cloud && burned && (
-                <p className="burned">
-                  These images may have text drawn into them, such as a name. It is part of the picture
-                  that is sent.
-                </p>
-              )}
+              {!cloud && burned && <BurnedIn />}
               <button type="button" className="context-link" onClick={onContext}>
                 {noted ? 'Study context added · Edit' : 'Add study context (optional)'}
               </button>
@@ -317,7 +316,7 @@ export function AnalyzePanel(props: Props) {
               <p className="sent">
                 {cloud
                   ? `No images will be sent to ${cloud.provider.name}. To analyze images, choose Ollama.`
-                  : `${images} will be sent to Ollama on this PC.`}
+                  : `${upTo ? 'Up to ' : ''}${images} will be sent to Ollama on this PC.`}
               </p>
             </section>
             <p className="disclaimer">

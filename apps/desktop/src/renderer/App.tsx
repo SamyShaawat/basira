@@ -5,7 +5,14 @@ import type { Models, ProviderId } from '../core/providers'
 import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
-import { Message, Progress, StudyContext, Unsaved, type Notice } from './Dialog'
+import {
+  AnalyzeQuestion,
+  Message,
+  Progress,
+  StudyContext,
+  Unsaved,
+  type Notice,
+} from './Dialog'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
@@ -64,6 +71,8 @@ export function App() {
   // A study was just opened: the image area takes the focus, once no dialog is in the way.
   // State, not a ref: a late effect of the progress dialog's render must not see it.
   const [toImage, setToImage] = useState(false)
+  // "Auto-analyze on open": the question about the study that was just opened is still to come.
+  const [offer, setOffer] = useState(false)
 
   const study = studies.find((s) => s.series.some((x) => x.id === selected))
   const series = study?.series.find((x) => x.id === selected)
@@ -166,6 +175,8 @@ export function App() {
       setSelected(result.sample ? longest.id : first!.id)
       setOnStart(false)
       setToImage(true)
+      // Only for a model on this PC (ADR 0019).
+      setOffer(saved.auto && saved.provider === 'ollama')
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
   }
@@ -194,12 +205,24 @@ export function App() {
     setShowContext(false)
     setTab('Analyze')
     setGoto(undefined)
+    setOffer(false)
   }
 
   useEffect(() => analysis.seen(), [selected])
 
   /** Images go to a model on this PC only (ADR 0019), from the viewer, one run at a time. */
   const canAnalyze = !!series && !onStart && saved.provider === 'ollama' && !running
+
+  /** "Use content-aware scoring" counts for the quick sample of representative slices only. */
+  const skips = (chosen: Scope) => chosen === 'sample' && saved.sample && saved.score
+
+  const count = series ? targets(scope, study!, series, 0, saved).length : 0
+  // Asked when the image area has its focus and no other dialog is open.
+  const offered =
+    offer &&
+    canAnalyze &&
+    !toImage &&
+    !(notice || showKeys || showLocal || showSettings || showContext)
 
   function analyze(chosen: Scope) {
     setScope(chosen)
@@ -210,8 +233,9 @@ export function App() {
       voi && onScreen.has(target.instance) ? { ...target, voi } : target,
     )
     setTab('Observations')
-    const { local: model, depth, tokens } = saved
-    void analysis.start({ images, model, depth, tokens, context })
+    const { local: model, depth, tokens, delay } = saved
+    const threshold = skips(chosen) ? saved.threshold : undefined
+    void analysis.start({ images, model, depth, tokens, context, delay, threshold })
   }
 
   /** The text of an observation, and its image in the viewer. */
@@ -470,7 +494,8 @@ export function App() {
             onTab={setTab}
             scope={scope}
             onScope={setScope}
-            count={targets(scope, study!, series, 0, saved).length}
+            count={count}
+            upTo={skips(scope)}
             burned={burned(scope, study!, series)}
             noted={!!context}
             onContext={() => setShowContext(true)}
@@ -537,6 +562,18 @@ export function App() {
             setShowContext(false)
           }}
           onClose={() => setShowContext(false)}
+        />
+      )}
+      {offered && (
+        <AnalyzeQuestion
+          images={`${skips(scope) ? 'Up to ' : ''}${count} ${count === 1 ? 'image' : 'images'}`}
+          model={modelLabel}
+          burned={burned(scope, study!, series!)}
+          onClose={() => setOffer(false)}
+          onStart={() => {
+            setOffer(false)
+            analyze(scope)
+          }}
         />
       )}
       {asked && (
