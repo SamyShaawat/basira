@@ -168,7 +168,7 @@ export function AnalyzePanel(props: Props) {
   const images = `${count} ${count === 1 ? 'image' : 'images'}`
 
   return (
-    <aside className="analyze" aria-label="AI">
+    <aside id="ai-side" className="analyze" aria-label="AI">
       {running && <AnalysisProgress run={run} onStop={props.onStop} />}
       <div role="tablist" aria-label="AI" onKeyDown={onTabKey}>
         {tabs.map((title) => {

@@ -10,7 +10,7 @@ export type HelpPage = 'new' | 'about'
 const news = [
   'Open a folder, a DICOMDIR or dropped files, or the synthetic sample studies, and open a recent one again.',
   'See the series of a study, each with a small picture, and move through the images with the wheel, keys or slider, or play them as a movie.',
-  'Change contrast by dragging or with CT presets, move and zoom the image, and fit it to the window.',
+  'Change contrast by dragging or with CT presets, move and zoom the image, fit it to the window, and drag the bars beside it to set the panel widths.',
   'Measure distances, angles and oval regions, undo and redo, and be asked before measurements, observations or chat questions are lost.',
   'See the position and value of the pixel under the pointer.',
   'Set up an AI model on this PC with Ollama: download it, choose it and test it.',

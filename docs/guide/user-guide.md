@@ -24,6 +24,14 @@ This guide describes what works today. To start the application, see [Quick star
 - The line under the image shows the pixel position and value under the pointer.
 - Nothing is drawn over the image for window or patient details. Window and image number are in the playback bar.
 
+## Side panels
+
+- The bar on each side of the image sets the width of the series list or of the AI panel. Drag it with the left button.
+- With a bar focused (Tab), Left and Right move it, and Home and End give the narrowest and widest panel.
+- A double click puts the default width back.
+- The image keeps at least 320 pixels. In a smaller or zoomed window the AI panel gives way first.
+- The widths are kept until the application closes.
+
 ## Tools
 
 - One tool is active. Select is the default.

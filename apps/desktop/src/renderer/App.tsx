@@ -6,6 +6,7 @@ import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
 import { Message, Progress, StudyContext, Unsaved, type Notice } from './Dialog'
+import { Divider, type Widths } from './Divider'
 import { Help, type HelpPage } from './Help'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
@@ -48,6 +49,8 @@ export function App() {
   const [help, setHelp] = useState<HelpPage>()
   // Kept while a study is open, also on the start page.
   const [tool, setTool] = useState<Tool>('Select')
+  // Of the side panels, for this session.
+  const [widths, setWidths] = useState<Widths>({})
   // In memory only, and gone with their study.
   const [measurements, setMeasurements] = useState<Measurements>({})
   const [recents, setRecents] = useState<RecentEntry[]>([])
@@ -466,6 +469,11 @@ export function App() {
             onSelect={setSelected}
             window={`${saved.width}/${saved.center}`}
           />
+          <Divider
+            side="series"
+            width={widths.series}
+            onWidth={(series) => setWidths((all) => ({ ...all, series }))}
+          />
           <Viewer
             series={series}
             settings={saved}
@@ -478,6 +486,11 @@ export function App() {
             onScreenImage={(index, voi) => {
               screen.current = { index, voi }
             }}
+          />
+          <Divider
+            side="analyze"
+            width={widths.analyze}
+            onWidth={(analyze) => setWidths((all) => ({ ...all, analyze }))}
           />
           <AnalyzePanel
             settings={saved}

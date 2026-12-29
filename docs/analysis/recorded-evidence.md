@@ -279,6 +279,9 @@ Its tooltips, read on 2026-12-28:
 Frame 17 has the tooltip of the model button. The tooltips tell how Measure and Angle take their
 points; no screenshot shows a measurement being made.
 
+Frames 1 and 205 show a pale bar, about 6 px wide, on each side of the viewer. That the bars drag is
+inferred from their look: no frame shows a drag or another width.
+
 ## Not demonstrated
 
 From section 12 of the recorded spec:

@@ -69,6 +69,7 @@ test("What's new lists what works, with the notice, and Close, Esc and x close i
   expect(lines.join(' ')).toContain('observations are unverified')
   expect(lines.join(' ')).toContain('only when you tick its box. Its answers are unverified')
   expect(lines.join(' ')).toContain('observations or chat questions are lost')
+  expect(lines.join(' ')).toContain('drag the bars beside it to set the panel widths')
   expect(lines.join(' ')).not.toMatch(/summar|tour|soon|will/i)
   await expect(dialog.getByText(NOTICE)).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused()

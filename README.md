@@ -41,6 +41,7 @@
 - Scrolling and looped playback.
 - Contrast drag, CT window presets, Auto from image, pan, zoom and Fit.
 - Pixel position and value under the pointer.
+- Side panels resized with the bars beside the image, by mouse or keys.
 
 **Measure**
 
@@ -93,7 +94,7 @@ The first goal is every screen and feature of a recorded reference application, 
 | Step | State | In short |
 |---|---|---|
 | M0 Foundations | In progress | Desktop isolation, contracts, CI and test stack. Performance baseline waits until after R8 |
-| R1 Window and start page | In progress | Window, menus, start page, themes. Commands without a feature are disabled |
+| R1 Window and start page | In progress | Window, menus, start page, themes, resizable side panels. Commands without a feature are disabled |
 | R2 Open studies | In progress | Folder, DICOMDIR, samples, drop and recent |
 | R3 Viewer | In progress | Scrolling, playback, contrast, zoom, pan and pointer values |
 | R4 Measurements on the image | In progress | Distance, angle and oval region |
