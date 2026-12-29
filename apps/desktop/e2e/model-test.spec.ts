@@ -129,6 +129,8 @@ test('sends the model one message with nothing of the study, and checks it each 
     if (id) ids.push(id)
   })
   await study(page)
+  // The viewer asks for the image after the study shows; its ID is one of the markers below.
+  await expect.poll(() => ids.length).toBeGreaterThan(0)
   await begin(page, fake)
   finish(fake, piece('Ready.'), end())
   await expect(note(page)).toContainText('It replied: Ready.')
@@ -154,7 +156,6 @@ test('sends the model one message with nothing of the study, and checks it each 
       undefined,
       undefined,
     ])
-    expect(ids.length).toBeGreaterThan(0)
     for (const text of ['SAMPLE', 'SYNTHETIC', 'chest', 'Axial', 'MRI', '2026', '1.2.', ...ids])
       expect(JSON.stringify(headers) + body).not.toContain(text)
   }
