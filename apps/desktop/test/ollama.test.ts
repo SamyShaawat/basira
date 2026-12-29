@@ -45,7 +45,7 @@ test('reads the list, leaving out what runs elsewhere and what cannot be used', 
 const reply = (body: unknown, status = 200) =>
   new Response(typeof body === 'string' ? body : JSON.stringify(body), { status })
 const service = (answer: () => Response | Promise<Response>) =>
-  ollama(async () => answer(), () => {})
+  ollama(async () => answer())
 
 test('says why there is no list', async () => {
   const offline = () => Promise.reject(new Error('refused'))
@@ -72,7 +72,7 @@ test('takes only a model that runs here and reads images', async () => {
   expect(await service(() => Promise.reject(new Error())).check('a:1b')).toBe('offline')
   // A cloud name is not even asked about.
   const fetch = vi.fn()
-  expect(await ollama(fetch, () => {}).check('a:cloud')).toBe('error')
+  expect(await ollama(fetch).check('a:cloud')).toBe('error')
   expect(fetch).not.toHaveBeenCalled()
 })
 
@@ -87,7 +87,7 @@ async function downloaded(...pieces: string[]) {
   })
   const local = ollama(
     async () => new Response(body),
-    (state) => told.push(state),
+    { changed: (state) => told.push(state) },
   )
   expect(local.download('a:1b')).toBe(true)
   await vi.waitFor(() => expect(told.at(-1)?.state).not.toBe('running'))
@@ -121,7 +121,7 @@ test('adds up the parts of a download, and never more than a part holds', async 
     const body = new ReadableStream<Uint8Array>({ start: (made) => void (stream = made) })
     const local = ollama(
       async () => new Response(body),
-      (state) => told.push(state),
+      { changed: (state) => told.push(state) },
     )
     const line = (event: object) =>
       stream.enqueue(new TextEncoder().encode(`${JSON.stringify(event)}\n`))
@@ -159,7 +159,6 @@ async function chatted(
         ? reply({ capabilities: can, thinking })
         : new Response(body)
     },
-    () => {},
   )
   const answer = await local.chat('a:1b', [{ role: 'user', content: 'hi' }], {
     think,
@@ -221,7 +220,7 @@ test('says that a stopped answer was stopped, and asks no more', async () => {
     stop.abort()
     throw new Error('aborted')
   })
-  const answer = await ollama(fetch, () => {}).chat('a:1b', [], {
+  const answer = await ollama(fetch).chat('a:1b', [], {
     tokens: 5,
     signal: stop.signal,
     onText: () => {},

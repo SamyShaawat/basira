@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import type { Observation, Run } from './useAnalysis'
 
-const NOTE = 'Informational note only (unverified):'
-const CUT = 'The answer was cut off.'
+export const NOTE = 'Informational note only (unverified):'
+export const CUT = 'The answer was cut off.'
 
 export function AnalysisProgress({ run, onStop }: { run: Run; onStop: () => void }) {
   const [now, setNow] = useState(Date.now)

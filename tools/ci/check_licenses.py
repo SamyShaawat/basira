@@ -19,10 +19,11 @@ ALLOWED = {
     # h11 states its licence only this way.
     "License :: OSI Approved :: MIT License",
 }
-# Approved by the owner on 2026-12-26 for these packages only.
+# Approved by the owner for these packages only, on 2026-12-26 unless a line says otherwise.
 ALLOWED_FOR = {
     "argparse": "Python-2.0",
     "caniuse-lite": "CC-BY-4.0",
+    "cffi": "MIT-0",  # approved on 2026-12-29
     "pako": "(MIT AND Zlib)",
     "spark-md5": "(WTFPL OR MIT)",
 }

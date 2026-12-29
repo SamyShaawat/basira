@@ -45,7 +45,7 @@ By the delegating session, which decided the design.
 
 ## Code review
 
-By the delegating session, on the whole change: no open remark. The licence of `cffi` waits for the owner.
+By the delegating session, on the whole change: no open remark. The owner approved the licence of `cffi` (`MIT-0`, for this package only) and the `A OR B` rule of the licence check on 2026-12-29.
 
 ## Results
 
@@ -55,17 +55,17 @@ Linux, 2026-12-29.
 |---|---|
 | `pnpm services:check` (ruff, format, mypy, pytest) | pass, 130 tests |
 | `tests/test_auth.py`, five runs | pass, 89 tests each |
-| `pnpm lint`, `pnpm typecheck`, `pnpm test` | pass, 274 tests, 1 skipped |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | pass, 277 tests, 1 skipped |
 | `pnpm contracts:check` | pass |
-| `pnpm licenses:check` | **fails**: `cffi` is `MIT-0`, which is not on the allow list; adding it needs the owner's approval |
+| `pnpm licenses:check` | pass, 20 Python and 85 npm packages |
 | `signin.py` against canned answers | runs through |
 
 Not run:
 
-- The Keycloak test stack: Docker is not started on this PC. The realm file and the probe have not met a real Keycloak; CI runs them.
+- The Keycloak test stack on this PC: Docker is not started here. In CI on pull request #314, commit 256e713, its smoke test passed on the real Keycloak.
 - The Electron end-to-end suite: nothing in `apps/desktop` changed.
 
-The licence check now accepts `A OR B` when one of the two is allowed, as `cryptography` states `Apache-2.0 OR BSD-3-Clause`.
+The licence check now accepts `A OR B` when one of the two is allowed, as `cryptography` states `Apache-2.0 OR BSD-3-Clause`. The owner approved this rule on 2026-12-29.
 
 Each of 66 guards was broken alone in a copy, and a test failed. Writing them showed that the catch of `RecursionError` had no effect (PyJWT handles it) and that one expiry check in the ended sessions only let tokens through earlier; both were removed.
 

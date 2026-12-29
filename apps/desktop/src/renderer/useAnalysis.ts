@@ -69,7 +69,7 @@ export const burned = (scope: Scope, study: Study, series: Series) =>
 
 const modelName = (model: string) => catalogue.find(({ id }) => id === model)?.name ?? model
 
-function why(answer: LocalAnswer, model: string): string {
+export function why(answer: LocalAnswer, model: string): string {
   const name = modelName(model)
   if (answer.state === 'done') return `${name} answered with no text.`
   if (answer.state === 'stopped') return 'It was stopped.'

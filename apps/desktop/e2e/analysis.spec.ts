@@ -930,26 +930,24 @@ test('shows the observations as recorded, and the image of the one chosen', asyn
   await expect(imageNumber(page)).toHaveText('Image 1 of 3')
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false)
 
-  // The tabs by the keyboard: the greyed ones are not reached, and no image moves.
+  // The tabs by the keyboard: the greyed one is not reached, and no image moves.
   await page.keyboard.press('ArrowDown')
   await tab(page, /Observations/).focus()
   for (const [key, name] of [
+    ['ArrowRight', 'Chat'],
     ['ArrowRight', 'Analyze'],
-    ['ArrowRight', 'Observations (5)'],
-    ['ArrowLeft', 'Analyze'],
+    ['ArrowLeft', 'Chat'],
     ['ArrowLeft', 'Observations (5)'],
     ['Home', 'Analyze'],
-    ['End', 'Observations (5)'],
+    ['End', 'Chat'],
   ] as const) {
     await page.keyboard.press(key)
     await expect(tab(page, name)).toBeFocused()
     await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
   }
-  for (const name of ['Chat', 'Summary']) {
-    await expect(tab(page, name)).toHaveAttribute('aria-disabled', 'true')
-    await tab(page, name).click({ force: true })
-    await expect(tab(page, name)).toHaveAttribute('aria-selected', 'false')
-  }
+  await expect(tab(page, 'Summary')).toHaveAttribute('aria-disabled', 'true')
+  await tab(page, 'Summary').click({ force: true })
+  await expect(tab(page, 'Summary')).toHaveAttribute('aria-selected', 'false')
   await expect(imageNumber(page)).toHaveText('Image 2 of 3')
 })
 
