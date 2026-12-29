@@ -4,8 +4,17 @@ import { catalogue } from '../core/local-models'
 import type { Models, ProviderId } from '../core/providers'
 import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
-import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
-import { Message, Progress, StudyContext, Unsaved, type Notice, ReplaceSummary } from './Dialog'
+import { about, AnalyzePanel, cloudRefusal, type Tab } from './AnalyzePanel'
+import {
+  Message,
+  ProviderConfiguration,
+  Progress,
+  ReplaceSummary,
+  StudyContext,
+  Unsaved,
+  type Notice,
+} from './Dialog'
+import { Divider, type Widths } from './Divider'
 import { Help, type HelpPage } from './Help'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
@@ -19,6 +28,7 @@ import { Settings } from './Settings'
 import { keep, settings } from './stored'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
+import { Tour, TOUR_ENDED } from './Tour'
 import { burned, targets, useAnalysis } from './useAnalysis'
 import { useChat } from './useChat'
 import { useSummary } from './useSummary'
@@ -29,12 +39,18 @@ import type { Voi } from './viewport'
 let reloading = false
 import.meta.hot?.on('vite:beforeFullReload', () => void (reloading = true))
 
+const panelControls = () => [
+  ...document.querySelectorAll<HTMLElement>('#ai-panel :is(button, input, select, [tabindex])'),
+]
+
 export function App() {
   const [theme, setTheme] = useTheme()
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
   const [saved, setSaved] = useState(settings)
   const [showSettings, setShowSettings] = useState(false)
   const [showLocal, setShowLocal] = useState(false)
+  /** Why the analysis that was asked for did not start, while the dialog says so. */
+  const [refused, setRefused] = useState<string>()
   const [open, setOpen] = useState<Open>(null)
   // The one tab stop of the menu bar.
   const [current, setCurrent] = useState(0)
@@ -50,6 +66,8 @@ export function App() {
   const [help, setHelp] = useState<HelpPage>()
   // Kept while a study is open, also on the start page.
   const [tool, setTool] = useState<Tool>('Select')
+  // Of the side panels, for this session.
+  const [widths, setWidths] = useState<Widths>({})
   // In memory only, and gone with their study.
   const [measurements, setMeasurements] = useState<Measurements>({})
   const [recents, setRecents] = useState<RecentEntry[]>([])
@@ -71,6 +89,18 @@ export function App() {
   // A study was just opened: the image area takes the focus, once no dialog is in the way.
   // State, not a ref: a late effect of the progress dialog's render must not see it.
   const [toImage, setToImage] = useState(false)
+  const [touring, setTouring] = useState(false)
+  /** What the tour puts back at its end. */
+  const beforeTour = useRef<{
+    focus: HTMLElement | null
+    /** Its place in the Analyze panel, or -1. */
+    inPanel: number
+    onStart: boolean
+    tab: Tab
+  }>(undefined)
+  const [afterTour, setAfterTour] = useState(false)
+  /** The status under the tour that has just ended: its message stays until the next one. */
+  const [toured, setToured] = useState<string>()
 
   const study = studies.find((s) => s.series.some((x) => x.id === selected))
   const series = study?.series.find((x) => x.id === selected)
@@ -94,6 +124,8 @@ export function App() {
     : (keys && !keys.includes(chosen.provider.id) ? 'Needs key · ' : '') + chosen.name
   // As the recorded tooltip is built: the provider, the panel's note, what a click does.
   const modelTip = `${chosen?.provider.name ?? 'Ollama'}: ${about(chosen?.provider.name)} Click to change the model.`
+  const refusal =
+    chosen && cloudRefusal(chosen.provider.name, !keys || keys.includes(chosen.provider.id))
 
   /** Stored at once: the panel and Local models have no Save. */
   function choose(change: Partial<Values>) {
@@ -143,12 +175,20 @@ export function App() {
   useEffect(listRecent, [])
 
   /** Every way of opening a study comes through here. */
-  function load(call: () => Promise<OpenResult>, waiting: 'samples' | null = null) {
+  function load(
+    call: () => Promise<OpenResult>,
+    waiting: 'samples' | null = null,
+    then?: () => void,
+  ) {
     // Asked before the file dialog or the reading; while one runs, another is not taken.
-    if (!busy.current) guard(() => void read(call, waiting))
+    if (!busy.current) guard(() => void read(call, waiting, then))
   }
 
-  async function read(call: () => Promise<OpenResult>, waiting: 'samples' | null) {
+  async function read(
+    call: () => Promise<OpenResult>,
+    waiting: 'samples' | null,
+    then?: () => void,
+  ) {
     busy.current = true
     setNotice(null)
     setReading(waiting)
@@ -175,12 +215,47 @@ export function App() {
       setSelected(result.sample ? longest.id : first!.id)
       setOnStart(false)
       setToImage(true)
+      then?.()
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
   }
   const openFolder = () => load(() => window.basira.openFolder())
   const openDicomdir = () => load(() => window.basira.openDicomdir())
   const openSamples = () => load(() => window.basira.openSamples(), 'samples')
+
+  /** Over the open study, else over the samples, which are opened first. Not during an open. */
+  function startTour() {
+    if (busy.current) return
+    const focus = document.activeElement as HTMLElement | null
+    const inPanel = panelControls().indexOf(focus!)
+    beforeTour.current = { focus, inPanel, onStart: !!series && onStart, tab: series ? tab : 'Analyze' }
+    if (!series) return load(() => window.basira.openSamples(), 'samples', () => setTouring(true))
+    setOnStart(false)
+    setTouring(true)
+  }
+
+  /** Finished or skipped: either way it was seen. */
+  function endTour() {
+    const { onStart, tab } = beforeTour.current!
+    setTouring(false)
+    choose({ toured: true })
+    setTab(tab)
+    if (onStart) setOnStart(true)
+    setToured(status)
+    setAfterTour(true)
+  }
+
+  // Once the dialog has gone. A button of the start page, and what another tab of the panel
+  // held, are new ones after the tour.
+  useEffect(() => {
+    if (!afterTour) return
+    setAfterTour(false)
+    const { focus, inPanel } = beforeTour.current!
+    const to = focus?.isConnected
+      ? focus
+      : (panelControls()[inPanel] ?? document.querySelector<HTMLElement>('.start .primary, .image'))
+    to?.focus()
+  }, [afterTour])
 
   const closeStudy = () => guard(discardStudy)
 
@@ -214,14 +289,8 @@ export function App() {
     writer.seen()
   }, [selected])
 
-  /** Images go to a model on this PC only (ADR 0019), from the viewer, one run at a time. */
-  const canAnalyze =
-    !!series &&
-    !onStart &&
-    saved.provider === 'ollama' &&
-    !running &&
-    !chat.running &&
-    !writer.running
+  /** From the viewer, one run at a time. */
+  const canAnalyze = !!series && !onStart && !running && !chat.running && !writer.running
 
   /** Why the notes of an analysis cannot go to a model now (ADR 0019 for the provider). */
   const noSummary = !observed
@@ -257,9 +326,14 @@ export function App() {
     })
   }
 
+  /** True if a run started: with a cloud provider nothing is sent, and a dialog says why. */
   function analyze(chosen: Scope) {
     setScope(chosen)
-    if (!canAnalyze) return
+    if (!canAnalyze) return false
+    if (refusal) {
+      setRefused(refusal)
+      return false
+    }
     const { index, voi } = screen.current
     const onScreen = new Set(series.instances)
     const images = targets(chosen, study!, series, index, saved).map((target) =>
@@ -270,6 +344,7 @@ export function App() {
     writer.seen()
     const { local: model, depth, tokens } = saved
     void analysis.start({ images, model, depth, tokens, context })
+    return true
   }
 
   /** The typed question, and the image on the screen if its box is ticked. */
@@ -311,7 +386,8 @@ export function App() {
     function drop(event: DragEvent) {
       event.preventDefault()
       const files = [...(event.dataTransfer?.files ?? [])]
-      if (files.length) load(() => window.basira.openDropped(files))
+      // Not under the tour, which changes no study.
+      if (files.length && !touring) load(() => window.basira.openDropped(files))
     }
     addEventListener('dragover', over)
     addEventListener('drop', drop)
@@ -385,7 +461,7 @@ export function App() {
       },
     ],
     Help: [
-      { label: 'Interactive tour', keys: 'F1' },
+      { label: 'Interactive tour', keys: 'F1', run: startTour },
       { label: 'Welcome and tutorial...' },
       { label: "What's new", run: () => setHelp('new') },
       { label: 'Open sample study', run: openSamples },
@@ -441,6 +517,27 @@ export function App() {
       removeEventListener('blur', onBlur)
     }
   })
+
+  const status =
+    reading !== null
+      ? reading === 'samples'
+        ? 'Preparing the sample studies'
+        : `Reading files: ${reading}`
+      : writer.running
+        ? 'Generating summary...'
+        : writer.told || (chat.told && !chat.running)
+          ? 'Ready'
+          : chat.running
+            ? 'AI responding...'
+            : series
+              ? run?.told
+                ? running
+                  ? `${observed} of ${run.total} images processed`
+                  : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
+                : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
+              : 'Ready'
+  // Gone for good with the next status.
+  if (toured !== undefined && toured !== status) setToured(undefined)
 
   return (
     <>
@@ -498,7 +595,12 @@ export function App() {
         >
           {modelLabel}
         </button>
-        <button type="button" className="button" disabled>
+        <button
+          type="button"
+          className="button tour-button"
+          title="Take the interactive tour (F1)"
+          onClick={startTour}
+        >
           Tour
         </button>
         <button
@@ -518,6 +620,11 @@ export function App() {
             onSelect={setSelected}
             window={`${saved.width}/${saved.center}`}
           />
+          <Divider
+            side="series"
+            width={widths.series}
+            onWidth={(series) => setWidths((all) => ({ ...all, series }))}
+          />
           <Viewer
             series={series}
             settings={saved}
@@ -530,6 +637,11 @@ export function App() {
             onScreenImage={(index, voi) => {
               screen.current = { index, voi }
             }}
+          />
+          <Divider
+            side="analyze"
+            width={widths.analyze}
+            onWidth={(analyze) => setWidths((all) => ({ ...all, analyze }))}
           />
           <AnalyzePanel
             settings={saved}
@@ -548,9 +660,8 @@ export function App() {
             noted={!!context}
             onContext={() => setShowContext(true)}
             onStart={() => {
-              analyze(scope)
               // The button goes away with its tab.
-              document.getElementById('ai-tab-Observations')!.focus()
+              if (analyze(scope)) document.getElementById('ai-tab-Observations')!.focus()
             }}
             onStop={() => {
               analysis.stop()
@@ -579,6 +690,7 @@ export function App() {
           onOpenDicomdir={openDicomdir}
           onOpenSamples={openSamples}
           onShortcuts={openShortcuts}
+          onTour={startTour}
           onReturn={
             series &&
             (() => {
@@ -590,6 +702,13 @@ export function App() {
       )}
       {reading !== null && (
         <Progress files={reading} onCancel={() => void window.basira.cancelOpen()} />
+      )}
+      {touring && (
+        <Tour
+          sample={sample}
+          onAnalyze={() => setTab('Analyze')}
+          onEnd={endTour}
+        />
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
       {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
@@ -603,6 +722,7 @@ export function App() {
           onClose={() => setShowLocal(false)}
         />
       )}
+      {refused && <ProviderConfiguration text={refused} onClose={() => setRefused(undefined)} />}
       {showSettings && (
         <Settings
           settings={saved}
@@ -653,25 +773,7 @@ export function App() {
         />
       )}
       <footer className="statusbar">
-        <span role="status">
-          {reading !== null
-            ? reading === 'samples'
-              ? 'Preparing the sample studies'
-              : `Reading files: ${reading}`
-            : writer.running
-              ? 'Generating summary...'
-              : writer.told || (chat.told && !chat.running)
-                ? 'Ready'
-                : chat.running
-                  ? 'AI responding...'
-                  : series
-                    ? run?.told
-                      ? running
-                        ? `${observed} of ${run.total} images processed`
-                        : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
-                      : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
-                    : 'Ready'}
-        </span>
+        <span role="status">{toured === status ? TOUR_ENDED : status}</span>
         <span className="count">Observations: {observed}</span>
         <strong>{NOTICE}</strong>
       </footer>

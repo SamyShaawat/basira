@@ -167,7 +167,7 @@ sequenceDiagram
   I-->>M: tokens (kept in memory)
   M->>O: GET /me with access token
   O->>O: validate token, map roles
-  O-->>M: roles and settings
+  O-->>M: name and roles
 ```
 
 ### 6.2 Open a study
@@ -431,6 +431,8 @@ Notes:
 | Images from the desktop | Orchestrator | For a source study, every series and instance reference must belong to a study the user may see |
 
 **Unknown** (open question 6): whether the sources can answer per-user permission questions. With only a service account, the source cannot enforce anything per user. The orchestrator then needs an authoritative per-user permission feed from the institute. Without one, that source stays disabled. **This is a gate before any real use.** Only the synthetic rules of the test stack exist today.
+
+**Built so far** ([M1-1a](../slices/M1-1a-sign-in-server.md)): the "Who" and "Role" rows. The orchestrator takes only signed access tokens of one issuer and audience, and refuses every route that names no role, except `GET /health`. Signing out ends the token's session `sid` in the memory of that process, so a restart forgets it; it moves to the database with the audit log. The desktop part of sign-in is not built.
 
 The orchestrator holds source credentials because the viewer path uses the connector libraries in process.
 

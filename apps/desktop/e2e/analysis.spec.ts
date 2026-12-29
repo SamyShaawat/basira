@@ -1,6 +1,6 @@
 // The analysis of a series with a model on this PC, against the fake of ollama.ts: what is sent,
 // what is shown, and how a run ends.
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { dicom, type Fields } from '../test/dicom'
 import { appDir, choose, expect, lowContrast, openFolder, prepared, write, resize } from './app'
@@ -55,6 +55,19 @@ const question = (page: Page) => page.getByRole('dialog', { name: 'Unsaved work'
 const answer = (page: Page, name: string) => question(page).getByRole('button', { name, exact: true })
 const notes = (page: Page) => page.getByRole('dialog', { name: 'Study context' })
 const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
+const needs = (page: Page) => page.getByRole('dialog', { name: 'Provider Configuration' })
+const localModels = (page: Page) => page.getByRole('dialog', { name: 'Local models' })
+const findModel = (page: Page) => panel(page).getByRole('button', { name: 'Local models...' })
+const noKey = (name: string) => `Please configure your ${name} API key in Settings.`
+const notBuilt = (name: string) =>
+  `Analysis with ${name} is not built yet. Choose Ollama to run a model on this PC.`
+const COMMANDS = [
+  'Start analysis',
+  'Analyze this image',
+  'Analyze a quick sample of this series',
+  'Analyze every image in this series',
+  'Analyze every series in this study',
+]
 
 async function menu(page: Page, name: string, entry: string) {
   await item(page, name).click()
@@ -520,7 +533,7 @@ test('sends no name, path, date or identifier of the study', async ({ app, page,
   expect(found[1]).not.toMatch(/tEXt|iTXt|zTXt|eXIf/)
 })
 
-test('sends nothing to a cloud provider, also with keys stored', async ({ app, page, data, fake }) => {
+test('says why at every command with a cloud provider, and sends nothing', async ({ app, page, data, fake }) => {
   await app.evaluate(({ session }) => {
     const requested: { url: string; body: string }[] = []
     Object.assign(globalThis, { requested })
@@ -534,39 +547,54 @@ test('sends nothing to a cloud provider, also with keys stored', async ({ app, p
       () => (globalThis as unknown as { requested: { url: string; body: string }[] }).requested,
     )
   await open(app, page, data, slices(2))
-  for (const id of ['openai', 'gemini', 'claude', 'openrouter'] as const)
-    await page.evaluate((id) => window.basira.saveKey(id, 'sk-synthetic-key'), id)
   await menu(page, 'Analyze', 'Add study context...')
   await notes(page).getByRole('textbox').fill('WOMBATNOTES')
   await notes(page).getByRole('button', { name: 'Save' }).click()
-  for (const [id, name] of [
+
+  /** The dialog as recorded, then closed in one of its three ways: the focus goes back. */
+  const refused = async (text: string, way: string, back: Locator) => {
+    await expect(needs(page).locator('.dialog-text')).toHaveText(text)
+    await expect(needs(page).locator('.dialog-body svg')).toBeVisible()
+    await expect(needs(page).locator('.dialog-actions button')).toHaveText(['OK'])
+    await expect(needs(page).getByRole('button', { name: 'OK' })).toBeFocused()
+    if (way === 'Escape') await page.keyboard.press('Escape')
+    else await needs(page).getByRole('button', { name: way }).click()
+    await expect(needs(page)).toHaveCount(0)
+    await expect(back).toBeFocused()
+    await expect(tab(page, 'Analyze')).toHaveAttribute('aria-selected', 'true')
+    await expect(progress(page)).toHaveCount(0)
+  }
+  const each = async (id: string, name: string, text: string) => {
+    await provider(page).selectOption(id)
+    await expect(sent(page)).toHaveText(
+      `No images will be sent to ${name}. To analyze images, choose Ollama.`,
+    )
+    await expect(start(page)).toHaveAttribute('aria-disabled', 'false')
+    await start(page).click()
+    await refused(text, 'OK', start(page))
+    await page.keyboard.press('Control+Enter')
+    await refused(text, 'Escape', start(page))
+    for (const [i, entry] of COMMANDS.entries()) {
+      await menu(page, 'Analyze', entry)
+      await refused(text, ['Close dialog', 'OK', 'Escape'][i % 3]!, item(page, 'Analyze'))
+      // The scope of the entry is kept.
+      await expect(what(page)).toHaveValue(['sample', 'image', 'sample', 'series', 'study'][i]!)
+    }
+    await what(page).selectOption('sample')
+  }
+
+  const providers = [
     ['openai', 'OpenAI'],
     ['gemini', 'Gemini'],
     ['claude', 'Claude'],
     ['openrouter', 'OpenRouter'],
-  ]) {
-    await provider(page).selectOption(id!)
-    await expect(start(page)).toHaveAttribute('aria-disabled', 'true')
-    await expect(sent(page)).toHaveText(
-      `No images will be sent to ${name}. To analyze images, choose Ollama.`,
-    )
-    await start(page).click({ force: true })
-    await page.keyboard.press('Control+Enter')
-    await item(page, 'Analyze').click()
-    for (const entry of [
-      'Start analysis',
-      'Analyze this image',
-      'Analyze a quick sample of this series',
-      'Analyze every image in this series',
-      'Analyze every series in this study',
-    ]) {
-      await expect(item(page, entry)).toHaveAttribute('aria-disabled', 'true')
-      await item(page, entry).click({ force: true })
-    }
-    await page.keyboard.press('Escape')
-    await expect(tab(page, 'Analyze')).toHaveAttribute('aria-selected', 'true')
-    await expect(progress(page)).toHaveCount(0)
-  }
+  ] as const
+  for (const [id, name] of providers) await each(id, name, noKey(name))
+  for (const [id] of providers)
+    await page.evaluate((id) => window.basira.saveKey(id, 'sk-synthetic-key'), id)
+  // The keys are looked at again when the provider changes.
+  await provider(page).selectOption('ollama')
+  for (const [id, name] of providers) await each(id, name, notBuilt(name))
   await page.waitForTimeout(500)
   expect(fake.seen).toEqual([])
 
@@ -593,6 +621,80 @@ test('sends nothing to a cloud provider, also with keys stored', async ({ app, p
       }),
     ),
   ).rejects.toThrow('refused')
+})
+
+test('greys the commands on the start page and during an answer, with a cloud provider', async ({
+  page,
+  fake,
+}) => {
+  await study(page)
+  const greyed = async () => {
+    await item(page, 'Analyze').click()
+    for (const entry of COMMANDS) {
+      await expect(item(page, entry)).toHaveAttribute('aria-disabled', 'true')
+      await item(page, entry).click({ force: true })
+    }
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Control+Enter')
+    await expect(needs(page)).toHaveCount(0)
+  }
+  await tab(page, 'Chat').click()
+  await panel(page).getByRole('textbox').fill('First')
+  await panel(page).getByRole('button', { name: 'Send' }).click()
+  await chat(fake, 1)
+  await tab(page, 'Analyze').click()
+  await provider(page).selectOption('openai')
+  await expect(start(page)).toHaveAttribute('aria-disabled', 'true')
+  await start(page).click({ force: true })
+  await greyed()
+  finish(fake, said('One.'), end())
+  await expect(start(page)).toHaveAttribute('aria-disabled', 'false')
+  await menu(page, 'View', 'Start page')
+  await greyed()
+})
+
+test('greys the commands while a run goes on, also after a change to a cloud provider', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  await open(app, page, data, slices(2))
+  await start(page).click()
+  await chat(fake, 1)
+  await page.keyboard.press('Control+Comma')
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings.getByLabel('Provider:').selectOption('openai')
+  await settings.getByRole('button', { name: 'Save', exact: true }).click()
+  await tab(page, 'Analyze').click()
+  await expect(provider(page)).toHaveValue('openai')
+  await expect(start(page)).toHaveAttribute('aria-disabled', 'true')
+  await item(page, 'Analyze').click()
+  await expect(item(page, 'Start analysis')).toHaveAttribute('aria-disabled', 'true')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Control+Enter')
+  await expect(needs(page)).toHaveCount(0)
+})
+
+test('shows the provider dialog readable in both themes, also zoomed', async ({ app, page }) => {
+  await study(page, 'openai')
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((theme) => (document.documentElement.dataset['theme'] = theme), theme)
+    for (const [width, height, zoom] of [
+      [1440, 900, 1],
+      [1024, 700, 1],
+      [1024, 700, 1.5],
+    ] as const) {
+      const at = `${theme} ${width} ${zoom}`
+      await resize(app, page, width, height, zoom)
+      await start(page).click()
+      await expect(needs(page), at).toBeInViewport({ ratio: 1 })
+      for (const button of await needs(page).getByRole('button').all())
+        await expect(button, at).toBeInViewport({ ratio: 1 })
+      expect(await page.evaluate(lowContrast), at).toEqual([])
+      await page.keyboard.press('Escape')
+    }
+  }
 })
 
 test('adds study context as recorded, and sends it as data', async ({ app, page, data, fake }) => {
@@ -761,6 +863,8 @@ test('says why a run failed, and keeps what is finished', async ({ app, page, da
     await expect(status(page)).toHaveText('Analysis failed')
     await expect(progress(page)).toHaveCount(0)
     await expect(cards(page)).toHaveCount(done)
+    // A way to Local models, unless the model was found and could not answer.
+    await expect(findModel(page)).toHaveCount(why === retry || why.includes('no text') ? 0 : 1)
   }
   const retry = 'Ollama could not answer with Qwen 3.5 2B. Try again.'
 
@@ -779,6 +883,10 @@ test('says why a run failed, and keeps what is finished', async ({ app, page, da
   fake.off = true
   await again()
   await failed('Ollama does not answer. Start it, then try again.')
+  await findModel(page).click()
+  await expect(localModels(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(findModel(page)).toBeFocused()
   fake.off = false
   fake.chatStatus = 500
   await again()
@@ -819,6 +927,7 @@ test('ends the run at an image that cannot be drawn', async ({ app, page, data, 
   await expect(failure(page)).toHaveText(
     'The analysis stopped. This image cannot be shown. 1 of 2 images were processed.',
   )
+  await expect(findModel(page)).toHaveCount(0)
   await expect(status(page)).toHaveText('Analysis failed')
   expect(fake.chats).toHaveLength(1)
 

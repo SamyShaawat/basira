@@ -11,14 +11,14 @@ export type HelpPage = 'new' | 'about'
 const news = [
   'Open a folder, a DICOMDIR or dropped files, or the synthetic sample studies, and open a recent one again.',
   'See the series of a study, each with a small picture, and move through the images with the wheel, keys or slider, or play them as a movie.',
-  'Change contrast by dragging or with CT presets, move, zoom and fit the image, and read the value under the pointer.',
+  'Change contrast by dragging or with CT presets, move, zoom and fit the image, read the value of the pixel under the pointer, and drag the bars beside the image to set the panel widths.',
   'Measure distances, angles and oval regions, undo and redo, and be asked before measurements, observations, chat questions or a summary are lost.',
-  'Set up an AI model on this PC with Ollama: download it, choose it and test it.',
+  'Download, choose and test an AI model on this PC with Ollama, or store and test a cloud provider API key. Nothing of a study is sent to a provider.',
   'Let that model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Its observations are unverified.',
   'Ask that model questions about the open study; the image on the screen goes along only when you tick its box. Its answers are unverified.',
   'Combine the observations and your measurements into a summary with that model, edit it and export it as PDF, Word, HTML or text.',
-  'Store the API key of a cloud provider and test it. Nothing of a study is sent to a provider.',
   'Light and dark themes, settings that are kept, and a list of keyboard shortcuts.',
+  'Take a guided tour of the main screen with the Tour button or F1. It changes nothing in your study.',
 ]
 
 /** Title of each tab and its paragraphs. */

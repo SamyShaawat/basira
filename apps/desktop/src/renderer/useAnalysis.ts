@@ -35,6 +35,8 @@ export type Run = {
   written: number
   since: number
   error?: string
+  /** The model could not be used, and Local models may help with that. */
+  unusable?: boolean
   /** The status bar tells of the run, until another series is shown. */
   told: boolean
   /** The observation whose text is shown. */
@@ -103,10 +105,11 @@ export function useAnalysis() {
     const mine = (current.current = {})
     const total = images.length
     setRun({ state: 'running', total, observations: [], written: 0, since: Date.now(), told: true })
-    const end = (state: Run['state'], error?: string) => {
+    const end = (state: Run['state'], error?: string, unusable?: boolean) => {
       current.current = undefined
       change(({ observations }) => ({
         state,
+        unusable,
         error:
           error && `${error} ${observations.length} of ${total} images were processed.`,
       }))
@@ -130,8 +133,10 @@ export function useAnalysis() {
         .localAnalyze({ model, image, depth, tokens, context })
         .catch((): LocalAnswer => ({ state: 'failed', reason: 'error' }))
       if (current.current !== mine) return
-      if (answer.state !== 'done' || !answer.text.trim())
-        return end('failed', `${stopped} ${why(answer, model)}`)
+      if (answer.state !== 'done' || !answer.text.trim()) {
+        const unusable = answer.state === 'failed' && answer.reason !== 'error'
+        return end('failed', `${stopped} ${why(answer, model)}`, unusable)
+      }
       const { text, cut } = answer
       change(({ observations }) => {
         const kept = observations.length < MAX_KEY_IMAGES && { image }

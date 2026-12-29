@@ -4,8 +4,22 @@ import type { Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
-import { expect, lowContrast, openFolder, prepared, write, resize } from './app'
-import { type Body, type Fake, test, bodies, chat, end, finish, said } from './ollama'
+import { expect, lowContrast, openFolder, prepared, resize, status, write } from './app'
+import {
+  ask,
+  ASKING,
+  box,
+  bubbles,
+  field,
+  last,
+  list,
+  panel,
+  provider,
+  send,
+  study,
+  tab,
+} from './chatting'
+import { type Body, bodies, chat, end, type Fake, finish, said, test } from './ollama'
 
 // Written out, so that a changed word fails here.
 const RULES =
@@ -21,27 +35,16 @@ const NOTE = 'Informational note only (unverified):'
 const ONE = '1 image will be sent to Ollama on this PC.'
 const BURNED =
   'This image may have text drawn into it, such as a name. It is part of the picture that is sent.'
-const ASKING = 'Ask a question about the images...'
 const ANALYSING = 'An analysis is running. Send works when it ends.'
 const TESTING = 'The model is being tested. Send works when the test ends.'
 const ANSWERING =
   'An answer is being written in Chat. Start analysis and Test model work when it ends.'
 
-const panel = (page: Page) => page.getByRole('complementary', { name: 'AI' })
-const tab = (page: Page, name: string | RegExp) => panel(page).getByRole('tab', { name })
-const provider = (page: Page) => panel(page).getByLabel('Provider')
 const depth = (page: Page) => panel(page).getByLabel('Depth')
-const field = (page: Page) => panel(page).getByRole('textbox', { name: ASKING })
-const send = (page: Page) => panel(page).locator('.send')
-const box = (page: Page) => panel(page).getByRole('checkbox', { name: 'Include the image on screen' })
 const clear = (page: Page) => panel(page).getByRole('button', { name: 'Clear' })
 const reason = (page: Page) => panel(page).locator('#chat-reason')
 const burned = (page: Page) => panel(page).locator('.chat .burned')
-const list = (page: Page) => panel(page).getByRole('region', { name: 'Conversation' })
-const bubbles = (page: Page) => list(page).getByRole('listitem')
-const last = (page: Page) => bubbles(page).last()
 const alert = (page: Page) => list(page).getByRole('alert')
-const status = (page: Page) => page.locator('.statusbar [role=status]')
 const start = (page: Page) => panel(page).getByRole('button', { name: 'Start analysis' })
 const testModel = (page: Page) => panel(page).locator('.links button').nth(1)
 const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true })
@@ -55,20 +58,6 @@ async function menu(page: Page, name: string, entry: string) {
   await item(page, entry).click()
 }
 
-/** Opens the sample study on the Chat tab, with Ollama unless told otherwise. */
-async function study(page: Page, chosen = 'ollama') {
-  await page.getByRole('button', { name: 'Open the sample study' }).click()
-  await prepared(page)
-  await provider(page).selectOption(chosen)
-  await tab(page, 'Chat').click()
-}
-
-
-/** Sends a question by the key. */
-async function ask(page: Page, text: string) {
-  await field(page).fill(text)
-  await field(page).press('Enter')
-}
 /** Sends a question and answers it, the `number`th chat of the fake. */
 async function exchange(page: Page, fake: Fake, number: number, text: string, reply: string) {
   await ask(page, text)

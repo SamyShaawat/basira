@@ -15,10 +15,11 @@ type Props = {
   onOpenDicomdir: () => void
   onOpenSamples: () => void
   onShortcuts: () => void
+  onTour: () => void
   onReturn?: () => void
 }
 
-export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onShortcuts, onReturn }: Props) {
+export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onShortcuts, onTour, onReturn }: Props) {
   // What each card does.
   const run = [onOpenFolder, onOpenDicomdir, onOpenSamples]
   return (
@@ -32,7 +33,7 @@ export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onShort
             time? A short guided tour walks you through with a synthetic sample study.
           </p>
           <div>
-            <button type="button" className="primary" disabled>
+            <button type="button" className="primary" onClick={onTour}>
               Take the guided tour
             </button>
             <button type="button" className="secondary" onClick={onOpenSamples}>

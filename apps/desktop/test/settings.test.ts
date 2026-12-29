@@ -27,6 +27,7 @@ test('reads what was stored', () => {
     withMeasurements: false,
     withImages: false,
     depth: 'deep',
+    toured: true,
   }
   expect(parseSettings(JSON.stringify(stored))).toEqual(stored)
 })
@@ -53,7 +54,7 @@ test('keeps both ends of each limit, and refuses what lies outside or is no whol
 })
 
 test('takes each field by itself, and no other', () => {
-  expect(parseSettings('{"width":0,"rate":30,"advanced":"yes","name":"x"}')).toEqual({
+  expect(parseSettings('{"width":0,"rate":30,"advanced":"yes","toured":"yes","name":"x"}')).toEqual({
     ...defaults,
     rate: 30,
   })

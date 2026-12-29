@@ -1,6 +1,6 @@
 // The panel beside the viewer: the choice of the provider and model, a test of it, what to
 // analyze and what was found. A cloud provider can be chosen, but nothing of a study goes to one
-// (ADR 0019): its test is the key test, and no analysis starts.
+// (ADR 0019): its test is the key test, and a start of an analysis says why nothing starts.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { type Depth, depths, type Scope, scopes } from '../core/analysis'
 import { catalogue } from '../core/local-models'
@@ -11,7 +11,7 @@ import { arrowed } from './arrowed'
 import { Chat, type ChatProps } from './Chat'
 import { unanswered } from './LocalModels'
 import { AnalysisProgress, Observations } from './Observations'
-import { cloudModels, results } from './Providers'
+import { cloudModels, results, useLocalChoices } from './Providers'
 import { SummaryProgress, SummaryTab, type SummaryTabProps } from './SummaryTab'
 import './summary.css'
 import type { Run } from './useAnalysis'
@@ -27,6 +27,14 @@ export const about = (cloud?: string) =>
   cloud ? `Basira sends no study data to ${cloud}. To analyze images, choose Ollama.` : HERE
 
 type LocalState = { state: 'testing'; text: string } | LocalTest
+const needsKey = (name: string) => `Please configure your ${name} API key in Settings.`
+
+/** What a start of an analysis with a cloud provider says. The first is until sending is built. */
+export const cloudRefusal = (name: string, hasKey: boolean) =>
+  hasKey
+    ? `Analysis with ${name} is not built yet. Choose Ollama to run a model on this PC.`
+    : needsKey(name)
+
 /** `key` is the key test of a cloud provider, without a result while it runs. */
 type Test = LocalState | { state: 'key'; result?: KeyTest }
 
@@ -40,7 +48,7 @@ const keyWords = (result: KeyTest | undefined, name: string) =>
   !result
     ? 'Testing the key...'
     : result === 'no-key'
-      ? `The test failed: Please configure your ${name} API key in Settings.`
+      ? `The test failed: ${needsKey(name)}`
       : results[result](name)
 
 /** What the test of a model on this PC has to say. */
@@ -107,6 +115,7 @@ export function AnalyzePanel(props: Props) {
     provider === 'ollama'
       ? undefined
       : cloudModels(provider, settings.models, settings.custom, models)
+  const localChoices = useLocalChoices(local)
   const [test, setTest] = useState<Test>()
   // Counts what makes an awaited answer out of date.
   const asked = useRef(0)
@@ -177,7 +186,7 @@ export function AnalyzePanel(props: Props) {
   const images = `${count} ${count === 1 ? 'image' : 'images'}`
 
   return (
-    <aside className="analyze" aria-label="AI">
+    <aside id="ai-side" className="analyze" aria-label="AI">
       {running && <AnalysisProgress run={run} onStop={props.onStop} />}
       {summarizing && <SummaryProgress onStop={props.onStopSummary} />}
       <div role="tablist" aria-label="AI" onKeyDown={onTabKey}>
@@ -198,7 +207,7 @@ export function AnalyzePanel(props: Props) {
       </div>
       <div id="ai-panel" role="tabpanel" aria-labelledby={`ai-tab-${tab}`}>
         {tab === 'Observations' ? (
-          <Observations run={run} onPick={onPick} />
+          <Observations run={run} onPick={onPick} onLocalModels={onLocalModels} />
         ) : tab === 'Summary' ? (
           <SummaryTab {...props.summary} />
         ) : tab === 'Chat' ? (
@@ -259,16 +268,10 @@ export function AnalyzePanel(props: Props) {
                     id="ai-model-id"
                     value={local}
                     disabled={running}
+                    onFocus={localChoices.read}
                     onChange={(event) => onChoice({ local: event.target.value })}
                   >
-                    {catalogue.map(({ id, name, size }) => (
-                      <option key={id} value={id}>
-                        {name} ({size})
-                      </option>
-                    ))}
-                    {!catalogue.some(({ id }) => id === local) && (
-                      <option value={local}>{local}</option>
-                    )}
+                    {localChoices.options}
                   </select>
                 )}
                 <label htmlFor="ai-depth">Depth</label>
@@ -338,9 +341,9 @@ export function AnalyzePanel(props: Props) {
               <button
                 type="button"
                 className="start-analysis"
-                aria-disabled={!!cloud || running || held}
+                aria-disabled={running || !!writing}
                 aria-describedby={held ? 'ai-sent' : undefined}
-                onClick={() => cloud || running || held || props.onStart()}
+                onClick={() => running || writing || props.onStart()}
               >
                 Start analysis
               </button>

@@ -34,6 +34,7 @@
 
 - Open a folder, a DICOMDIR, dropped files or the built-in synthetic sample studies.
 - Progress with Cancel, a list of skipped files, and the folders and discs of the session under Open recent.
+- A guided tour of the main screen in nine steps, from the Tour button, Help, F1 or the start page.
 
 **View**
 
@@ -41,6 +42,7 @@
 - Scrolling and looped playback.
 - Contrast drag, CT window presets, Auto from image, pan, zoom and Fit.
 - Pixel position and value under the pointer.
+- Side panels resized with the bars beside the image, by mouse or keys.
 
 **Measure**
 
@@ -59,7 +61,7 @@
 **Settings**
 
 - Light and dark themes, default window, playback speed and a list of the keyboard shortcuts.
-- Cloud provider keys, key test, model lists and your own model IDs. No study data is sent to them.
+- Cloud provider keys, key test, a list of every model to choose from and your own model IDs. No study data is sent to them.
 
 **Help**
 
@@ -70,7 +72,7 @@ The [user guide](docs/guide/user-guide.md) describes how each feature behaves.
 ## Privacy
 
 - Opened studies are not saved and do not leave this computer, so no study data goes to a cloud AI provider ([ADR 0019](docs/adr/0019-no-study-data-to-ai-providers.md)).
-- For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models, Test model, an analysis, a summary or the chat.
+- For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models, a list of local models, Test model, an analysis, a summary or the chat.
 - Rendered pictures, the context you type and your chat questions go to Ollama on this PC only, when you start an analysis or send a question; a summary sends the observations and measurements there. For now nothing of a study goes to a cloud provider.
 - The only requests to a cloud provider are the key test you start and the model list for a stored key. Each holds the key and nothing of a study.
 - When you download a model, Ollama fetches it from the internet.
@@ -94,15 +96,15 @@ The first goal is every screen and feature of a recorded reference application, 
 | Step | State | In short |
 |---|---|---|
 | M0 Foundations | In progress | Desktop isolation, contracts, CI and test stack. Performance baseline waits until after R8 |
-| R1 Window and start page | In progress | Window, menus, start page, themes. Commands without a feature are disabled |
+| R1 Window and start page | In progress | Window, menus, start page, themes, resizable side panels. Commands without a feature are disabled |
 | R2 Open studies | In progress | Folder, DICOMDIR, samples, drop and recent |
 | R3 Viewer | In progress | Scrolling, playback, contrast, zoom, pan and pointer values |
 | R4 Measurements on the image | In progress | Distance, angle and oval region |
 | R5 Settings | In progress | Providers, custom models, viewer and theme. Custom provider and administrator limits not built |
 | R6 AI analysis | In progress | Local model analysis with Stop; tried only with fake Ollama. AI series choice, auto-measurements not built |
 | R7 Chat and summary | In progress | Chat and summary with a local model, export included; tried only with fake Ollama. Print preview not built |
-| R8 Tour and help | In progress | What's new and About and terms; guided tour and welcome dialog not built |
-| M1 Sign-in and study access | Planned | Institute identity, study search and audit |
+| R8 Tour and help | In progress | Guided tour, What's new and About and terms; welcome dialog not built |
+| M1 Sign-in and study access | In progress | The server checks sign-in and roles; the application cannot sign in yet. Study search and audit not built |
 | M2 2D viewer | Planned | The rest of the institute 2D viewer |
 | M3 Measurements | Planned | Saved measurements, list and export |
 | M4 Multiplanar reconstruction | Planned | Axial, sagittal and coronal planes |

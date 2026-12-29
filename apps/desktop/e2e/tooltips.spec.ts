@@ -49,8 +49,7 @@ test('says on each control what it does and by which key, in both themes and whi
   await page.keyboard.press(' ')
   await tip(button('Play'), 'Play', 'Play the images as a movie (Space)')
 
-  // The tour is not built: its button says nothing yet.
-  await expect(top(page, 'Tour')).not.toHaveAttribute('title', /./)
+  await tip(top(page, 'Tour'), 'Tour', 'Take the interactive tour (F1)')
 
   await page.keyboard.press('Control+Shift+L')
   await tip(top(page, 'Light mode'), 'Light mode', appearance('light'))

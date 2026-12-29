@@ -19,10 +19,11 @@ ALLOWED = {
     # h11 states its licence only this way.
     "License :: OSI Approved :: MIT License",
 }
-# Approved by the owner on 2026-12-26 for these packages only.
+# Approved by the owner for these packages only, on 2026-12-26 unless a line says otherwise.
 ALLOWED_FOR = {
     "argparse": "Python-2.0",
     "caniuse-lite": "CC-BY-4.0",
+    "cffi": "MIT-0",  # approved on 2026-12-29
     "pako": "(MIT AND Zlib)",
     "spark-md5": "(WTFPL OR MIT)",
 }
@@ -54,7 +55,8 @@ shipped = npm + [("electron", [json.loads(electron.read_text(encoding="utf-8")).
 
 bad = [f"{name}: licence not allowed: {licence[:60]!r}"
        for name, licences in python + shipped for licence in licences
-       if licence not in ALLOWED and ALLOWED_FOR.get(name) != licence]
+       # "A OR B" gives a choice, so one allowed option is enough.
+       if ALLOWED.isdisjoint(licence.split(" OR ")) and ALLOWED_FOR.get(name) != licence]
 if not python:
     bad.append("no Python packages found")
 if not npm:

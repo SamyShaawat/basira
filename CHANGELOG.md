@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- With a cloud provider selected, which is the default, the Analyze commands, Ctrl+Enter and "Start analysis" looked as if they were not built. They now stay active, as in the original, and say why nothing starts: without a key, to configure it in Settings; with a key, that analysis with that provider is not built yet. Nothing is sent to the provider.
+- An analysis that failed because the model on this PC could not be used now has a Local models button beside the reason.
 - After a click on the image and a key press, an amber focus ring appeared around the image.
 - On GNOME the window could lose its icon after `pnpm dev` had last run from a folder that was since deleted.
 - The desktop window could stay hidden on a machine without a GPU.
@@ -38,6 +40,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - A summary of the observations and your measurements, written by a model on this PC: Create summary (Analyze menu, Ctrl+Shift+S) with Stop, a window to edit and preview it, and export as PDF, Word, HTML or plain text with a non-diagnostic notice on every page and, if wanted, the analyzed pictures. A summary that was not exported is asked about before it is lost. Print preview is not built yet. The "Summary" options of Settings now take effect.
+- The bars beside the viewer can be dragged, or moved with Left, Right, Home and End, to set the widths of the series list and the AI panel. A double click puts the default width back. The viewer keeps at least 320 pixels, and the widths last until the application closes.
+- A guided tour of the main screen: nine steps that keep one control bright and explain it, from the Tour button, Help > Interactive tour, F1 or "Take the guided tour" on the start page. With no study open it opens the synthetic samples first. It changes no study and sends nothing.
+- Every model of each cloud provider can be chosen, also without a key: single and older versions, in groups beside the choices that follow the newest one.
+- With a key, every model of the provider's list that reads images and writes text is offered, previews marked.
+- The Model list for Ollama also shows every other installed model.
+- Server sign-in and roles: the orchestrator accepts only access tokens of the configured identity provider and audience, lets each route be used by the roles it names (clinician, administrator, auditor), and has `GET /me` and `POST /session/end`. It now needs `ORCHESTRATOR_ISSUER` and `ORCHESTRATOR_AUDIENCE` to start. The test stack has a sign-in client and four synthetic users. The application cannot sign in yet.
 - Help > "What's new" lists what works today, and Help > "About and terms" has Terms, Disclaimer, Privacy, Report an issue and About, with the version. The texts are a draft that the owner has not approved.
 - The Chat tab: questions about the open study to a model on this PC. The answer shows as it is written, is marked unverified and can be stopped; Clear empties the conversation. The image on the screen goes with a question only when "Include the image on screen" is ticked. Nothing else of the study is sent, and nothing goes to a cloud provider. The question before unsaved work is lost now counts chat questions.
 - Series analysis with a model on this PC: the Depth row (Fast, Balanced, Deep), the card "2. Choose what to analyze" (this image, a quick sample, every image, every series), optional study context, the Analyze menu with Ctrl+Enter and Ctrl+., progress with Stop, and the Observations tab with each image's text, marked unverified. Only the rendered pictures, a fixed prompt and the typed context go to Ollama at 127.0.0.1; no study data goes to a cloud provider. A note warns before pictures that may hold text drawn into them. The question before unsaved work is lost now covers observations and a running analysis, and is titled "Unsaved work".

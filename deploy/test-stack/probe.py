@@ -7,6 +7,8 @@ import time
 import zipfile
 from http.client import HTTPConnection
 
+from signin import check_sign_in
+
 
 def request(
     host, path, body=None, content="application/json", expected=200, accept="*/*"
@@ -91,4 +93,5 @@ if __name__ == "__main__":
         "identity:8080", "/realms/synthetic/.well-known/openid-configuration"
     )
     assert config["issuer"] == "http://identity:8080/realms/synthetic"
-    print("Model, QIDO (160 instances), WADO pixels and OIDC discovery passed")
+    check_sign_in()
+    print("Model, QIDO (160 instances), WADO pixels, OIDC discovery and sign-in passed")
