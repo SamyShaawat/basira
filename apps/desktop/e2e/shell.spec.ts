@@ -50,11 +50,11 @@ const menus = {
   Help: [
     'Interactive tour|F1|off',
     'Welcome and tutorial...||off',
-    "What's new||off",
+    "What's new||on",
     'Open sample study||on',
     'Keyboard shortcuts|Ctrl+/|on',
     '-',
-    'About and terms||off',
+    'About and terms||on',
   ],
 }
 

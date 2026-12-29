@@ -113,6 +113,13 @@ Open Settings with Ctrl+, (comma). Settings are kept over a restart. Nothing cha
 
 The "Show metadata overlay" box is kept as recorded. Nothing is drawn over the image, on or off.
 
+## Help
+
+- **What's new** lists what works today.
+- **About and terms** has the tabs Terms, Disclaimer, Privacy, Report an issue and About, with the version. The arrow keys, Home and End move between them.
+- The texts are a draft that the owner has not approved. There is no contact address yet: your institute gives one.
+- Both show the non-diagnostic notice. Nothing in them opens a browser.
+
 ## Menus and keys
 
 The window has menus, a start page, a status bar and light and dark themes. Commands whose features do not exist yet are disabled. Alt and a menu's letter opens the menu.
@@ -186,7 +193,7 @@ The Chat tab asks a model on this PC about what you are viewing. This is for edu
 - Letting AI choose the series, auto-measurements and analysis as soon as a study opens.
 - A summary to edit and export.
 - A custom provider and administrator limits.
-- The guided tour and help screens.
+- The guided tour and the welcome dialog.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
 
