@@ -1,7 +1,8 @@
 // The cloud providers and their model lines. The user chooses a line; the newest version of it
 // that the provider lists for the key is used (src/main/models.ts). `model` is the built-in one.
 // The first line of each provider is the recommended one. Every other family that a list holds
-// is offered too, by a general rule (otherLines).
+// is offered too, by a general rule, and so is every single version (otherModels, builtIn).
+import { builtIn } from './built-in-models'
 
 export type ProviderId = 'openai' | 'gemini' | 'claude' | 'openrouter'
 /**
@@ -95,7 +96,7 @@ export function newest(line: Line, ids: readonly string[]): string | undefined {
   return best
 }
 
-/** How many other families are offered at most. OpenRouter's whole list had 496 models. */
+/** How many models of a list are offered at most. OpenRouter's whole list had 491 models. */
 export const MAX_MODELS = 1000
 
 // An id from outside: these characters only.
@@ -103,28 +104,37 @@ export const MODEL_ID = /^[A-Za-z0-9._:/-]{1,128}$/
 /** The stored name of another family: '+', then the id with % for its version. */
 export const otherLine = /^\+[A-Za-z0-9._:/%-]{1,128}$/
 
-// Previews, moving aliases, snapshots by date or number, fine-tuned models and ':' variants.
-const unsteady =
-  /preview|experimental|latest|(?<![a-z])(?:alpha|beta|exp)(?![a-z])|\d{4}|(?<![\d.])0\d|-\d\d-\d\d$|^ft:|:[a-z]+$/i
-// Ids that are plainly not for reading an image and writing text.
+// Moving aliases, experiments, fine-tuned models and ':' variants: never offered.
+const unsteady = /experimental|latest|(?<![a-z])(?:alpha|beta|exp)(?![a-z])|^ft:|:[a-z]+$/i
+const preview = /preview/i
+/** A snapshot by date or number. */
+const dated = /\d{4}|(?<![\d.])0\d|-\d\d-\d\d$/
+const dateSuffix = /-(?:\d{8}|\d{4}-\d\d-\d\d|\d\d-\d{4}|\d\d-\d\d|\d{4}|0\d\d)$/
+// Ids that are plainly not for reading an image and writing text. "instruct" is OpenAI's old kind;
+// elsewhere it is the name of chat models.
 const otherKind =
-  /embed|audio|speech|transcri|whisper|realtime|image|video|sora|lyria|banana|dall-e|moderation|search|guard|rerank|robotics|computer-use|instruct|babbage|davinci|(?<![a-z])(?:tts|live|veo|aqa)(?![a-z])/i
+  /embed|audio|speech|transcri|whisper|realtime|image|video|sora|lyria|banana|dall-e|moderation|search|guard|rerank|robotics|computer-use|gpt-[\d.]+(?:-turbo)?-instruct|babbage|davinci|(?<![a-z])(?:tts|live|veo|aqa)(?![a-z])/i
 
 /**
- * The families of a list that are none of our lines: the newest id of each, by family. A family is
- * the id without the version, the first number of the model's own part that is not a size.
+ * What a list holds beyond our lines and the built-in models. `+family`: the newest version of a
+ * family that is none of our lines, which the choice follows. A family is the id without the
+ * version, the first number of the model's own part that is not a size. `@id`: one model that
+ * stays, which is every other version, snapshot with no base in sight and preview.
  */
-export function otherLines(provider: ProviderId, ids: readonly string[]): Record<string, string> {
+export function otherModels(provider: ProviderId, ids: readonly string[]): Record<string, string> {
   const own = providers.find(({ id }) => id === provider)!.models
+  const known = new Set(builtIn[provider].map(({ id }) => id))
+  const usable = [...new Set(ids)].filter(
+    (id) => MODEL_ID.test(id) && !unsteady.test(id) && !otherKind.test(id),
+  )
   // Claude writes 5.6 as 5-6.
   const number =
     provider === 'claude'
       ? /(?<!\d)\d{1,3}(?:-\d{1,2})?(?!\d)/
       : /(?<![\d.])\d{1,3}(?:\.\d{1,3})?(?![\d.]|[bkmx](?![a-z]))/
   const found = new Map<string, { id: string; version: string[] }>()
-  for (const id of ids) {
-    if (!MODEL_ID.test(id) || unsteady.test(id) || otherKind.test(id)) continue
-    if (own.some(({ pattern }) => pattern.test(id))) continue
+  for (const id of usable) {
+    if (preview.test(id) || dated.test(id) || own.some(({ pattern }) => pattern.test(id))) continue
     const at = id.lastIndexOf('/') + 1
     const match = number.exec(id.slice(at))
     const family = match
@@ -134,12 +144,26 @@ export function otherLines(provider: ProviderId, ids: readonly string[]): Record
     const before = found.get(family)
     if (!before || later(version, before.version)) found.set(family, { id, version })
   }
-  return Object.fromEntries(
-    [...found]
-      .sort(([, a], [, b]) => a.id.localeCompare(b.id, 'en', { numeric: true }))
-      .slice(0, MAX_MODELS)
-      .map(([family, { id }]) => [`+${family}`, id]),
+  const followed = new Set([...found.values()].map(({ id }) => id))
+  const listed = new Set(usable)
+  // A snapshot of a model that is offered already would be there twice.
+  const copy = (id: string) => {
+    const base = id.replace(dateSuffix, '')
+    return base !== id && (listed.has(base) || known.has(base))
+  }
+  const entries: [string, string][] = [
+    ...[...found].map(([family, { id }]): [string, string] => [`+${family}`, id]),
+    ...usable
+      .filter((id) => !followed.has(id) && !known.has(id) && !copy(id))
+      .map((id): [string, string] => [`@${id}`, id]),
+  ]
+  // By id, previews after the others.
+  entries.sort(
+    ([, a], [, b]) =>
+      Number(preview.test(a)) - Number(preview.test(b)) ||
+      a.localeCompare(b, 'en', { numeric: true }),
   )
+  return Object.fromEntries(entries.slice(0, MAX_MODELS))
 }
 
 /** A key as it is kept and sent: trimmed, 1 to 512 printable ASCII characters. */
