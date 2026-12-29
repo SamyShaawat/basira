@@ -4,6 +4,8 @@ The documents below describe the desktop application and the servers in an insti
 
 | Document | Content |
 |---|---|
+| [guide/user-guide.md](guide/user-guide.md) | How the application behaves today |
+| [guide/development.md](guide/development.md) | Running, testing and checking the code |
 | [analysis/original-app-analysis.md](analysis/original-app-analysis.md) | Published and recorded behaviour of the original application and our coverage of it |
 | [analysis/recorded-evidence.md](analysis/recorded-evidence.md) | What the recorded session of the original application shows, frame by frame |
 | [analysis/reference-analysis.md](analysis/reference-analysis.md) | What is known about the original product and the benchmark viewer |

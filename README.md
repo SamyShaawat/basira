@@ -1,76 +1,129 @@
-# Basira
+<!-- markdownlint-disable MD033 MD041 -->
+<p align="center"><img src="apps/desktop/resources/icon.png" alt="Basira logo" width="96"></p>
 
-Basira (Arabic for "insight") is a desktop viewer for medical scans (CT, MR and X-ray) on Windows and Linux. Today it opens studies from this computer and shows their images, with scrolling, playback, contrast presets, zoom, pan and measurements of distance, angle and oval region, and it sets up a local AI model with Ollama and tests it; AI analysis comes next.
+<h1 align="center">Basira</h1>
 
-Non-Diagnostic Viewer — For Educational & Reference Use Only
+<p align="center">A desktop viewer for CT, MR and X-ray studies on Windows and Linux. Basira is Arabic for "insight".</p>
 
-## What it is
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/guide/user-guide.md">User guide</a> ·
+  <a href="docs/guide/development.md">Development</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="https://github.com/users/SamyShaawat/projects/5">Board</a>
+</p>
+<!-- markdownlint-enable MD033 MD041 -->
 
-A desktop application for Windows and Linux, joined to servers in a national institute's data centre, where an AI orchestrator queries the institute's own systems with models that run there by default, or with a model on the user's own PC (planned). No study data goes to a cloud AI provider. The institute's data stays in those systems, and the developers have no access to it.
+> [!IMPORTANT]
+> **Non-Diagnostic Viewer — For Educational & Reference Use Only**
+>
+> Basira is not a medical device. Use synthetic data only until milestone M10 is complete and the institute has approved real patient data.
 
-## Run it
+![Basira with the synthetic sample studies open: series list on the left, a chest CT image with tool bar and playback bar, and the Analyze panel on the right](docs/screenshots/R6-1/main-window.png)
+
+| Measurements (taken before the Analyze panel was added) | Dark theme, testing a local model |
+|---|---|
+| ![A distance line, an angle and an oval region with its mean, standard deviation and area on a synthetic chest CT](docs/screenshots/M3-8/angle-roi.png) | ![The dark theme with the Analyze panel showing a reply being written by a test model](docs/screenshots/R6-1/panel-dark-testing.png) |
+| **Local models** | **Question before work is lost** |
+| ![The Local models window with Ollama running, listed models to download and an installed model](docs/screenshots/M5-14/local-models-light.png) | ![The question asking whether three unsaved measurements may be discarded](docs/screenshots/M3-7b/question.png) |
+
+## Features
+
+**Open**
+
+- Open a folder, a DICOMDIR, dropped files or the built-in synthetic sample studies.
+- Progress with Cancel, a list of skipped files, and the folders and discs of the session under Open recent.
+
+**View**
+
+- Series list with thumbnails; images with the window of their file.
+- Scrolling and looped playback.
+- Contrast drag, CT window presets, Auto from image, pan, zoom and Fit.
+- Pixel position and value under the pointer.
+
+**Measure**
+
+- Distance, angle and oval region with mean, standard deviation and area.
+- Clear, undo and redo, and a question before measurements are lost.
+
+**Local AI**
+
+- Download, choose and test a model that runs on this PC with [Ollama](https://ollama.com). No study is analyzed yet.
+
+**Settings**
+
+- Light and dark themes, default window, playback speed and a list of the keyboard shortcuts.
+- Cloud provider keys, key test, model lists and your own model IDs. No study data is sent to them.
+
+The [user guide](docs/guide/user-guide.md) describes how each feature behaves.
+
+## Privacy
+
+- Opened studies are not saved or sent, so no study data goes to a cloud AI provider ([ADR 0019](docs/adr/0019-no-study-data-to-ai-providers.md)).
+- For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models or Test model.
+- The only requests to a cloud provider are the key test you start and the model list for a stored key. Each holds the key and nothing of a study.
+- When you download a model, Ollama fetches it from the internet.
+- Stored API keys are encrypted by the operating system. On Linux without a password manager, they are kept only until the application closes.
+
+## Quick start
 
 You need Node 24 or newer and pnpm 10.28.2. From the project root:
 
 ```bash
 pnpm install   # also downloads Electron
-nx serve basira
+pnpm dev       # or: nx serve basira
 ```
 
-`nx serve basira` needs `npm install -g nx` once; `npx nx serve basira` or `pnpm dev` work without it. Code changes then show without a restart: interface changes update in place, preload changes reload the window, and main process changes relaunch it, which closes the open study. After dependencies change, stop it, run `pnpm install` and start it again.
+To try it without files, choose **Open the sample study** on the start page. If Electron does not start on Ubuntu, see [Ubuntu](docs/guide/development.md#ubuntu).
 
-On Linux the app started this way also writes `~/.local/share/applications/io.github.samyshaawat.Basira.desktop` and a copy of the logo in `~/.local/share/io.github.samyshaawat.Basira/` (both under `XDG_DATA_HOME` if set) so that the dock and the overview show the logo; delete that file and that folder to remove them.
+## Roadmap
 
-![Basira in the light theme with the synthetic sample studies open: the series of a chest CT, a chest X-ray and a brain MR on the left, each with a small picture of its middle image, the fifth of the twelve axial CT images of the chest in the middle with window 1700 and level -200, a tool bar, a playback bar at Image 5 of 12, on the right the Analyze panel with the provider OpenAI, its recommended model, a note that Basira sends no study data to OpenAI and the links API keys and models and Test model, in the top bar the button Needs key with the model's name, and a status bar with the non-diagnostic notice](docs/screenshots/R6-1/main-window.png)
+The first goal is every screen and feature of a recorded reference application, plus sign-in (R1 to R8, and sign-in from M1). The table is in build order, and there are no clinical features yet.
 
-Today the application can open a folder (File > Open folder, Ctrl+O), a media set through its DICOMDIR (Ctrl+Shift+O) or files and folders dropped on the window, and the built-in synthetic sample studies, list their studies and series, each series with a thumbnail of its middle image, and show the images of the selected series, each with its file's own window; a CT image whose file has none takes the default window, 400/40 unless changed. The wheel, the Up, Down, Home and End keys, Previous, Next and the slider move through them, and Play or Space plays them in a loop, at 10 images a second unless changed. The Contrast tool changes window and level by dragging; CT has the presets Soft tissue, Lung, Bone, Brain and Liver (keys 1 to 5), and every image has Auto from image. Pan moves the image, as a drag with the middle mouse button does with any tool, Ctrl+wheel zooms around the pointer and Fit puts window, zoom and position back. The Measure tool (M) draws distance lines, in millimetres when the file gives the pixel spacing, marked "at detector" or "uncalibrated" otherwise; a line takes two clicks or one drag. The Angle tool (A) takes a click on the corner and then one on each arm, and ROI (R) draws an oval and gives the mean, standard deviation and area of its pixels, in HU on CT with rescale values. Measurements last while the study is open and Clear removes those of the image on the screen; Ctrl+Z undoes and Ctrl+Y redoes a measurement or Clear on that image. Before the study is closed, another is opened or the application ends, it asks whether the measurements may be discarded. The line under the image shows the pixel position and value under the pointer. Settings (Ctrl+,) holds the AI provider. With Ollama on this PC, the Local models window shows whether Ollama runs and what is installed, downloads one of twelve listed models with progress and cancel, and chooses a model after checking that it runs on this PC and reads images; Ollama fetches the download from the internet, and no study data is sent to it yet. Beside an open study the Analyze panel chooses the provider and model; Test model sends a model on this PC one short message with nothing of the study and shows the reply as it is written, with Stop, and for a cloud provider it only tests the stored key. The button in the top bar names the model and opens Settings. For a cloud provider (OpenAI, Gemini, Claude or OpenRouter) it holds its default model and an API key that you can test (the newest version of the chosen model that the provider lists for your key is used, and new model families are offered). Settings also holds the light or dark theme and, with the advanced settings shown, your own models by their ID, the default window, the playback speed, the recorded "Show metadata overlay" box (nothing is drawn over the image, on or off) and the options for analysis and summaries (Analysis and Summary tabs), which are kept but not used yet, since neither exists; all settings are kept on this computer, the API keys encrypted by the operating system (on Linux without a password manager only until the application closes). A folder or disc of this session can be opened again (Open recent). The buttons of the top bar, tool bar and playback bar have tooltips. It has the menus, the start page, the status bar, light and dark themes and a list of the keyboard shortcuts that work (Ctrl+/). Nothing opened is saved or sent: Basira asks Ollama, at 127.0.0.1:11434, only when you use the Local models window or Test model, and the only requests to a cloud provider are the key test you start (in Settings or with Test model) and, for a provider with a stored key, its model list (when Settings is opened and the list is a day old, or after you save a key); each holds the key and nothing of a study. If Electron does not start on Ubuntu, see the [skeleton notes](docs/slices/M0-1-desktop-skeleton.md#linux-sandbox).
-
-## Status
-
-No clinical features yet.
-
-The first goal is every screen and feature of a recorded reference application, plus sign-in (R1 to R8, and sign-in from M1). The table is in build order.
-
-| Step | State | What works |
+| Step | State | In short |
 |---|---|---|
-| M0 Foundations | In progress | Isolated desktop window, server health call, API contracts and CI for both applications. The synthetic test stack runs in Docker. Seven synthetic transfer syntaxes render in the codec test. The performance baseline waits until after R1 to R8 |
-| R1 Window and start page | In progress | Menus, top bar, start page, status bar, light and dark themes, the keyboard shortcuts list and Exit. Commands whose features do not exist yet are disabled |
-| R2 Open studies from this computer | In progress | Open a folder, a DICOMDIR or the synthetic sample studies, or drop files, progress with Cancel, the list of skipped files, the series list with thumbnails, and the folders and discs of the session under Open recent |
-| R3 Viewer | In progress | The images of a series, fitted, with the file's window, scrolling by wheel, keys, buttons and slider, and playback at the speed set (10 images a second by default), the Select, Pan and Contrast tools, panning with the middle button, window presets, zoom and Fit, and the position and value under the pointer |
-| R4 Measurements on the image | In progress | Distance (two clicks or a drag), angle (corner first) and oval region, Clear, undo and redo, and a question before measurements are lost. Rectangle and probe are not built |
-| R5 Settings | In progress | The Settings window with the AI providers tab (four cloud providers, models that keep themselves up to date, stored API keys and a key test), the Custom models tab (your own models by display name and ID, offered as defaults), the Analysis and Summary tabs (stored and checked; nothing uses them yet), the Viewer tab (default window, playback speed, the metadata overlay box, which draws nothing, as recorded) the Appearance tab (theme) and Ollama with the Local models window, all kept over a restart, with Reset to defaults. A custom provider and administrator limits are not built |
-| R6 AI analysis | In progress | The Analyze panel beside the viewer: provider and model, and Test model, which for a model on this PC streams a reply to a fixed text message and can be stopped. No study is analyzed yet |
-| R7 Chat and summary | Planned | |
-| R8 Tour and help | Planned | |
+| M0 Foundations | In progress | Desktop isolation, contracts, CI and test stack. Performance baseline waits until after R8 |
+| R1 Window and start page | In progress | Window, menus, start page, themes. Commands without a feature are disabled |
+| R2 Open studies | In progress | Folder, DICOMDIR, samples, drop and recent |
+| R3 Viewer | In progress | Scrolling, playback, contrast, zoom, pan and pointer values |
+| R4 Measurements on the image | In progress | Distance, angle and oval region |
+| R5 Settings | In progress | Providers, custom models, viewer and theme. Custom provider and administrator limits not built |
+| R6 AI analysis | In progress | Provider and model choice and Test model. No study is analyzed yet |
+| R7 Chat and summary | Planned | Chat about the open patient; a summary to edit and export |
+| R8 Tour and help | Planned | Guided tour and help screens |
+| M1 Sign-in and study access | Planned | Institute identity, study search and audit |
+| M2 2D viewer | Planned | The rest of the institute 2D viewer |
+| M3 Measurements | Planned | Saved measurements, list and export |
+| M4 Multiplanar reconstruction | Planned | Axial, sagittal and coronal planes |
+| M5 Orchestrator core | Planned | AI analysis, chat and summary with on-site or local models |
+| M6 Guideline retrieval | Planned | Search of guidelines with citations |
+| M7 Reports and studies search | Planned | Search of reports and earlier studies |
+| M8 Report drafts | Planned | Cited report drafts |
+| M9 Image AI models | Planned | Image models on the institute's server |
+| M10 Hardening and pilot readiness | Planned | Offline installation and readiness for a pilot |
 
-After R1 to R8, the institute work that is left:
+Release v1.0 is M0 to M5 and is for synthetic data only. Real patient data needs M10 and the institute's approval. The [implementation plan](docs/planning/implementation-plan.md) has the details.
 
-| Milestone | State |
-|---|---|
-| M1 Sign-in and study access | Planned |
-| M2 2D viewer | Planned |
-| M3 Measurements | Planned |
-| M4 Multiplanar reconstruction | Planned |
-| M5 Orchestrator core | Planned |
-| M6 Guideline retrieval | Planned |
-| M7 Reports and studies search | Planned |
-| M8 Report drafts | Planned |
-| M9 Image AI models | Planned |
-| M10 Hardening and pilot readiness | Planned |
+## Architecture
 
-Release v1.0 is M0 to M5 and is for synthetic data only. Real patient data needs M10 and the institute's approval.
+Basira is a desktop application that will join servers in a national institute's data centre, with AI models there or on this PC. The institute's data stays in its systems, and the developers have no access to it. Dashed parts are planned.
 
-## Planned capabilities
+```mermaid
+flowchart LR
+  subgraph PC["This PC"]
+    PAGE["Sandboxed page"] <--> MAIN["Main process"]
+    MAIN --> IDX["Indexer: reads local files"]
+    MAIN --> OL["Ollama"]
+  end
+  MAIN -->|"key test and model list only"| CLOUD["Cloud AI providers"]
+  MAIN -.-> ORC["Orchestrator"]
+  ORC -.-> SYS["Institute systems"]
+  classDef planned stroke-dasharray: 5 5
+  class ORC,SYS planned
+```
 
-- Sign in with the institute's identity, find and open studies, or open local files for the session.
-- A 2D viewer, measurements and multiplanar reconstruction (MPR).
-- AI analysis of a series and chat about the open patient, with on-site models or a model on this PC.
-- A summary that you edit and export.
-- Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
-- Audit of access and AI actions, and offline installation.
-- Settings for cloud AI providers: a key can be stored and tested and the model list is read with it. Nothing of a study is sent to a provider; one can be selected, but no analysis, chat or summary runs with it ([ADR 0019](docs/adr/0019-no-study-data-to-ai-providers.md)).
-
-The [implementation plan](docs/planning/implementation-plan.md) has the details.
+See [system architecture](docs/architecture/system-architecture.md).
 
 ## Repository layout
 
@@ -79,84 +132,38 @@ The [implementation plan](docs/planning/implementation-plan.md) has the details.
 | `apps/desktop/` | Desktop application |
 | [`services/orchestrator/`](services/orchestrator/README.md) | Server (skeleton) |
 | `packages/contracts/` | OpenAPI description and the TypeScript types generated from it |
-| `docs/` | Analysis, requirements, architecture, plan, test plan, workflow and benchmark screenshots |
+| `docs/` | Guides, analysis, requirements, architecture, plan, tests, workflow and screenshots |
 | [`deploy/test-stack/`](docs/slices/M0-6-test-stack.md) | Offline synthetic test stack and instructions |
 | `tools/phantom/` | Generator of synthetic CT test data |
 | `tools/ci/` | Scripts run by CI |
 | `.github/` | CI workflow, issue forms and pull request template |
 
-## Develop
+## Development
 
-Needs Node 24 or newer, pnpm 10.28.2 and, for desktop end-to-end tests, the server and the contracts, [uv](https://docs.astral.sh/uv/).
-
-Desktop application, from the project root:
+Commands from the project root. The [development guide](docs/guide/development.md) has the requirements and details.
 
 ```bash
-pnpm install     # see Run it
-# Cache test-only encoders before pnpm e2e or pnpm gate
-uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
-nx serve basira  # run, applying code changes; see Run it
-pnpm dev         # the same
+pnpm dev                 # run, applying code changes
 pnpm lint
 pnpm typecheck
-pnpm test        # unit tests
+pnpm test                # unit tests
 pnpm build
-pnpm e2e         # builds, then runs the end-to-end tests in the app
-```
-
-The desktop reads two optional variables. Each is an `https` address, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password; anything else stops the app.
-
-| Variable | Server |
-|---|---|
-| `BASIRA_ORCHESTRATOR_URL` | The orchestrator |
-| `BASIRA_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
-
-The desktop disables proxy discovery and scripts. For HTTPS, set `HTTPS_PROXY` (or `https_proxy`) to one HTTP or HTTPS proxy address without credentials. An empty value selects direct connections. When unset, Windows uses the current user's manual Internet Settings proxy for HTTPS. Linux uses direct connections. Loopback stays direct. System bypass lists and proxy authentication are unsupported. See [ADR 0016](docs/adr/0016-fixed-desktop-proxy.md).
-
-API contracts, from the project root:
-
-```bash
+pnpm e2e                 # end-to-end tests in the app
 pnpm contracts:generate  # after an API change
-pnpm contracts:check     # fails if packages/contracts differs from the server
+pnpm contracts:check
+pnpm services:check      # server lint, format, types and tests
+pnpm licenses:check      # licences of shipped dependencies
+pnpm gate                # all gates
 ```
 
-Server, in `services/orchestrator` (settings and how to run it are in [its README](services/orchestrator/README.md)):
+## Documentation
 
-```bash
-uv sync --locked
-uv run ruff check
-uv run ruff format --check
-uv run mypy
-uv run pytest
-```
+- [User guide](docs/guide/user-guide.md) and [development guide](docs/guide/development.md)
+- [Documentation index](docs/README.md), [implementation plan](docs/planning/implementation-plan.md) and [changelog](CHANGELOG.md)
 
-All gates of both applications, from the project root:
+## Contributing and security
 
-```bash
-pnpm gate            # everything below and the tests above
-pnpm services:check  # server lint, format, types and tests
-pnpm licenses:check  # licences of shipped dependencies
-```
-
-CI runs on pull requests into `dev` only.
-
-## Synthetic test data
-
-From the project root, into a new directory outside the repository:
-
-```bash
-uv run --no-project --with pydicom --with numpy python tools/phantom/make_phantom.py <OUT>
-```
-
-Geometry and ground truth are in [tools/phantom/README.md](tools/phantom/README.md). Never commit DICOM files, generated ones included.
-
-## Links
-
-- [Implementation plan](docs/planning/implementation-plan.md)
-- [Documentation index](docs/README.md) and [changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security](SECURITY.md): how to report a security or data problem
-- [Project board](https://github.com/users/SamyShaawat/projects/5)
+See [CONTRIBUTING.md](CONTRIBUTING.md) and, to report a security or data problem, [SECURITY.md](SECURITY.md).
 
 ## Licence
 

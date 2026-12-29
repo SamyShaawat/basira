@@ -1,0 +1,136 @@
+# User guide
+
+**Non-Diagnostic Viewer — For Educational & Reference Use Only.** Basira is not a medical device. Use synthetic data only.
+
+This guide describes what works today. To start the application, see [Quick start](../../README.md#quick-start).
+
+## Opening studies
+
+- **Folder:** File > Open folder (Ctrl+O). The folder and its subfolders are read.
+- **Media set:** open its DICOMDIR file (Ctrl+Shift+O). This suits CDs, DVDs and USB exports.
+- **Drop:** drop files, folders or a DICOMDIR file on the window.
+- **Samples:** "Open sample study" opens a synthetic chest CT, chest X-ray and brain MR.
+- Reading shows progress and can be cancelled. Skipped files are listed with the reason.
+- Open recent reopens a folder or disc of this session, and Clear list empties it.
+- The studies and series are listed. Each series has a thumbnail of its middle image.
+- Close study (Ctrl+W) closes it. The start page offers a way back while a study is open.
+
+## Viewing
+
+- Each image is shown with its file's own window.
+- A CT image whose file has none takes the default window: 400/40 unless you change it.
+- The wheel, Up, Down, Home, End, Previous, Next and the slider move through the images.
+- Play or Space plays them in a loop, at 10 images a second unless you change it.
+- The line under the image shows the pixel position and value under the pointer.
+- Nothing is drawn over the image for window or patient details. Window and image number are in the playback bar.
+
+## Tools
+
+- One tool is active. Select is the default.
+- **Contrast:** drag to change window and level.
+- **Presets for CT:** Soft tissue, Lung, Bone, Brain and Liver (keys 1 to 5). Every image has Auto from image.
+- **Pan:** drag to move the image. The middle mouse button does this with any tool.
+- **Zoom:** Ctrl and the wheel, around the pointer.
+- **Fit:** puts window, zoom and position back.
+- The buttons of the top bar, tool bar and playback bar have tooltips.
+
+## Measuring
+
+- **Measure (M):** a distance line, with two clicks or one drag. It is in millimetres when the file gives the pixel spacing.
+- A line without it is marked "at detector" or "uncalibrated".
+- **Angle (A):** click the corner, then one point on each arm.
+- **ROI (R):** an oval with the mean, standard deviation and area of its pixels. CT with rescale values is in HU.
+- Clear removes the measurements of the image on the screen.
+- Ctrl+Z undoes and Ctrl+Y redoes a measurement or Clear on that image.
+- Measurements last only while the study is open.
+- Basira asks before closing the study, opening another or exiting would discard them.
+
+## Local AI models
+
+- Choose the provider Ollama. Ollama runs on this PC and you install it yourself.
+- The Local models window shows whether Ollama runs and what is installed.
+- It downloads one of twelve listed models, with progress and cancel.
+- A model is chosen after a check that it runs on this PC and reads images. Ollama's cloud models are refused.
+- Ollama fetches a download from the internet. No study data is sent with it.
+- **Test model** sends one short message with nothing of the study. The reply appears as it is written, and you can stop it.
+
+No study is analyzed yet, and no study data is sent to any model.
+
+## Analyze panel and cloud providers
+
+- The panel beside an open study chooses the provider and model.
+- The button in the top bar names the model and opens Settings.
+- Cloud providers are OpenAI, Gemini, Claude and OpenRouter. For each you can set a default model and an API key.
+- Basira uses the newest version of the chosen model that the provider lists for your key. New model families are offered.
+- You can test a key in Settings. For a cloud provider, Test model also only tests the stored key.
+- A cloud provider can be selected, but no analysis, chat or summary runs with it.
+
+## Settings
+
+Open Settings with Ctrl+, (comma). Settings are kept over a restart. Nothing changes until you choose Save, and Reset to defaults restores the defaults and keeps your own models.
+
+| Tab | Holds | Shown |
+|---|---|---|
+| AI providers | Provider, default model, API key, key test, Local models | Always |
+| Appearance | Light or dark theme | Always |
+| Custom models | Your own models by display name and ID, offered as defaults | With advanced settings |
+| Viewer | Default window, playback speed, "Show metadata overlay" box | With advanced settings |
+| Analysis, Summary | Options that are kept but not used yet | With advanced settings |
+
+The "Show metadata overlay" box is kept as recorded. Nothing is drawn over the image, on or off.
+
+## Menus and keys
+
+The window has menus, a start page, a status bar and light and dark themes. Commands whose features do not exist yet are disabled. Alt and a menu's letter opens the menu.
+
+The keys cannot be changed. Ctrl+/ shows this list in the application.
+
+| Keys | Action |
+|---|---|
+| Ctrl+O, Ctrl+Shift+O | Open a folder or a DICOMDIR |
+| Ctrl+W | Close the study |
+| Mouse wheel, Up, Down | Previous or next image |
+| Home, End | First or last image |
+| Space | Play or pause |
+| Ctrl + mouse wheel, F | Zoom, fit |
+| Esc, P, C | Select, Pan, Contrast |
+| M, A, R | Measure distance, angle, oval region |
+| Ctrl+Z, Ctrl+Y | Undo or redo a measurement |
+| 1 to 5 | CT presets |
+| Ctrl+, | Settings |
+| Ctrl+Shift+L | Light or dark theme |
+| Ctrl+/ | Keyboard shortcuts |
+| Ctrl+Q | Exit |
+
+## What is kept, and where
+
+| What | Kept |
+|---|---|
+| Opened studies and images | Not saved. Local files are not changed |
+| Measurements | In memory while the study is open |
+| Open recent | In memory until the application closes |
+| Settings and theme | On this computer |
+| API keys | On this computer, encrypted by the operating system |
+| API keys on Linux without a password manager | Only until the application closes |
+| Cloud model lists | On this computer |
+| Downloaded local models | By Ollama |
+
+## What leaves this computer
+
+- Nothing you open is saved or sent.
+- Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window or Test model.
+- The only requests to a cloud provider are the key test you start and the model list for a provider with a stored key.
+- The model list is read when Settings is opened and the list is a day old, or after you save a key.
+- Each request holds the key and nothing of a study.
+
+## Not built yet
+
+- Signing in with the institute's identity, and finding and opening its studies.
+- Grid layouts, multiplanar reconstruction and saved measurements with a list and export.
+- AI analysis of a series, chat about the open patient, and a summary to edit and export.
+- A custom provider and administrator limits.
+- The guided tour and help screens.
+- Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
+- Audit of access and AI actions, and offline installation.
+
+The [implementation plan](../planning/implementation-plan.md) has the details.

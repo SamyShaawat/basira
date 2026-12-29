@@ -443,7 +443,7 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Sorting and filters | Sorting and filtering of results | Same | STU-02 |
 | Study preview panel | Series preview | Same | STU-05 |
 | Dismissible investigational banner | Persistent "Non-Diagnostic Viewer — For Educational & Reference Use Only" statement on every screen | Different | APP-01 |
-| Toolbar | Window/level, zoom, pan, fit, rotate, flip, invert, reset, presets. Select is the default tool; other preset values | Same | VIEW-02 to VIEW-04, VIEW-06, VIEW-07 |
+| Toolbar | Window/level, zoom, pan, fit, reset, presets (rotate, flip and invert dropped by the owner, 2026-12-29). Select is the default tool; other preset values | Same | VIEW-02 to VIEW-04, VIEW-06, VIEW-07 |
 | Series panel | Thumbnails | Same | VIEW-11 |
 | Viewport, slider | Stack rendering, wheel, keys, slider; no text overlay or orientation letters (VIEW-08, dropped by the owner) | Same | VIEW-05 |
 | Layout menu | Grid layouts up to 3x3 | Same | VIEW-09 |
@@ -451,7 +451,7 @@ Class: **Same** (same function, even if it looks different), **Different** (beha
 | Tag browser | Tag browser with search | Same | VIEW-12 |
 | Capture dialog | Export image; the "Non-Diagnostic Viewer — For Educational & Reference Use Only" mark cannot be switched off | Different | VIEW-13 |
 | MPR and crosshairs | Three planes; crosshairs | Same | MPR-01, MPR-02 |
-| Measure menu | Angle, ellipse, rectangle, probe; bidirectional and arrow note | Same | MEAS-02 to MEAS-06 |
+| Measure menu | Angle, ellipse; bidirectional and arrow note (rectangle and probe dropped by the owner, 2026-12-29) | Same | MEAS-02 to MEAS-06 |
 | Length with a tracking prompt | Length, listed without a tracking prompt | Different | MEAS-01 |
 | Measurement panel | List with jump, rename, hide, delete; CSV; undo and redo | Same | MEAS-07, MEAS-09, MEAS-10 |
 | Not observed | Loading progress; compressed syntaxes; all grayscale variants; multi-frame; message when a volume cannot be built; measurements kept on the server; "uncalibrated" and "at detector" values; DICOMDIR | - | IMP-08, STU-03, VIEW-01, VIEW-16, VIEW-15, MPR-03, MEAS-08, MEAS-11, MEAS-13 |

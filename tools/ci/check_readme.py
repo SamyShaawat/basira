@@ -1,4 +1,5 @@
-"""Fail if the README layout table misses a tracked folder, or its pnpm commands differ from the root scripts."""
+"""Fail if the README layout table misses a tracked folder, its pnpm commands differ from the root scripts,
+its roadmap table misses a step, or it names a local file that does not exist."""
 import json
 import re
 import subprocess
@@ -22,5 +23,14 @@ named = set(re.findall(r"\bpnpm (?:run )?([a-z][\w:-]*)", code)) - {"install", "
 scripts = set(json.loads(Path("package.json").read_text(encoding="utf-8"))["scripts"])
 bad += [f"README.md: pnpm {s} is not a root script" for s in sorted(named - scripts)]
 bad += [f"README.md: root script {s} is not named" for s in sorted(scripts - named)]
+
+roadmap = readme.partition("\n## Roadmap\n")[2].partition("\n## ")[0]
+stated = set(re.findall(r"^\| *([MR]\d+)\b[^|\n]*\| *(?:Done|In progress|Planned) *\|", roadmap, re.M))
+steps = [f"M{n}" for n in range(11)] + [f"R{n}" for n in range(1, 9)]
+bad += [f"README.md: roadmap has no row with a state for {s}" for s in steps if s not in stated]
+
+targets = re.findall(r"\]\(([^)\s]+)\)|\b(?:src|href)=\"([^\"]+)\"", readme)
+local = {t.partition("#")[0] for pair in targets for t in pair if t and not re.match(r"#|[a-z]+:", t)}
+bad += [f"README.md: {path} does not exist" for path in sorted(local | set(rows)) if not Path(path).exists()]
 print("\n".join(bad) or "readme ok")
 sys.exit(bool(bad))

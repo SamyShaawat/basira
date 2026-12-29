@@ -396,7 +396,7 @@ test('shows the value only while some part of its line is in view', async ({ app
       const [x1, y1, x2, y2] = await ends(lines(page))
       for (const [x, y] of [[x1!, y1!], [x2!, y2!]])
         expect(x < 0 || y < 0 || x > box.width || y > box.height).toBe(true)
-    }).toPass({ timeout: 5000 })
+    }).toPass()
 
   // Past the bottom left corner: the box around the line reaches into the area, the line not.
   await panTo(-30, box.height + 30)
