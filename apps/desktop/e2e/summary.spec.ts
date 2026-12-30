@@ -881,8 +881,13 @@ test('says why a file could not be written, and writes no half file', async ({
   await chmod(locked, 0o500)
   const tries = [
     [join(data, 'none', 'a.txt'), 'The folder is not there.'],
-    // A folder cannot be replaced by the file.
-    [join(data, 'taken.txt'), 'The file could not be written.'],
+    // A folder cannot be replaced by the file. Windows gives that the code of a missing permission.
+    [
+      join(data, 'taken.txt'),
+      process.platform === 'win32'
+        ? 'You may not write to that folder.'
+        : 'The file could not be written.',
+    ],
     ...(process.platform === 'win32'
       ? []
       : [[join(locked, 'kept.txt'), 'You may not write to that folder.']]),

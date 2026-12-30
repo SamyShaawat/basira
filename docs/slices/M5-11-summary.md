@@ -69,7 +69,9 @@ Run on Linux on 2026-12-30, with synthetic files and a fake Ollama. No real mode
 - After the tour, the dividers and the full model lists were merged in, on Windows 11 with Node 22: lint and type check clean; unit tests 321 passed, 5 skipped. The end-to-end suite has not run on this merge.
 - After the analysis settings (R6-3) were merged in, on the same system: lint and type check clean; unit tests 322 passed, 5 skipped, with a limit of 30 seconds a test.
 
-Not run: the end-to-end tests on Windows, Microsoft Word, a real model, a real save dialog.
+- End-to-end on the same merge and system, every file, on a desktop that is not shown and with the display scale set to 100 %. Three tests expected something outdated or different on Windows, and were corrected: the first sentence of the tour (two tests of `tour.spec.ts`) and the reason for a file that cannot replace a folder (`summary.spec.ts`). With that, both files pass whole, 33 tests. One test of `open.spec.ts` failed once and then passed three times; why is not known. Two cannot pass on that computer: `codecs.spec.ts` needs `uv`, which is not installed, and "takes the statistics of an oval region: CT in HU" is 1.75 HU off instead of at most 1, on `dev` too; why is not known.
+
+Not run: Microsoft Word, a real model, a real save dialog.
 
 ![The card while a summary is written](../screenshots/M5-11/writing.png)
 
