@@ -25,7 +25,17 @@ export type Observation = Target & {
   image?: Uint8Array
 }
 /** All that a run works with, held from its start. */
-export type Job = { images: Target[]; model: string; depth: Depth; tokens: number; context: string }
+export type Job = {
+  images: Target[]
+  model: string
+  depth: Depth
+  tokens: number
+  context: string
+  /** The pause between two images, in milliseconds. */
+  delay: number
+  /** An image whose content score is below it is not sent. */
+  threshold?: number
+}
 
 export type Run = {
   state: 'running' | 'done' | 'cancelled' | 'failed'
@@ -34,6 +44,8 @@ export type Run = {
   /** Characters of the answer that is being written, and when its image was started. */
   written: number
   since: number
+  /** The pause before the next image is under way. */
+  waiting?: boolean
   error?: string
   /** The model could not be used, and Local models may help with that. */
   unusable?: boolean
@@ -100,10 +112,12 @@ export function useAnalysis() {
   const change = (next: (run: Run) => Partial<Run>) =>
     setRun((now) => now && { ...now, ...next(now) })
 
-  async function start({ images, model, depth, tokens, context }: Job) {
+  async function start({ images, model, depth, tokens, context, delay, threshold }: Job) {
     if (current.current) return
     const mine = (current.current = {})
-    const total = images.length
+    // Skipped images are taken off.
+    let total = images.length
+    let sent = 0
     setRun({ state: 'running', total, observations: [], written: 0, since: Date.now(), told: true })
     const end = (state: Run['state'], error?: string, unusable?: boolean) => {
       current.current = undefined
@@ -121,14 +135,27 @@ export function useAnalysis() {
     for (const target of images) {
       if (current.current !== mine) return
       change(() => ({ written: 0, since: Date.now() }))
-      let image: Uint8Array
+      let image: Uint8Array | undefined
       try {
-        image = await loaded.png(target.instance, depths[depth].side, target.voi)
+        image = await loaded.png(target.instance, depths[depth].side, target.voi, threshold)
       } catch (error) {
         if (current.current !== mine) return
         return end('failed', `${stopped} ${message(error)}`)
       }
       if (current.current !== mine) return
+      if (!image) {
+        total--
+        change(() => ({ total }))
+        continue
+      }
+      // Only between two images that are sent.
+      if (sent++ && delay) {
+        change(() => ({ waiting: true }))
+        await new Promise((done) => setTimeout(done, delay))
+        // Stopped meanwhile.
+        if (current.current !== mine) return
+        change(() => ({ waiting: false, since: Date.now() }))
+      }
       const answer = await window.basira
         .localAnalyze({ model, image, depth, tokens, context })
         .catch((): LocalAnswer => ({ state: 'failed', reason: 'error' }))
@@ -143,7 +170,13 @@ export function useAnalysis() {
         return { observations: [...observations, { ...target, text, cut, ...kept }] }
       })
     }
-    end('done')
+    if (sent) return end('done')
+    current.current = undefined
+    change(() => ({
+      state: 'failed',
+      error:
+        'Every image of the sample looks empty. Lower the content score threshold in Settings.',
+    }))
   }
 
   /** Keeps what is finished and drops the answer that is being written. */

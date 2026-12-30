@@ -67,6 +67,7 @@ Run on Linux on 2026-12-30, with synthetic files and a fake Ollama. No real mode
 - Existing tests adapted: `analysis.spec.ts`, `chat.spec.ts` and `model-test.spec.ts` share helpers now in `ollama.ts` and `app.ts`, and no longer expect a greyed Summary tab; `help.spec.ts` follows the new line of What's new; `shell.spec.ts` lists Ctrl+Shift+S; `isolation.spec.ts` names the three new bridge methods.
 
 - After the tour, the dividers and the full model lists were merged in, on Windows 11 with Node 22: lint and type check clean; unit tests 321 passed, 5 skipped. The end-to-end suite has not run on this merge.
+- After the analysis settings (R6-3) were merged in, on the same system: lint and type check clean; unit tests 322 passed, 5 skipped, with a limit of 30 seconds a test.
 
 Not run: the end-to-end tests on Windows, Microsoft Word, a real model, a real save dialog.
 

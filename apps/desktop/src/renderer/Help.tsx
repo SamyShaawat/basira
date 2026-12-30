@@ -14,7 +14,7 @@ const news = [
   'Change contrast by dragging or with CT presets, move, zoom and fit the image, read the value of the pixel under the pointer, and drag the bars beside the image to set the panel widths.',
   'Measure distances, angles and oval regions, undo and redo, and be asked before measurements, observations, chat questions or a summary are lost.',
   'Download, choose and test an AI model on this PC with Ollama, or store and test a cloud provider API key. Nothing of a study is sent to a provider.',
-  'Let that model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Its observations are unverified.',
+  'Let that model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Basira can offer an analysis when a study opens. Its observations are unverified.',
   'Ask that model questions about the open study; the image on the screen goes along only when you tick its box. Its answers are unverified.',
   'Combine the observations and your measurements into a summary with that model, edit it and export it as PDF, Word, HTML or text.',
   'Light and dark themes, settings that are kept, and a list of keyboard shortcuts.',

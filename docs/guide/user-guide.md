@@ -109,9 +109,12 @@ Choose the provider Ollama, a model and a depth, then what to analyze:
 No answer is longer than Max tokens, and no picture is enlarged.
 
 - **Sample size:** 10 % of the series, at least 6 and at most 30 images. With "Use representative slices" ticked in Settings, its numbers are used instead. A sample never has more than 32 images, and a smaller series is sent whole.
+- **Empty-looking images:** with "Use representative slices" and "Use content-aware scoring" on, a Quick sample leaves out an image whose share of pixels brighter than 8 % of white, in the window that is sent, is below the threshold (0.15 by default). The first, middle and last can be left out too. The panel says "Up to" that many images, and a run that leaves out every image says so. The rule is our own; the original's is not known.
 - **Picture:** the whole image, without measurements. The series on the screen uses the window on the screen, the others their file's window or the CT default.
 - **Study context:** optional notes of at most 4000 characters, sent with every image. They end with the study.
 - **Start:** Start analysis, the Analyze menu or Ctrl+Enter. In a text field Ctrl+Enter belongs to the field. A running model test is stopped first.
+- **Auto-analyze on open:** off by default. With it on and Ollama chosen, Basira asks "Analyze this study?" after a study is opened, with the number of images and the model. Nothing is sent unless you choose Start analysis. There is no question with a cloud provider, or about the samples that the guided tour opens for itself.
+- **Delay between slides:** a pause of this length (500 ms by default) between two images. Stop ends it at once. A change applies from the next run.
 - **Run:** progress is shown with Stop (Ctrl+.). The run goes on while you look at the start page or another series. A new run replaces the earlier observations.
 - **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why. When the model could not be used, for example because Ollama does not answer or the model is not installed, the tab also has a Local models button.
 - **Observations:** each is marked unverified. Choosing one shows its full text and its image.
@@ -142,8 +145,10 @@ Open Settings with Ctrl+, (comma). Settings are kept over a restart. Nothing cha
 | Appearance | Light or dark theme | Always |
 | Custom models | Your own models by display name and ID, offered as defaults | With advanced settings |
 | Viewer | Default window, playback speed, "Show metadata overlay" box | With advanced settings |
-| Analysis | Representative slices and Max tokens, used by an analysis; Max tokens also by a summary; other options are kept but not used yet | With advanced settings |
+| Analysis | Auto-analyze on open, representative slices, content-aware scoring, delay between slides and Max tokens, used by an analysis; Max tokens also by a summary. Slides per batch and AI auto-measurements have no effect yet | With advanced settings |
 | Summary | What a [summary](#summary) includes | With advanced settings |
+
+The sample numbers, content-aware scoring and its threshold can be changed only while "Use representative slices" is ticked. They keep their values.
 
 The "Show metadata overlay" box is kept as recorded. Nothing is drawn over the image, on or off.
 
@@ -228,7 +233,7 @@ The Chat tab asks a model on this PC about what you are viewing. This is for edu
 
 - Signing in with the institute's identity, and finding and opening its studies.
 - Grid layouts, multiplanar reconstruction and saved measurements with a list and export.
-- Letting AI choose the series, auto-measurements and analysis as soon as a study opens.
+- Letting AI choose the series, and auto-measurements.
 - Print preview and printing of a summary.
 - A custom provider and administrator limits.
 - The welcome dialog.

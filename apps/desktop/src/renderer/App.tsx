@@ -6,6 +6,7 @@ import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { about, AnalyzePanel, cloudRefusal, type Tab } from './AnalyzePanel'
 import {
+  AnalyzeQuestion,
   Message,
   ProviderConfiguration,
   Progress,
@@ -89,6 +90,8 @@ export function App() {
   // A study was just opened: the image area takes the focus, once no dialog is in the way.
   // State, not a ref: a late effect of the progress dialog's render must not see it.
   const [toImage, setToImage] = useState(false)
+  // "Auto-analyze on open": the question about the study that was just opened is still to come.
+  const [offer, setOffer] = useState(false)
   const [touring, setTouring] = useState(false)
   /** What the tour puts back at its end. */
   const beforeTour = useRef<{
@@ -215,6 +218,9 @@ export function App() {
       setSelected(result.sample ? longest.id : first!.id)
       setOnStart(false)
       setToImage(true)
+      // Only for a model on this PC (ADR 0019). The study that the tour opens for itself
+      // brings no question, and ends one that is still to come: the user asked for a tour.
+      setOffer(!then && saved.auto && saved.provider === 'ollama')
       then?.()
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
@@ -326,6 +332,19 @@ export function App() {
     })
   }
 
+  /** "Use content-aware scoring" counts for the quick sample of representative slices only. */
+  const skips = (chosen: Scope) => chosen === 'sample' && saved.sample && saved.score
+
+  const count = series ? targets(scope, study!, series, 0, saved).length : 0
+  // Asked when the image area has its focus and no other dialog is open.
+  const offered =
+    offer &&
+    canAnalyze &&
+    !toImage &&
+    !touring &&
+    !refusal &&
+    !(notice || showKeys || help || showLocal || refused || showSettings)
+
   /** True if a run started: with a cloud provider nothing is sent, and a dialog says why. */
   function analyze(chosen: Scope) {
     setScope(chosen)
@@ -342,8 +361,9 @@ export function App() {
     setTab('Observations')
     chat.seen()
     writer.seen()
-    const { local: model, depth, tokens } = saved
-    void analysis.start({ images, model, depth, tokens, context })
+    const { local: model, depth, tokens, delay } = saved
+    const threshold = skips(chosen) ? saved.threshold : undefined
+    void analysis.start({ images, model, depth, tokens, context, delay, threshold })
     return true
   }
 
@@ -655,7 +675,8 @@ export function App() {
             onTab={setTab}
             scope={scope}
             onScope={setScope}
-            count={targets(scope, study!, series, 0, saved).length}
+            count={count}
+            upTo={skips(scope)}
             burned={burned(scope, study!, series)}
             noted={!!context}
             onContext={() => setShowContext(true)}
@@ -757,6 +778,18 @@ export function App() {
       {/* One question at a time: the one about leaving goes first. */}
       {replacing && !asked && (
         <ReplaceSummary onCancel={() => setReplacing(false)} onReplace={writeSummary} />
+      )}
+      {offered && (
+        <AnalyzeQuestion
+          images={`${skips(scope) ? 'Up to ' : ''}${count} ${count === 1 ? 'image' : 'images'}`}
+          model={modelLabel}
+          burned={burned(scope, study!, series!)}
+          onClose={() => setOffer(false)}
+          onStart={() => {
+            setOffer(false)
+            analyze(scope)
+          }}
+        />
       )}
       {asked && (
         <Unsaved

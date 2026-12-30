@@ -54,6 +54,7 @@
 - Download, choose and test a model that runs on this PC with [Ollama](https://ollama.com).
 - A model on this PC describes one image, a quick sample, a series or a study, one image at a time.
 - Optional study context, progress and Stop. Each observation is marked unverified.
+- Optional: a question to analyze after an open, a pause between images, and leaving out empty-looking images of a sample.
 - Chat with a model on this PC about the open study. The image on screen goes along only when you tick the box.
 - Summary of the observations and your measurements, to edit and export as PDF, Word, HTML or text, with a non-diagnostic notice on every page.
 - For education only. Tried only with a fake Ollama so far.
