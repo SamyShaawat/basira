@@ -192,6 +192,11 @@ test('Cancel while preparing keeps the open study, and the window answers', asyn
     await menu(page, 'File', 'Open sample study')
     await expect(preparing(page)).toContainText('Preparing the sample studies')
     await expect(preparing(page)).not.toContainText('files read')
+    // A bar that moves: without a value it is indeterminate.
+    const bar = preparing(page).getByRole('progressbar', { name: 'Loading' })
+    await expect(bar).toBeVisible()
+    await expect(bar).not.toHaveAttribute('value')
+    expect((await bar.boundingBox())!.width).toBeGreaterThan(200)
     await expect(status(page)).toHaveText('Preparing the sample studies')
     // Computed in the reading process, so main and the page still answer.
     await expect.poll(() => indexer(app)).toBeDefined()
