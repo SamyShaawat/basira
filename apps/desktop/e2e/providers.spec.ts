@@ -91,10 +91,11 @@ test('shows the providers first, as recorded, and works by the keyboard', async 
   await expect(dialog(page).getByRole('group')).toHaveCount(3)
   for (const name of ['API key', 'Model', 'Privacy'])
     await expect(dialog(page).getByRole('group', { name, exact: true })).toBeVisible()
-  // No switch for identifiers: they are never sent.
-  await expect(privacy(page).getByRole('checkbox')).toHaveCount(0)
+  // Identifiers are sent only with this box.
+  await expect(privacy(page).getByRole('checkbox')).not.toBeChecked()
   await expect(privacy(page)).toHaveText(
-    'PrivacyThe images you analyze or attach, your study context, your chat and what a summary is made of are ' +
+    "PrivacyInclude the patient's name, ID and birth date in AI requests" +
+      'Off by default. The images you analyze or attach, your study context, your chat and what a summary is made of are ' +
       'sent to OpenAI under your own API key. ' +
       'API keys are encrypted by your operating system.',
   )
