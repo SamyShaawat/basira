@@ -88,6 +88,15 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      # Resting on the windows of the tests, the runner's own pointer may add moves to theirs.
+      - name: Move the pointer aside
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          "Before: $([System.Windows.Forms.Cursor]::Position)"
+          [System.Windows.Forms.Cursor]::Position = [System.Drawing.Point]::new(0, 0)
+          "After: $([System.Windows.Forms.Cursor]::Position)"
       - name: End-to-end tests (Windows)
         if: runner.os == 'Windows'
         run: pnpm e2e --shard=${{ matrix.shard }}/2
