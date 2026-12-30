@@ -3,6 +3,7 @@ import type { AnalysisRequest } from '../core/analysis'
 import type { ChatRequest } from '../core/chat'
 import type { Models, ProviderId } from '../core/providers'
 import type { ExportRequest, ExportResult, PrintRequest, PrintResult } from '../core/report'
+import type { PlanRequest } from '../core/plan'
 import type { SummaryRequest } from '../core/summary'
 
 export const channels = {
@@ -41,6 +42,8 @@ export const channels = {
   localChatText: 'local:chat-text',
   localSummary: 'local:summary',
   localStopSummary: 'local:stop-summary',
+  localPlan: 'local:plan',
+  localStopPlan: 'local:stop-plan',
   exportSummary: 'summary:export',
   printSummary: 'summary:print',
 } as const
@@ -203,6 +206,9 @@ export type Bridge = {
   /** Sends the model the notes of an analysis; refused while another answer is written. */
   localSummary(request: SummaryRequest): Promise<ModelAnswer>
   localStopSummary(): Promise<void>
+  /** Sends a model on this PC the list of series to choose from; refused while another answer is written. */
+  localPlan(request: PlanRequest): Promise<ModelAnswer>
+  localStopPlan(): Promise<void>
   /** Asks where to save the summary, and saves it there. */
   exportSummary(request: ExportRequest): Promise<ExportResult>
   /** Opens the system's print window with these pages. */

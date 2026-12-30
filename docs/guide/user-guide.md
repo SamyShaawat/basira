@@ -100,7 +100,7 @@ Choose the provider Ollama, a model and a depth, then what to analyze:
 | Every image in this series | All of them |
 | Every series in this study | All images of all series, in the order of the list |
 
-"Let AI choose the series" is listed and cannot be chosen yet.
+"Let AI choose the series" works with Ollama only. The panel shows the list of series that is sent: kind of scan, description and number of images. Descriptions can hold names, so look at it first. The model suggests series, and Basira asks before it sends a quick sample of each.
 
 | Depth | Longest side of the picture | Length of the answer | Model thinking |
 |---|---|---|---|

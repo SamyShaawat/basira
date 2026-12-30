@@ -109,7 +109,7 @@ function words(notice: Notice): [title: string, text: string] {
   ]
 }
 
-const Warning = () => (
+export const Warning = () => (
   <svg viewBox="0 0 42 42" aria-hidden>
     <path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412" />
     <path d="M21 14v13M21 32v2" stroke="#3b2f00" strokeWidth="4" strokeLinecap="round" />

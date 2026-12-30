@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { type Depth, depths, type Scope, scopes } from '../core/analysis'
 import { providers, type Models, type ProviderId } from '../core/providers'
 import type { Settings } from '../core/settings'
-import type { LocalTest } from '../shared/ipc'
+import type { LocalTest, Series } from '../shared/ipc'
 import { arrowed } from './arrowed'
 import { BurnedIn } from './Dialog'
 import { Chat, type ChatProps } from './Chat'
@@ -13,6 +13,7 @@ import { AnalysisProgress, Observations } from './Observations'
 import { cloudModels, useLocalChoices } from './Providers'
 import { SummaryProgress, SummaryTab, type SummaryTabProps } from './SummaryTab'
 import './summary.css'
+import { PlanList, PlanProgress } from './usePlanner'
 import { why, type Run } from './useAnalysis'
 
 const tabs = ['Analyze', 'Observations', 'Chat', 'Summary'] as const
@@ -85,6 +86,11 @@ type Props = {
   chat: ChatProps
   summary: SummaryTabProps
   onStopSummary: () => void
+  /** The model is choosing the series. */
+  planning: boolean
+  onStopPlan: () => void
+  /** The series the model can choose from. */
+  studySeries: Series[]
 }
 
 export function AnalyzePanel(props: Props) {
@@ -92,7 +98,7 @@ export function AnalyzePanel(props: Props) {
   const { tab, onTab, scope, onScope, count, upTo, burned } = props
   const { noted, onContext, run, onPick } = props
   const { provider, local, depth } = settings
-  const running = run?.state === 'running'
+  const running = run?.state === 'running' || props.planning
   const answering = props.chat.chat.running
   const summarizing = props.summary.running
   /** What holds Start analysis and Test model back. */
@@ -165,11 +171,14 @@ export function AnalyzePanel(props: Props) {
     document.getElementById(`ai-tab-${next}`)!.focus()
   }
 
+  /** The list of series goes to no cloud provider (ADR 0021). */
+  const noPlan = scope === 'ai' && !!cloud
   const images = `${count} ${count === 1 ? 'image' : 'images'}`
 
   return (
     <aside id="ai-side" className="analyze" aria-label="AI">
-      {running && <AnalysisProgress run={run} onStop={props.onStop} />}
+      {run?.state === 'running' && <AnalysisProgress run={run} onStop={props.onStop} />}
+      {props.planning && <PlanProgress onStop={props.onStopPlan} />}
       {summarizing && <SummaryProgress onStop={props.onStopSummary} />}
       <div role="tablist" aria-label="AI" onKeyDown={onTabKey}>
         {tabs.map((title) => (
@@ -305,29 +314,34 @@ export function AnalyzePanel(props: Props) {
                 onChange={(event) => onScope(event.target.value as Scope)}
               >
                 {Object.entries(scopes).map(([id, { name }]) => (
-                  <option key={id} value={id} disabled={id === 'ai'}>
+                  <option key={id} value={id}>
                     {name}
                   </option>
                 ))}
               </select>
               <p className="hint-text">{scopes[scope].hint}</p>
-              {burned && <BurnedIn />}
+              {scope === 'ai' && !cloud && <PlanList series={props.studySeries} />}
+              {burned && scope !== 'ai' && <BurnedIn />}
               <button type="button" className="context-link" onClick={onContext}>
                 {noted ? 'Study context added · Edit' : 'Add study context (optional)'}
               </button>
               <button
                 type="button"
                 className="start-analysis"
-                aria-disabled={running || !!writing}
-                aria-describedby={held ? 'ai-sent' : undefined}
-                onClick={() => running || writing || props.onStart()}
+                aria-disabled={running || !!writing || noPlan}
+                aria-describedby={held || noPlan ? 'ai-sent' : undefined}
+                onClick={() => running || writing || noPlan || props.onStart()}
               >
                 Start analysis
               </button>
               <p id="ai-sent" className="sent">
                 {held
                   ? `${writing} Start analysis and Test model work when it ends.`
-                  : `${upTo ? 'Up to ' : ''}${images} will be sent to ${cloud?.provider.name ?? 'Ollama on this PC'}.`}
+                  : scope === 'ai'
+                    ? noPlan
+                      ? 'This choice works only with a model on this PC. Choose Ollama as the provider.'
+                      : 'The list of series is sent to Ollama on this PC first. You approve the plan before any images are sent.'
+                    : `${upTo ? 'Up to ' : ''}${images} will be sent to ${cloud?.provider.name ?? 'Ollama on this PC'}.`}
               </p>
             </section>
             <p className="disclaimer">

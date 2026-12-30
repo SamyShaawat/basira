@@ -11,6 +11,12 @@ import {
 } from '../core/analysis'
 import { type ChatRequest, chatRules, MAX_QUESTION, MAX_TURNS } from '../core/chat'
 import { localName } from '../core/local-models'
+import {
+  MAX_DESCRIPTION,
+  MAX_SERIES,
+  type PlanRequest,
+  planMessages,
+} from '../core/plan'
 import { cloudChoice, type ProviderId } from '../core/providers'
 import { languages, limits, within } from '../core/settings'
 import {
@@ -138,6 +144,35 @@ export function summaryRequest(value: unknown): value is SummaryRequest {
   )
 }
 
+/** Whether the page asked a model on this PC to choose from a list of series, and nothing else. */
+export function planRequest(value: unknown): value is PlanRequest {
+  if (typeof value !== 'object' || value === null) return false
+  const { model, series, depth, tokens, ...rest } = value as Record<string, unknown>
+  return (
+    !Object.keys(rest).length &&
+    localName(model) &&
+    Array.isArray(series) &&
+    series.length > 0 &&
+    series.length <= MAX_SERIES &&
+    series.every((one: unknown) => {
+      if (typeof one !== 'object' || one === null) return false
+      const { modality, description, images, ...rest } = one as Record<string, unknown>
+      return (
+        !Object.keys(rest).length &&
+        typeof modality === 'string' &&
+        modality.length <= 16 &&
+        typeof description === 'string' &&
+        description.length <= MAX_DESCRIPTION &&
+        Number.isSafeInteger(images) &&
+        (images as number) > 0
+      )
+    }) &&
+    typeof depth === 'string' &&
+    Object.hasOwn(depths, depth) &&
+    within(tokens, limits.tokens)
+  )
+}
+
 type Listeners = {
   /** A test's answer so far, a few times a second, as are the two below. */
   wrote: (text: string) => void
@@ -161,7 +196,7 @@ type Models = {
   ) => Promise<CloudAnswer>
 }
 
-type Kind = 'test' | 'analysis' | 'chat' | 'summary'
+type Kind = 'test' | 'analysis' | 'chat' | 'summary' | 'plan'
 type Where = { provider?: ProviderId; model: string }
 type Result = LocalAnswer | CloudAnswer
 
@@ -277,5 +312,16 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
     },
 
     stopSummary: (): void => stop('summary'),
+
+    /** The list of series, with the fixed words: no picture, and never to a provider. */
+    plan(request: PlanRequest): Promise<Result> {
+      const { model, depth } = request
+      const messages = planMessages(request)
+      const tokens = most({ model }, depth, request.tokens)
+      const room = contextSize(messages, tokens)
+      return talk('plan', { model }, messages, { depth, tokens, room }, () => {})
+    },
+
+    stopPlan: (): void => stop('plan'),
   }
 }

@@ -37,8 +37,12 @@ export const scopes = {
     menu: 'Analyze every series in this study',
     hint: 'Sends every image of every series in this study, one at a time. It can take long.',
   },
-  // It needs a model on the institute's server (ORC-17), so it cannot be chosen.
-  ai: { name: 'Let AI choose the series', menu: 'Let AI choose the series...', hint: '' },
+  // Only with a model on this PC (ADR 0021).
+  ai: {
+    name: 'Let AI choose the series',
+    menu: 'Let AI choose the series...',
+    hint: 'The model reads the list of series and suggests which to analyze. You approve the plan before images are sent.',
+  },
 } as const
 export type Scope = keyof typeof scopes
 

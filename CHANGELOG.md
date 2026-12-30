@@ -44,6 +44,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Let AI choose the series: a model on this PC reads the list of series and suggests which to analyze, and Basira asks before an image is sent. Not with a cloud provider.
 - A print preview of the summary, with the page boxes of the PDF: fit width or page, zoom, portrait and landscape, page buttons and box, single, facing and all pages. Print... opens the system's print window with those pages. Every page carries the notice.
 - Analysis, chat, summary and Test model work with OpenAI, Gemini, Claude and OpenRouter, streamed, with Stop, under your own API key. Without a key a "Provider Configuration" dialog says so (#320).
 - A summary of the observations and your measurements, written by the chosen model: Create summary (Analyze menu, Ctrl+Shift+S) with Stop, a window to edit and preview it, and export as PDF, Word, HTML or plain text with a non-diagnostic notice on every page and, if wanted, the analyzed pictures. A summary that was not exported is asked about before it is lost. The "Summary" options of Settings now take effect.

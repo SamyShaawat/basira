@@ -66,6 +66,8 @@ const bridge: Bridge = {
   },
   localSummary: (request) => ipcRenderer.invoke(channels.localSummary, request),
   localStopSummary: () => ipcRenderer.invoke(channels.localStopSummary),
+  localPlan: (request) => ipcRenderer.invoke(channels.localPlan, request),
+  localStopPlan: () => ipcRenderer.invoke(channels.localStopPlan),
   exportSummary: (request) => ipcRenderer.invoke(channels.exportSummary, request),
   printSummary: (request) => ipcRenderer.invoke(channels.printSummary, request),
 }

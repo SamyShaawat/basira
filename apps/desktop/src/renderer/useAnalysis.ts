@@ -61,7 +61,7 @@ export type Run = {
 
 /** The series of the study that holds the selected one, in the order of the panel. */
 function chosenSeries(scope: Scope, study: Study, series: Series): Series[] {
-  return scope === 'study' ? study.series : [series]
+  return scope === 'study' || scope === 'ai' ? study.series : [series]
 }
 
 /** The images of a choice, in the order they are sent. */
@@ -71,18 +71,20 @@ export function targets(
   series: Series,
   index: number,
   settings: Settings,
+  /** The series of a plan, for "Let AI choose the series". */
+  plan = chosenSeries(scope, study, series),
 ): Target[] {
-  return chosenSeries(scope, study, series).flatMap((one) => {
+  return plan.flatMap((one) => {
     const places =
       scope === 'image'
         ? [index]
-        : scope === 'sample'
+        : scope === 'sample' || scope === 'ai'
           ? sample(one.instances.length, settings)
           : one.instances.map((_, i) => i)
     return places.map((i) => ({
       instance: one.instances[i]!,
       slide: i + 1,
-      ...(scope === 'study' && { series: one.description || 'Unnamed series' }),
+      ...((scope === 'study' || scope === 'ai') && { series: one.description || 'Unnamed series' }),
     }))
   })
 }

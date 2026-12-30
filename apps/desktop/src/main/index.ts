@@ -22,6 +22,7 @@ import {
   type PrintRequest,
   printRequest,
 } from '../core/report'
+import type { PlanRequest } from '../core/plan'
 import type { SummaryRequest } from '../core/summary'
 import { MAX_FILES } from '../core/limits'
 import { catalogue, localName, OLLAMA_ADDRESS, OLLAMA_DOWNLOAD } from '../core/local-models'
@@ -30,7 +31,7 @@ import indexerPath from '../indexer/index?modulePath'
 import type { IndexRequest } from '../indexer/read'
 import { channels } from '../shared/ipc'
 import { appOrigin } from './app-path'
-import { analysisRequest, assistant, chatRequest, summaryRequest } from './assistant'
+import { analysisRequest, assistant, chatRequest, planRequest, summaryRequest } from './assistant'
 import { cloud } from './cloud'
 import { readConfig, type Config } from './config'
 import { exportSummary, printSummary } from './export'
@@ -220,6 +221,7 @@ function handleModels(
     models.stopAnalysis()
     models.stopChat()
     models.stopSummary()
+    models.stopPlan()
   }
   // A test, an analysis, a chat and a summary end with their page: closed, or loaded again.
   app.on('web-contents-created', (_event, contents) => {
@@ -288,6 +290,15 @@ function handleModels(
     (request) => models.summarize(request as SummaryRequest),
   )
   handle(ipcMain, channels.localStopSummary, pageOrigin, none, () => models.stopSummary())
+  // The list of series, for a model on this PC only: the rules are main's own.
+  handle(
+    ipcMain,
+    channels.localPlan,
+    pageOrigin,
+    ([request, ...rest]) => !rest.length && planRequest(request),
+    (request) => models.plan(request as PlanRequest),
+  )
+  handle(ipcMain, channels.localStopPlan, pageOrigin, none, () => models.stopPlan())
 }
 
 function handleExport(): void {

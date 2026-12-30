@@ -32,6 +32,7 @@ import { useTheme } from './theme'
 import { Tour, TOUR_ENDED } from './Tour'
 import { burned, targets, useAnalysis } from './useAnalysis'
 import { useChat } from './useChat'
+import { PlanError, PLANNING, PlanQuestion, usePlanner } from './usePlanner'
 import { useSummary } from './useSummary'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
 import type { Voi } from './viewport'
@@ -84,6 +85,7 @@ export function App() {
   const running = run?.state === 'running'
   const chat = useChat()
   const writer = useSummary()
+  const planner = usePlanner()
   // What to analyze and the notes for it are not stored, and go with their study.
   const [scope, setScope] = useState<Scope>('sample')
   const [context, setContext] = useState('')
@@ -293,6 +295,7 @@ export function App() {
     analysis.reset()
     chat.reset()
     writer.reset()
+    planner.reset()
     setReplacing(false)
     setScope('sample')
     setContext('')
@@ -308,12 +311,12 @@ export function App() {
   }, [selected])
 
   /** From the viewer, one run at a time. */
-  const canAnalyze = !!series && !onStart && !running && !chat.running && !writer.running
+  const canAnalyze = !!series && !onStart && !running && !planner.running && !chat.running && !writer.running
 
   /** Why the notes of an analysis cannot go to a model now. */
   const noSummary = !observed
     ? 'Analyze at least one image first.'
-    : running
+    : running || planner.running
       ? 'An analysis is running. Create summary works when it ends.'
       : chat.running
         ? 'An answer is being written in Chat. Create summary works when it ends.'
@@ -345,7 +348,8 @@ export function App() {
   }
 
   /** "Use content-aware scoring" counts for the quick sample of representative slices only. */
-  const skips = (chosen: Scope) => chosen === 'sample' && saved.sample && saved.score
+  const skips = (chosen: Scope) =>
+    (chosen === 'sample' || chosen === 'ai') && saved.sample && saved.score
 
   const count = series ? targets(scope, study!, series, 0, saved).length : 0
   // Asked when the image area has its focus and no other dialog is open.
@@ -357,17 +361,33 @@ export function App() {
     !refusal &&
     !(notice || showKeys || help || showLocal || refused || showSettings)
 
+  /** The images of the series that the model has chosen. */
+  const plannedImages = planner.plan ? targets('ai', study!, series!, 0, saved, planner.plan) : []
+
   /** True if a run started: without a provider's key nothing is sent, and a dialog says so. */
   function analyze(chosen: Scope) {
     setScope(chosen)
     if (!canAnalyze) return false
+    if (chosen === 'ai' && cloud) {
+      // The panel says why.
+      setTab('Analyze')
+      return false
+    }
     if (refusal) {
       setRefused(refusal)
       return false
     }
+    if (chosen === 'ai' && !planner.plan) {
+      chat.seen()
+      writer.seen()
+      analysis.seen()
+      const { depth, tokens } = saved
+      void planner.start(study!.series, { model: saved.local, depth, tokens })
+      return false
+    }
     const { index, voi } = screen.current
     const onScreen = new Set(series.instances)
-    const images = targets(chosen, study!, series, index, saved).map((target) =>
+    const images = targets(chosen, study!, series, index, saved, planner.plan).map((target) =>
       voi && onScreen.has(target.instance) ? { ...target, voi } : target,
     )
     setTab('Observations')
@@ -476,9 +496,9 @@ export function App() {
         label: scopes[id].menu,
         run: canAnalyze ? () => analyze(id) : undefined,
       })),
-      { label: scopes.ai.menu },
+      { label: scopes.ai.menu, run: canAnalyze && !cloud ? () => analyze('ai') : undefined },
       '-',
-      { label: 'Stop analysis', keys: 'Ctrl+.', run: running ? analysis.stop : undefined },
+      { label: 'Stop analysis', keys: 'Ctrl+.', run: running ? analysis.stop : planner.running ? planner.stop : undefined },
       '-',
       {
         label: 'Add study context...',
@@ -559,6 +579,8 @@ export function App() {
           ? 'Ready'
           : chat.running
             ? 'AI responding...'
+            : planner.running
+              ? PLANNING
             : series
               ? run?.told
                 ? running
@@ -709,6 +731,12 @@ export function App() {
               onCreate: createSummary,
               onOpen: writer.open,
             }}
+            planning={planner.running}
+            studySeries={study!.series}
+            onStopPlan={() => {
+              planner.stop()
+              document.getElementById(`ai-tab-${tab}`)!.focus()
+            }}
             onStopSummary={() => {
               writer.stop()
               document.getElementById(`ai-tab-${tab}`)!.focus()
@@ -799,6 +827,21 @@ export function App() {
       {/* One question at a time: the one about leaving goes first. */}
       {replacing && !asked && (
         <ReplaceSummary onCancel={() => setReplacing(false)} onReplace={writeSummary} />
+      )}
+      {planner.error && <PlanError text={planner.error} onClose={planner.close} />}
+      {planner.plan && !asked && (
+        <PlanQuestion
+          plan={planner.plan}
+          images={`${skips('ai') ? 'Up to ' : ''}${plannedImages.length} ${plannedImages.length === 1 ? 'image' : 'images'}`}
+          model={modelLabel}
+          onClose={planner.close}
+          onStart={() => {
+            planner.close()
+            analyze('ai')
+            // After the dialog has given the focus back to a button that goes away with its tab.
+            setTimeout(() => document.getElementById('ai-tab-Observations')?.focus())
+          }}
+        />
       )}
       {offered && (
         <AnalyzeQuestion
