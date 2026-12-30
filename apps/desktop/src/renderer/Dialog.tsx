@@ -73,7 +73,7 @@ export function Progress({ files, onCancel }: ProgressProps) {
         </button>
       }
     >
-      <div className="dialog-body">
+      <div className="dialog-body loading">
         <p className="dialog-text">
           {files === 'samples'
             ? 'Preparing the sample studies'
@@ -81,6 +81,8 @@ export function Progress({ files, onCancel }: ProgressProps) {
               ? '1 file read'
               : `${files} files read`}
         </p>
+        {/* Without a value it is indeterminate: how much there is to read is not known. */}
+        <progress aria-label="Loading" />
       </div>
     </Dialog>
   )

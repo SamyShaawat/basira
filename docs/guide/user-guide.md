@@ -10,7 +10,7 @@ This guide describes what works today. To start the application, see [Quick star
 - **Media set:** open its DICOMDIR file (Ctrl+Shift+O). This suits CDs, DVDs and USB exports.
 - **Drop:** drop files, folders or a DICOMDIR file on the window.
 - **Samples:** "Open sample study" opens a synthetic chest CT, chest X-ray and brain MR.
-- Reading shows progress and can be cancelled. Skipped files are listed with the reason.
+- Reading shows a moving bar and can be cancelled. Skipped files are listed with the reason.
 - Open recent reopens a folder or disc of this session, and Clear list empties it.
 - The studies and series are listed. Each series has a thumbnail of its middle image.
 - Close study (Ctrl+W) closes it. The start page offers a way back while a study is open.
