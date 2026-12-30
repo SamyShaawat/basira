@@ -70,7 +70,9 @@ Sources:
 
 ## Results
 
-RESULTS
+Run on Windows 11 with Node 22 on 2026-12-30, after the summary, the analysis settings, the tour and the dividers were merged in: lint and type check clean; unit tests 332 passed, 5 skipped, with a limit of 30 seconds a test.
+
+The end-to-end tests have not run on this merge: they would open windows on the owner's screen here, and CI runs them. No result of an earlier run on Linux is known.
 
 ## Screenshots
 
@@ -83,4 +85,4 @@ Our application with the synthetic samples and a fake provider, 1440x900: [panel
 
 ## Code review
 
-Pending.
+The change of `apps/desktop/src` was read on 2026-12-30 by a session that did not write it: what is sent and to whom, the key, the reading of the streams, the failures and the screens. No defect was found in it. Two things of the merge were put right: the Local models button no longer shows beside a provider's error, and the summary goes through the same single queue of answers.

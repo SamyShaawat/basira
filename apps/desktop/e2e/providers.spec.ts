@@ -93,7 +93,7 @@ test('shows the providers first, as recorded, and works by the keyboard', async 
   // No switch for identifiers: they are never sent.
   await expect(privacy(page).getByRole('checkbox')).toHaveCount(0)
   await expect(privacy(page)).toHaveText(
-    'PrivacyThe images you analyze or attach, your study context and your chat questions are ' +
+    'PrivacyThe images you analyze or attach, your study context, your chat and what a summary is made of are ' +
       'sent to OpenAI under your own API key. ' +
       'API keys are encrypted by your operating system.',
   )
