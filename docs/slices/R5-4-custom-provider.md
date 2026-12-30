@@ -33,4 +33,6 @@ In: "Custom" in the panel and in Settings; "Other endpoint" with "API endpoint:"
 
 On Windows, 2026-12-30: the 4 end-to-end tests and all unit tests passed. With a guard broken they failed: any address accepted, redirects followed, the choice not following an edit, a start without a model. Without the check for an error inside the stream nothing visible changes, so no test covers that line.
 
+The whole suite with this and the slices before it, 2026-12-30: 510 passed, 11 failed and 8 skipped on Windows; 514 passed, 12 failed and 3 skipped on Ubuntu. After the tests were corrected, every affected file was run again on both systems and passed. Still failing on that computer: `codecs.spec.ts` (no `uv`) on both, and the PDF test on Ubuntu (no Japanese font). Once on Windows the display name was empty after the test had typed it; five repeats of the file did not show it again, and the cause is not known.
+
 Not tried: a real server.
