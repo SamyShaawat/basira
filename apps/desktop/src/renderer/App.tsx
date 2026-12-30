@@ -21,7 +21,7 @@ import { Help, type HelpPage } from './Help'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
-import { cloudModels, needsKey } from './Providers'
+import { cloudModels, ownModels, needsKey } from './Providers'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { SummaryWindow } from './SummaryWindow'
@@ -123,21 +123,31 @@ export function App() {
   const [models, setModels] = useState<Models>()
   const readModels = () => void window.basira.providerModels(false).then(setModels)
   // Also after Settings, which can save or remove a key. With Ollama no key is looked at.
-  const cloud = saved.provider === 'ollama' ? undefined : saved.provider
+  const cloud =
+    saved.provider === 'ollama' || saved.provider === 'custom' ? undefined : saved.provider
+  const own = saved.provider === 'custom'
   useEffect(() => {
     if (showSettings || !cloud) return
     readModels()
     void window.basira.providerKeys().then(({ keys }) => setKeys(keys))
   }, [showSettings, cloud])
 
-  const chosen = cloud && cloudModels(cloud, saved.models, saved.custom, models)
+  const chosen = own
+    ? ownModels(saved)
+    : cloud && cloudModels(cloud, saved.models, saved.custom, models)
   const modelLabel = !chosen
     ? (catalogue.find(({ id }) => id === saved.local)?.name ?? saved.local)
-    : (keys && !keys.includes(chosen.provider.id) ? 'Needs key · ' : '') + chosen.name
+    : (!own && keys && !keys.includes(cloud!) ? 'Needs key · ' : '') + chosen.name
   const hasKey = !!cloud && !!keys?.includes(cloud)
   // As the recorded tooltip is built: the provider, the panel's note, what a click does.
-  const modelTip = `${chosen?.provider.name ?? 'Ollama'}: ${about(chosen?.provider.name, hasKey)} Click to change the model.`
-  const refusal = chosen && keys && !hasKey ? needsKey(chosen.provider.name) : undefined
+  const modelTip = `${own ? 'Custom' : (chosen?.provider.name ?? 'Ollama')}: ${about(chosen?.provider.name, hasKey, own)} Click to change the model.`
+  const refusal = own
+    ? chosen!.value
+      ? undefined
+      : 'Please add a custom model in Settings first.'
+    : chosen && keys && !hasKey
+      ? needsKey(chosen.provider.name)
+      : undefined
   /** The patient's details, if the user ticked their box: of the study that holds the image. */
   const patientFor = (instance: string) => {
     const of = studies.find((one) => one.series.some((x) => x.instances.includes(instance)))
@@ -375,7 +385,7 @@ export function App() {
   function analyze(chosen: Scope) {
     setScope(chosen)
     if (!canAnalyze) return false
-    if (chosen === 'ai' && cloud) {
+    if (chosen === 'ai' && saved.provider !== 'ollama') {
       // The panel says why.
       setTab('Analyze')
       return false
@@ -503,7 +513,7 @@ export function App() {
         label: scopes[id].menu,
         run: canAnalyze ? () => analyze(id) : undefined,
       })),
-      { label: scopes.ai.menu, run: canAnalyze && !cloud ? () => analyze('ai') : undefined },
+      { label: scopes.ai.menu, run: canAnalyze && saved.provider === 'ollama' ? () => analyze('ai') : undefined },
       '-',
       { label: 'Stop analysis', keys: 'Ctrl+.', run: running ? analysis.stop : planner.running ? planner.stop : undefined },
       '-',

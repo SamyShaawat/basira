@@ -3,14 +3,14 @@
 // panel says so before anything is sent.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { type Depth, depths, type Scope, scopes } from '../core/analysis'
-import { providers, type Models, type ProviderId } from '../core/providers'
+import { providers, type Models, type RemoteId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import type { LocalTest, Series } from '../shared/ipc'
 import { arrowed } from './arrowed'
 import { BurnedIn, PatientSent } from './Dialog'
 import { Chat, type ChatProps } from './Chat'
 import { AnalysisProgress, Observations } from './Observations'
-import { cloudModels, useLocalChoices } from './Providers'
+import { cloudModels, ownModels, useLocalChoices } from './Providers'
 import { SummaryProgress, SummaryTab, type SummaryTabProps } from './SummaryTab'
 import './summary.css'
 import { PlanList, PlanProgress } from './usePlanner'
@@ -24,15 +24,17 @@ const TESTING = `${ASKING} The first answer can take minutes while Ollama loads 
 const STOPPED = 'The test was stopped.'
 
 /** Where the chosen model runs and what goes there; also the top bar's tooltip. */
-export const about = (cloud?: string, hasKey?: boolean) =>
-  !cloud
+export const about = (cloud?: string, hasKey?: boolean, own?: boolean) =>
+  own
+    ? 'Images are sent to the endpoint saved with your custom model.'
+  : !cloud
     ? HERE
     : hasKey
       ? `The images you analyze leave this PC and go to ${cloud} under your own API key.`
       : `Add your ${cloud} API key in Settings before analyzing.`
 
 /** `of` is the cloud provider that was asked: its reasons have no words for another. */
-type Test = ({ state: 'testing'; text: string } | LocalTest) & { of?: ProviderId }
+type Test = ({ state: 'testing'; text: string } | LocalTest) & { of?: RemoteId }
 
 const short = (text: string) => {
   const letters = Array.from(text.trim())
@@ -40,7 +42,7 @@ const short = (text: string) => {
 }
 
 /** What the test of a model has to say. */
-function words(test: Test, name: string, provider?: ProviderId): string {
+function words(test: Test, name: string, provider?: RemoteId): string {
   if (test.state === 'testing') {
     const waiting = provider ? ASKING : TESTING
     return test.text ? `${waiting}\n${test.text}` : waiting
@@ -58,7 +60,7 @@ function words(test: Test, name: string, provider?: ProviderId): string {
 type Props = {
   settings: Settings
   /** Stored at once. */
-  onChoice: (change: Partial<Pick<Settings, 'provider' | 'local' | 'models' | 'depth'>>) => void
+  onChoice: (change: Partial<Pick<Settings, 'provider' | 'local' | 'models' | 'endpoint' | 'depth'>>) => void
   tab: Tab
   onTab: (tab: Tab) => void
   scope: Scope
@@ -111,7 +113,9 @@ export function AnalyzePanel(props: Props) {
   const cloud =
     provider === 'ollama'
       ? undefined
-      : cloudModels(provider, settings.models, settings.custom, models)
+      : provider === 'custom'
+        ? ownModels(settings)
+        : cloudModels(provider, settings.models, settings.custom, models)
   const localChoices = useLocalChoices(local)
   const [test, setTest] = useState<Test>()
   // Counts what makes an awaited answer out of date.
@@ -135,11 +139,13 @@ export function AnalyzePanel(props: Props) {
     [provider, cloud ? cloud.value : local, hasKey],
   )
 
+  /** The Custom provider has no model yet. */
+  const empty = cloud?.value === ''
   // One answer at a time, over every provider.
   const held = !!writing
 
   async function testModel() {
-    if (running || held) return
+    if (running || held || empty) return
     const mine = ++asked.current
     const of = cloud?.provider.id
     if (testing) {
@@ -159,7 +165,7 @@ export function AnalyzePanel(props: Props) {
     test && test.of === cloud?.provider.id ? words(test, local, test.of) : undefined
   // A cloud provider's note keeps its sentence about what is sent under the result.
   const note =
-    [outcome, cloud && about(cloud.provider.name, hasKey)].filter(Boolean).join('\n') || about()
+    [outcome, cloud && about(cloud.provider.name, hasKey, cloud.provider.id === 'custom')].filter(Boolean).join('\n') || about()
 
   // These keys move no image.
   const onTabKey = (event: KeyboardEvent) => {
@@ -235,6 +241,7 @@ export function AnalyzePanel(props: Props) {
                     </option>
                   ))}
                   <option value="ollama">Ollama</option>
+                  <option value="custom">Custom</option>
                 </select>
                 <label htmlFor="ai-model-id">Model</label>
                 {cloud ? (
@@ -246,9 +253,11 @@ export function AnalyzePanel(props: Props) {
                     // A key saved a moment ago may have brought newer names since.
                     onFocus={onModels}
                     onChange={(event) =>
-                      onChoice({
-                        models: { ...settings.models, [cloud.provider.id]: event.target.value },
-                      })
+                      onChoice(
+                        cloud.provider.id === 'custom'
+                          ? { endpoint: event.target.value }
+                          : { models: { ...settings.models, [cloud.provider.id]: event.target.value } },
+                      )
                     }
                   >
                     {cloud.options}
@@ -279,7 +288,7 @@ export function AnalyzePanel(props: Props) {
                   ))}
                 </select>
               </div>
-              <p className={cloud ? 'note warn' : 'note'}>{note}</p>
+              <p className={cloud && provider !== 'custom' ? 'note warn' : 'note'}>{note}</p>
               {/* The start and the end, not each piece of the answer. */}
               <p className="announce" aria-live="polite">
                 {testing ? (cloud ? ASKING : TESTING) : outcome}
@@ -292,7 +301,7 @@ export function AnalyzePanel(props: Props) {
                 <button
                   type="button"
                   // The second click of a double click must not stop what the first began.
-                  aria-disabled={running || held}
+                  aria-disabled={running || held || empty}
                   aria-describedby={held ? 'ai-sent' : undefined}
                   onClick={(event) => event.detail > 1 || void testModel()}
                 >

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { type Depth, depths } from '../core/analysis'
 import { turns } from '../core/chat'
 import type { Patient } from '../core/patient'
-import type { ProviderId } from '../core/providers'
+import type { RemoteId } from '../core/providers'
 import type { ModelAnswer } from '../shared/ipc'
 import { why } from './useAnalysis'
 import { loadViewport, message } from './Viewer'
@@ -20,7 +20,7 @@ export type Exchange = {
 }
 export type Ask = {
   question: string
-  provider?: ProviderId
+  provider?: RemoteId
   model: string
   depth: Depth
   tokens: number

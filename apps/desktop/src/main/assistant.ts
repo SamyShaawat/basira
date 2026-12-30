@@ -18,7 +18,8 @@ import {
   planMessages,
 } from '../core/plan'
 import { patientOrNone, withPatient } from '../core/patient'
-import { cloudChoice, type ProviderId } from '../core/providers'
+import { readChoice } from '../core/endpoint'
+import { cloudChoice, type RemoteId } from '../core/providers'
 import { languages, limits, within } from '../core/settings'
 import {
   contextSize,
@@ -55,11 +56,13 @@ export type Options = {
 /** The one switch of ADR 0020: false, and nothing of a study goes to a cloud provider. */
 const CLOUD_RECEIVES_STUDIES = true
 
-/** A model on this PC by its name, or a cloud provider and the model chosen for it. */
+/** A model on this PC by its name, one of the user's own server, or one of a cloud provider. */
 const chosen = (provider: unknown, model: unknown) =>
   provider === undefined
     ? localName(model)
-    : CLOUD_RECEIVES_STUDIES && cloudChoice(provider, model)
+    : provider === 'custom'
+      ? !!readChoice(model)
+      : CLOUD_RECEIVES_STUDIES && cloudChoice(provider, model)
 
 /** Whether the page asked for one picture, and nothing else, in the ways there are. */
 export function analysisRequest(value: unknown): value is AnalysisRequest {
@@ -196,7 +199,7 @@ type Models = {
     options: Options & { think?: boolean; room?: number },
   ) => Promise<LocalAnswer>
   cloud: (
-    provider: ProviderId,
+    provider: RemoteId,
     model: string,
     messages: Message[],
     options: Options & { depth?: Depth },
@@ -204,7 +207,7 @@ type Models = {
 }
 
 type Kind = 'test' | 'analysis' | 'chat' | 'summary' | 'plan'
-type Where = { provider?: ProviderId; model: string }
+type Where = { provider?: RemoteId; model: string }
 type Result = LocalAnswer | CloudAnswer
 
 export function assistant({ local, cloud }: Models, listeners: Partial<Listeners> = {}) {
@@ -266,7 +269,7 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
   const base64 = (image: Uint8Array) => Buffer.from(image).toString('base64')
 
   return {
-    async test(model: string, provider?: ProviderId) {
+    async test(model: string, provider?: RemoteId) {
       const start = Date.now()
       const messages: Message[] = [{ role: 'user', content: TEST }]
       const options = provider

@@ -11,7 +11,12 @@ test('reads what was stored', () => {
     provider: 'gemini',
     local: 'llava:7b',
     models: { ...defaults.models, gemini: '=gemini-9-mine' },
-    custom: [{ provider: 'gemini', name: 'Mine', model: 'gemini-9-mine' }],
+    custom: [
+      { provider: 'gemini', name: 'Mine', model: 'gemini-9-mine' },
+      { provider: 'custom', name: 'Own', model: 'a', url: 'http://127.0.0.1:1/v1' },
+      { provider: 'custom', name: 'Own 2', model: 'a', url: 'http://10.0.0.2/v1' },
+    ],
+    endpoint: 'a http://10.0.0.2/v1',
     auto: true,
     measure: true,
     sample: true,

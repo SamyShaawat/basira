@@ -2,7 +2,7 @@
 // A model is given slide numbers only: no description, name, date or identifier of the study.
 import { type Depth, fenced } from './analysis'
 import type { Patient } from './patient'
-import type { ProviderId } from './providers'
+import type { RemoteId } from './providers'
 import { languages, type Settings } from './settings'
 
 /** The characters of all observations of one request; longer ones are cut evenly. */
@@ -22,7 +22,7 @@ export type SummaryNote = { label: string; text: string }
 /** What the page asks of the main process for one summary. */
 export type SummaryRequest = {
   /** As of AnalysisRequest. */
-  provider?: ProviderId
+  provider?: RemoteId
   model: string
   observations: SummaryNote[]
   measurements: string[]

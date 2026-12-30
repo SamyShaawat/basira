@@ -78,6 +78,7 @@ Study data is sent to a model only when you start an [analysis](#analysis), crea
 ## Analyze panel and cloud providers
 
 - The panel beside an open study chooses the provider, model and depth, and what to analyze.
+- Custom uses a server of your own that offers OpenAI's chat completions. Add its model in Settings > Custom models with the provider "Other endpoint" and an address such as http://127.0.0.1:1234/v1. Only addresses on this PC or in a private network are accepted, by number. An API key cannot be given.
 - The button in the top bar names the model and opens Settings.
 - Cloud providers are OpenAI, Gemini, Claude and OpenRouter. For each you can set a default model and an API key.
 - The Model list has groups. **Always the newest** follows the newest version of a model that the provider lists for your key; its first entry is the recommended one and the default. **All versions** holds single models that stay as you chose them, also without a key. **Also offered by** holds what else your key's list has: new families, older versions and previews.

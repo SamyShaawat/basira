@@ -2,7 +2,7 @@
 // go along and what the page may ask. Nothing of a study's header is among them.
 import type { Depth } from './analysis'
 import type { Patient } from './patient'
-import type { ProviderId } from './providers'
+import type { RemoteId } from './providers'
 
 export const MAX_QUESTION = 4000
 /** The turns of one request, at most: questions and answers, the last a question. */
@@ -39,7 +39,7 @@ export function turns(past: { question: string; text: string }[], question: stri
 /** What the page asks of the main process for one answer. */
 export type ChatRequest = {
   /** As of AnalysisRequest. */
-  provider?: ProviderId
+  provider?: RemoteId
   model: string
   turns: Turn[]
   /** A PNG of the image on the screen, for the last question only. */

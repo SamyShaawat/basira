@@ -26,7 +26,8 @@ import type { PlanRequest } from '../core/plan'
 import type { SummaryRequest } from '../core/summary'
 import { MAX_FILES } from '../core/limits'
 import { catalogue, localName, OLLAMA_ADDRESS, OLLAMA_DOWNLOAD } from '../core/local-models'
-import { cloudChoice, keyText, providerIds, type ProviderId } from '../core/providers'
+import { nearby, readChoice } from '../core/endpoint'
+import { cloudChoice, keyText, providerIds, type ProviderId, type RemoteId } from '../core/providers'
 import indexerPath from '../indexer/index?modulePath'
 import type { IndexRequest } from '../indexer/read'
 import { channels } from '../shared/ipc'
@@ -34,6 +35,7 @@ import { appOrigin } from './app-path'
 import { analysisRequest, assistant, chatRequest, planRequest, summaryRequest } from './assistant'
 import { cloud } from './cloud'
 import { readConfig, type Config } from './config'
+import { custom } from './custom'
 import { exportSummary, printSummary } from './export'
 import { handle } from './ipc'
 import { providerOrigins, testKey } from './key-test'
@@ -207,11 +209,18 @@ function handleKeys(fetch: Parameters<typeof testKey>[2]): ReturnType<typeof clo
 function handleModels(
   fetch: Parameters<typeof ollama>[0],
   provider: ReturnType<typeof cloud>,
+  own: ReturnType<typeof custom>,
 ): void {
   const send = (channel: string, value: unknown) =>
     appWindow()?.webContents.send(channel, value)
   const local = ollama(fetch, { changed: (download) => send(channels.localProgress, download) })
-  const models = assistant({ local: local.chat, cloud: provider }, {
+  const models = assistant({
+    local: local.chat,
+    cloud: (id, model, messages, options) =>
+      id === 'custom'
+        ? own(model, messages, options)
+        : provider(id, model, messages, options),
+  }, {
     wrote: (text) => send(channels.localTestText, text),
     counted: (written) => send(channels.localAnalyzeText, written),
     answered: (text) => send(channels.localChatText, text),
@@ -259,8 +268,11 @@ function handleModels(
     channels.localTest,
     pageOrigin,
     ([name, ...rest]) =>
-      rest.length ? rest.length === 1 && cloudChoice(rest[0], name) : localName(name),
-    (name, provider) => models.test(name as string, provider as ProviderId | undefined),
+      !rest.length
+        ? localName(name)
+        : rest.length === 1 &&
+          (rest[0] === 'custom' ? !!readChoice(name) : cloudChoice(rest[0], name)),
+    (name, provider) => models.test(name as string, provider as RemoteId | undefined),
   )
   handle(ipcMain, channels.localStopTest, pageOrigin, none, () => models.stopTest())
   // One picture and the user's notes: the words around them are main's own.
@@ -357,10 +369,19 @@ async function lockSessions(): Promise<void> {
   // And one for Ollama on this PC. It is never given the proxy.
   const local = session.fromPartition('ollama')
   lock(local, ({ origin }) => origin === OLLAMA_ADDRESS)
+  // And one for a server of the user's own: on this PC or in the own network only. Its answers
+  // never come through the proxy.
+  const near = session.fromPartition('custom')
+  lock(near, nearby)
   for (const target of proxy ? [server, providers] : [])
     await target.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
   const provider = handleKeys((url, init) => providers.fetch(url, init))
-  handleModels((url, init) => local.fetch(url, init), provider)
+  await near.setProxy({ mode: 'direct' })
+  handleModels(
+    (url, init) => local.fetch(url, init),
+    provider,
+    custom((url, init) => near.fetch(url, init)),
+  )
   handle(
     ipcMain,
     channels.serverStatus,

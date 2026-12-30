@@ -5,6 +5,8 @@
 import { builtIn } from './built-in-models'
 
 export type ProviderId = 'openai' | 'gemini' | 'claude' | 'openrouter'
+/** Who answers when it is not Ollama: 'custom' is a server of the user's own (endpoint.ts). */
+export type RemoteId = ProviderId | 'custom'
 /**
  * `pattern` takes the version from an id of this line. It matches no preview, snapshot or other
  * variant. `name` is what is shown, with % for the version.

@@ -245,8 +245,8 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
             className="button"
             onClick={() => {
               // Custom models are kept: the button does not announce their loss.
-              const { advanced, custom } = draft
-              setDraft({ ...defaults, ...texts(defaults), advanced, custom, theme: 'light' })
+              const { advanced, custom, endpoint } = draft
+              setDraft({ ...defaults, ...texts(defaults), advanced, custom, endpoint, theme: 'light' })
               setWrong(undefined)
             }}
           >
@@ -306,6 +306,7 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
           >
             <CustomModels
               custom={draft.custom}
+              endpoint={draft.endpoint}
               models={draft.models}
               onChange={(change) => setDraft({ ...draft, ...change })}
             />

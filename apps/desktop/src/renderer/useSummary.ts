@@ -2,7 +2,7 @@
 // tab, the start page or another series is shown. It is in memory only and ends with its study.
 import { useRef, useState } from 'react'
 import type { Patient } from '../core/patient'
-import type { ProviderId } from '../core/providers'
+import type { RemoteId } from '../core/providers'
 import { observationsText, summaryText, type KeyImage } from '../core/report'
 import type { Settings } from '../core/settings'
 import {
@@ -39,7 +39,7 @@ export type Sources = {
   measurements: Measurements
   settings: Settings
   /** A cloud provider; without one the model is on this PC. */
-  provider?: ProviderId
+  provider?: RemoteId
   model: string
   context: string
   patient?: Patient

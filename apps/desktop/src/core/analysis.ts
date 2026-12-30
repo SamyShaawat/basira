@@ -1,7 +1,7 @@
 // What an analysis of the open study is made of: the choices, the images of a quick sample and
 // the words that go with each picture. Nothing of a study's header is among them.
 import type { Patient } from './patient'
-import type { ProviderId } from './providers'
+import type { RemoteId } from './providers'
 import type { Settings } from './settings'
 
 /**
@@ -117,7 +117,7 @@ export function prompt(context: string) {
 /** What the page asks of the main process for one image. */
 export type AnalysisRequest = {
   /** A cloud provider; without one the model is on this PC. */
-  provider?: ProviderId
+  provider?: RemoteId
   /** The model's name on this PC, or the chosen line, family or '=' custom model of the provider. */
   model: string
   image: Uint8Array

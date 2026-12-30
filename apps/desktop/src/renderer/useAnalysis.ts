@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { type Depth, depths, sample, type Scope } from '../core/analysis'
 import { catalogue } from '../core/local-models'
 import type { Patient } from '../core/patient'
-import { providers, type ProviderId } from '../core/providers'
+import { providers, type RemoteId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import { MAX_KEY_IMAGES } from '../core/summary'
 import type { CloudFailure, LocalCheck, ModelAnswer, Series, Study } from '../shared/ipc'
 import { unanswered } from './LocalModels'
-import { unansweredBy } from './Providers'
+import { unansweredBy, unansweredByOwn } from './Providers'
 import { loadViewport, message } from './Viewer'
 import type { Voi } from './viewport'
 
@@ -31,7 +31,7 @@ export type Observation = Target & {
 export type Job = {
   images: Target[]
   /** A cloud provider; without one the model is on this PC. */
-  provider?: ProviderId
+  provider?: RemoteId
   model: string
   depth: Depth
   tokens: number
@@ -97,13 +97,14 @@ export const burned = (scope: Scope, study: Study, series: Series) =>
 
 const modelName = (model: string) => catalogue.find(({ id }) => id === model)?.name ?? model
 
-export function why(answer: ModelAnswer, model: string, provider?: ProviderId): string {
-  const cloud = providers.find(({ id }) => id === provider)?.name
+export function why(answer: ModelAnswer, model: string, provider?: RemoteId): string {
+  const cloud = provider === 'custom' ? 'Your custom endpoint' : providers.find(({ id }) => id === provider)?.name
   const name = cloud ?? modelName(model)
   if (answer.state === 'stopped') return 'It was stopped.'
   if (answer.state === 'failed')
     return cloud
-      ? unansweredBy[answer.reason as CloudFailure](cloud)
+      ? ((provider === 'custom' && unansweredByOwn[answer.reason as CloudFailure]) ||
+          unansweredBy[answer.reason as CloudFailure](cloud))
       : unanswered(answer.reason as Exclude<LocalCheck, 'ok'>, name)
   // A provider's model can spend every token on its thinking.
   return cloud && answer.cut

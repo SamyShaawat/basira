@@ -20,7 +20,6 @@ import {
 } from '../src/core/summary'
 import { angleNote, lengthNote, roiNote } from '../src/core/measure'
 import { assistant, summaryRequest } from '../src/main/assistant'
-import { cloud } from '../src/main/cloud'
 import { ollama } from '../src/main/ollama'
 
 const request: SummaryRequest = {
@@ -85,7 +84,7 @@ describe('a summary request', () => {
       new Promise<Response>((_, reject) =>
         init!.signal!.addEventListener('abort', () => reject(new Error('aborted'))),
       )
-    const local = assistant({ local: ollama(hang).chat, cloud: cloud(hang, async () => 'k', () => ({}) as never) })
+    const local = assistant({ local: ollama(hang).chat, cloud: async () => ({ state: 'stopped' }) })
     const first = local.summarize(request)
     await expect(local.summarize(request)).rejects.toThrow('refused')
     local.stopSummary()

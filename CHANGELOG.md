@@ -46,6 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The Custom provider: a model on a server of your own, on this PC or in your own network, for test, analysis, chat and summary.
 - Let AI choose the series: a model on this PC reads the list of series and suggests which to analyze, and Basira asks before an image is sent. Not with a cloud provider.
 - A print preview of the summary, with the page boxes of the PDF: fit width or page, zoom, portrait and landscape, page buttons and box, single, facing and all pages. Print... opens the system's print window with those pages. Every page carries the notice.
 - Analysis, chat, summary and Test model work with OpenAI, Gemini, Claude and OpenRouter, streamed, with Stop, under your own API key. Without a key a "Provider Configuration" dialog says so (#320).

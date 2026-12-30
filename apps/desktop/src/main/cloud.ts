@@ -9,7 +9,7 @@ import { json } from './models'
 import { field, lines } from './stream'
 
 /** One piece of a stream. `end`: it is the closing event. */
-type Step = { text?: string; cut?: boolean; failed?: CloudFailure; end?: boolean }
+export type Step = { text?: string; cut?: boolean; failed?: CloudFailure; end?: boolean }
 type Request = { model: string; messages: Message[]; tokens: number; effort?: Effort }
 type Effort = 'low' | 'medium' | 'high'
 type Api = {
@@ -64,8 +64,8 @@ function failure(...said: unknown[]): CloudFailure {
   return 'error'
 }
 
-const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
-const string = (value: unknown) => (typeof value === 'string' ? value : undefined)
+export const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+export const string = (value: unknown) => (typeof value === 'string' ? value : undefined)
 
 const dataUrl = (image: string) => `data:image/png;base64,${image}`
 
@@ -262,6 +262,43 @@ async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<unknown
   }
 }
 
+/** One streamed answer, from the request to its end. */
+export async function answered(
+  request: (signal: AbortSignal) => Promise<Response>,
+  read: (event: unknown) => Step,
+  { signal, onText }: Pick<Options, 'signal' | 'onText'>,
+): Promise<CloudAnswer> {
+  const failed = (reason: CloudFailure): CloudAnswer => ({ state: 'failed', reason })
+  // Ends the transfer also where the answer is left half way.
+  const left = new AbortController()
+  let response: Response | undefined
+  let text = ''
+  let cut = false
+  try {
+    response = await request(AbortSignal.any([signal, left.signal]))
+    if (!response.ok) return failed(await refusal(response))
+    for await (const event of events(response.body!)) {
+      const step = read(event)
+      if (step.failed) return failed(step.failed)
+      cut ||= !!step.cut
+      if (step.text) {
+        text += step.text
+        if (text.length > MAX_ANSWER)
+          return { state: 'done', text: text.slice(0, MAX_ANSWER), cut: true }
+        onText(text)
+      }
+      if (step.end) return { state: 'done', text, cut }
+    }
+    // Without the closing event the answer is not complete, also with a status of 200.
+    throw new Error('ended early')
+  } catch {
+    if (signal.aborted) return { state: 'stopped' }
+    return failed(response ? 'error' : 'offline')
+  } finally {
+    left.abort()
+  }
+}
+
 export function cloud(
   fetch: Fetch,
   key: (provider: ProviderId) => Promise<string | undefined>,
@@ -288,38 +325,16 @@ export function cloud(
     // Only our own lines are known to take an effort: another model may refuse the whole request.
     const effort = depth && isOwnLine(provider, model) ? efforts[depth] : undefined
     const api = apis[provider]
-    // Ends the transfer also where the answer is left half way.
-    const left = new AbortController()
-    let response: Response | undefined
-    let text = ''
-    let cut = false
-    try {
-      response = await ask(provider, api.url(model), secret, fetch, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(api.body({ model, messages, tokens, effort })),
-        signal: AbortSignal.any([signal, left.signal]),
-      })
-      if (!response.ok) return failed(await refusal(response))
-      for await (const event of events(response.body!)) {
-        const step = api.read(event)
-        if (step.failed) return failed(step.failed)
-        cut ||= !!step.cut
-        if (step.text) {
-          text += step.text
-          if (text.length > MAX_ANSWER)
-            return { state: 'done', text: text.slice(0, MAX_ANSWER), cut: true }
-          onText(text)
-        }
-        if (step.end) return { state: 'done', text, cut }
-      }
-      // Without the closing event the answer is not complete, also with a status of 200.
-      throw new Error('ended early')
-    } catch {
-      if (signal.aborted) return { state: 'stopped' }
-      return failed(response ? 'error' : 'offline')
-    } finally {
-      left.abort()
-    }
+    return answered(
+      (signal) =>
+        ask(provider, api.url(model), secret, fetch, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(api.body({ model, messages, tokens, effort })),
+          signal,
+        }),
+      (event) => api.read(event),
+      { signal, onText },
+    )
   }
 }

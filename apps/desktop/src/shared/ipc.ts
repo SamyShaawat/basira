@@ -1,7 +1,7 @@
 // What main, preload and renderer agree on. No Electron or Node here.
 import type { AnalysisRequest } from '../core/analysis'
 import type { ChatRequest } from '../core/chat'
-import type { Models, ProviderId } from '../core/providers'
+import type { Models, ProviderId, RemoteId } from '../core/providers'
 import type { ExportRequest, ExportResult, PrintRequest, PrintResult } from '../core/report'
 import type { PlanRequest } from '../core/plan'
 import type { SummaryRequest } from '../core/summary'
@@ -192,7 +192,7 @@ export type Bridge = {
    * Sends the model one short message with nothing of a study; refused while an answer is written.
    * The calls below serve a cloud provider too, where one is named.
    */
-  localTest(name: string, provider?: ProviderId): Promise<LocalTest>
+  localTest(name: string, provider?: RemoteId): Promise<LocalTest>
   localStopTest(): Promise<void>
   /** Calls back with the test's answer so far; returns the unsubscribe function. */
   onLocalTestText(listener: (text: string) => void): () => void

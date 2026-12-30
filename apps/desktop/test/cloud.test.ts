@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { providerIds, providers, type ProviderId } from '../src/core/providers'
+import { providerIds, providers, type ProviderId, type RemoteId } from '../src/core/providers'
 import { assistant, analysisRequest, chatRequest, MAX_ANSWER, type Message } from '../src/main/assistant'
 import { cloud } from '../src/main/cloud'
 import { providerOrigins } from '../src/main/key-test'
@@ -336,7 +336,7 @@ test('asks nothing without a key or after a stop, and tells offline from a broke
 
 test('gives one answer at a time over all providers, and ends a stopped transfer', async () => {
   let ended: AbortSignal | undefined
-  const hold = vi.fn(async (_provider: ProviderId, _model: string, _messages: Message[], options: { signal: AbortSignal }) => {
+  const hold = vi.fn(async (_provider: RemoteId, _model: string, _messages: Message[], options: { signal: AbortSignal }) => {
     ended = options.signal
     await new Promise((resolve) => options.signal.addEventListener('abort', resolve))
     return { state: 'stopped' as const }
