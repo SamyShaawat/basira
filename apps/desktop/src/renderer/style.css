@@ -969,6 +969,13 @@ dialog:has(.settings) {
   grid-template-columns: 210px 1fr;
 }
 
+/* All rows fit in the smallest window, with a wide system font too. */
+@media (max-height: 760px) {
+  #panel-Analysis .field {
+    margin-bottom: 8px;
+  }
+}
+
 .settings input,
 .settings select,
 .analyze select {
