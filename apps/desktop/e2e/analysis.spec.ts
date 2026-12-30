@@ -1577,6 +1577,8 @@ const words = (images: string) =>
   `${images} of this series will be sent to Qwen 3.5 2B on this PC.`
 
 test('asks after an open, and sends nothing before the yes', async ({ app, page, fake }) => {
+  // It makes the samples five times: 20 of the usual 30 seconds on a fast computer.
+  test.slow()
   await set(app, page, AUTO)
   for (const [theme, width, height, zoom] of [
     ['light', 1440, 900, 1],
