@@ -72,7 +72,13 @@ Sources:
 
 Run on Windows 11 with Node 22 on 2026-12-30, after the summary, the analysis settings, the tour and the dividers were merged in: lint and type check clean; unit tests 332 passed, 5 skipped, with a limit of 30 seconds a test.
 
-The end-to-end tests have not run on this merge: they would open windows on the owner's screen here, and CI runs them. No result of an earlier run on Linux is known.
+End-to-end, the whole suite on the same system, on a desktop that is not shown and with the display scale set to 100 %: 486 passed, 3 failed.
+
+- `codecs.spec.ts` needs `uv`, which is not installed there.
+- "takes the statistics of an oval region: CT in HU" is 1.75 HU off instead of at most 1, on `dev` too; why is not known.
+- "asks after an open, and sends nothing before the yes" ran out of its 30 seconds while other tests were running. Alone it passed five times and took about 20 seconds; it now has more time.
+
+No result of an earlier run on Linux is known.
 
 ## Screenshots
 
@@ -81,7 +87,7 @@ Our application with the synthetic samples and a fake provider, 1440x900: [panel
 ## Not tested
 
 - Any real provider, key or model. Whether each accepts these requests is known only from its documentation.
-- Windows, a packaged application and a screen reader.
+- A packaged application and a screen reader.
 
 ## Code review
 
