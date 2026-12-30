@@ -78,18 +78,23 @@ ${images.map(figure).join('\n')}
   )
 }
 
-/** The page boxes of the PDF, each with the notice and its number. `css` is print.css. */
-export function sheetDocument(pages: Block[][], images: KeyImage[], css: string): string {
+/** The page boxes of the PDF and of a print, each with the notice and its number. `css` is print.css. */
+export function sheetDocument(
+  pages: Block[][],
+  images: KeyImage[],
+  css: string,
+  landscape = false,
+): string {
   const block = (one: Block) =>
     'image' in one
       ? figure(images[one.image]!)
       : `<div class="line" dir="${one.dir ?? 'auto'}">${escaped(one.text)}</div>`
   const sheets = pages.map(
-    (blocks, i) => `<section class="sheet">
+    (blocks, i) => `<section class="sheet${landscape ? ' landscape' : ''}">
 ${i ? '' : `<h1>${TITLE}</h1>`}
 ${blocks.map(block).join('\n')}
 <footer><strong>${NOTICE_HEAD}</strong>${NOTICE_BODY}<span>Page ${i + 1}</span></footer>
 </section>`,
   )
-  return document(`@page { size: A4; margin: 0; }\nbody { margin: 0; }\n${css}`, sheets.join('\n'))
+  return document(`@page { size: A4${landscape ? ' landscape' : ''}; margin: 0; }\nbody { margin: 0; }\n${css}`, sheets.join('\n'))
 }

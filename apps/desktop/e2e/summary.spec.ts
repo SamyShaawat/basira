@@ -444,8 +444,6 @@ test('the window keeps edits, moves its divider and shows the observations', asy
   await expect(format(page).locator('option')).toHaveText(['PDF', 'Word (DOCX)', 'HTML', 'Plain Text'])
   await expect(format(page)).toHaveValue('pdf')
   await expect(dialog(page)).toContainText('1 key image goes into the export.')
-  // It comes with its slice.
-  await expect(dialog(page).getByRole('button', { name: 'Print preview' })).toHaveCount(0)
 
   await editor(page).fill('EDITED BY HAND\n----\nmy words')
   await expect(preview(page).getByRole('heading')).toHaveText('EDITED BY HAND')

@@ -16,7 +16,7 @@ const news = [
   'Set up an AI model and test it: one on this PC through Ollama, or one of a cloud provider with your own API key. What you analyze, attach or ask then goes to that provider.',
   'Let the model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Basira can offer an analysis when a study opens. Its observations are unverified.',
   'Ask the model questions about the open study; the image on the screen goes along only when you tick its box. Its answers are unverified.',
-  'Combine the observations and your measurements into a summary with the model, edit it and export it as PDF, Word, HTML or text.',
+  'Combine the observations and your measurements into a summary with the model, edit it, print it, and export it as PDF, Word, HTML or text.',
   'Light and dark themes, settings that are kept, and a list of keyboard shortcuts.',
   'Take a guided tour of the main screen with the Tour button or F1. It changes nothing in your study.',
 ]

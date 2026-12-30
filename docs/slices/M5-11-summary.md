@@ -10,7 +10,7 @@ In: the Summary tab; Create summary, also in the Analyze menu and with Ctrl+Shif
 
 Out:
 
-- **Print preview and print.** They come in a second pull request. No button is shown meanwhile. The page layout they need (`core/pages.ts`) is in place, and the PDF is already made of its pages; landscape comes with them.
+- **Print preview and print.** They come in a second pull request, [M5-11, print](M5-11-print.md). No button is shown meanwhile. The page layout they need (`core/pages.ts`) is in place, and the PDF is already made of its pages; landscape comes with them.
 - Approval before export and the audit entry: they need a server.
 
 ## Privacy

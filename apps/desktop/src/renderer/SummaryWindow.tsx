@@ -12,6 +12,7 @@ import {
 import { arrowed } from './arrowed'
 import { Dialog } from './Dialog'
 import { measurePages } from './measurePages'
+import { PrintPreview } from './PrintPreview'
 import './summary.css'
 import type { Summary } from './useSummary'
 
@@ -126,6 +127,7 @@ export function SummaryWindow({ summary, onEdit, onSaved, onClose }: Props) {
   const [format, setFormat] = useState<Format>('pdf')
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ExportResult>()
+  const [preview, setPreview] = useState(false)
   const { text } = summary
 
   async function save() {
@@ -216,9 +218,13 @@ export function SummaryWindow({ summary, onEdit, onSaved, onClose }: Props) {
             <button type="button" className="button" aria-disabled={busy} onClick={save}>
               Export
             </button>
+            <button type="button" className="button" onClick={() => setPreview(true)}>
+              Print preview
+            </button>
           </div>
         </div>
       </Dialog>
+      {preview && <PrintPreview summary={summary} onClose={() => setPreview(false)} />}
       {result && result.state !== 'cancelled' && (
         <Dialog
           title={result.state === 'done' ? 'Export Complete' : 'Export Failed'}

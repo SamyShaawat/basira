@@ -67,5 +67,6 @@ const bridge: Bridge = {
   localSummary: (request) => ipcRenderer.invoke(channels.localSummary, request),
   localStopSummary: () => ipcRenderer.invoke(channels.localStopSummary),
   exportSummary: (request) => ipcRenderer.invoke(channels.exportSummary, request),
+  printSummary: (request) => ipcRenderer.invoke(channels.printSummary, request),
 }
 contextBridge.exposeInMainWorld('basira', bridge)

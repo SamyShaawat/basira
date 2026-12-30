@@ -44,6 +44,12 @@ it('draws one sheet a page, each with the notice and its number, the title on th
   expect(html).toContain('<figcaption>Slide 2</figcaption>')
 })
 
+it('draws landscape sheets on landscape paper', () => {
+  const html = sheetDocument([[{ text: 'a' }]], images, '', true)
+  expect(html).toContain('<section class="sheet landscape">')
+  expect(html).toContain('@page { size: A4 landscape; margin: 0; }')
+})
+
 it('writes a ZIP that another reader opens', () => {
   const files = unzip(zip([['a.txt', 'é'], ['b/c.bin', png]]))
   expect([...files.keys()]).toEqual(['a.txt', 'b/c.bin'])

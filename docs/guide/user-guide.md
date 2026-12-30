@@ -135,7 +135,8 @@ The chosen model combines the observations and your measurements into one short 
 - **Key images:** with "Include key images in summary", the pictures of up to 32 analyzed images follow the text, at most two on a page. Plain text holds none. A picture may have text drawn into it, such as a name.
 - **Settings:** summary language, Max tokens, "Include measurements in summary" and "Include key images in summary". They count when a summary is created.
 - **Lost with the study:** the summary and your edits. Basira asks before discarding a summary that was not exported since its last change.
-- Print preview and print are not built yet.
+- **Print preview** shows the pages as they are printed, with the notice at the foot of each. It opens on a whole page. The buttons fit the width or the page, zoom, turn the paper, move between pages and show one page, two facing pages or all of them. Type a number in the page box and press Enter to go there. Esc closes it.
+- **Print...** opens the system's print window with these pages. Nothing is printed before you confirm there. A printed summary still counts as not exported.
 
 ## Settings
 
@@ -237,7 +238,6 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 - Signing in with the institute's identity, and finding and opening its studies.
 - Grid layouts, multiplanar reconstruction and saved measurements with a list and export.
 - Letting AI choose the series, and auto-measurements.
-- Print preview and printing of a summary.
 - A custom provider and administrator limits.
 - The welcome dialog.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.

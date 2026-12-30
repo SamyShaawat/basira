@@ -2,7 +2,7 @@
 import type { AnalysisRequest } from '../core/analysis'
 import type { ChatRequest } from '../core/chat'
 import type { Models, ProviderId } from '../core/providers'
-import type { ExportRequest, ExportResult } from '../core/report'
+import type { ExportRequest, ExportResult, PrintRequest, PrintResult } from '../core/report'
 import type { SummaryRequest } from '../core/summary'
 
 export const channels = {
@@ -42,6 +42,7 @@ export const channels = {
   localSummary: 'local:summary',
   localStopSummary: 'local:stop-summary',
   exportSummary: 'summary:export',
+  printSummary: 'summary:print',
 } as const
 
 export type ServerStatus =
@@ -204,4 +205,6 @@ export type Bridge = {
   localStopSummary(): Promise<void>
   /** Asks where to save the summary, and saves it there. */
   exportSummary(request: ExportRequest): Promise<ExportResult>
+  /** Opens the system's print window with these pages. */
+  printSummary(request: PrintRequest): Promise<PrintResult>
 }

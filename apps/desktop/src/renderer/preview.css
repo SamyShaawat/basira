@@ -1,0 +1,117 @@
+/* The print preview: the tools above, the pages on grey below. */
+dialog:has(> .print-preview) {
+  width: min(1024px, calc(100vw - 40px));
+  max-width: none;
+  height: min(720px, calc(100vh - 40px));
+}
+
+/* Only while open, so that a closed dialog stays hidden. */
+dialog[open]:has(> .print-preview) {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog:has(> .print-preview) > :not(.print-preview) {
+  flex: none;
+}
+
+.print-preview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.print-tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 6px 10px;
+  gap: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.print-tools [role='group'] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.print-tools .button {
+  display: grid;
+  min-width: 34px;
+  height: 32px;
+  margin: 0;
+  padding: 0 6px;
+  place-items: center;
+}
+
+.print-tools .button[aria-pressed='true'] {
+  border-color: var(--focus);
+  background: var(--hover);
+  color: var(--active);
+}
+
+.print-tools .button[aria-disabled='true'] {
+  color: var(--off);
+}
+
+.print-tools svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+
+.print-tools select,
+.print-tools input {
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.print-tools select {
+  width: 84px;
+}
+
+.print-tools input {
+  width: 48px;
+  text-align: right;
+}
+
+.print-tools .print {
+  margin-left: auto;
+  padding: 0 14px;
+}
+
+.print-view {
+  flex: 1;
+  min-height: 0;
+  /* Always there, so that a size that fits does not change by it. */
+  overflow: auto scroll;
+  background: #9f9ea3;
+}
+
+.print-pages {
+  position: relative;
+  margin: 0 auto;
+}
+
+.print-page {
+  position: absolute;
+  overflow: hidden;
+  box-shadow: 2px 2px 4px rgb(0 0 0 / 60%);
+}
+
+.print-page .sheet {
+  transform-origin: 0 0;
+}

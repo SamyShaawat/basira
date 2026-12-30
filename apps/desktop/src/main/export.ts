@@ -4,10 +4,16 @@ import { randomUUID } from 'node:crypto'
 import { access, rename, rm, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import css from '../core/print.css?raw'
-import { type ExportRequest, type ExportResult, formats } from '../core/report'
+import {
+  type ExportRequest,
+  type ExportResult,
+  formats,
+  type PrintRequest,
+  type PrintResult,
+} from '../core/report'
 import { wordDocument } from './docx'
 import { htmlDocument, sheetDocument, textDocument } from './documents'
-import { pdfOf } from './pdf'
+import { pdfOf, print } from './pdf'
 
 async function content(request: ExportRequest): Promise<Buffer | string> {
   switch (request.format) {
@@ -87,3 +93,9 @@ export async function exportSummary(
     return { state: 'failed', reason: reasons[code ?? ''] ?? 'other' }
   }
 }
+
+export const printSummary = (
+  window: BrowserWindow,
+  { pages, images, landscape }: PrintRequest,
+): Promise<PrintResult> =>
+  print(sheetDocument(pages, images, css, landscape), landscape, window).catch(() => 'failed')

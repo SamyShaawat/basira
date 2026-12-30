@@ -16,7 +16,12 @@ import iconIco from '../../resources/icon.ico?asset'
 import iconPng from '../../resources/icon.png?asset'
 import type { AnalysisRequest } from '../core/analysis'
 import type { ChatRequest } from '../core/chat'
-import { type ExportRequest, exportRequest } from '../core/report'
+import {
+  type ExportRequest,
+  exportRequest,
+  type PrintRequest,
+  printRequest,
+} from '../core/report'
 import type { SummaryRequest } from '../core/summary'
 import { MAX_FILES } from '../core/limits'
 import { catalogue, localName, OLLAMA_ADDRESS, OLLAMA_DOWNLOAD } from '../core/local-models'
@@ -28,7 +33,7 @@ import { appOrigin } from './app-path'
 import { analysisRequest, assistant, chatRequest, summaryRequest } from './assistant'
 import { cloud } from './cloud'
 import { readConfig, type Config } from './config'
-import { exportSummary } from './export'
+import { exportSummary, printSummary } from './export'
 import { handle } from './ipc'
 import { providerOrigins, testKey } from './key-test'
 import { keyStore } from './keys'
@@ -300,6 +305,22 @@ function handleExport(): void {
         return await exportSummary(appWindow()!, request as ExportRequest)
       } finally {
         exporting = false
+      }
+    },
+  )
+  let printing = false
+  handle(
+    ipcMain,
+    channels.printSummary,
+    pageOrigin,
+    ([request, ...rest]) => !rest.length && printRequest(request),
+    async (request) => {
+      if (printing) return 'cancelled'
+      printing = true
+      try {
+        return await printSummary(appWindow()!, request as PrintRequest)
+      } finally {
+        printing = false
       }
     },
   )

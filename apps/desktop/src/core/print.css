@@ -21,6 +21,11 @@
   text-align: start;
 }
 
+.sheet.landscape {
+  width: 297mm;
+  height: 209.6mm;
+}
+
 .sheet h1 {
   height: 48px;
   font-size: 22px;
@@ -69,6 +74,7 @@
 }
 
 /* Where a line is measured: the width of a sheet's text, out of sight. */
+/* After the page boxes above, whose height it takes back. */
 .sheet.measure {
   position: absolute;
   top: 0;
