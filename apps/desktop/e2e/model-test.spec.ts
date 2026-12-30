@@ -57,6 +57,7 @@ test('shows the panel beside a study and asks Ollama nothing', async ({ page, fa
     'Claude',
     'OpenRouter',
     'Ollama',
+    'Custom',
   ])
   await expect(choice(page).locator('option')).toHaveCount(12)
   await expect(choice(page).locator('option:checked')).toHaveText('Qwen 3.5 2B (2.7 GB)')
@@ -360,7 +361,7 @@ test('keeps one choice for the panel, the top bar and Settings', async ({ userDa
       'aria-selected',
       'true',
     )
-    await expect(settings(page).getByLabel('Provider:').locator('option')).toHaveCount(5)
+    await expect(settings(page).getByLabel('Provider:').locator('option')).toHaveCount(6)
     await page.keyboard.press('Escape')
     await expect(top(page)).toBeFocused()
     await top(page).press('Enter')

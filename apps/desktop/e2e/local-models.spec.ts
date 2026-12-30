@@ -65,6 +65,7 @@ test('asks Ollama nothing until the Local models window opens', async ({ page, f
     'Claude',
     'OpenRouter',
     'Ollama',
+    'Custom',
   ])
   await provider(page).selectOption('Ollama')
   await expect(settings(page).getByRole('group')).toHaveCount(3)

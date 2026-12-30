@@ -56,6 +56,7 @@ async function add(page: Page, url: string, name = 'Mine', id = 'own-model') {
   await form(page).getByLabel('Model ID:').fill(id)
   await form(page).getByLabel('Provider:').selectOption({ label: 'Other endpoint' })
   await form(page).getByLabel('API endpoint:').fill(url)
+  await expect(form(page).getByLabel('Display name:')).toHaveValue(name)
   await form(page).getByRole('button', { name: 'Add model' }).click()
 }
 const save = async (page: Page) => {

@@ -86,6 +86,7 @@ test('shows the providers first, as recorded, and works by the keyboard', async 
     'Claude',
     'OpenRouter',
     'Ollama',
+    'Custom',
   ])
   await expect(dialog(page).getByRole('group')).toHaveCount(3)
   for (const name of ['API key', 'Model', 'Privacy'])
@@ -1762,6 +1763,7 @@ test('adds a custom model in a second window, as recorded, by the keyboard alone
     'Gemini',
     'Claude',
     'OpenRouter',
+    'Other endpoint',
   ])
   await expect(form(page).getByRole('group', { name: 'Model ID examples' }).locator('li')).toHaveText(
     [
