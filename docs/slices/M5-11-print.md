@@ -51,6 +51,8 @@ The whole end-to-end suite runs in CI.
 
 Guards broken in copies, each seen to fail a test: the orientation given to the system, the number that follows the scrolling, the zoom step, the greyed buttons of the overview, one print window at a time, the room above the notice in landscape, the page that stays at a zoom, a cancelled print, the closing of the hidden window and the title. Two of them passed at first; the tests were made stricter and then failed.
 
+Also here: the test of an oval region's mean failed on this computer by 1.75 HU, on `dev` too. The value of the application was right. The test did not count that its pointer stands on whole pixels; it now does, and allows 0.1 instead of 1.
+
 Not tried: the system's own print window, a real printer, and Linux.
 
 ![The print preview](../screenshots/M5-11/preview.png)

@@ -400,10 +400,16 @@ for (const { name, fields, value, spacing, mm, text } of [
     const [x1, y1, x2, y2] = BOX
     await draw(page, canvas(home, x1, y1), canvas(home, x2, y2))
     const found = await region(page)
-    const wanted = statistics(value, BOX)
+    // The pointer stands on whole pixels of the page, a little beside the corners of the box.
+    const view = (await area(page).boundingBox())!
+    const image = ([x, y]: readonly [number, number]) => [
+      (Math.round(view.x + x) - view.x - home.left) / home.dx - 0.5,
+      (Math.round(view.y + y) - view.y - home.top) / home.dy - 0.5,
+    ]
+    const wanted = statistics(value, [...image(canvas(home, x1, y1)), ...image(canvas(home, x2, y2))])
     expect(found.text).toBe(text)
-    expect(Math.abs(found.mean - wanted.mean)).toBeLessThanOrEqual(1)
-    expect(Math.abs(found.sd - wanted.sd)).toBeLessThanOrEqual(1)
+    expect(Math.abs(found.mean - wanted.mean)).toBeLessThanOrEqual(0.1)
+    expect(Math.abs(found.sd - wanted.sd)).toBeLessThanOrEqual(0.1)
     const size = (Math.PI / 4) * (x2 - x1) * (y2 - y1) * (mm ? spacing[0]! * spacing[1]! : 1)
     expect(Math.abs(found.area / size - 1)).toBeLessThan(0.02)
     await expect(labels(page)).toHaveText(/^Mean -?[\d.]+ ± [\d.]+ · [\d.]+ (mm|px)²/)
