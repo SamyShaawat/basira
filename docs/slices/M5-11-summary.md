@@ -76,4 +76,4 @@ Not run: the end-to-end tests on Windows, Microsoft Word, a real model, a real s
 
 ![The Summary window, dark and small](../screenshots/M5-11/window-dark-small.png)
 
-Code review: Pending.
+Code review: the whole change of `apps/desktop/src` was read by a session that did not write it, on 2026-12-30: what is sent to the model and checked in main, the writing of files, the window that prints the PDF, the Word file and the screens. No findings. The tests were not reviewed again.
