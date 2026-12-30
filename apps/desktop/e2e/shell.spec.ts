@@ -49,7 +49,7 @@ const menus = {
   ],
   Help: [
     'Interactive tour|F1|on',
-    'Welcome and tutorial...||off',
+    'Welcome and tutorial...||on',
     "What's new||on",
     'Open sample study||on',
     'Keyboard shortcuts|Ctrl+/|on',

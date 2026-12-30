@@ -127,6 +127,7 @@ The "Show metadata overlay" box is kept as recorded. Nothing is drawn over the i
 
 ## Help
 
+- **Welcome and tutorial...** opens the welcome dialog. It also comes at each start and offers the tour and the sample study, until you tick "Don't show this again" or have finished or skipped the tour. Untick the box here to have it back at start; "Reset to defaults" in Settings does that too.
 - **What's new** lists what works today.
 - **About and terms** has the tabs Terms, Disclaimer, Privacy, Report an issue and About, with the version. The arrow keys, Home and End move between them.
 - The texts are a draft that the owner has not approved. There is no contact address yet: your institute gives one.
@@ -206,7 +207,6 @@ The Chat tab asks a model on this PC about what you are viewing. This is for edu
 - Letting AI choose the series, auto-measurements and analysis as soon as a study opens.
 - A summary to edit and export.
 - A custom provider and administrator limits.
-- The welcome dialog.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
 

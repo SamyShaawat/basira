@@ -39,6 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A welcome dialog at start, also under Help > "Welcome and tutorial...": it offers the guided tour and the sample study. It stays away once "Don't show this again" is ticked or the tour has ended.
 - A guided tour of the main screen: nine steps that keep one control bright and explain it, from the Tour button, Help > Interactive tour, F1 or "Take the guided tour" on the start page. With no study open it opens the synthetic samples first. It changes no study and sends nothing.
 - Every model of each cloud provider can be chosen, also without a key: single and older versions, in groups beside the choices that follow the newest one.
 - With a key, every model of the provider's list that reads images and writes text is offered, previews marked.

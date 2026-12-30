@@ -17,7 +17,7 @@ const news = [
   'Ask that model questions about the open study; the image on the screen goes along only when you tick its box. Its answers are unverified.',
   'Store the API key of a cloud provider and test it. Nothing of a study is sent to a provider.',
   'Light and dark themes, settings that are kept, and a list of keyboard shortcuts.',
-  'Take a guided tour of the main screen with the Tour button or F1. It changes nothing in your study.',
+  'Take a guided tour of the main screen with the Tour button or F1, or from the welcome window at the start. It changes nothing in your study.',
 ]
 
 /** Title of each tab and its paragraphs. */

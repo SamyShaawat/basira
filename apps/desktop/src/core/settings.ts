@@ -50,7 +50,7 @@ export type Settings = {
   tokens: number
   withMeasurements: boolean
   withImages: boolean
-  /** The guided tour has been finished or skipped. */
+  /** The welcome dialog stays away at start: the tour has ended once, or its box was ticked. */
   toured: boolean
 }
 

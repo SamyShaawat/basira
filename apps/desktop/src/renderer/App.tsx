@@ -30,10 +30,14 @@ import { burned, targets, useAnalysis } from './useAnalysis'
 import { useChat } from './useChat'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
 import type { Voi } from './viewport'
+import { Welcome } from './Welcome'
 
 // The dev server reloads the page after some changes: that is not a close, and nothing is asked.
 let reloading = false
 import.meta.hot?.on('vite:beforeFullReload', () => void (reloading = true))
+
+const reloaded = () =>
+  performance.getEntriesByType('navigation').some((entry) => (entry as PerformanceNavigationTiming).type === 'reload')
 
 const panelControls = () => [
   ...document.querySelectorAll<HTMLElement>('#ai-panel :is(button, input, select, [tabindex])'),
@@ -60,6 +64,8 @@ export function App() {
   const [notice, setNotice] = useState<Notice | null>(null)
   const [showKeys, setShowKeys] = useState(false)
   const [help, setHelp] = useState<HelpPage>()
+  // Once at each start: not again when the page is only reloaded.
+  const [welcome, setWelcome] = useState(() => !saved.toured && !reloaded())
   // Kept while a study is open, also on the start page.
   const [tool, setTool] = useState<Tool>('Select')
   // In memory only, and gone with their study.
@@ -411,7 +417,7 @@ export function App() {
     ],
     Help: [
       { label: 'Interactive tour', keys: 'F1', run: startTour },
-      { label: 'Welcome and tutorial...' },
+      { label: 'Welcome and tutorial...', run: () => setWelcome(true) },
       { label: "What's new", run: () => setHelp('new') },
       { label: 'Open sample study', run: openSamples },
       { label: 'Keyboard shortcuts', keys: 'Ctrl+/', run: openShortcuts },
@@ -637,6 +643,17 @@ export function App() {
       )}
       {notice && <Message notice={notice} onClose={() => setNotice(null)} />}
       {showKeys && <Shortcuts onClose={() => setShowKeys(false)} />}
+      {welcome && (
+        <Welcome
+          never={saved.toured}
+          onClose={(never, then) => {
+            if (never !== saved.toured) choose({ toured: never })
+            setWelcome(false)
+            if (then === 'tour') startTour()
+            if (then === 'samples') openSamples()
+          }}
+        />
+      )}
       {help && <Help page={help} onClose={() => setHelp(undefined)} />}
       {showLocal && (
         <LocalModels
