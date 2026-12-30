@@ -50,6 +50,8 @@ export type Settings = {
   tokens: number
   withMeasurements: boolean
   withImages: boolean
+  /** The guided tour has been finished or skipped. */
+  toured: boolean
 }
 
 const models = (pick: (provider: (typeof providers)[number]) => string) =>
@@ -80,6 +82,7 @@ export const defaults: Settings = {
   tokens: 4096,
   withMeasurements: true,
   withImages: true,
+  toured: false,
 }
 
 /** The lowest and the highest whole number of each. */
@@ -186,5 +189,6 @@ export function parseSettings(text: string | null): Settings {
     tokens: number('tokens'),
     withMeasurements: box('withMeasurements'),
     withImages: box('withImages'),
+    toured: stored.toured === true,
   }
 }

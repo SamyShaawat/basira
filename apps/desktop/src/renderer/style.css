@@ -413,6 +413,13 @@ button:focus-visible {
   color: var(--muted);
 }
 
+/* A long status is cut short: the notice stays in view. */
+.statusbar [role='status'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .statusbar strong {
   margin-left: 22px;
   color: var(--danger);
@@ -713,9 +720,9 @@ span.thumb {
   white-space: nowrap;
 }
 
-/* Heard, not seen. */
+/* Heard, not seen. Fixed: as absolute it left a scrolled panel and made the window scrollable. */
 .announce {
-  position: absolute;
+  position: fixed;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -1679,4 +1686,133 @@ dialog:has(> .local) > :not(.local) {
   .bar .divider {
     display: none;
   }
+}
+
+/* The guided tour: the dialog fills the window, the ring's shadow dims all but the control. */
+dialog.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+dialog.tour::backdrop {
+  background: transparent;
+}
+
+dialog.tour.dim,
+.tour-ring {
+  --dim: rgb(6 10 20 / 60%);
+}
+
+dialog.tour.dim {
+  background: var(--dim);
+}
+
+.tour-ring {
+  position: fixed;
+  border: 3px solid #3b82f6;
+  border-radius: 10px;
+  box-shadow: 0 0 0 100vmax var(--dim);
+}
+
+.tour-card {
+  position: fixed;
+  width: min(400px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 35%);
+}
+
+.tour-art {
+  position: relative;
+  height: min(150px, 22vh);
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #0a0f1f 45%, #18325e);
+}
+
+/* A zoomed, low window: the picture gives its room to the control. */
+@media (max-height: 500px) {
+  .tour-art {
+    height: 56px;
+  }
+}
+
+.tour-art svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* The drawing of the start page's banner, over the whole picture. */
+.tour-art .art {
+  width: 100%;
+  mask-image: none;
+}
+
+.tour-count {
+  margin-top: 12px;
+  color: var(--active);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tour-card h2 {
+  margin: 4px 0 6px;
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.tour-card p:last-child {
+  color: var(--text-2);
+}
+
+.tour-dots {
+  display: flex;
+  gap: 7px;
+  margin: 10px 0 14px;
+}
+
+.tour-dots span {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--off);
+  border-radius: 50%;
+}
+
+.tour-dots .on {
+  border-color: #2563eb;
+  background: #2563eb;
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+}
+
+.tour-actions .tour-skip {
+  margin-right: auto;
+  color: var(--muted);
+}
+
+.tour-actions .button[aria-disabled='true'] {
+  color: var(--off);
+}
+
+.tour-actions .primary {
+  min-width: 70px;
+  margin-left: 8px;
+  color: #fff;
 }

@@ -128,4 +128,16 @@ export const test = base.extend<{ fake: Fake }>({
 
 export const installed = (name: string, size = 2.7 * GB) => ({ name, size })
 export const requests = (fake: Fake, url: string) => fake.seen.filter((seen) => seen.url === url)
+/** A part of a streamed answer, and its last line. */
+export const said = (content: string) => ({ message: { role: 'assistant', content }, done: false })
+export const end = (why = 'stop') => ({ message: { content: '' }, done: true, done_reason: why })
+/** Waits for the chat with this number, the first being 1. */
+export const chat = async (fake: Fake, number: number) => {
+  await expect.poll(() => fake.chats.length, { timeout: 20_000 }).toBe(number)
+}
+/** Answers the newest chat and ends it. */
+export function finish(fake: Fake, ...lines: (object | string)[]) {
+  for (const line of lines) fake.say(line)
+  fake.chats.at(-1)!.end()
+}
 export { expect }

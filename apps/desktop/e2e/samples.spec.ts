@@ -84,7 +84,7 @@ test('each of the five entry points opens the samples', async ({ page }) => {
       await opened(page)
       await page.keyboard.press('Control+w')
     })
-  await expect(button(page, 'Take the guided tour')).toBeDisabled()
+  await expect(button(page, 'Take the guided tour')).toBeEnabled()
 })
 
 test('keeps the sample mark for every series, and drops it for files', async ({
