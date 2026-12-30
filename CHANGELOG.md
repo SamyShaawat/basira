@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- New box in Settings, off by default: include the patient's name, ID and birth date in AI requests. While it is ticked they go with each analysis, chat question and summary, also to a cloud provider, and the panel says so.
 - With a cloud provider chosen, the rendered pictures, the typed study context, the chat and, for a summary, the observations and measurements now leave the PC. No names, identifiers, dates, UIDs, paths or file names are sent (ADR 0020, which replaces ADR 0019).
 
 ### Fixed

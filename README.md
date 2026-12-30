@@ -75,7 +75,7 @@ The [user guide](docs/guide/user-guide.md) describes how each feature behaves.
 ## Privacy
 
 - Opened studies are not saved. With a model on this PC, nothing of them leaves this computer.
-- With a cloud provider and your API key, the pictures you analyze or attach, the context you type, your chat and, for a summary, the observations and your measurements go to that provider ([ADR 0020](docs/adr/0020-cloud-providers-receive-study-images.md)). No names, identifiers, dates or file names are sent; text drawn into a picture is part of it.
+- With a cloud provider and your API key, the pictures you analyze or attach, the context you type, your chat and, for a summary, the observations and your measurements go to that provider ([ADR 0020](docs/adr/0020-cloud-providers-receive-study-images.md)). No names, identifiers, dates or file names are sent, unless you tick the box for the patient's name, ID and birth date in Settings ([ADR 0022](docs/adr/0022-patient-details-when-ticked.md)); text drawn into a picture is part of it.
 - For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models, a list of local models, Test model, an analysis, a summary or the chat.
 - Nothing is sent until you start an analysis, create a summary, send a question or press Test model. Test model sends nothing of a study.
 - A stored key is also used for the key test you start and for the model list. Each holds the key and nothing of a study.

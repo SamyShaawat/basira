@@ -7,7 +7,7 @@ import { providers, type Models, type ProviderId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import type { LocalTest, Series } from '../shared/ipc'
 import { arrowed } from './arrowed'
-import { BurnedIn } from './Dialog'
+import { BurnedIn, PatientSent } from './Dialog'
 import { Chat, type ChatProps } from './Chat'
 import { AnalysisProgress, Observations } from './Observations'
 import { cloudModels, useLocalChoices } from './Providers'
@@ -321,6 +321,7 @@ export function AnalyzePanel(props: Props) {
               </select>
               <p className="hint-text">{scopes[scope].hint}</p>
               {scope === 'ai' && !cloud && <PlanList series={props.studySeries} />}
+              {settings.patient && scope !== 'ai' && <PatientSent />}
               {burned && scope !== 'ai' && <BurnedIn />}
               <button type="button" className="context-link" onClick={onContext}>
                 {noted ? 'Study context added · Edit' : 'Add study context (optional)'}

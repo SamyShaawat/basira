@@ -36,6 +36,8 @@ const instance = (more: Partial<Instance>): Instance => ({
   sopUid: uid(),
   studyDescription: '',
   patient: '',
+  patientId: '',
+  birth: '',
   date: '',
   seriesDescription: '',
   modality: 'CT',

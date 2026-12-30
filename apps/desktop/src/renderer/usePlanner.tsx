@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react'
 import { described, listed, type PlanRequest, planned } from '../core/plan'
 import type { ModelAnswer, Series } from '../shared/ipc'
-import { BurnedIn, Dialog, Warning } from './Dialog'
+import { BurnedIn, Dialog, PatientSent, Warning } from './Dialog'
 import { why } from './useAnalysis'
 
 export const PLANNING = 'AI planning series selection...'
@@ -115,6 +115,8 @@ export function PlanError({ text, onClose }: { text: string; onClose: () => void
 
 type QuestionProps = {
   plan: Series[]
+  /** The patient's details go along. */
+  patient: boolean
   /** The images that go, as words: "6 images". */
   images: string
   model: string
@@ -123,7 +125,7 @@ type QuestionProps = {
 }
 
 /** Asked before an image of the chosen series is sent. Cancel is first, so it has the focus. */
-export function PlanQuestion({ plan, images, model, onClose, onStart }: QuestionProps) {
+export function PlanQuestion({ plan, patient, images, model, onClose, onStart }: QuestionProps) {
   return (
     <Dialog
       title="AI Planner"
@@ -151,6 +153,7 @@ export function PlanQuestion({ plan, images, model, onClose, onStart }: Question
         <p>
           {images}, a quick sample of each, will be sent to {model} on this PC.
         </p>
+        {patient && <PatientSent />}
         {plan.some((one) => one.burned) && <BurnedIn />}
       </div>
     </Dialog>

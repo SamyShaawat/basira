@@ -26,6 +26,7 @@ test('reads what was stored', () => {
     tokens: 32768,
     withMeasurements: false,
     withImages: false,
+    patient: true,
     depth: 'deep',
     toured: true,
   }

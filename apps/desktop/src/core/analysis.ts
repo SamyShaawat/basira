@@ -1,5 +1,6 @@
 // What an analysis of the open study is made of: the choices, the images of a quick sample and
 // the words that go with each picture. Nothing of a study's header is among them.
+import type { Patient } from './patient'
 import type { ProviderId } from './providers'
 import type { Settings } from './settings'
 
@@ -124,4 +125,6 @@ export type AnalysisRequest = {
   /** "Max tokens" of Settings. */
   tokens: number
   context: string
+  /** Only when the user ticked the box in Settings. */
+  patient?: Patient
 }

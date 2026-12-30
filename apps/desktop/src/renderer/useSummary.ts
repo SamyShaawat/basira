@@ -1,6 +1,7 @@
 // The summary of the open study. It lives in the App, like the analysis: it goes on while another
 // tab, the start page or another series is shown. It is in memory only and ends with its study.
 import { useRef, useState } from 'react'
+import type { Patient } from '../core/patient'
 import type { ProviderId } from '../core/providers'
 import { observationsText, summaryText, type KeyImage } from '../core/report'
 import type { Settings } from '../core/settings'
@@ -41,11 +42,12 @@ export type Sources = {
   provider?: ProviderId
   model: string
   context: string
+  patient?: Patient
 }
 
 /** What is sent to the model, and what the summary keeps on this PC. */
 function prepare(sources: Sources) {
-  const { observations, series, measurements, settings, provider, model, context } = sources
+  const { observations, series, measurements, settings, provider, model, context, patient } = sources
   const measured = settings.withMeasurements
     ? Object.entries(measurements).flatMap(([instance, history]) =>
         history.now.map(({ note }) => ({ instance, note: note! })),
@@ -71,6 +73,7 @@ function prepare(sources: Sources) {
     depth,
     tokens,
     context,
+    ...(patient && { patient }),
   }
   const pictured = settings.withImages ? observations.filter(({ image }) => image) : []
   return {

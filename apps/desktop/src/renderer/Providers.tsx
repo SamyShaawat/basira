@@ -163,8 +163,8 @@ export function cloudModels(
 export const badKey = 'Use at most 512 characters, without accents or other special letters.'
 
 type Props = {
-  choice: Pick<Settings, 'provider' | 'models' | 'custom' | 'local'>
-  onChoice: (choice: Partial<Pick<Settings, 'provider' | 'models' | 'local'>>) => void
+  choice: Pick<Settings, 'provider' | 'models' | 'custom' | 'local' | 'patient'>
+  onChoice: (choice: Partial<Pick<Settings, 'provider' | 'models' | 'local' | 'patient'>>) => void
   draft: KeyDraft
   onDraft: (draft: KeyDraft) => void
   /** What main has, once it has answered. */
@@ -235,6 +235,17 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
     </div>
   )
 
+  const patient = (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={choice.patient}
+        onChange={(event) => onChoice({ patient: event.target.checked })}
+      />
+      Include the patient's name, ID and birth date in AI requests
+    </label>
+  )
+
   if (choice.provider === 'ollama')
     return (
       <>
@@ -266,7 +277,8 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
         </fieldset>
         <fieldset>
           <legend>Privacy</legend>
-          <p className="muted">Nothing of a study leaves this computer.</p>
+          {patient}
+          <p className="muted">Off by default. Nothing of a study leaves this computer.</p>
         </fieldset>
         {choosing && (
           // Its keys stay here: Escape must not close the Settings window too.
@@ -362,8 +374,9 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
       </fieldset>
       <fieldset>
         <legend>Privacy</legend>
+        {patient}
         <p className="muted">
-          The images you analyze or attach, your study context, your chat and what a summary is made of are
+          Off by default. The images you analyze or attach, your study context, your chat and what a summary is made of are
           sent to{' '}
           {provider.name} under your own API key.{' '}
           {list?.memory

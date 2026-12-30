@@ -133,6 +133,8 @@ test('a series may have text in its pictures unless every file says no', () => {
         sopUid: `${i}`,
         studyDescription: '',
         patient: '',
+        patientId: '',
+        birth: '',
         date: '',
         seriesDescription: '',
         modality,

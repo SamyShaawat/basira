@@ -33,6 +33,8 @@ export type Settings = {
   /** A line, another family ('+'), '@' and one model's id, or '=' and a custom model's id. */
   models: Record<ProviderId, string>
   custom: Custom[]
+  /** "Include the patient's name, ID and birth date in AI requests". */
+  patient: boolean
   /** How much each image of an analysis is looked at. */
   depth: Depth
   /** The Analysis and Summary tabs. An analysis takes its tab but for `measure` and `batch`, which
@@ -68,6 +70,7 @@ export const defaults: Settings = {
   local: 'qwen3.5:2b',
   models: models((p) => p.models[0].id),
   custom: [],
+  patient: false,
   depth: 'balanced',
   auto: false,
   measure: false,
@@ -173,6 +176,7 @@ export function parseSettings(text: string | null): Settings {
       return typeof id === 'string' && otherLine.test(id) ? id : defaults.models[p.id]
     }),
     custom,
+    patient: stored.patient === true,
     depth: (Object.keys(depths) as Depth[]).find((id) => id === stored.depth) ?? defaults.depth,
     auto: box('auto'),
     measure: box('measure'),

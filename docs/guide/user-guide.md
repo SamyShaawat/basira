@@ -84,6 +84,7 @@ Study data is sent to a model only when you start an [analysis](#analysis), crea
 - You can test a key in Settings. **Test model** sends the chosen model one short question with nothing of the study.
 - With a stored key, analysis, chat and summary work with the provider as with a model on this PC. The pictures and your words leave this computer and go to the provider under your key, which you pay for.
 - Depth sets the size of the picture and, for the listed model lines, how hard the model is asked to think. "Max tokens" of Settings limits each answer.
+- The patient's name, ID and birth date are not sent. Settings > AI providers has a box to include them, off by default. While it is ticked, the panel says so before each analysis, chat question and summary.
 - Without a key nothing is sent: a "Provider Configuration" dialog, or the message in Chat, names the missing key.
 - One answer is written at a time, over all providers. Basira never sends a request a second time by itself.
 

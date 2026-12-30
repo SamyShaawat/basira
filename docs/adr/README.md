@@ -25,6 +25,7 @@ One file per decision. The current design is in [system-architecture.md](../arch
 | [0019](0019-no-study-data-to-ai-providers.md) | No study data goes to a cloud AI provider | superseded by [0020](0020-cloud-providers-receive-study-images.md) | 2026-12-28 |
 | [0020](0020-cloud-providers-receive-study-images.md) | Cloud providers receive study images, for now | accepted | 2026-12-29 |
 | [0021](0021-series-list-to-a-model-on-this-pc.md) | The series list may go to a model on this PC | proposed | 2026-12-30 |
+| [0022](0022-patient-details-when-ticked.md) | Patient details go into AI requests only when the user ticks the box | proposed | 2026-12-30 |
 
 ## How to add one
 

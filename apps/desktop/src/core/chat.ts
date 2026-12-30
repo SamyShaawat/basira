@@ -1,6 +1,7 @@
 // What a chat about the open study is made of: the words around the questions, which earlier turns
 // go along and what the page may ask. Nothing of a study's header is among them.
 import type { Depth } from './analysis'
+import type { Patient } from './patient'
 import type { ProviderId } from './providers'
 
 export const MAX_QUESTION = 4000
@@ -46,4 +47,6 @@ export type ChatRequest = {
   depth: Depth
   /** "Max tokens" of Settings. */
   tokens: number
+  /** Only when the user ticked the box in Settings. */
+  patient?: Patient
 }

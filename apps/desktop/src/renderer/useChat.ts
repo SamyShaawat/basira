@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Depth, depths } from '../core/analysis'
 import { turns } from '../core/chat'
+import type { Patient } from '../core/patient'
 import type { ProviderId } from '../core/providers'
 import type { ModelAnswer } from '../shared/ipc'
 import { why } from './useAnalysis'
@@ -23,6 +24,7 @@ export type Ask = {
   model: string
   depth: Depth
   tokens: number
+  patient?: Patient
   /** The image on the screen, if it goes along. */
   image?: { instance: string; voi?: Voi }
 }
@@ -54,7 +56,7 @@ export function useChat() {
     [],
   )
 
-  async function send({ question, provider, model, depth, tokens, image }: Ask) {
+  async function send({ question, provider, model, depth, tokens, patient, image }: Ask) {
     if (current.current) return
     const mine = (current.current = {})
     const sent = turns(exchanges, question)
@@ -84,6 +86,7 @@ export function useChat() {
         turns: sent,
         depth,
         tokens,
+        ...(patient && { patient }),
         ...(picture && { image: picture }),
       })
       .catch((): ModelAnswer => ({ state: 'failed', reason: 'error' }))

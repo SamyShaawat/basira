@@ -110,6 +110,9 @@ export type Study = {
   id: string
   description: string
   patient: string
+  /** Shown nowhere; sent only when the box in Settings is ticked. */
+  patientId: string
+  birth: string
   date: string
   series: Series[]
 }

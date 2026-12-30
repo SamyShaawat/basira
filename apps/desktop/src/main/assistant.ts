@@ -17,6 +17,7 @@ import {
   type PlanRequest,
   planMessages,
 } from '../core/plan'
+import { patientOrNone, withPatient } from '../core/patient'
 import { cloudChoice, type ProviderId } from '../core/providers'
 import { languages, limits, within } from '../core/settings'
 import {
@@ -63,12 +64,13 @@ const chosen = (provider: unknown, model: unknown) =>
 /** Whether the page asked for one picture, and nothing else, in the ways there are. */
 export function analysisRequest(value: unknown): value is AnalysisRequest {
   if (typeof value !== 'object' || value === null) return false
-  const { provider, model, image, depth, tokens, context, ...rest } = value as Record<
+  const { provider, model, image, depth, tokens, context, patient, ...rest } = value as Record<
     string,
     unknown
   >
   return (
     !Object.keys(rest).length &&
+    patientOrNone(patient) &&
     chosen(provider, model) &&
     picture(image) &&
     typeof depth === 'string' &&
@@ -82,9 +84,13 @@ export function analysisRequest(value: unknown): value is AnalysisRequest {
 /** Whether the page asked for one answer, and nothing else: a question after alternating turns. */
 export function chatRequest(value: unknown): value is ChatRequest {
   if (typeof value !== 'object' || value === null) return false
-  const { provider, model, turns, image, depth, tokens, ...rest } = value as Record<string, unknown>
+  const { provider, model, turns, image, depth, tokens, patient, ...rest } = value as Record<
+    string,
+    unknown
+  >
   return (
     !Object.keys(rest).length &&
+    patientOrNone(patient) &&
     chosen(provider, model) &&
     Array.isArray(turns) &&
     turns.length <= MAX_TURNS &&
@@ -111,11 +117,12 @@ export function chatRequest(value: unknown): value is ChatRequest {
 /** Whether the page asked for one summary of notes and measurements, and nothing else. */
 export function summaryRequest(value: unknown): value is SummaryRequest {
   if (typeof value !== 'object' || value === null) return false
-  const { provider, model, observations, measurements, language, depth, tokens, context, ...rest } =
+  const { provider, model, observations, measurements, language, depth, tokens, context, patient, ...rest } =
     value as Record<string, unknown>
   let total = 0
   return (
     !Object.keys(rest).length &&
+    patientOrNone(patient) &&
     chosen(provider, model) &&
     Array.isArray(observations) &&
     observations.length > 0 &&
@@ -272,10 +279,11 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
 
     stopTest: (): void => stop('test'),
 
-    /** One picture, with the fixed words and the notes of the user: nothing else of the study. */
+    /** One picture, with the fixed words and the notes of the user: nothing else of the study but
+     * the patient's details if the user ticked their box. The same holds for the two below. */
     analyze(request: AnalysisRequest): Promise<Result> {
-      const { image, depth, tokens, context } = request
-      const [rules, ask] = prompt(context)
+      const { image, depth, tokens, context, patient } = request
+      const [rules, ask] = withPatient(prompt(context), patient)
       return talk(
         'analysis',
         request,
@@ -289,11 +297,11 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
 
     /** The typed questions and their answers, with the fixed words: nothing else of the study. */
     answer(request: ChatRequest): Promise<Result> {
-      const { turns, image, depth, tokens } = request
-      const messages: Message[] = [
+      const { turns, image, depth, tokens, patient } = request
+      const messages: Message[] = withPatient<Message>([
         { role: 'system', content: chatRules(!!image) },
         ...turns.map(({ role, text }) => ({ role, content: text })),
-      ]
+      ], patient)
       // With the last question only: an earlier picture is never sent again.
       if (image) messages.at(-1)!.images = [base64(image)]
       const options = { depth, tokens: most(request, depth, tokens) }
@@ -305,7 +313,7 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
     /** The notes and measurements of the page, with the fixed words: no picture and no header. */
     summarize(request: SummaryRequest): Promise<Result> {
       const { depth } = request
-      const messages = summaryMessages(request)
+      const messages = withPatient(summaryMessages(request), request.patient)
       const tokens = most(request, depth, request.tokens)
       const room = contextSize(messages, tokens)
       return talk('summary', request, messages, { depth, tokens, room }, () => {})

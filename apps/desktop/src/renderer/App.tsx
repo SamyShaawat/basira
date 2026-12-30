@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type Scope, scopes } from '../core/analysis'
 import { catalogue } from '../core/local-models'
+import { patientOf } from '../core/patient'
 import type { Models, ProviderId } from '../core/providers'
 import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
@@ -137,6 +138,11 @@ export function App() {
   // As the recorded tooltip is built: the provider, the panel's note, what a click does.
   const modelTip = `${chosen?.provider.name ?? 'Ollama'}: ${about(chosen?.provider.name, hasKey)} Click to change the model.`
   const refusal = chosen && keys && !hasKey ? needsKey(chosen.provider.name) : undefined
+  /** The patient's details, if the user ticked their box: of the study that holds the image. */
+  const patientFor = (instance: string) => {
+    const of = studies.find((one) => one.series.some((x) => x.instances.includes(instance)))
+    return saved.patient && of ? { patient: patientOf(of) } : {}
+  }
   /** What answers: a model on this PC, or a provider and its chosen line. */
   const asks = () => ({
     ...(chosen ? { provider: chosen.provider.id, model: chosen.value } : { model: saved.local }),
@@ -344,6 +350,7 @@ export function App() {
       settings: saved,
       ...asks(),
       context,
+      ...patientFor(run!.observations[0]!.instance),
     })
   }
 
@@ -394,7 +401,7 @@ export function App() {
     chat.seen()
     writer.seen()
     const threshold = skips(chosen) ? saved.threshold : undefined
-    void analysis.start({ images, ...asks(), context, delay: saved.delay, threshold })
+    void analysis.start({ images, ...asks(), ...patientFor(series.instances[0]!), context, delay: saved.delay, threshold })
     return true
   }
 
@@ -405,7 +412,7 @@ export function App() {
     const { index, voi } = screen.current
     const image = chat.picture ? { instance: series.instances[index]!, voi } : undefined
     writer.seen()
-    void chat.send({ question: chat.draft.trim(), ...asks(), image })
+    void chat.send({ question: chat.draft.trim(), ...asks(), ...patientFor(series.instances[0]!), image })
   }
 
   /** The text of an observation, and its image in the viewer. */
@@ -722,7 +729,7 @@ export function App() {
             }}
             run={run}
             onPick={pick}
-            chat={{ chat, burned: !!series.burned, onSend: sendQuestion }}
+            chat={{ chat, patient: saved.patient, burned: !!series.burned, onSend: sendQuestion }}
             summary={{
               hint: noSummary,
               running: writer.running,
@@ -730,6 +737,7 @@ export function App() {
               error: writer.error,
               onCreate: createSummary,
               onOpen: writer.open,
+              patient: saved.patient,
             }}
             planning={planner.running}
             studySeries={study!.series}
@@ -832,6 +840,7 @@ export function App() {
       {planner.plan && !asked && (
         <PlanQuestion
           plan={planner.plan}
+          patient={saved.patient}
           images={`${skips('ai') ? 'Up to ' : ''}${plannedImages.length} ${plannedImages.length === 1 ? 'image' : 'images'}`}
           model={modelLabel}
           onClose={planner.close}
@@ -848,6 +857,7 @@ export function App() {
           images={`${skips(scope) ? 'Up to ' : ''}${count} ${count === 1 ? 'image' : 'images'}`}
           model={modelLabel}
           burned={burned(scope, study!, series!)}
+          patient={saved.patient}
           onClose={() => setOffer(false)}
           onStart={() => {
             setOffer(false)

@@ -1,6 +1,7 @@
 // What a summary is made of: the notes of an analysis, the measurements and the words around them.
 // A model is given slide numbers only: no description, name, date or identifier of the study.
 import { type Depth, fenced } from './analysis'
+import type { Patient } from './patient'
 import type { ProviderId } from './providers'
 import { languages, type Settings } from './settings'
 
@@ -31,6 +32,8 @@ export type SummaryRequest = {
   tokens: number
   /** The study context. */
   context: string
+  /** Only when the user ticked the box in Settings. */
+  patient?: Patient
 }
 
 /** The texts within the total: each is cut to the same length, so that the short ones stay whole. */

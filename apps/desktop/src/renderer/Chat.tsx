@@ -1,6 +1,7 @@
 // The Chat tab. What a model wrote is shown as plain text only.
 import { useLayoutEffect, useRef } from 'react'
 import { MAX_QUESTION } from '../core/chat'
+import { PatientSent } from './Dialog'
 import { CUT, NOTE } from './Observations'
 import type { Exchange, useChat } from './useChat'
 
@@ -12,6 +13,8 @@ export type ChatProps = {
   chat: ReturnType<typeof useChat>
   /** A picture of the series may have text drawn into it. */
   burned: boolean
+  /** The patient's details go along with a question. */
+  patient: boolean
   onSend: () => void
 }
 
@@ -43,7 +46,7 @@ function Answer({ text, state, error, cut }: Exchange) {
   )
 }
 
-export function Chat({ chat, burned, onSend, cloud, blocked }: Props) {
+export function Chat({ chat, burned, patient, onSend, cloud, blocked }: Props) {
   const { exchanges, running, draft, picture } = chat
   const list = useRef<HTMLDivElement>(null)
   // The list follows its end, unless the user has scrolled away from it.
@@ -114,6 +117,7 @@ export function Chat({ chat, burned, onSend, cloud, blocked }: Props) {
           {reason}
         </p>
       )}
+      {!off && patient && <PatientSent />}
       {!off && picture && burned && (
         <p className="burned">
           This image may have text drawn into it, such as a name. It is part of the picture that is

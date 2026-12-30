@@ -77,6 +77,8 @@ function parse(bytes: Buffer, size: number, path: string): Instance | SkipReason
     sopUid,
     studyDescription: text('x00081030'),
     // The first component group of the name, its parts separated by spaces.
+    patientId: text('x00100020').trim(),
+    birth: text('x00100030').trim(),
     patient: text('x00100010').split('=')[0]!.replace(/[\^ ]+/g, ' ').trim(),
     date: date.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'),
     seriesDescription: text('x0008103e'),

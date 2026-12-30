@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Depth, depths, sample, type Scope } from '../core/analysis'
 import { catalogue } from '../core/local-models'
+import type { Patient } from '../core/patient'
 import { providers, type ProviderId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import { MAX_KEY_IMAGES } from '../core/summary'
@@ -35,6 +36,7 @@ export type Job = {
   depth: Depth
   tokens: number
   context: string
+  patient?: Patient
   /** The pause between two images, in milliseconds. */
   delay: number
   /** An image whose content score is below it is not sent. */
@@ -126,7 +128,7 @@ export function useAnalysis() {
     setRun((now) => now && { ...now, ...next(now) })
 
   async function start(job: Job) {
-    const { images, provider, model, depth, tokens, context, delay, threshold } = job
+    const { images, provider, model, depth, tokens, context, patient, delay, threshold } = job
     if (current.current) return
     const mine = (current.current = {})
     // Skipped images are taken off.
@@ -171,7 +173,7 @@ export function useAnalysis() {
         change(() => ({ waiting: false, since: Date.now() }))
       }
       const answer = await window.basira
-        .localAnalyze({ ...(provider && { provider }), model, image, depth, tokens, context })
+        .localAnalyze({ ...(provider && { provider }), model, image, depth, tokens, context, ...(patient && { patient }) })
         .catch((): ModelAnswer => ({ state: 'failed', reason: 'error' }))
       if (current.current !== mine) return
       if (answer.state !== 'done' || !answer.text.trim()) {
