@@ -54,7 +54,7 @@ async function all(page: Page, fake: Fake, says: boolean) {
   await panel(page).getByRole('textbox').press('Enter')
   await chat(fake, before + 2)
   finish(fake, said('Bone.'), end())
-  await expect(panel(page).getByText('Bone.')).toBeVisible()
+  await expect(panel(page).getByText('Bone.')).toHaveCount(count + 1)
   await tab(page, 'Summary').click()
   await expect(too(page)).toHaveCount(count)
   await panel(page).getByRole('button', { name: 'Create summary' }).click()
