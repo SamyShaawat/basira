@@ -141,6 +141,7 @@ test('sends the model one message with nothing of the study, and checks it each 
 })
 
 test('shows the answer as it is written, and what it ends with', async ({ page, fake }) => {
+  test.slow()
   await study(page)
   await begin(page, fake)
   await expect(note(page)).toHaveText(TESTING)

@@ -370,7 +370,8 @@ test('fits both sizes and themes with contrast, open study and dialog', async ({
   await chest(data)
   await write(data, Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`skip-${i}`, 'x'])))
   await openFolder(app, page, data)
-  await expect(dialog(page)).toBeVisible()
+  // The progress is a dialog too.
+  await expect(page.getByRole('dialog', { name: 'Skipped files' })).toBeVisible()
   for (const [width, height] of [[1440, 900], [1024, 700]] as const) {
     await app.evaluate(
       ({ BrowserWindow }, [width, height]) =>
