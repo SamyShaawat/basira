@@ -8,7 +8,7 @@ import { chat, end, expect, finish, said, test } from './ollama'
 
 const ENDED = 'Tour finished. Replay it any time from Help or with F1.'
 const INTRO =
-  'Nothing of a study is sent to an AI model unless you start an analysis or send a question in Chat.'
+  'Nothing of a study is sent to an AI model unless you start an analysis, send a question in Chat or create a summary.'
 
 const tour = (page: Page) => page.getByRole('dialog', { name: 'Interactive tour' })
 const card = (page: Page) => page.locator('.tour-card')
