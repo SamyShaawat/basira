@@ -2,8 +2,8 @@ import { BannerArt } from './BannerArt'
 import { NOTICE } from './notice'
 
 const cards = [
-  ['Open a folder', 'Reads the folder and its subfolders.'],
-  ['Open a DICOMDIR', 'The index file on CDs, DVDs and USB exports.'],
+  ['Open a folder', 'Choose a folder of DICOM files. Subfolders are included.'],
+  ['Open a DICOMDIR', 'Use the index file found on CDs, DVDs and USB exports.'],
   [
     'Try the sample studies',
     'Practise on a made-up chest CT, chest X-ray and brain MRI. No patient data.',
@@ -60,7 +60,7 @@ export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onShort
             </button>
           ))}
         </div>
-        <p className="muted hint">Dropping a folder or a DICOMDIR file on this window works too.</p>
+        <p className="muted hint">You can also drag a folder or DICOMDIR file onto this window.</p>
         <button type="button" className="link" onClick={onShortcuts}>
           Keyboard shortcuts
         </button>

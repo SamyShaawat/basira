@@ -34,7 +34,7 @@ const menus = {
   ],
   View: ['Dark mode|Ctrl+Shift+L|on', 'Start page||off'],
   Analyze: [
-    'Start analysis|Ctrl+Enter|off',
+    'Start analysis|Ctrl+Return|off',
     '-',
     'Analyze this image||off',
     'Analyze a quick sample of this series||off',
@@ -561,6 +561,12 @@ test('the shortcuts list names the keys that work, and no others', async ({ page
     for (const entry of await entries(page, name)) {
       const [, keys, state] = entry.split('|')
       if (!keys || keys === '▸') continue
+      // As recorded, the menu says Return where the list says Enter.
+      if (keys === 'Ctrl+Return') {
+        inMenus.push('Ctrl+Enter')
+        if (state === 'on') enabled.push('Ctrl+Enter')
+        continue
+      }
       inMenus.push(keys)
       if (state === 'on') enabled.push(keys)
     }

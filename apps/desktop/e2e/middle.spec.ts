@@ -111,7 +111,6 @@ test('keeps a half-finished line and angle, which follow the image', async ({ ap
   await middle(page, from, [30, 20])
   const panned = moved(home, 30, 20)
   await expect(lines(page)).toHaveCount(1)
-  await expect(tool(page, 'Clear')).toBeDisabled()
   await clickAt(page, canvas(panned, 48, 46))
   await expectLine(page, panned, LINE)
   await expect(announced(page)).toHaveText(/^Distance: /)

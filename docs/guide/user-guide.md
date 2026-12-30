@@ -58,7 +58,7 @@ The tour shows the main screen in nine steps. Start it with the Tour button, Hel
 - A line without it is marked "at detector" or "uncalibrated".
 - **Angle (A):** click the corner, then one point on each arm.
 - **ROI (R):** an oval with the mean, standard deviation and area of its pixels. CT with rescale values is in HU.
-- Clear removes the measurements of the image on the screen.
+- Clear removes the measurements of the image on the screen. Without one it does nothing.
 - Ctrl+Z undoes and Ctrl+Y redoes a measurement or Clear on that image.
 - Measurements last only while the study is open.
 - Basira asks ("Unsaved work") before closing the study, opening another or exiting would discard them.

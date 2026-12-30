@@ -615,11 +615,11 @@ export function Viewer(props: Props) {
         >
           Fit
         </button>
-        {/* aria-disabled: a button that has the focus keeps it. */}
+        {/* Active without a drawing too, as recorded. aria-disabled: it keeps the focus. */}
         <button
           type="button"
           className="button"
-          aria-disabled={!kept.length}
+          aria-disabled={!shown}
           title="Remove the drawings on this image"
           onMouseDown={(event) => event.preventDefault()}
           onClick={clear}

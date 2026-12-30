@@ -93,7 +93,6 @@ for (const { name, key, make, drawn, pointer } of [
     await expect(labels(page)).toHaveCount(0)
     await expect(announced(page)).toHaveText('Undone')
     await expect(readout(page)).toHaveText(pointer)
-    await expect(clear(page)).toBeDisabled()
 
     // The pointer has not moved: the line is the measurement that is back, not the pixel.
     await redo(page)
@@ -101,7 +100,6 @@ for (const { name, key, make, drawn, pointer } of [
     await shows(page, [value!])
     await expect(announced(page)).toHaveText('Redone')
     await expect(readout(page)).toHaveText(line)
-    await expect(clear(page)).toBeEnabled()
   })
 
 test('steps back and forth through several changes and Clear', async ({ app, page, data }) => {
@@ -122,13 +120,11 @@ test('steps back and forth through several changes and Clear', async ({ app, pag
   await undo(page)
   await shows(page, all)
   await expect(readout(page)).toHaveText(`Distance: ${all[2]}`)
-  await expect(clear(page)).toBeEnabled()
   for (const count of [2, 1, 0]) {
     await undo(page)
     await shows(page, all.slice(0, count))
     await expect(readout(page)).toHaveText(count ? `Distance: ${all[count - 1]}` : HINT)
   }
-  await expect(clear(page)).toBeDisabled()
 
   // Nothing more to undo: nothing happens, and nothing is read out.
   await page.keyboard.press('Control+y')
@@ -140,7 +136,6 @@ test('steps back and forth through several changes and Clear', async ({ app, pag
   await redo(page)
   await expect(labels(page)).toHaveCount(0)
   await expect(readout(page)).toHaveText(HINT)
-  await expect(clear(page)).toBeDisabled()
   const said = await watchAnnounced(page)
   await redo(page)
   await undo(page)
