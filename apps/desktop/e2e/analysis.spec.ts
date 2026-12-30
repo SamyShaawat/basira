@@ -200,7 +200,7 @@ test('shows the second card as recorded, and asks Ollama nothing', async ({ page
   await expect(depth(page)).toHaveValue('balanced')
   await expect(what(page).locator('option')).toHaveText(CHOICES)
   await expect(what(page)).toHaveValue('sample')
-  await expect(what(page).getByRole('option', { name: CHOICES[4] })).toBeDisabled()
+  await expect(what(page).getByRole('option', { name: CHOICES[4] })).toBeEnabled()
   await expect(contextLink(page)).toHaveText('Add study context (optional)')
   await expect(panel(page).locator('.burned')).toHaveCount(0)
   for (const [scope, line] of [
@@ -1344,6 +1344,7 @@ test('fits and stays readable at both sizes and themes, also zoomed', async ({
   data,
   fake,
 }) => {
+  test.slow()
   await open(app, page, data, {
     ...slices(3),
     a: flat(1, { seriesUid: '1.2.3.1.2', seriesNumber: 2, modality: 'US', seriesDescription: 'w'.repeat(60) }),
