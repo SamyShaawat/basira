@@ -167,7 +167,7 @@ sequenceDiagram
   I-->>M: tokens (kept in memory)
   M->>O: GET /me with access token
   O->>O: validate token, map roles
-  O-->>M: roles and settings
+  O-->>M: name and roles
 ```
 
 ### 6.2 Open a study
@@ -288,7 +288,7 @@ All calls need a valid access token. The server authorizes every call; errors ca
 | Evaluation | `GET /evaluation/export` | clinician with an evaluation permission (proposal) |
 | Operations | `GET /health`, `GET /metrics` | internal network |
 
-Desktop IPC exposes matching typed channels. The renderer passes ids, user text and rendered PNG images, never a URL or a path; main checks type and size. For the analysis on this PC ([M5-10](../slices/M5-10-series-analysis.md)) `local:analyze` carries one PNG picture, the model, the depth, the token limit and the typed context; main adds its own fixed prompt and answers with the text. `local:stop-analyze` ends it, and `local:analyze-text` tells the page how long the answer is so far. `local:test`, `local:analyze` and `local:chat` also take a cloud provider's id, with its model line or a custom model id; the page never names an address, a key, a header or a prompt ([R6-5](../slices/R6-5-cloud-analysis-chat.md)).
+Desktop IPC exposes matching typed channels. The renderer passes ids, user text and rendered PNG images, never a URL or a path; main checks type and size. For the analysis on this PC ([M5-10](../slices/M5-10-series-analysis.md)) `local:analyze` carries one PNG picture, the model, the depth, the token limit and the typed context; main adds its own fixed prompt and answers with the text. `local:stop-analyze` ends it, and `local:analyze-text` tells the page how long the answer is so far. A summary ([M5-11](../slices/M5-11-summary.md)) is `local:summary` (observations with slide labels, measurement lines in a fixed form, language, depth, token limit and context; no picture) and `local:stop-summary`. `summary:export` takes the text or the page boxes and the key images; main shows the save dialog, writes the file and answers with its path, so the page never names one. `local:test`, `local:analyze`, `local:chat` and `local:summary` also take a cloud provider's id, with its model line or a custom model id; the page never names an address, a key, a header or a prompt ([R6-5](../slices/R6-5-cloud-analysis-chat.md)).
 
 ## 8. MCP tool contracts
 
@@ -432,6 +432,8 @@ Notes:
 
 **Unknown** (open question 6): whether the sources can answer per-user permission questions. With only a service account, the source cannot enforce anything per user. The orchestrator then needs an authoritative per-user permission feed from the institute. Without one, that source stays disabled. **This is a gate before any real use.** Only the synthetic rules of the test stack exist today.
 
+**Built so far** ([M1-1a](../slices/M1-1a-sign-in-server.md)): the "Who" and "Role" rows. The orchestrator takes only signed access tokens of one issuer and audience, and refuses every route that names no role, except `GET /health`. Signing out ends the token's session `sid` in the memory of that process, so a restart forgets it; it moves to the database with the audit log. The desktop part of sign-in is not built.
+
 The orchestrator holds source credentials because the viewer path uses the connector libraries in process.
 
 ### Patient identity across systems
@@ -526,7 +528,7 @@ In chat, the image on screen is sent only when the user ticks the box, after the
 - The orchestrator keeps nothing after the answer. Conversation, observations and summary live in desktop memory and end with the session; earlier turns are sent again with each chat request.
 - The audit entry holds user, time, "local study", image count, model and outcome.
 
-**Summary export (ORC-14).** The orchestrator generates PDF, DOCX, HTML and text itself, so the notice on every page and the audit entry do not depend on the client. For a source study it stores the edited summary; for a local study it receives the text with the export request and keeps nothing. The desktop saves the file through a native dialog and shows the print preview from the generated HTML in a sandboxed view. When key images are on (SET-06), the request for a local study also carries those rendered images, and the server keeps nothing. The export libraries are chosen in M5-11. A summary is not an approved report: report drafts with approval come in M8.
+**Summary export (ORC-14).** For local studies and samples the desktop's main process makes the files itself ([M5-11](../slices/M5-11-summary.md)): a small ZIP writer for Word, and `printToPDF` of the measured page boxes in a hidden, sandboxed window without script or network. There is no server yet, so no audit entry or approval. For a source study, later, the orchestrator generates PDF, DOCX, HTML and text itself, so the notice on every page and the audit entry do not depend on the client. For a source study it stores the edited summary; for a local study it receives the text with the export request and keeps nothing. The desktop saves the file through a native dialog and shows the print preview from the generated HTML in a sandboxed view. When key images are on (SET-06), the request for a local study also carries those rendered images, and the server keeps nothing. The export libraries are chosen in M5-11. A summary is not an approved report: report drafts with approval come in M8.
 
 **Approval before export.** An administrator setting requires a clinician to approve the current text before export or print. The approval is bound to a hash of the text. It is on by default; a server set to synthetic-data mode (off unless configured) has it off by default.
 

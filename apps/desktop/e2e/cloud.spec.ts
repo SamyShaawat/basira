@@ -261,6 +261,67 @@ for (const [id, name, host] of endpoints) {
   })
 }
 
+const create = (page: Page) => panel(page).getByRole('button', { name: 'Create summary' })
+const editor = (page: Page) =>
+  page.getByRole('dialog', { name: 'Summary', exact: true }).getByRole('textbox', { name: 'Summary text' })
+
+/** One analyzed image, and the Summary tab. */
+async function observed(page: Page, id: Id, requests: Request[]) {
+  await panel(page).getByRole('combobox', { name: '2. Choose what to analyze' }).selectOption('image')
+  await start(page).click()
+  answer(id, await nth(requests, 1), 'A pale square.')
+  await expect(status(page)).toHaveText('Analysis finished')
+  await tab(page, 'Summary').click()
+}
+
+for (const [id, name, host] of endpoints) {
+  test(`creates a summary with ${name} of slide numbers and notes, without a picture`, async ({
+    app,
+    page,
+    data,
+    fake,
+  }) => {
+    const requests = held(fake)
+    await withKeys(page)
+    await study(app, page, data)
+    await provider(page).selectOption(id)
+    await observed(page, id, requests)
+    await create(page).click()
+    const request = await nth(requests, 2)
+    stream(request, STREAM[id].text('One square'))
+    stream(request, STREAM[id].text(' is seen.') + STREAM[id].end())
+    request.response.end()
+    await expect(editor(page)).toHaveValue(/One square is seen\./)
+    expect(request.seen.headers.host).toBe(host)
+    expect(request.seen.url).toBe(ASKED[id].path)
+    clean(request, id)
+    expect(request.seen.body).toMatch(/Slide \d+:\\nA pale square\./)
+    expect(request.seen.body).not.toContain('iVBORw0KGgo')
+  })
+}
+
+test('a summary can be stopped, and says why the provider did not write it', async ({ page, fake }) => {
+  const requests = held(fake)
+  await withKeys(page)
+  await sample(page, 'openai')
+  await observed(page, 'openai', requests)
+  await create(page).click()
+  const first = await nth(requests, 2)
+  stream(first, STREAM.openai.text('half'))
+  await panel(page)
+    .getByRole('group', { name: 'Summary progress' })
+    .getByRole('button', { name: 'Stop' })
+    .click()
+  await expect.poll(() => first.closed).toBe(true)
+  await create(page).click()
+  refuse(429)(await nth(requests, 3))
+  await expect(failure(page)).toHaveText(
+    'The summary was not created. Your OpenAI account has no credit left or has reached a limit.',
+  )
+  await expect(editor(page)).toHaveCount(0)
+  expect(await page.content()).not.toContain('PROVIDERWORDS')
+})
+
 test('Stop closes the connection: of an analysis, a chat and a test', async ({ page, fake }) => {
   const requests = held(fake)
   await withKeys(page)

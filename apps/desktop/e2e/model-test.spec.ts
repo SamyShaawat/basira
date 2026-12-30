@@ -1,8 +1,8 @@
 // The panel beside the viewer and "Test model", against the fake of ollama.ts.
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
-import { appDir, expect, launch, lowContrast, prepared } from './app'
-import { type Fake, hosts, installed, requests, test } from './ollama'
+import { appDir, expect, launch, lowContrast, prepared, resize } from './app'
+import { end, type Fake, finish, hosts, installed, requests, test } from './ollama'
 
 const HERE = 'Runs on this PC with Ollama. Images stay on this computer.'
 const TESTING = 'Testing the model... The first answer can take minutes while Ollama loads the model.'
@@ -21,7 +21,6 @@ const choice = (page: Page) => panel(page).getByLabel('Model', { exact: true })
 const link = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true })
 const test_ = (page: Page) => panel(page).locator('.links button').nth(1)
 const piece = (content: string) => ({ message: { role: 'assistant', content }, done: false })
-const end = (reason = 'stop') => ({ message: { content: '' }, done: true, done_reason: reason })
 
 const chooser = (page: Page) => panel(page).getByLabel('Provider')
 const top = (page: Page) => page.locator('.topbar .model')
@@ -42,33 +41,12 @@ async function begin(page: Page, fake: Fake) {
   await expect(test_(page)).toHaveText('Stop test')
 }
 
-/** Writes the last lines of the newest answer and ends it. */
-function finish(fake: Fake, ...lines: (object | string)[]) {
-  for (const line of lines) fake.say(line)
-  fake.chats.at(-1)!.end()
-}
-
-async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
-}
 
 test('shows the panel beside a study and asks Ollama nothing', async ({ page, fake }) => {
   await expect(page.getByRole('menubar')).toBeVisible()
   await expect(panel(page)).toHaveCount(0)
   await study(page)
   await expect(panel(page).getByRole('tab')).toHaveText(['Analyze', 'Observations', 'Chat', 'Summary'])
-  await expect(panel(page).getByRole('tab', { name: 'Summary' })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
   await expect(panel(page).getByRole('heading')).toHaveText([
     '1. Choose an AI model',
     '2. Choose what to analyze',
@@ -92,16 +70,17 @@ test('shows the panel beside a study and asks Ollama nothing', async ({ page, fa
   await expect(panel(page)).toContainText(
     'Educational use only. AI output can be wrong and is not a diagnosis.',
   )
-  // By the keyboard the greyed tabs are not reached, and the keys of the tabs move no image.
+  // The keyboard goes round all four tabs, and the keys of the tabs move no image.
   const tab = (name: string) => panel(page).getByRole('tab', { name })
   await tab('Analyze').focus()
   for (const [key, name] of [
     ['ArrowRight', 'Observations'],
     ['ArrowRight', 'Chat'],
+    ['ArrowRight', 'Summary'],
     ['ArrowRight', 'Analyze'],
-    ['ArrowLeft', 'Chat'],
+    ['ArrowLeft', 'Summary'],
     ['Home', 'Analyze'],
-    ['End', 'Chat'],
+    ['End', 'Summary'],
   ] as const) {
     await page.keyboard.press(key)
     await expect(tab(name)).toBeFocused()
@@ -129,6 +108,8 @@ test('sends the model one message with nothing of the study, and checks it each 
     if (id) ids.push(id)
   })
   await study(page)
+  // The request events can arrive after the images are on the screen.
+  await expect.poll(() => ids.length).toBeGreaterThanOrEqual(12)
   await begin(page, fake)
   finish(fake, piece('Ready.'), end())
   await expect(note(page)).toContainText('It replied: Ready.')
@@ -154,7 +135,6 @@ test('sends the model one message with nothing of the study, and checks it each 
       undefined,
       undefined,
     ])
-    expect(ids.length).toBeGreaterThan(0)
     for (const text of ['SAMPLE', 'SYNTHETIC', 'chest', 'Axial', 'MRI', '2026', '1.2.', ...ids])
       expect(JSON.stringify(headers) + body).not.toContain(text)
   }
@@ -468,7 +448,9 @@ test('offers every provider as recorded, and asks none by showing or choosing', 
   await study(page, 'openai')
   for (const [id, name, models] of CLOUD) {
     await chooser(page).selectOption(id)
-    await expect(choice(page).locator('option')).toHaveText([...models])
+    await expect(
+      choice(page).locator('optgroup[label="Always the newest"] option'),
+    ).toHaveText([...models])
     await expect(note(page)).toHaveText(standing(name))
     await expect(panel(page).locator('.links button')).toHaveText([
       'API keys and models...',
@@ -666,4 +648,62 @@ test('shows the recommended model names in full', async ({ page }) => {
     // wider font a name cannot fit, and ends with "...".
     if (text + 29 <= 292 - label) expect(box, id).toBeGreaterThanOrEqual(text + 29)
   }
+})
+
+const CATALOGUE = [
+  'Qwen 3.5 2B (2.7 GB)',
+  'LFM3-VL 2B (1.5 GB, smallest)',
+  'Qwen 3.5 4B (3.3 GB)',
+  'Gemma 4 E2B (4.6 GB)',
+  'Ministral 3 8B (6.0 GB)',
+  'Gemma 4 E4B (6.6 GB)',
+  'Qwen 3.5 9B (6.6 GB)',
+  'Nemotron 3.5 Bolt E4B (7.9 GB)',
+  'Gemma 4 12B (8.0 GB)',
+  'Qwen 3.8 27B (17.7 GB, graphics card)',
+  'Qwen3-VL 8B (6.2 GB)',
+  'Llama 3.2 Vision 11B (7.8 GB)',
+]
+
+test('lists the recorded local models and every other installed one', async ({ page, fake }) => {
+  const own = Array.from({ length: 200 }, (_, i) => installed(`own-${i + 1}:7b`))
+  fake.tags = [installed('lfm3-vl:2b'), ...own, installed('other:1b-cloud')]
+  await study(page)
+  // Nothing is asked until the list is used.
+  await expect(choice(page).locator('option')).toHaveText(CATALOGUE)
+  expect(fake.seen).toEqual([])
+  await choice(page).focus()
+  const others = choice(page).locator('optgroup[label="Other installed models"] option')
+  await expect(others).toHaveText(own.map(({ name }) => name))
+  await expect(choice(page).locator('option')).toHaveText([...CATALOGUE, ...own.map((m) => m.name)])
+  expect(fake.seen.map(({ method, url }) => `${method} ${url}`)).toEqual(['GET /api/tags'])
+  await page.keyboard.press('End')
+  await expect(choice(page)).toHaveValue('own-200:7b')
+  await expect(top(page)).toHaveText('own-200:7b')
+
+  // Settings has the same list, with the choice in it also before Ollama has answered.
+  await link(page, 'API keys and models...').click()
+  const model = settings(page).getByLabel('Default model:')
+  await expect(model.locator('option')).toHaveText([...CATALOGUE, 'own-200:7b'])
+  await model.focus()
+  await expect(model.locator('option')).toHaveCount(212)
+  await expect(model).toHaveValue('own-200:7b')
+  await page.keyboard.press('Escape')
+
+  // A list that cannot be read: the recorded models and the choice stay.
+  for (const tags of [[500, 'no'], [200, 'not a list']] as [number, string][]) {
+    fake.tags = tags
+    await link(page, 'API keys and models...').focus()
+    await choice(page).focus()
+    await expect(choice(page).locator('option')).toHaveText([...CATALOGUE, 'own-200:7b'])
+    await expect(choice(page)).toHaveValue('own-200:7b')
+  }
+  fake.tags = own
+  await link(page, 'API keys and models...').focus()
+  await choice(page).focus()
+  await expect(choice(page).locator('option')).toHaveCount(212)
+  fake.off = true
+  await link(page, 'API keys and models...').focus()
+  await choice(page).focus()
+  await expect(choice(page).locator('option')).toHaveCount(13)
 })

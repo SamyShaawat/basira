@@ -138,6 +138,15 @@ export function roiText(
   }
 }
 
+// A summary writes a measurement with two decimals and the viewer's units.
+const exact = (v: number) => v.toFixed(2).replace(/^-(?=0\.00$)/, '')
+
+export const lengthNote = (value: number, calibration: Calibration) =>
+  `distance ${exact(value)} ${unitOf(calibration)}${marks[calibration.kind]}`
+export const angleNote = (degrees: number) => `angle ${exact(degrees)} deg`
+export const roiNote = ({ mean, unit }: RoiStats) =>
+  `roi mean ${exact(mean)}${unit && ` ${unit}`}`
+
 /** The pixel nearest to the point and its value; nothing outside the image. */
 export function pointText(image: Image, point: Point): string | undefined {
   const { pixels, rows, columns, components = 1 } = image

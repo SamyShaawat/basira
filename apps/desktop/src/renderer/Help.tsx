@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
 import { version } from '../../package.json'
+import { arrowed } from './arrowed'
 import { Dialog } from './Dialog'
 import './help.css'
 import { NOTICE } from './notice'
@@ -10,14 +11,14 @@ export type HelpPage = 'new' | 'about'
 const news = [
   'Open a folder, a DICOMDIR or dropped files, or the synthetic sample studies, and open a recent one again.',
   'See the series of a study, each with a small picture, and move through the images with the wheel, keys or slider, or play them as a movie.',
-  'Change contrast by dragging or with CT presets, move and zoom the image, and fit it to the window.',
-  'Measure distances, angles and oval regions, undo and redo, and be asked before measurements, observations or chat questions are lost.',
-  'See the position and value of the pixel under the pointer.',
-  'Set up an AI model: one on this PC through Ollama, or one of a cloud provider with your own API key, and test it.',
-  'Let the model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Its observations are unverified.',
+  'Change contrast by dragging or with CT presets, move, zoom and fit the image, read the value of the pixel under the pointer, and drag the bars beside the image to set the panel widths.',
+  'Measure distances, angles and oval regions, undo and redo, and be asked before measurements, observations, chat questions or a summary are lost.',
+  'Set up an AI model and test it: one on this PC through Ollama, or one of a cloud provider with your own API key. What you analyze, attach or ask then goes to that provider.',
+  'Let the model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Basira can offer an analysis when a study opens. Its observations are unverified.',
   'Ask the model questions about the open study; the image on the screen goes along only when you tick its box. Its answers are unverified.',
-  'With a cloud provider, the pictures you analyze or attach leave this PC and go to that provider.',
+  'Combine the observations and your measurements into a summary with the model, edit it and export it as PDF, Word, HTML or text.',
   'Light and dark themes, settings that are kept, and a list of keyboard shortcuts.',
+  'Take a guided tour of the main screen with the Tour button or F1. It changes nothing in your study.',
 ]
 
 /** Title of each tab and its paragraphs. */
@@ -38,9 +39,9 @@ const pages: [title: string, ...paragraphs: string[]][] = [
   [
     'Privacy',
     'With a model on this PC, through Ollama, your images and questions stay on this PC.',
-    'With a cloud provider (OpenAI, Gemini, Claude or OpenRouter) they are sent to that provider over the internet, under your own API key: the pictures you analyze or attach, the study context you typed and your chat questions and answers. Names, identifiers, dates and file names are not sent, but text drawn into a picture is part of the picture. The provider handles what it receives by its own terms.',
+    'With a cloud provider (OpenAI, Gemini, Claude or OpenRouter) they are sent to that provider over the internet, under your own API key: the pictures you analyze or attach, the study context you typed, your chat questions and answers and, for a summary, the observations and your measurements. Names, identifiers, dates and file names are not sent, but text drawn into a picture is part of the picture. The provider handles what it receives by its own terms.',
     'With a stored key, Basira also asks the provider to check the key and for its list of models.',
-    'Settings are kept on this PC. API keys are encrypted by the operating system; where it cannot do that, they are kept only until Basira closes. Measurements, observations, study context, chat questions and answers and the list of recent studies are gone when Basira closes.',
+    'Settings are kept on this PC. API keys are encrypted by the operating system; where it cannot do that, they are kept only until Basira closes. Measurements, observations, study context, chat questions and answers, summaries and the list of recent studies are gone when Basira closes; an export is a file that you save.',
     'Basira has no telemetry: it reports nothing about you or your use of it.',
   ],
   [
@@ -63,10 +64,9 @@ export function Help({ page, onClose }: { page: HelpPage; onClose: () => void })
   const [tab, setTab] = useState(0)
 
   function onTabKey(event: KeyboardEvent<HTMLElement>) {
-    const to = { ArrowLeft: tab - 1, ArrowRight: tab + 1, Home: 0, End: -1 }[event.key]
-    if (to === undefined) return
+    const next = arrowed(event.key, tab, pages.length)
+    if (next === undefined) return
     event.preventDefault()
-    const next = (to + pages.length) % pages.length
     setTab(next)
     document.getElementById(`about-tab-${next}`)!.focus()
   }

@@ -82,6 +82,25 @@ export const test = base.extend<{
   },
 })
 
+/** The window's content at this size and zoom. */
+export async function resize(
+  app: ElectronApplication,
+  page: Page,
+  width: number,
+  height: number,
+  zoom = 1,
+) {
+  await app.evaluate(
+    ({ BrowserWindow }, [width, height, zoom]) => {
+      const window = BrowserWindow.getAllWindows()[0]!
+      window.setContentSize(width!, height!)
+      window.webContents.setZoomFactor(zoom!)
+    },
+    [width, height, zoom],
+  )
+  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
+}
+
 /** The native dialog cannot be driven: main's call to it is answered here. */
 export const choose = (app: ElectronApplication, path: string | null) =>
   app.evaluate(({ dialog }, path) => {
@@ -102,6 +121,8 @@ export async function openFolder(app: ElectronApplication, page: Page, path: str
 }
 
 /** Texts of elements that are not greyed and are below 4.5:1 against the nearest painted background. */
+export const status = (page: Page) => page.locator('.statusbar [role=status]')
+
 export function lowContrast(): string[] {
   const rgb = (color: string) => color.match(/[\d.]+/g)!.map(Number)
   const luminance = (color: number[]) => {
@@ -131,19 +152,6 @@ export function lowContrast(): string[] {
     const ratio = (light! + 0.05) / (dark! + 0.05)
     return ratio < 4.5 ? [`${text}: ${ratio.toFixed(2)}`] : []
   })
-}
-
-/** The window's content at this size and zoom, once the page has it. */
-export async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
 }
 
 export const fetchInstance = (page: Page, id: string) =>

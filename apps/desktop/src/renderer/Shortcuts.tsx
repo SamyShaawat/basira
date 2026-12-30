@@ -20,9 +20,11 @@ const shortcuts = [
   ['C', 'Drag to adjust contrast'],
   ['Ctrl+Enter', 'Start the analysis'],
   ['Ctrl+.', 'Stop the analysis'],
+  ['Ctrl+Shift+S', 'Create a summary'],
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+,', 'Settings'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
+  ['F1', 'Interactive tour'],
   ['Ctrl+/', 'Keyboard shortcuts'],
   ['Ctrl+Q', 'Exit the application'],
 ] as const

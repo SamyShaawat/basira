@@ -14,7 +14,8 @@ With OpenAI, Gemini, Claude or OpenRouter chosen and the user's own API key stor
 
 - the rendered pictures that are analyzed, and the one picture ticked in Chat;
 - the fixed prompt;
-- the study context the user typed, and the chat questions and answers.
+- the study context the user typed, and the chat questions and answers;
+- for a summary, the observations and measurements, named by slide number only, and no picture.
 
 It does not send names, identifiers, dates, UIDs, paths or file names. Text drawn into a picture is part of the picture, and Basira warns of it before the send. A model on this PC stays as it was.
 

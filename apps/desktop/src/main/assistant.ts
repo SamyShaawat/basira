@@ -1,18 +1,28 @@
-// What a model is asked, on this PC or at a cloud provider: a test, one picture of an analysis or
-// a question of the chat. There is one answer at a time, over all of them. The words around what
+// What a model is asked, on this PC or at a cloud provider: a test, one picture of an analysis,
+// a question of the chat or a summary. There is one answer at a time, over all of them. The words around what
 // the user typed are constants of core; the page never sends one (ADR 0020).
 import {
   type AnalysisRequest,
   type Depth,
   depths,
   MAX_CONTEXT,
-  MAX_PICTURE,
+  picture,
   prompt,
 } from '../core/analysis'
 import { type ChatRequest, chatRules, MAX_QUESTION, MAX_TURNS } from '../core/chat'
 import { localName } from '../core/local-models'
 import { cloudChoice, type ProviderId } from '../core/providers'
-import { limits, within } from '../core/settings'
+import { languages, limits, within } from '../core/settings'
+import {
+  contextSize,
+  MAX_MEASUREMENT_LINES,
+  MAX_NOTES,
+  MAX_OBSERVATION_TEXT,
+  MEASUREMENT_SENT,
+  SLIDE_LABEL,
+  type SummaryRequest,
+  summaryMessages,
+} from '../core/summary'
 import type { CloudAnswer, LocalAnswer } from '../shared/ipc'
 
 /** An answer of a model, in characters. A longer one is cut off there. */
@@ -34,14 +44,6 @@ export type Options = {
   /** The answer so far. */
   onText: (text: string) => void
 }
-
-const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
-
-/** A PNG that is not too large. */
-const picture = (image: unknown): image is Uint8Array =>
-  image instanceof Uint8Array &&
-  image.length <= MAX_PICTURE &&
-  PNG.every((byte, i) => image[i] === byte)
 
 /** The one switch of ADR 0020: false, and nothing of a study goes to a cloud provider. */
 const CLOUD_RECEIVES_STUDIES = true
@@ -100,6 +102,42 @@ export function chatRequest(value: unknown): value is ChatRequest {
   )
 }
 
+/** Whether the page asked for one summary of notes and measurements, and nothing else. */
+export function summaryRequest(value: unknown): value is SummaryRequest {
+  if (typeof value !== 'object' || value === null) return false
+  const { provider, model, observations, measurements, language, depth, tokens, context, ...rest } =
+    value as Record<string, unknown>
+  let total = 0
+  return (
+    !Object.keys(rest).length &&
+    chosen(provider, model) &&
+    Array.isArray(observations) &&
+    observations.length > 0 &&
+    observations.length <= MAX_NOTES &&
+    observations.every((note: unknown) => {
+      if (typeof note !== 'object' || note === null) return false
+      const { label, text, ...rest } = note as Record<string, unknown>
+      return (
+        !Object.keys(rest).length &&
+        typeof label === 'string' &&
+        SLIDE_LABEL.test(label) &&
+        typeof text === 'string' &&
+        (total += text.length) <= MAX_OBSERVATION_TEXT
+      )
+    }) &&
+    Array.isArray(measurements) &&
+    measurements.length <= MAX_MEASUREMENT_LINES &&
+    measurements.every((line) => typeof line === 'string' && MEASUREMENT_SENT.test(line)) &&
+    typeof language === 'string' &&
+    Object.hasOwn(languages, language) &&
+    typeof depth === 'string' &&
+    Object.hasOwn(depths, depth) &&
+    within(tokens, limits.tokens) &&
+    typeof context === 'string' &&
+    context.length <= MAX_CONTEXT
+  )
+}
+
 type Listeners = {
   /** A test's answer so far, a few times a second, as are the two below. */
   wrote: (text: string) => void
@@ -113,7 +151,7 @@ type Models = {
   local: (
     model: string,
     messages: Message[],
-    options: Options & { think?: boolean },
+    options: Options & { think?: boolean; room?: number },
   ) => Promise<LocalAnswer>
   cloud: (
     provider: ProviderId,
@@ -123,7 +161,7 @@ type Models = {
   ) => Promise<CloudAnswer>
 }
 
-type Kind = 'test' | 'analysis' | 'chat'
+type Kind = 'test' | 'analysis' | 'chat' | 'summary'
 type Where = { provider?: ProviderId; model: string }
 type Result = LocalAnswer | CloudAnswer
 
@@ -139,7 +177,7 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
     kind: Kind,
     { provider, model }: Where,
     messages: Message[],
-    { tokens, depth }: { tokens: number; depth?: Depth },
+    { tokens, depth, room }: { tokens: number; depth?: Depth; room?: number },
     tell: (text: string) => void,
   ): Promise<Result> {
     if (talking) throw new Error('refused')
@@ -163,7 +201,7 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
     }
     const answer = await (provider
       ? cloud(provider, model, messages, { ...options, depth })
-      : local(model, messages, { ...options, think: !!depth && depths[depth].think }))
+      : local(model, messages, { ...options, think: !!depth && depths[depth].think, room }))
     flush()
     if (talking === mine) talking = undefined
     return answer
@@ -228,5 +266,16 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
     },
 
     stopChat: (): void => stop('chat'),
+
+    /** The notes and measurements of the page, with the fixed words: no picture and no header. */
+    summarize(request: SummaryRequest): Promise<Result> {
+      const { depth } = request
+      const messages = summaryMessages(request)
+      const tokens = most(request, depth, request.tokens)
+      const room = contextSize(messages, tokens)
+      return talk('summary', request, messages, { depth, tokens, room }, () => {})
+    },
+
+    stopSummary: (): void => stop('summary'),
   }
 }

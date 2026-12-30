@@ -21,6 +21,7 @@ import {
   pointText,
   type RoiStats,
 } from '../core/measure'
+import { contentScore } from '../core/analysis'
 import { settings } from './stored'
 
 init()
@@ -425,10 +426,20 @@ export function thumbnail(instances: string[]): Promise<string> {
 
 /**
  * One image as the bytes of a PNG: the whole of it, without overlay or drawings, in the window
- * given or else in its own.
+ * given or else in its own. None where its content score is below the threshold.
  */
-export function png(instance: string, longest: number, voi?: Voi): Promise<Uint8Array> {
+export function png(
+  instance: string,
+  longest: number,
+  voi?: Voi,
+  threshold?: number,
+): Promise<Uint8Array | undefined> {
   return use(instance, dropped, async (image) => {
+    if (threshold !== undefined) {
+      const small = picture(image, 64, false, voi)
+      const { data } = small.getContext('2d')!.getImageData(0, 0, small.width, small.height)
+      if (contentScore(data) < threshold) return
+    }
     const canvas = picture(image, longest, false, voi)
     const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
     if (!blob) throw new Error('The picture cannot be made')

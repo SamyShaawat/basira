@@ -2,6 +2,8 @@
 import type { AnalysisRequest } from '../core/analysis'
 import type { ChatRequest } from '../core/chat'
 import type { Models, ProviderId } from '../core/providers'
+import type { ExportRequest, ExportResult } from '../core/report'
+import type { SummaryRequest } from '../core/summary'
 
 export const channels = {
   serverStatus: 'server:status',
@@ -37,6 +39,9 @@ export const channels = {
   localChat: 'local:chat',
   localStopChat: 'local:stop-chat',
   localChatText: 'local:chat-text',
+  localSummary: 'local:summary',
+  localStopSummary: 'local:stop-summary',
+  exportSummary: 'summary:export',
 } as const
 
 export type ServerStatus =
@@ -194,4 +199,9 @@ export type Bridge = {
   localStopChat(): Promise<void>
   /** Calls back with the chat's answer so far; returns the unsubscribe function. */
   onLocalChatText(listener: (text: string) => void): () => void
+  /** Sends the model the notes of an analysis; refused while another answer is written. */
+  localSummary(request: SummaryRequest): Promise<ModelAnswer>
+  localStopSummary(): Promise<void>
+  /** Asks where to save the summary, and saves it there. */
+  exportSummary(request: ExportRequest): Promise<ExportResult>
 }

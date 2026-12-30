@@ -64,5 +64,8 @@ const bridge: Bridge = {
     ipcRenderer.on(channels.localChatText, forward)
     return () => void ipcRenderer.removeListener(channels.localChatText, forward)
   },
+  localSummary: (request) => ipcRenderer.invoke(channels.localSummary, request),
+  localStopSummary: () => ipcRenderer.invoke(channels.localStopSummary),
+  exportSummary: (request) => ipcRenderer.invoke(channels.exportSummary, request),
 }
 contextBridge.exposeInMainWorld('basira', bridge)

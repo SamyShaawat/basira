@@ -1,10 +1,48 @@
 // The AI providers tab of the Settings window. Keys live in main: here there is only what is typed.
 import { useRef, useState } from 'react'
+import { builtIn } from '../core/built-in-models'
 import { keyText, modelName, providers, type Models, type ProviderId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import { catalogue } from '../core/local-models'
 import { LocalModels } from './LocalModels'
 import type { CloudFailure, KeyList, KeyTest } from '../shared/ipc'
+
+/**
+ * The models of the user's own Ollama for a Model list: the catalogue, then what else is installed.
+ * `read` asks Ollama; it is called when a list gets the focus, so that nothing is asked before.
+ */
+export function useLocalChoices(chosen: string) {
+  const [installed, setInstalled] = useState<string[]>([])
+  const read = () =>
+    void window.basira.localList().then(
+      (found) => setInstalled(found.state === 'running' ? found.models.map((m) => m.name) : []),
+      // No answer: the catalogue and the choice are still offered.
+      () => setInstalled([]),
+    )
+  const listed = catalogue.some(({ id }) => id === chosen)
+  const others = new Set(listed ? installed : [chosen, ...installed])
+  for (const { id } of catalogue) others.delete(id)
+  const options = (
+    <>
+      {catalogue.map(({ id, name, size, hint }) => (
+        <option key={id} value={id}>
+          {name} ({size}
+          {hint && `, ${hint}`})
+        </option>
+      ))}
+      {others.size > 0 && (
+        <optgroup label="Other installed models">
+          {[...others].map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </>
+  )
+  return { options, read }
+}
 
 /** What Save has to do with the keys. */
 export type KeyDraft = {
@@ -50,28 +88,46 @@ export function cloudModels(
   const provider = providers.find((p) => p.id === id)!
   const known = current?.[id]
   const exact = (line: (typeof provider.models)[number]) => known?.[line.id] ?? line.model
-  // The families that are none of our lines, as main sorted them.
-  const others = Object.entries(known ?? {}).filter(([line]) => line.startsWith('+'))
+  // What is none of our lines, as main sorted it: families ('+') and single models ('@').
+  const others = Object.entries(known ?? {}).filter(([key]) => /^[+@]/.test(key))
+  const versions = builtIn[id]
   const recommended = provider.models[0]
-  const own = provider.models.find((line) => line.id === models[id])
-  const other = others.find(([line]) => line === models[id])
+  const stored = models[id]
+  const own = provider.models.find((line) => line.id === stored)
   const mine = custom.filter((c) => c.provider === id)
-  const added = mine.find((c) => `=${c.model}` === models[id])
+  const added = mine.find((c) => `=${c.model}` === stored)
+  // One model is named by the choice itself, or by the family the choice follows.
+  const single = stored.startsWith('@') ? stored.slice(1) : undefined
+  const named = others.find(([key]) => key === stored)?.[1] ?? single
+  const version = versions.find((v) => v.id === named)
+  const listed = version
+    ? undefined
+    : others.find(([key, model]) => key === stored || model === single)
   // The choice is kept, but while the list does not hold it the recommended line stands in.
-  const gone = !!known && !own && !other && !added
-  const value = own || other || added ? models[id] : recommended.id
-  const modelId = added?.model ?? other?.[1] ?? exact(own ?? recommended)
+  const gone = !!known && !own && !added && !version && !listed
+  const value = own || added ? stored : version ? `@${version.id}` : (listed?.[0] ?? recommended.id)
+  const other = listed?.[1]
   const chosen = own ?? recommended
+  const modelId = added?.model ?? version?.id ?? other ?? exact(chosen)
   /** The model's name alone, as the top bar shows it. */
   const name =
-    added?.name ?? other?.[1] ?? modelName(chosen, exact(chosen)).replace(' (recommended)', '')
+    added?.name ??
+    version?.name ??
+    other ??
+    modelName(chosen, exact(chosen)).replace(' (recommended)', '')
+  // A family that has a built-in entry of its newest model is there under that entry.
+  // A line, a family (also one shown at its built-in entry) or the line that stands in.
+  const follows = !added && (gone || !single)
+  const extra = others.filter(([, model]) => !versions.some((v) => v.id === model))
   const options = (
     <>
-      {provider.models.map((line) => (
-        <option key={line.id} value={line.id}>
-          {modelName(line, exact(line))}
-        </option>
-      ))}
+      <optgroup label="Always the newest">
+        {provider.models.map((line) => (
+          <option key={line.id} value={line.id}>
+            {modelName(line, exact(line))}
+          </option>
+        ))}
+      </optgroup>
       {mine.length > 0 && (
         <optgroup label="Custom models">
           {mine.map((c) => (
@@ -81,18 +137,27 @@ export function cloudModels(
           ))}
         </optgroup>
       )}
-      {others.length > 0 && (
+      <optgroup label="All versions">
+        {versions.map(({ id, name, hint }) => (
+          <option key={id} value={`@${id}`}>
+            {name}
+            {hint && ` (${hint})`}
+          </option>
+        ))}
+      </optgroup>
+      {extra.length > 0 && (
         <optgroup label={`Also offered by ${provider.name}`}>
-          {others.map(([line, model]) => (
-            <option key={line} value={line}>
+          {extra.map(([key, model]) => (
+            <option key={key} value={key}>
               {model}
+              {/preview/i.test(model) && ' (preview)'}
             </option>
           ))}
         </optgroup>
       )}
     </>
   )
-  return { provider, value, modelId, added, other, gone, recommended, exact, name, options }
+  return { provider, value, modelId, added, other, follows, gone, recommended, exact, name, options }
 }
 
 export const badKey = 'Use at most 512 characters, without accents or other special letters.'
@@ -114,7 +179,8 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
   // With Ollama nothing of a cloud provider is shown: any of them serves for what is worked out.
   const id: ProviderId = choice.provider === 'ollama' ? 'openai' : choice.provider
   const [choosing, setChoosing] = useState(false)
-  const { provider, value, modelId, added, other, gone, recommended, exact, options } =
+  const localChoices = useLocalChoices(local)
+  const { provider, value, modelId, added, other, follows, gone, recommended, exact, options } =
     cloudModels(id, models, custom, current)
   const typed = draft.typed[id] ?? ''
   const stored = !draft.removed[id] && !!list?.keys.includes(id)
@@ -189,16 +255,10 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
             <select
               id="setting-model"
               value={local}
+              onFocus={localChoices.read}
               onChange={(event) => onChoice({ local: event.target.value })}
             >
-              {catalogue.map((model) => (
-                <option key={model.id} value={model.id}>
-                  {model.name} ({model.size})
-                </option>
-              ))}
-              {!catalogue.some((model) => model.id === local) && (
-                <option value={local}>{local}</option>
-              )}
+              {localChoices.options}
             </select>
             <span>Model ID:</span>
             <span className="model-id">{local}</span>
@@ -287,7 +347,9 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
           <span>Model ID:</span>
           <span className="model-id">{modelId}</span>
         </div>
-        {!added && <p className="muted">Basira uses the newest version of the model you choose.</p>}
+        {follows && (
+          <p className="muted">Basira uses the newest version of the model you choose.</p>
+        )}
         {(added || (other && !provider.saysImages)) && (
           <p className="muted">Not checked by Basira: this model may not accept images.</p>
         )}
@@ -301,7 +363,8 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
       <fieldset>
         <legend>Privacy</legend>
         <p className="muted">
-          The images you analyze or attach, your study context and your chat questions are sent to{' '}
+          The images you analyze or attach, your study context, your chat and what a summary is made of are
+          sent to{' '}
           {provider.name} under your own API key.{' '}
           {list?.memory
             ? 'This computer has no protected key store, so a key is kept only until Basira closes.'

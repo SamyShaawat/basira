@@ -117,6 +117,12 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-42 | AUTH-03 | Sign out; separately let the idle time pass; then reuse the old token | Screen shows no patient data, cache deleted and key discarded, sign-in required, old session refused |
 | PT-43 | AUTH-04 | Deny a study and a report to one user at the test source; make the permission check fail | Not visible in search, viewer or assistant; unknown permission means refused |
 
+Covered so far ([M1-1a](../slices/M1-1a-sign-in-server.md), server only):
+
+- PT-40: the test stack probe runs the code flow with PKCE over HTTP, with a wrong password, verifier, challenge and redirect address. It runs in CI. The application's sign-in is not built.
+- PT-41: `GET /me`, `POST /session/end` and sample routes for each role. A test fails for a new route that names no role.
+- PT-42: a token of an ended session is refused. The desktop's sign-out and idle lock are not built.
+
 ### Source connectors
 
 | ID | Requirements | Steps | Expected result |

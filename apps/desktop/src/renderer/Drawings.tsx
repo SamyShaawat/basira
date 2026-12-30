@@ -5,9 +5,13 @@ import type { Point, RoiStats } from '../core/measure'
  * In image points. A length has its two ends, an angle its corner and then the end of each
  * arm, a region two corners of the box around its oval.
  */
-export type Measurement =
+export type Measurement = (
   | { kind: 'length' | 'angle'; points: Point[] }
   | { kind: 'roi'; points: Point[]; stats?: RoiStats }
+) & {
+  /** What a summary says of a finished one. */
+  note?: string
+}
 
 type Place = [number, number]
 export type Drawing = { kind: Measurement['kind']; points: Place[]; label?: string }

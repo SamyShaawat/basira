@@ -10,13 +10,17 @@ from pydantic import SecretStr
 from orchestrator.app import create_app
 from orchestrator.settings import Settings
 
-# The app needs a key to be built; the schema does not depend on it. Not a secret.
+# The app needs settings to be built; the schema does not depend on them. Not secrets.
 PLACEHOLDER_KEY = "x" * 32
 
 
 def schema() -> bytes:
     # model_construct reads nothing from the environment.
-    settings = Settings.model_construct(scope_signing_key=SecretStr(PLACEHOLDER_KEY))
+    settings = Settings.model_construct(
+        scope_signing_key=SecretStr(PLACEHOLDER_KEY),
+        issuer="https://issuer.invalid",
+        audience="x",
+    )
     text = json.dumps(create_app(settings).openapi(), indent=2, ensure_ascii=False)
     return f"{text}\n".encode()
 

@@ -122,13 +122,13 @@ export function ollama(fetch: Fetch, listeners: Partial<Listeners> = {}) {
   }
 
   /**
-   * One answer of a model on this PC. The model is checked first, each time (ADR 0019). There is no
+   * One answer of a model on this PC. The model is checked first, each time (ADR 0020). There is no
    * time limit: loading a model can take minutes.
    */
   async function chat(
     model: string,
     messages: Message[],
-    { think = false, tokens, signal, onText }: Options & { think?: boolean },
+    { think = false, tokens, room, signal, onText }: Options & { think?: boolean; room?: number },
   ): Promise<LocalAnswer> {
     const { result, thinks, values } = await show(model, signal)
     if (signal.aborted) return { state: 'stopped' }
@@ -144,7 +144,7 @@ export function ollama(fetch: Fetch, listeners: Partial<Listeners> = {}) {
         stream: true,
         // Ollama refuses `think` for a model that cannot, or that does not take this value.
         ...(thinks && (!Array.isArray(values) || values.includes(think)) && { think }),
-        options: { num_predict: tokens },
+        options: { num_predict: tokens, ...(room && { num_ctx: room }) },
       })
       if (!response.ok)
         return { state: 'failed', reason: response.status === 404 ? 'missing' : 'error' }

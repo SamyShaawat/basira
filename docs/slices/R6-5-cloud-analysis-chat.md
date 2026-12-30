@@ -1,22 +1,22 @@
-# R6-5: analysis and chat with cloud providers
+# R6-5: analysis, chat and summary with cloud providers
 
-Issue #320. Covers ORC-16 for analysis, chat and the model test. Builds on [R6-1](R6-1-model-connection.md), [M5-10](M5-10-series-analysis.md), [R7-1](R7-1-chat.md), [R5-1](R5-1-providers.md) and [R5-3](R5-3-model-updates.md).
+Issue #320. Covers ORC-16 for analysis, chat, summary and the model test. Builds on [R6-1](R6-1-model-connection.md), [M5-10](M5-10-series-analysis.md), [R7-1](R7-1-chat.md), [R5-1](R5-1-providers.md) and [R5-3](R5-3-model-updates.md).
 
 The recorded screens are the design. On 2026-12-29 the owner said "let them like the original for now".
 
 ## Scope
 
-In: the four cloud providers for analysis, chat and Test model; the amber note and the line under the button as recorded; the "Provider Configuration" dialog without a key.
+In: the four cloud providers for analysis, chat, summary ([M5-11](M5-11-summary.md)) and Test model; the amber note and the line under the button as recorded; the "Provider Configuration" dialog without a key.
 
 Out:
 
-- The summary (#188): not in `dev` yet. It is connected when it lands.
+- "Auto-analyze on open" with a cloud provider: the question is asked for a model on this PC only.
 - The custom provider and administrator limits.
 - "Let AI choose the series".
 
 ## Privacy
 
-[ADR 0020](../adr/0020-cloud-providers-receive-study-images.md) replaces ADR 0019. A provider gets the rendered pictures, the fixed prompt, the typed context and the chat. It gets no DICOM file, file name, path, patient name, ID, date, series description, modality or UID. Text drawn into the pixels is part of the picture; a note warns of it before the send. Institute studies need the institute's approval before real use.
+[ADR 0020](../adr/0020-cloud-providers-receive-study-images.md) replaces ADR 0019. A provider gets the rendered pictures, the fixed prompt, the typed context, the chat and, for a summary, the observations and measurements by slide number. It gets no DICOM file, file name, path, patient name, ID, date, series description, modality or UID. Text drawn into the pixels is part of the picture; a note warns of it before the send. Institute studies need the institute's approval before real use.
 
 Requests go from the main process only, in the session of the key test: four fixed addresses, no redirect, no cookies, no cache, the key in a header. The provider's own words are never shown or logged.
 
@@ -45,9 +45,9 @@ Sources:
 
 ## Contracts
 
-- `local:test`, `local:analyze` and `local:chat` also take `provider`; `model` is then a line, a family of the provider's list, or `=` and a custom model id. No other new key; no new channel.
+- `local:test`, `local:analyze`, `local:chat` and `local:summary` also take `provider`; `model` is then a line, a family of the provider's list, or `=` and a custom model id. No other new key; no new channel.
 - A failure has one of: `no-key`, `refused`, `limit`, `unavailable`, `too-large`, `overloaded`, `declined`, `offline`, `error`.
-- One test, analysis or chat answer is written at a time, over all providers.
+- One test, analysis, chat or summary answer is written at a time, over all providers.
 - No database, API, MCP, CSP or dependency change.
 
 ## Behaviour
@@ -66,7 +66,7 @@ Sources:
 
 ## Test plan
 
-`e2e/cloud.spec.ts` runs against the fake providers of `e2e/fake-provider.ts`, reached through host resolver rules. It covers analysis, chat and Test model with each provider; streaming; Stop closing the connection; each failure; no connection; a safety refusal; markers and the key in every request; no key; refused IPC calls; contrast and layout in both themes, at both sizes and zoomed. `test/cloud.test.ts` covers the request and stream of each provider, the error codes, the size limits and one answer at a time.
+`e2e/cloud.spec.ts` runs against the fake providers of `e2e/fake-provider.ts`, reached through host resolver rules. It covers analysis, chat, a summary and Test model with each provider; streaming; Stop closing the connection; each failure; no connection; a safety refusal; markers and the key in every request; no key; refused IPC calls; contrast and layout in both themes, at both sizes and zoomed. `test/cloud.test.ts` covers the request and stream of each provider, the error codes, the size limits and one answer at a time.
 
 ## Results
 
@@ -74,7 +74,7 @@ RESULTS
 
 ## Screenshots
 
-Our application with the synthetic samples and a fake provider, 1440x900: [panel](../screenshots/R6-5/panel-openai.png), [no key](../screenshots/R6-5/no-key.png), [observations](../screenshots/R6-5/observations.png) and [chat, dark](../screenshots/R6-5/chat-dark.png). The answers are made-up words of the test.
+Our application with the synthetic samples and a fake provider, 1440x900: [panel](../screenshots/R6-5/panel-openai.png), [no key](../screenshots/R6-5/no-key.png), [observations](../screenshots/R6-5/observations.png) and [chat, dark](../screenshots/R6-5/chat-dark.png). The answers are made-up words of the test. They were taken before the summary, the tour and the dividers were merged in, so the Summary tab is still greyed there.
 
 ## Not tested
 

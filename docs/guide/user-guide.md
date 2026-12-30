@@ -15,6 +15,16 @@ This guide describes what works today. To start the application, see [Quick star
 - The studies and series are listed. Each series has a thumbnail of its middle image.
 - Close study (Ctrl+W) closes it. The start page offers a way back while a study is open.
 
+## Guided tour
+
+The tour shows the main screen in nine steps. Start it with the Tour button, Help > Interactive tour, F1, or "Take the guided tour" on the start page. With no study open it opens the sample studies first; with a study open it runs over that study.
+
+- The window is dimmed and the control of the step stays bright, with its explanation beside it.
+- While the tour is open the chat keeps what is typed and sends nothing; an answer that is being written goes on.
+- Next and Back (or Right and Left) move through the steps. Skip tour, Close on the last step, or Esc ends it, and so does Finish.
+- Nothing else can be used while it runs. It changes no study data and sends nothing. The tool, image and tab are afterwards as they were.
+- F1 does nothing while a dialog is open or a study is being opened.
+
 ## Viewing
 
 - Each image is shown with its file's own window.
@@ -23,6 +33,14 @@ This guide describes what works today. To start the application, see [Quick star
 - Play or Space plays them in a loop, at 10 images a second unless you change it.
 - The line under the image shows the pixel position and value under the pointer.
 - Nothing is drawn over the image for window or patient details. Window and image number are in the playback bar.
+
+## Side panels
+
+- The bar on each side of the image sets the width of the series list or of the AI panel. Drag it with the left button.
+- With a bar focused (Tab), Left and Right move it, and Home and End give the narrowest and widest panel.
+- A double click puts the default width back.
+- The image keeps at least 320 pixels. In a smaller or zoomed window the AI panel gives way first.
+- The widths are kept until the application closes.
 
 ## Tools
 
@@ -50,20 +68,21 @@ This guide describes what works today. To start the application, see [Quick star
 - Choose the provider Ollama. Ollama runs on this PC and you install it yourself.
 - The Local models window shows whether Ollama runs and what is installed.
 - It downloads one of twelve listed models, with progress and cancel.
+- The Model lists show those twelve and every other installed model. Ollama is asked for them when a list gets the focus.
 - A model is chosen after a check that it runs on this PC and reads images. Ollama's cloud models are refused.
 - Ollama fetches a download from the internet. No study data is sent with it.
 - **Test model** sends one short message with nothing of the study. The reply appears as it is written, and you can stop it.
 
-Study data is sent to a model only when you start an [analysis](#analysis) or send a [chat](#chat) question.
+Study data is sent to a model only when you start an [analysis](#analysis), create a [summary](#summary) or send a [chat](#chat) question.
 
 ## Analyze panel and cloud providers
 
 - The panel beside an open study chooses the provider, model and depth, and what to analyze.
 - The button in the top bar names the model and opens Settings.
 - Cloud providers are OpenAI, Gemini, Claude and OpenRouter. For each you can set a default model and an API key.
-- Basira uses the newest version of the chosen model that the provider lists for your key. New model families are offered.
+- The Model list has groups. **Always the newest** follows the newest version of a model that the provider lists for your key; its first entry is the recommended one and the default. **All versions** holds single models that stay as you chose them, also without a key. **Also offered by** holds what else your key's list has: new families, older versions and previews.
 - You can test a key in Settings. **Test model** sends the chosen model one short question with nothing of the study.
-- With a stored key, analysis and chat work with the provider as with a model on this PC. The pictures and your words leave this computer and go to the provider under your key, which you pay for.
+- With a stored key, analysis, chat and summary work with the provider as with a model on this PC. The pictures and your words leave this computer and go to the provider under your key, which you pay for.
 - Depth sets the size of the picture and, for the listed model lines, how hard the model is asked to think. "Max tokens" of Settings limits each answer.
 - Without a key nothing is sent: a "Provider Configuration" dialog, or the message in Chat, names the missing key.
 - One answer is written at a time, over all providers. Basira never sends a request a second time by itself.
@@ -92,14 +111,31 @@ Choose the provider Ollama, a model and a depth, then what to analyze:
 No answer is longer than Max tokens, and no picture is enlarged.
 
 - **Sample size:** 10 % of the series, at least 6 and at most 30 images. With "Use representative slices" ticked in Settings, its numbers are used instead. A sample never has more than 32 images, and a smaller series is sent whole.
+- **Empty-looking images:** with "Use representative slices" and "Use content-aware scoring" on, a Quick sample leaves out an image whose share of pixels brighter than 8 % of white, in the window that is sent, is below the threshold (0.15 by default). The first, middle and last can be left out too. The panel says "Up to" that many images, and a run that leaves out every image says so. The rule is our own; the original's is not known.
 - **Picture:** the whole image, without measurements. The series on the screen uses the window on the screen, the others their file's window or the CT default.
 - **Study context:** optional notes of at most 4000 characters, sent with every image. They end with the study.
 - **Start:** Start analysis, the Analyze menu or Ctrl+Enter. In a text field Ctrl+Enter belongs to the field. A running model test is stopped first.
+- **Auto-analyze on open:** off by default. With it on and Ollama chosen, Basira asks "Analyze this study?" after a study is opened, with the number of images and the model. Nothing is sent unless you choose Start analysis. There is no question with a cloud provider, or about the samples that the guided tour opens for itself.
+- **Delay between slides:** a pause of this length (500 ms by default) between two images. Stop ends it at once. A change applies from the next run.
 - **Run:** progress is shown with Stop (Ctrl+.). The run goes on while you look at the start page or another series. A new run replaces the earlier observations.
-- **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why.
+- **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why. When the model could not be used, for example because Ollama does not answer or the model is not installed, the tab also has a Local models button.
 - **Observations:** each is marked unverified. Choosing one shows its full text and its image.
 - **Text in the pictures:** text drawn into an image, such as a name, is part of the picture that is sent. A note warns before Start when the images may hold such text.
 - **Lost with the study:** observations, study context and a running analysis. Basira asks before observations or a running analysis would be discarded.
+
+## Summary
+
+The chosen model combines the observations and your measurements into one short educational summary. It can be wrong and is not a diagnosis. It has been tried only with a fake Ollama and fake providers.
+
+- **Create:** the Summary tab, the Analyze menu or Ctrl+Shift+S, once there is an observation. A card shows Stop while it is written. Stop or a failure keeps an earlier summary.
+- **Input:** the observations, the measurements and the study context, with slide numbers only. Very long observations are cut to the same length, and the window says so.
+- **Text:** the answer, your measurements and an educational disclaimer, in the summary language of Settings. The note, the headings, the measurements and the disclaimer are in English.
+- **Window:** opens by itself. Edit above, see the preview below, and move the line between them with the pointer or Up and Down. The Observations tab shows each slide's full note. "Open the summary" in the tab opens it again.
+- **Export:** as PDF, Word, HTML or plain text, to a file you name. Every page carries a non-diagnostic notice that editing cannot remove.
+- **Key images:** with "Include key images in summary", the pictures of up to 32 analyzed images follow the text, at most two on a page. Plain text holds none. A picture may have text drawn into it, such as a name.
+- **Settings:** summary language, Max tokens, "Include measurements in summary" and "Include key images in summary". They count when a summary is created.
+- **Lost with the study:** the summary and your edits. Basira asks before discarding a summary that was not exported since its last change.
+- Print preview and print are not built yet.
 
 ## Settings
 
@@ -111,8 +147,10 @@ Open Settings with Ctrl+, (comma). Settings are kept over a restart. Nothing cha
 | Appearance | Light or dark theme | Always |
 | Custom models | Your own models by display name and ID, offered as defaults | With advanced settings |
 | Viewer | Default window, playback speed, "Show metadata overlay" box | With advanced settings |
-| Analysis | Representative slices and Max tokens, used by an analysis; other options are kept but not used yet | With advanced settings |
-| Summary | Options that are kept but not used yet | With advanced settings |
+| Analysis | Auto-analyze on open, representative slices, content-aware scoring, delay between slides and Max tokens, used by an analysis; Max tokens also by a summary. Slides per batch and AI auto-measurements have no effect yet | With advanced settings |
+| Summary | What a [summary](#summary) includes | With advanced settings |
+
+The sample numbers, content-aware scoring and its threshold can be changed only while "Use representative slices" is ticked. They keep their values.
 
 The "Show metadata overlay" box is kept as recorded. Nothing is drawn over the image, on or off.
 
@@ -141,9 +179,11 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 | M, A, R | Measure distance, angle, oval region |
 | Ctrl+Z, Ctrl+Y | Undo or redo a measurement |
 | Ctrl+Enter, Ctrl+. | Start or stop the analysis |
+| Ctrl+Shift+S | Create a summary |
 | 1 to 5 | CT presets |
 | Ctrl+, | Settings |
 | Ctrl+Shift+L | Light or dark theme |
+| F1 | Guided tour |
 | Ctrl+/ | Keyboard shortcuts |
 | Ctrl+Q | Exit |
 
@@ -157,7 +197,7 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 - Earlier questions and answers go with each question, the oldest left out beyond 40. Earlier images are not sent again.
 - Study context is not sent with a chat; it goes with an analysis only.
 - The answer shows as it is written and begins with "Informational note only (unverified):" when it is finished. Stop keeps what is written.
-- One answer is written at a time: while a chat answer, an analysis or a model test runs, the others wait.
+- One answer is written at a time: while a chat answer, an analysis, a summary or a model test runs, the others wait.
 - Clear empties the conversation at once, without a question.
 - The conversation goes on while you use other tabs, series or the start page, and ends with the study. Basira asks before discarding it.
 - A folder or disc can hold more than one study. The conversation goes on over all of them, and earlier questions and answers go along with the next question. Press Clear before you ask about another study.
@@ -171,6 +211,7 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 | Measurements | In memory while the study is open |
 | Observations and study context | In memory while the study is open |
 | Chat | In memory while the study is open |
+| Summary and its edits | In memory while the study is open; an export is a file where you save it |
 | Open recent | In memory until the application closes |
 | Settings and theme | On this computer |
 | API keys | On this computer, encrypted by the operating system |
@@ -181,12 +222,13 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 ## What leaves this computer
 
 - Nothing you open is saved. With a model on this PC, nothing of it leaves this computer.
-- Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, Test model, an analysis or the chat.
+- Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, a list of local models, Test model, an analysis, a summary or the chat.
 - An analysis sends the model the rendered pictures, a fixed request for a description and the context you typed. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- A summary sends the model fixed rules, the observations, your measurements and the study context, with slide numbers only, and no picture.
 - A chat question sends the model your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
 - With a cloud provider, those go over the internet to that provider and are handled by its terms. OpenAI, Gemini and OpenRouter are asked not to store them, and OpenRouter to use only hosts that do not collect them.
 - Text drawn into a picture is part of the picture that is sent. Basira warns before the send.
-- Besides your analyses, chats and tests, a cloud provider gets only the key test you start and the model list request for a stored key.
+- Besides your analyses, chats, summaries and tests, a cloud provider gets only the key test you start and the model list request for a stored key.
 - The model list is read when Settings is opened and the list is a day old, or after you save a key.
 - Those two hold the key and nothing of a study.
 
@@ -194,10 +236,10 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 
 - Signing in with the institute's identity, and finding and opening its studies.
 - Grid layouts, multiplanar reconstruction and saved measurements with a list and export.
-- Letting AI choose the series, auto-measurements and analysis as soon as a study opens.
-- A summary to edit and export.
+- Letting AI choose the series, and auto-measurements.
+- Print preview and printing of a summary.
 - A custom provider and administrator limits.
-- The guided tour and the welcome dialog.
+- The welcome dialog.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
 

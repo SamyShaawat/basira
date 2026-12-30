@@ -23,8 +23,9 @@ export function AnalysisProgress({ run, onStop }: { run: Run; onStop: () => void
         Stop
       </button>
       <p className="detail-line">
-        {run.written ? `Writing (${run.written} characters)` : 'Waiting for the model...'} ·{' '}
-        {seconds} s
+        {run.waiting
+          ? 'Waiting before the next image...'
+          : `${run.written ? `Writing (${run.written} characters)` : 'Waiting for the model...'} · ${seconds} s`}
       </p>
       <progress aria-label="Images processed" max={run.total} value={done} />
     </div>
@@ -38,9 +39,13 @@ const preview = (text: string) => {
   return letters.length > 200 ? `${letters.slice(0, 200).join('')}...` : letters.join('')
 }
 
-type Props = { run: Run | undefined; onPick: (index: number) => void }
+type Props = {
+  run: Run | undefined
+  onPick: (index: number) => void
+  onLocalModels: () => void
+}
 
-export function Observations({ run, onPick }: Props) {
+export function Observations({ run, onPick, onLocalModels }: Props) {
   const observations = run?.observations ?? []
   const picked = run?.picked === undefined ? undefined : observations[run.picked]
   return (
@@ -55,6 +60,13 @@ export function Observations({ run, onPick }: Props) {
         <p role="alert" className="note warn">
           {run.error}
         </p>
+      )}
+      {run?.unusable && (
+        <div className="links">
+          <button type="button" onClick={onLocalModels}>
+            Local models...
+          </button>
+        </div>
       )}
       <ul aria-label="Observations">
         {observations.map((observation, index) => (

@@ -30,12 +30,13 @@ export type Settings = {
   provider: ProviderId | 'ollama'
   /** The exact name of the model Ollama is to use. */
   local: string
-  /** A line, or '=' and the id of a custom model. */
+  /** A line, another family ('+'), '@' and one model's id, or '=' and a custom model's id. */
   models: Record<ProviderId, string>
   custom: Custom[]
   /** How much each image of an analysis is looked at. */
   depth: Depth
-  /** The Analysis and Summary tabs. An analysis takes the sample and the tokens; the rest waits. */
+  /** The Analysis and Summary tabs. An analysis takes its tab but for `measure` and `batch`, which
+   * have no effect yet; a summary takes the language, the tokens and what it includes. */
   auto: boolean
   measure: boolean
   sample: boolean
@@ -50,6 +51,8 @@ export type Settings = {
   tokens: number
   withMeasurements: boolean
   withImages: boolean
+  /** The guided tour has been finished or skipped. */
+  toured: boolean
 }
 
 const models = (pick: (provider: (typeof providers)[number]) => string) =>
@@ -80,6 +83,7 @@ export const defaults: Settings = {
   tokens: 4096,
   withMeasurements: true,
   withImages: true,
+  toured: false,
 }
 
 /** The lowest and the highest whole number of each. */
@@ -158,6 +162,9 @@ export function parseSettings(text: string | null): Settings {
       const id = (stored.models as Partial<Settings['models']> | null | undefined)?.[p.id]
       if (typeof id === 'string' && id.startsWith('='))
         return hasCustom(custom, p.id, id.slice(1)) ? id : defaults.models[p.id]
+      // One model, by its id.
+      if (typeof id === 'string' && id.startsWith('@'))
+        return MODEL_ID.test(id.slice(1)) ? id : defaults.models[p.id]
       // An exact model id, as the release before stored it, is read as its line.
       const line =
         typeof id === 'string' && p.models.find((line) => line.id === id || line.pattern.test(id))
@@ -183,5 +190,6 @@ export function parseSettings(text: string | null): Settings {
     tokens: number('tokens'),
     withMeasurements: box('withMeasurements'),
     withImages: box('withImages'),
+    toured: stored.toured === true,
   }
 }
