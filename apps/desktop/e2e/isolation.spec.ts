@@ -125,6 +125,8 @@ test('SP-01: the page has no Node and reaches no server', async ({ page }) => {
     'onLocalChatText',
     'localSummary',
     'localStopSummary',
+    'localPlan',
+    'localStopPlan',
     'exportSummary',
     'printSummary',
   ])
