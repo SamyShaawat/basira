@@ -2,7 +2,7 @@
 
 Issue #297. Covers the Analyse on open and Quick sample options of SET-06 for local studies and samples. Builds on [M5-10](M5-10-series-analysis.md) and [M5-13](M5-13-analysis-summary.md).
 
-The recorded screens are the design (owner, 2026-12-26). Frame 67 and the grey fields of frame 145 were used.
+The recorded screens are the design (owner, 2026-12-26). Frame 67 and the grey fields of frame 145 were used. In the original, auto-analyze, representative slices and content-aware scoring showed no effect ([recapture](../analysis/recorded-evidence.md#recapture)); the owner decided on 2026-12-30 that they work in Basira.
 
 ## Scope
 
@@ -11,7 +11,7 @@ In: the grey sample fields; Auto-analyze on open; Delay between slides; content-
 Out:
 
 - Slides per batch: each image has its own request, so that each observation belongs to one image.
-- AI auto-measurements: the recording does not show what it does (#198).
+- AI auto-measurements: the recapture shows estimated sizes in the text of an observation, and they were wrong (#198). A later slice decides.
 - The summary options (#188) and administrator limits (they need the server).
 
 ## Privacy
@@ -33,7 +33,7 @@ No IPC, settings, database, API, CSP or dependency change. The page's run takes 
 ## Differences from the recording
 
 - The question after an open, the waiting line, "Up to", the failure for an empty sample and the line about settings without effect are our texts.
-- What the original does with each of these settings was not recorded.
+- Auto-analyze, representative slices and content-aware scoring had no visible effect in the original; here they do. The effect of its delay was not recorded.
 
 ## Test plan
 
@@ -57,6 +57,8 @@ Run on 2026-12-30 on Linux, Electron hidden under `xvfb-run`, with the fake Olla
 
 One test of M5-10, "bounds the picture and the answer by the depth", took 20 to 31 seconds under 8 workers and once went over its 30 second limit. It copied every pixel of the pictures out of the application to read their sizes; it now reads the sizes from the PNG headers and takes 8 seconds alone.
 
+After the [tour](M5-12-tour.md) and the [dividers](R1-8-dividers.md) were merged in, on Windows 11 with Node 22: lint and type check passed; unit tests 276 passed, 5 skipped, with a test limit of 30 seconds. With the usual 5 seconds the two tests that check an 8 MB picture (4.6 and 4.7 seconds there) can time out on that laptop. The end-to-end suite has not run on this merge locally; CI runs it.
+
 Found by the guards before the merge: the test of the question beside another dialog passed with its guard broken, because it read the status of the earlier open. Each round now opens its own count of images. A condition for the study context dialog had no effect, as an open closes that dialog, and was removed.
 
 ## Screenshots
@@ -67,7 +69,7 @@ Our application with the synthetic samples and a fake Ollama, 1440x900: [the Ana
 
 - A real Ollama and any real model.
 - How well the score tells an empty image from another on real scans.
-- Windows, a packaged application and a screen reader.
+- The application on Windows by hand, a packaged application and a screen reader.
 
 ## Plan review
 
@@ -75,4 +77,4 @@ By the delegating session.
 
 ## Code review
 
-Pending.
+By the main session on 2026-12-30: the slice's source changes and the merge with the tour and the dividers. No findings.
