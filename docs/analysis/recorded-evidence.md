@@ -279,7 +279,41 @@ Its tooltips, read on 2026-12-28:
 Frame 17 has the tooltip of the model button. The tooltips tell how Measure and Angle take their
 points; no screenshot shows a measurement being made.
 
+Frames 1 and 205 show a pale bar, about 6 px wide, on each side of the viewer. That the bars drag is
+inferred from their look: no frame shows a drag or another width.
+
+## Recapture
+
+Recorded on Windows 11 on 2026-12-30 with made-up scans and one small vision model on the same PC.
+Clicks were sent to the window, not made with a real mouse. The pictures stay outside this repository.
+"No effect" means that none was seen in these tries.
+
+| Area | What was seen |
+|---|---|
+| Settings without effect | Playback speed (30 saved: still about 9 images per second, also after a restart). Auto-analyze on open (five opens, one after a restart: no question, no run). Representative slices and content-aware scoring (1, 6, 12 and 37 images as before, announced and sent). Include measurements in summary off (they stay in the text). Include key images on (no picture in HTML, Word or PDF). |
+| Summary language | With Spanish saved the summary was English. The application or the small model: not known. The list has English, Spanish, French, German, Chinese and Japanese. |
+| AI auto-measurements | Nothing is drawn and nothing is added to the Summary tab. One run took 40 s instead of about 20 s, and the observation quoted sizes "per the reported key finding". That a first request asks for sizes is a guess. The sizes were wrong. |
+| Every series | One count over all series ("0 of 37 images processed"); the series on screen does not change. |
+| Stop | "Analysis cancelled". Finished observations stay, but Create summary stays greyed. |
+| Let AI choose the series | "AI planning series selection..." with Stop. Twice the model named series that do not exist: "The model chose series that are not in this study, so nothing was analyzed." The window that asks for approval was not seen. |
+| While an analysis runs | Opening a study is refused: "Stop the current analysis before opening or closing a study." Closing the application asks nothing. |
+| Summary | A failed request opens the window with the error as its text, followed by the measurements and the disclaimer. Closing the window after an edit asks nothing. |
+| Print preview | Fit width, fit page, zoom, portrait, landscape, page buttons and box, single, facing and overview. It opens at fit page; Esc closes it. The buttons behind the right edge were not pressed. |
+| Exports | Suggested name `imaging_summary`; then "Export Complete" with the path. |
+| Chat | Enter sends. "Thinking...", then the answer; the input and Send are locked, there is no Stop, tabs and series can be changed. "Include the image on screen" starts off. Clear asks nothing. |
+| Local models | Progress with size, speed and time left; Cancel says "Download paused. Download again to continue where it stopped." |
+| After a restart | The recent list and the chosen model are kept, no study is opened and no Welcome window comes. |
+| Dividers | Both bars drag. A double click does nothing. |
+| Small window | 1298 x 897 pixels at 125 % is the smallest; the tool bar then has a ">>" button. |
+| Right-click and double click | No menu anywhere tried, observations included. A double click on a series selects it. |
+| Middle button | It pans. |
+| Custom models | The provider list says "Other endpoint", which adds the field "API endpoint:". A saved model has Delete, which asks nothing, and no Edit. |
+
+The owner decided on 2026-12-30 that the settings without effect in the original do work in Basira.
+
 ## Not demonstrated
+
+The [recapture](#recapture) has since shown some of these.
 
 From section 12 of the recorded spec:
 
@@ -308,7 +342,7 @@ Not found in the session:
 
 Missing in the second capture folder too, as far as sampled:
 
-- Progress while opening a large folder.
+- Progress while opening a large folder. A small one shows "Loading DICOM" with a moving bar (frame 310; see R1-11).
 - A saved custom model and its row actions.
 - Key images in an export (the setting is on but no export has any).
 - A print button in the print preview.

@@ -73,7 +73,7 @@ export function Progress({ files, onCancel }: ProgressProps) {
         </button>
       }
     >
-      <div className="dialog-body">
+      <div className="dialog-body loading">
         <p className="dialog-text">
           {files === 'samples'
             ? 'Preparing the sample studies'
@@ -81,6 +81,8 @@ export function Progress({ files, onCancel }: ProgressProps) {
               ? '1 file read'
               : `${files} files read`}
         </p>
+        {/* Without a value it is indeterminate: how much there is to read is not known. */}
+        <progress aria-label="Loading" />
       </div>
     </Dialog>
   )
@@ -121,18 +123,21 @@ type UnsavedProps = {
   running: boolean
   /** Questions of the chat. */
   questions: number
+  /** A summary that was not exported since it last changed. */
+  summary: boolean
   onCancel: () => void
   onDiscard: () => void
 }
 
 /** "This study has 2 measurements and 3 observations. They are not saved and will be lost." */
-function lost(measurements: number, observations: number, running: boolean, questions: number) {
+function lost({ measurements, observations, running, questions, summary }: UnsavedProps) {
   const some = (n: number, word: string) => n > 0 && `${n} ${word}${n === 1 ? '' : 's'}`
   const named = [
     some(measurements, 'measurement'),
     some(observations, 'observation'),
     running && 'an analysis under way',
     some(questions, 'chat question'),
+    summary && 'a summary',
   ].filter(Boolean)
   const last = named.pop()
   const all = named.length ? `${named.join(', ')} and ${last}` : last
@@ -142,7 +147,7 @@ function lost(measurements: number, observations: number, running: boolean, ques
 
 /** Asked before work is lost. Cancel is first, so it has the focus. */
 export function Unsaved(props: UnsavedProps) {
-  const { measurements, observations, running, questions, onCancel, onDiscard } = props
+  const { onCancel, onDiscard } = props
   return (
     <Dialog
       title="Unsaved work"
@@ -160,7 +165,36 @@ export function Unsaved(props: UnsavedProps) {
     >
       <div className="dialog-body">
         <Warning />
-        <p className="dialog-text">{lost(measurements, observations, running, questions)}</p>
+        <p className="dialog-text">{lost(props)}</p>
+      </div>
+    </Dialog>
+  )
+}
+
+type ReplaceProps = { onCancel: () => void; onReplace: () => void }
+
+/** Asked before a new summary takes the place of changes that were not exported. */
+export function ReplaceSummary({ onCancel, onReplace }: ReplaceProps) {
+  return (
+    <Dialog
+      title="Replace the summary?"
+      onClose={onCancel}
+      actions={
+        <>
+          <button type="button" className="button" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="button" className="button" onClick={onReplace}>
+            Replace
+          </button>
+        </>
+      }
+    >
+      <div className="dialog-body">
+        <Warning />
+        <p className="dialog-text">
+          Your changes to the summary were not exported and will be lost.
+        </p>
       </div>
     </Dialog>
   )
@@ -221,6 +255,50 @@ export function StudyContext({ context, onSave, onClose }: ContextProps) {
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
+      </div>
+    </Dialog>
+  )
+}
+
+/** Text drawn into an image goes out with its picture. */
+export const BurnedIn = () => (
+  <p className="burned">
+    These images may have text drawn into them, such as a name. It is part of the picture that is
+    sent.
+  </p>
+)
+
+type QuestionProps = {
+  /** The images that go, as words: "6 images". */
+  images: string
+  model: string
+  burned: boolean
+  onClose: () => void
+  onStart: () => void
+}
+
+/** Asked after an open with "Auto-analyze on open". Nothing is sent before the yes. */
+export function AnalyzeQuestion({ images, model, burned, onClose, onStart }: QuestionProps) {
+  return (
+    <Dialog
+      title="Analyze this study?"
+      onClose={onClose}
+      actions={
+        <>
+          <button type="button" className="button" onClick={onClose}>
+            Not now
+          </button>
+          <button type="button" className="button" onClick={onStart}>
+            Start analysis
+          </button>
+        </>
+      }
+    >
+      <div className="context">
+        <p>
+          {images} of this series will be sent to {model} on this PC.
+        </p>
+        {burned && <BurnedIn />}
       </div>
     </Dialog>
   )

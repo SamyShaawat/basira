@@ -554,10 +554,6 @@ test('shows the Analysis and Summary tabs as recorded, with their defaults', asy
     box(page, 'auto'),
     box(page, 'measure'),
     box(page, 'sample'),
-    numberField(page, 'percent'),
-    numberField(page, 'min'),
-    numberField(page, 'max'),
-    numberField(page, 'threshold'),
     numberField(page, 'batch'),
     numberField(page, 'delay'),
     language(page),
@@ -567,29 +563,66 @@ test('shows the Analysis and Summary tabs as recorded, with their defaults', asy
   await tabbed([box(page, 'withMeasurements'), box(page, 'withImages')])
 })
 
-test('offers content scoring only with representative slices, and keeps its value', async ({
+test('greys the sample fields without representative slices, and keeps their values', async ({
   page,
 }) => {
   await showTab(page, 'Analysis')
-  await expect(box(page, 'score')).toBeDisabled()
-  // As recorded, the threshold is not.
-  await expect(numberField(page, 'threshold')).toBeEnabled()
+  await expect(analysis(page).locator('.muted')).toHaveText(
+    'Slides per batch and AI auto-measurements have no effect yet.',
+  )
+  const greyed = [
+    box(page, 'score'),
+    ...(['percent', 'min', 'max', 'threshold'] as const).map((key) => numberField(page, key)),
+  ]
+  for (const control of greyed) await expect(control).toBeDisabled()
+  for (const key of ['batch', 'delay', 'tokens'] as const)
+    await expect(numberField(page, key)).toBeEnabled()
   await box(page, 'sample').check()
+  for (const control of greyed) await expect(control).toBeEnabled()
   await box(page, 'score').check()
+  await numberField(page, 'percent').fill('25')
+  await numberField(page, 'max').fill('10')
   await box(page, 'sample').uncheck()
-  await expect(box(page, 'score')).toBeDisabled()
+  for (const control of greyed) await expect(control).toBeDisabled()
   await expect(box(page, 'score')).toBeChecked()
+  await expect(numberField(page, 'percent')).toHaveValue('25')
   await save(page)
   await showTab(page, 'Analysis')
   await expect(box(page, 'score')).toBeDisabled()
   await expect(box(page, 'score')).toBeChecked()
+  await expect(numberField(page, 'percent')).toHaveValue('25')
+  await expect(numberField(page, 'max')).toHaveValue('10')
+
+  // Text left wrong in a greyed field does not stop Save: the stored value stays.
   await box(page, 'sample').check()
-  await expect(box(page, 'score')).toBeEnabled()
-  await expect(box(page, 'score')).toBeChecked()
+  await numberField(page, 'percent').fill('0')
+  await numberField(page, 'threshold').fill('2')
+  await button(page, 'Save').click()
+  await expect(dialog(page).getByRole('alert')).toBeVisible()
+  await box(page, 'sample').uncheck()
+  // The message goes with its field's greying.
+  await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+  await expect(numberField(page, 'percent')).toHaveAttribute('aria-invalid', 'false')
+  await save(page)
+  await showTab(page, 'Analysis')
+  await expect(numberField(page, 'percent')).toHaveValue('25')
+  await expect(numberField(page, 'threshold')).toHaveValue('0.15')
+
+  // A minimum typed above the stored maximum, beside a wrong one: both stored values stay.
+  await box(page, 'sample').check()
+  await numberField(page, 'min').fill('20')
+  await numberField(page, 'max').fill('')
+  await box(page, 'sample').uncheck()
+  await save(page)
+  await showTab(page, 'Analysis')
+  await expect(numberField(page, 'min')).toHaveValue('6')
+  await expect(numberField(page, 'max')).toHaveValue('10')
 })
 
 test('refuses a wrong value of the Analysis tab at its field', async ({ page }) => {
   await showTab(page, 'Analysis')
+  // The sample fields take no text without representative slices.
+  await box(page, 'sample').check()
   const whole = (key: Numbered) => `Enter a whole number from ${NUMBERS[key][2]} to ${NUMBERS[key][3]}.`
   const share = 'Enter a number from 0 to 1, with at most two decimals.'
   const refused = async (key: Numbered, message: string) => {

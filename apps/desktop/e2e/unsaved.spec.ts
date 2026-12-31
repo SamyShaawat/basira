@@ -358,7 +358,8 @@ for (const { name, run } of quits) {
 
     await run(app, page)
     const end = ended(app)
-    await discard(page)
+    // The application can be gone before the click returns; without the click it would not end.
+    await discard(page).catch(() => {})
     await end
   })
 }
@@ -376,7 +377,8 @@ for (const { name, second } of [
     await expect(question(page)).toContainText(text(1))
     const end = ended(app)
     if (second) app.process().kill('SIGTERM')
-    else await discard(page)
+    // Gone, perhaps, before the click returns.
+    else await discard(page).catch(() => {})
     await end
   })
 

@@ -4,12 +4,22 @@ import {
   type AnalysisRequest,
   depths,
   MAX_CONTEXT,
-  MAX_PICTURE,
+  picture,
   prompt,
 } from '../core/analysis'
 import { type ChatRequest, chatRules, MAX_QUESTION, MAX_TURNS } from '../core/chat'
 import { cloudName, localName, OLLAMA_ADDRESS } from '../core/local-models'
-import { limits, within } from '../core/settings'
+import { languages, limits, within } from '../core/settings'
+import {
+  contextSize,
+  MAX_MEASUREMENT_LINES,
+  MAX_NOTES,
+  MAX_OBSERVATION_TEXT,
+  MEASUREMENT_SENT,
+  SLIDE_LABEL,
+  type SummaryRequest,
+  summaryMessages,
+} from '../core/summary'
 import type { LocalAnswer, LocalCheck, LocalDownload, LocalList, LocalTest } from '../shared/ipc'
 import type { Fetch } from './key-test'
 import { json } from './models'
@@ -32,6 +42,8 @@ type Options = {
   /** Whether a model that can think should. */
   think?: boolean
   tokens: number
+  /** The room for the request and its answer, when Ollama's own may be too small. */
+  room?: number
   signal: AbortSignal
   /** The answer so far. */
   onText: (text: string) => void
@@ -41,14 +53,6 @@ const field = (value: unknown, name: string) =>
   (value as Record<string, unknown> | null | undefined)?.[name]
 /** Ollama names the server of a model it does not run here. Anything there counts. */
 const remote = (value: unknown) => !!(field(value, 'remote_host') || field(value, 'remote_model'))
-
-const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
-
-/** A PNG that is not too large. */
-const picture = (image: unknown): image is Uint8Array =>
-  image instanceof Uint8Array &&
-  image.length <= MAX_PICTURE &&
-  PNG.every((byte, i) => image[i] === byte)
 
 /** Whether the page asked for one picture, and nothing else, in the ways there are. */
 export function analysisRequest(value: unknown): value is AnalysisRequest {
@@ -92,6 +96,42 @@ export function chatRequest(value: unknown): value is ChatRequest {
     typeof depth === 'string' &&
     Object.hasOwn(depths, depth) &&
     within(tokens, limits.tokens)
+  )
+}
+
+/** Whether the page asked for one summary of notes and measurements, and nothing else. */
+export function summaryRequest(value: unknown): value is SummaryRequest {
+  if (typeof value !== 'object' || value === null) return false
+  const { model, observations, measurements, language, depth, tokens, context, ...rest } =
+    value as Record<string, unknown>
+  let total = 0
+  return (
+    !Object.keys(rest).length &&
+    localName(model) &&
+    Array.isArray(observations) &&
+    observations.length > 0 &&
+    observations.length <= MAX_NOTES &&
+    observations.every((note: unknown) => {
+      if (typeof note !== 'object' || note === null) return false
+      const { label, text, ...rest } = note as Record<string, unknown>
+      return (
+        !Object.keys(rest).length &&
+        typeof label === 'string' &&
+        SLIDE_LABEL.test(label) &&
+        typeof text === 'string' &&
+        (total += text.length) <= MAX_OBSERVATION_TEXT
+      )
+    }) &&
+    Array.isArray(measurements) &&
+    measurements.length <= MAX_MEASUREMENT_LINES &&
+    measurements.every((line) => typeof line === 'string' && MEASUREMENT_SENT.test(line)) &&
+    typeof language === 'string' &&
+    Object.hasOwn(languages, language) &&
+    typeof depth === 'string' &&
+    Object.hasOwn(depths, depth) &&
+    within(tokens, limits.tokens) &&
+    typeof context === 'string' &&
+    context.length <= MAX_CONTEXT
   )
 }
 
@@ -229,7 +269,7 @@ export function ollama(fetch: Fetch, listeners: Partial<Listeners> = {}) {
   async function chat(
     model: string,
     messages: Message[],
-    { think = false, tokens, signal, onText }: Options,
+    { think = false, tokens, room, signal, onText }: Options,
   ): Promise<LocalAnswer> {
     const { result, thinks, values } = await show(model, signal)
     if (signal.aborted) return { state: 'stopped' }
@@ -245,7 +285,7 @@ export function ollama(fetch: Fetch, listeners: Partial<Listeners> = {}) {
         stream: true,
         // Ollama refuses `think` for a model that cannot, or that does not take this value.
         ...(thinks && (!Array.isArray(values) || values.includes(think)) && { think }),
-        options: { num_predict: tokens },
+        options: { num_predict: tokens, ...(room && { num_ctx: room }) },
       })
       if (!response.ok)
         return { state: 'failed', reason: response.status === 404 ? 'missing' : 'error' }
@@ -274,8 +314,9 @@ export function ollama(fetch: Fetch, listeners: Partial<Listeners> = {}) {
     }
   }
 
-  /** The answer that is being written, for a test, an analysis or a chat; there is one at a time. */
-  type Kind = 'test' | 'analysis' | 'chat'
+  /** The answer that is being written, for a test, an analysis, a chat or a summary; there is one
+   * at a time. */
+  type Kind = 'test' | 'analysis' | 'chat' | 'summary'
   let talking: { kind: Kind; stop: AbortController } | undefined
 
   /** One answer, whose text is told a few times a second. */
@@ -283,7 +324,7 @@ export function ollama(fetch: Fetch, listeners: Partial<Listeners> = {}) {
     kind: Kind,
     model: string,
     messages: Message[],
-    options: { think?: boolean; tokens: number },
+    options: { think?: boolean; tokens: number; room?: number },
     tell: (text: string) => void,
   ): Promise<LocalAnswer> {
     if (talking) throw new Error('refused')
@@ -358,6 +399,17 @@ export function ollama(fetch: Fetch, listeners: Partial<Listeners> = {}) {
     },
 
     stopChat: (): void => stop('chat'),
+
+    /** The notes and measurements of the page, with the fixed words: no picture and no header. */
+    summarize(request: SummaryRequest): Promise<LocalAnswer> {
+      const messages = summaryMessages(request)
+      const { think, tokens: most } = depths[request.depth]
+      const tokens = Math.min(request.tokens, most)
+      const room = contextSize(messages, tokens)
+      return talk('summary', request.model, messages, { think, tokens, room }, () => {})
+    },
+
+    stopSummary: (): void => stop('summary'),
 
     async list(): Promise<LocalList> {
       const signal = AbortSignal.timeout(10_000)

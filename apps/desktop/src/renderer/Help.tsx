@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
 import { version } from '../../package.json'
+import { arrowed } from './arrowed'
 import { Dialog } from './Dialog'
 import './help.css'
 import { NOTICE } from './notice'
@@ -10,12 +11,12 @@ export type HelpPage = 'new' | 'about'
 const news = [
   'Open a folder, a DICOMDIR or dropped files, or the synthetic sample studies, and open a recent one again.',
   'See the series of a study, each with a small picture, and move through the images with the wheel, keys or slider, or play them as a movie.',
-  'Change contrast by dragging or with CT presets, move, zoom and fit the image, and read the value of the pixel under the pointer.',
-  'Measure distances, angles and oval regions, undo and redo, and be asked before measurements, observations or chat questions are lost.',
-  'Set up an AI model on this PC with Ollama: download it, choose it and test it.',
-  'Let that model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Its observations are unverified.',
+  'Change contrast by dragging or with CT presets, move, zoom and fit the image, read the value of the pixel under the pointer, and drag the bars beside the image to set the panel widths.',
+  'Measure distances, angles and oval regions, undo and redo, and be asked before measurements, observations, chat questions or a summary are lost.',
+  'Download, choose and test an AI model on this PC with Ollama, or store and test a cloud provider API key. Nothing of a study is sent to a provider.',
+  'Let that model describe one image, a quick sample, a series or a study, with study context if you like, and stop it at any time. Basira can offer an analysis when a study opens. Its observations are unverified.',
   'Ask that model questions about the open study; the image on the screen goes along only when you tick its box. Its answers are unverified.',
-  'Store the API key of a cloud provider and test it. Nothing of a study is sent to a provider.',
+  'Combine the observations and your measurements into a summary with that model, edit it and export it as PDF, Word, HTML or text.',
   'Light and dark themes, settings that are kept, and a list of keyboard shortcuts.',
   'Take a guided tour of the main screen with the Tour button or F1, or from the welcome window at the start. It changes nothing in your study.',
 ]
@@ -40,7 +41,7 @@ const pages: [title: string, ...paragraphs: string[]][] = [
     'Your images stay on this PC. Basira sends no study data over the internet.',
     'Only an AI model running on this PC, through Ollama, is ever given anything of a study. A cloud AI provider gets none.',
     'A cloud provider API key is only tested: with a stored key, Basira asks that provider to check the key and for its list of models. These requests hold the key and nothing of a study.',
-    'Settings are kept on this PC. API keys are encrypted by the operating system; where it cannot do that, they are kept only until Basira closes. Measurements, observations, study context, chat questions and answers and the list of recent studies are gone when Basira closes.',
+    'Settings are kept on this PC. API keys are encrypted by the operating system; where it cannot do that, they are kept only until Basira closes. Measurements, observations, study context, chat questions and answers, summaries and the list of recent studies are gone when Basira closes; an export is a file that you save.',
     'Basira has no telemetry: it reports nothing about you or your use of it.',
   ],
   [
@@ -63,10 +64,9 @@ export function Help({ page, onClose }: { page: HelpPage; onClose: () => void })
   const [tab, setTab] = useState(0)
 
   function onTabKey(event: KeyboardEvent<HTMLElement>) {
-    const to = { ArrowLeft: tab - 1, ArrowRight: tab + 1, Home: 0, End: -1 }[event.key]
-    if (to === undefined) return
+    const next = arrowed(event.key, tab, pages.length)
+    if (next === undefined) return
     event.preventDefault()
-    const next = (to + pages.length) % pages.length
     setTab(next)
     document.getElementById(`about-tab-${next}`)!.focus()
   }

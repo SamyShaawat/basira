@@ -1,0 +1,158 @@
+/* The Summary tab, and the Summary window: 800 by 640 as recorded, less in a small window. */
+.summary-tab h2 {
+  margin-bottom: 10px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.summary-tab .create-summary {
+  width: 100%;
+  min-height: 45px;
+  margin-top: 8px;
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 500;
+  text-align: center;
+}
+
+.summary-tab .create-summary[aria-disabled='true'] {
+  border-color: var(--line);
+  background: var(--pill);
+  color: var(--off);
+}
+
+.summary-tab .note {
+  margin-top: 8px;
+}
+
+dialog:has(> .summary-window) {
+  width: min(800px, calc(100vw - 40px));
+  max-width: none;
+  height: min(660px, calc(100vh - 40px));
+}
+
+/* Only while open, so that a closed dialog stays hidden. */
+dialog[open]:has(> .summary-window) {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog:has(> .summary-window) > :not(.summary-window) {
+  flex: none;
+}
+
+.summary-window {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 12px 0;
+  gap: 8px;
+}
+
+.summary-window > * {
+  flex: none;
+}
+
+.summary-window > [role='tabpanel'] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 160px;
+  gap: 8px;
+}
+
+.summary-window .amber {
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.split {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.split textarea,
+.split .preview,
+.notes {
+  flex-basis: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.split textarea {
+  resize: none;
+}
+
+.split [role='separator'] {
+  flex: none;
+  height: 6px;
+  margin: 1px 0;
+  border-radius: 3px;
+  background: var(--line);
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.split .preview p {
+  min-height: 20px;
+}
+
+.split .preview h3 {
+  font-size: 17px;
+  line-height: 28px;
+}
+
+.notes {
+  flex-grow: 1;
+}
+
+.summary-window .sent {
+  margin: 0;
+}
+
+.export {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.export select {
+  width: 124px;
+  height: 35px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.export .button[aria-disabled='true'] {
+  color: var(--off);
+}
+
+.exported {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}

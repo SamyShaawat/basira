@@ -105,7 +105,7 @@ function Row({
 
 export function SeriesPanel({ studies, selected, onSelect, window }: Props) {
   return (
-    <aside className="series" aria-label="Series">
+    <aside id="series-list" className="series" aria-label="Series">
       <h2>Series</h2>
       <p>Pick a series to view it.</p>
       <div className="tree" onKeyDown={onKeyDown}>

@@ -3,12 +3,12 @@ import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { choose, drop, lowContrast, prepared, status, write } from './app'
 import { ask, box, bubbles, field, last, send, study, tab } from './chatting'
-import { area, discard, labels, open, rows, slices, tool } from './drawing'
+import { ai, area, discard, labels, list, open, rows, slices, tool, widths } from './drawing'
 import { chat, end, expect, finish, said, test } from './ollama'
 
 const ENDED = 'Tour finished. Replay it any time from Help or with F1.'
 const INTRO =
-  'Nothing of a study is sent to an AI model unless you start an analysis or send a question in Chat.'
+  'Nothing of a study is sent to an AI model unless you start an analysis, send a question in Chat or create a summary.'
 
 const tour = (page: Page) => page.getByRole('dialog', { name: 'Interactive tour' })
 const card = (page: Page) => page.locator('.tour-card')
@@ -47,7 +47,7 @@ const STEPS: [string, ((page: Page) => Locator) | undefined, RegExp][] = [
   [
     'Review, ask and summarize',
     (page) => page.getByRole('tablist', { name: 'AI' }),
-    /Chat asks a model on this PC, which sees the image on screen only if you include it; its answers are unverified\. Summary is not ready yet\./,
+    /Chat asks a model on this PC, which sees the image on screen only if you include it; its answers are unverified\. Summary combines the observations and your measurements with a model on this PC; you can edit and export it\./,
   ],
   ['Replay this tour any time', (page) => top(page, 'Tour'), /Press F1 or choose Help > Interactive tour/],
 ]
@@ -524,6 +524,35 @@ test('leaves the chat as it was, sends nothing, and an answer arrives under it',
   finish(fake, said('Yes.'), end())
   await expect(last(page)).toContainText('Yes.')
   await expect(status(page)).toHaveText('Ready')
+})
+
+test('rings the panels at the widths the bars gave them, and leaves widths and focus', async ({
+  app,
+  page,
+}) => {
+  await resize(app, page, 1440, 900)
+  await page.getByRole('button', { name: 'Open the sample study' }).click()
+  await prepared(page)
+  for (const [bar, key] of [
+    [list(page), 'ArrowRight'],
+    [ai(page), 'ArrowLeft'],
+  ] as const) {
+    await bar.focus()
+    for (let press = 0; press < 8; press++) await page.keyboard.press(key)
+  }
+  // 8 presses of 16px on the default 255 and 340px.
+  await expect.poll(() => widths(page)).toEqual([383, 1440 - 13 - 383 - 468, 468])
+
+  await page.keyboard.press('F1')
+  for (let step = 0; step < 7; step++) {
+    await expect(count(page)).toHaveText(`STEP ${step + 1} OF 9`)
+    await placed(page, step)
+    await page.keyboard.press('ArrowRight')
+  }
+  await page.keyboard.press('Escape')
+  await expect(tour(page)).toHaveCount(0)
+  await expect(ai(page)).toBeFocused()
+  await expect.poll(() => widths(page)).toEqual([383, 1440 - 13 - 383 - 468, 468])
 })
 
 test('never moves the window, also where the first card of the panel is taller', async ({

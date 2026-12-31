@@ -6,13 +6,16 @@ import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { about, AnalyzePanel, cloudRefusal, type Tab } from './AnalyzePanel'
 import {
+  AnalyzeQuestion,
   Message,
   ProviderConfiguration,
   Progress,
+  ReplaceSummary,
   StudyContext,
   Unsaved,
   type Notice,
 } from './Dialog'
+import { Divider, type Widths } from './Divider'
 import { Help, type HelpPage } from './Help'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
@@ -20,6 +23,7 @@ import { NOTICE } from './notice'
 import { cloudModels } from './Providers'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
+import { SummaryWindow } from './SummaryWindow'
 import { SeriesPanel } from './SeriesPanel'
 import { Settings } from './Settings'
 import { keep, settings } from './stored'
@@ -28,6 +32,7 @@ import { useTheme } from './theme'
 import { Tour, TOUR_ENDED } from './Tour'
 import { burned, targets, useAnalysis } from './useAnalysis'
 import { useChat } from './useChat'
+import { useSummary } from './useSummary'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
 import type { Voi } from './viewport'
 import { Welcome } from './Welcome'
@@ -68,6 +73,8 @@ export function App() {
   const [welcome, setWelcome] = useState(() => !saved.toured && !reloaded())
   // Kept while a study is open, also on the start page.
   const [tool, setTool] = useState<Tool>('Select')
+  // Of the side panels, for this session.
+  const [widths, setWidths] = useState<Widths>({})
   // In memory only, and gone with their study.
   const [measurements, setMeasurements] = useState<Measurements>({})
   const [recents, setRecents] = useState<RecentEntry[]>([])
@@ -76,6 +83,7 @@ export function App() {
   const { run } = analysis
   const running = run?.state === 'running'
   const chat = useChat()
+  const writer = useSummary()
   // What to analyze and the notes for it are not stored, and go with their study.
   const [scope, setScope] = useState<Scope>('sample')
   const [context, setContext] = useState('')
@@ -88,6 +96,8 @@ export function App() {
   // A study was just opened: the image area takes the focus, once no dialog is in the way.
   // State, not a ref: a late effect of the progress dialog's render must not see it.
   const [toImage, setToImage] = useState(false)
+  // "Auto-analyze on open": the question about the study that was just opened is still to come.
+  const [offer, setOffer] = useState(false)
   const [touring, setTouring] = useState(false)
   /** What the tour puts back at its end. */
   const beforeTour = useRef<{
@@ -138,7 +148,8 @@ export function App() {
   const measured = Object.values(measurements).reduce((sum, history) => sum + history.now.length, 0)
   const observed = run?.observations.length ?? 0
   const questions = chat.exchanges.length
-  const unsaved = measured > 0 || observed > 0 || running || questions > 0
+  const summary = !!writer.summary && !writer.summary.exported
+  const unsaved = measured > 0 || observed > 0 || running || questions > 0 || summary
   /** What waits for the answer to the question about them. */
   const [asked, setAsked] = useState<() => void>()
   // A read that was running has replaced the study: nothing is left to ask about.
@@ -213,6 +224,9 @@ export function App() {
       setSelected(result.sample ? longest.id : first!.id)
       setOnStart(false)
       setToImage(true)
+      // Only for a model on this PC (ADR 0019). The study that the tour opens for itself
+      // brings no question, and ends one that is still to come: the user asked for a tour.
+      setOffer(!then && saved.auto && saved.provider === 'ollama')
       then?.()
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
@@ -272,6 +286,8 @@ export function App() {
   function resetAnalysis() {
     analysis.reset()
     chat.reset()
+    writer.reset()
+    setReplacing(false)
     setScope('sample')
     setContext('')
     setShowContext(false)
@@ -282,10 +298,58 @@ export function App() {
   useEffect(() => {
     analysis.seen()
     chat.seen()
+    writer.seen()
   }, [selected])
 
   /** From the viewer, one run at a time. */
-  const canAnalyze = !!series && !onStart && !running && !chat.running
+  const canAnalyze = !!series && !onStart && !running && !chat.running && !writer.running
+
+  /** Why the notes of an analysis cannot go to a model now (ADR 0019 for the provider). */
+  const noSummary = !observed
+    ? 'Analyze at least one image first.'
+    : cloud
+      ? `Nothing will be sent to ${chosen!.provider.name}. To create a summary, choose Ollama.`
+      : running
+        ? 'An analysis is running. Create summary works when it ends.'
+        : chat.running
+          ? 'An answer is being written in Chat. Create summary works when it ends.'
+          : undefined
+  const canSummarize = !!series && !onStart && !noSummary && !writer.running
+
+  /** The question before changes to a summary are replaced is open. */
+  const [replacing, setReplacing] = useState(false)
+
+  function createSummary() {
+    setTab('Summary')
+    const { summary: kept } = writer
+    if (kept?.edited && !kept.exported) return setReplacing(true)
+    writeSummary()
+  }
+
+  function writeSummary() {
+    setReplacing(false)
+    chat.seen()
+    void writer.create({
+      observations: run!.observations,
+      series: studies.flatMap((one) => one.series),
+      measurements,
+      settings: saved,
+      context,
+    })
+  }
+
+  /** "Use content-aware scoring" counts for the quick sample of representative slices only. */
+  const skips = (chosen: Scope) => chosen === 'sample' && saved.sample && saved.score
+
+  const count = series ? targets(scope, study!, series, 0, saved).length : 0
+  // Asked when the image area has its focus and no other dialog is open.
+  const offered =
+    offer &&
+    canAnalyze &&
+    !toImage &&
+    !touring &&
+    !refusal &&
+    !(notice || showKeys || help || showLocal || refused || showSettings)
 
   /** True if a run started: with a cloud provider nothing is sent, and a dialog says why. */
   function analyze(chosen: Scope) {
@@ -302,8 +366,10 @@ export function App() {
     )
     setTab('Observations')
     chat.seen()
-    const { local: model, depth, tokens } = saved
-    void analysis.start({ images, model, depth, tokens, context })
+    writer.seen()
+    const { local: model, depth, tokens, delay } = saved
+    const threshold = skips(chosen) ? saved.threshold : undefined
+    void analysis.start({ images, model, depth, tokens, context, delay, threshold })
     return true
   }
 
@@ -314,6 +380,7 @@ export function App() {
     const { index, voi } = screen.current
     const { local: model, depth, tokens } = saved
     const image = chat.picture ? { instance: series.instances[index]!, voi } : undefined
+    writer.seen()
     void chat.send({ question: chat.draft.trim(), model, depth, tokens, image })
   }
 
@@ -413,7 +480,11 @@ export function App() {
         label: 'Add study context...',
         run: series && !onStart ? () => setShowContext(true) : undefined,
       },
-      { label: 'Create summary', keys: 'Ctrl+Shift+S' },
+      {
+        label: 'Create summary',
+        keys: 'Ctrl+Shift+S',
+        run: canSummarize ? createSummary : undefined,
+      },
     ],
     Help: [
       { label: 'Interactive tour', keys: 'F1', run: startTour },
@@ -478,17 +549,19 @@ export function App() {
       ? reading === 'samples'
         ? 'Preparing the sample studies'
         : `Reading files: ${reading}`
-      : chat.running
-        ? 'AI responding...'
-        : chat.told
+      : writer.running
+        ? 'Generating summary...'
+        : writer.told || (chat.told && !chat.running)
           ? 'Ready'
-          : series
-            ? run?.told
-              ? running
-                ? `${observed} of ${run.total} images processed`
-                : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
-              : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
-            : 'Ready'
+          : chat.running
+            ? 'AI responding...'
+            : series
+              ? run?.told
+                ? running
+                  ? `${observed} of ${run.total} images processed`
+                  : `Analysis ${{ done: 'finished', cancelled: 'cancelled', failed: 'failed' }[run.state as 'done']}`
+                : `Loaded ${images} ${images === 1 ? 'image' : 'images'}`
+              : 'Ready'
   // Gone for good with the next status.
   if (toured !== undefined && toured !== status) setToured(undefined)
 
@@ -573,6 +646,11 @@ export function App() {
             onSelect={setSelected}
             window={`${saved.width}/${saved.center}`}
           />
+          <Divider
+            side="series"
+            width={widths.series}
+            onWidth={(series) => setWidths((all) => ({ ...all, series }))}
+          />
           <Viewer
             series={series}
             settings={saved}
@@ -586,6 +664,11 @@ export function App() {
               screen.current = { index, voi }
             }}
           />
+          <Divider
+            side="analyze"
+            width={widths.analyze}
+            onWidth={(analyze) => setWidths((all) => ({ ...all, analyze }))}
+          />
           <AnalyzePanel
             settings={saved}
             onChoice={choose}
@@ -598,7 +681,8 @@ export function App() {
             onTab={setTab}
             scope={scope}
             onScope={setScope}
-            count={targets(scope, study!, series, 0, saved).length}
+            count={count}
+            upTo={skips(scope)}
             burned={burned(scope, study!, series)}
             noted={!!context}
             onContext={() => setShowContext(true)}
@@ -613,6 +697,18 @@ export function App() {
             run={run}
             onPick={pick}
             chat={{ chat, burned: !!series.burned, onSend: sendQuestion }}
+            summary={{
+              hint: noSummary,
+              running: writer.running,
+              exists: !!writer.summary,
+              error: writer.error,
+              onCreate: createSummary,
+              onOpen: writer.open,
+            }}
+            onStopSummary={() => {
+              writer.stop()
+              document.getElementById(`ai-tab-${tab}`)!.focus()
+            }}
           />
         </div>
       ) : (
@@ -688,12 +784,37 @@ export function App() {
           onClose={() => setShowContext(false)}
         />
       )}
+      {writer.shown && writer.summary && (
+        <SummaryWindow
+          summary={writer.summary}
+          onEdit={writer.edit}
+          onSaved={writer.saved}
+          onClose={writer.close}
+        />
+      )}
+      {/* One question at a time: the one about leaving goes first. */}
+      {replacing && !asked && (
+        <ReplaceSummary onCancel={() => setReplacing(false)} onReplace={writeSummary} />
+      )}
+      {offered && (
+        <AnalyzeQuestion
+          images={`${skips(scope) ? 'Up to ' : ''}${count} ${count === 1 ? 'image' : 'images'}`}
+          model={modelLabel}
+          burned={burned(scope, study!, series!)}
+          onClose={() => setOffer(false)}
+          onStart={() => {
+            setOffer(false)
+            analyze(scope)
+          }}
+        />
+      )}
       {asked && (
         <Unsaved
           measurements={measured}
           observations={observed}
           running={running}
           questions={questions}
+          summary={summary}
           onCancel={() => setAsked(undefined)}
           onDiscard={() => {
             setAsked(undefined)

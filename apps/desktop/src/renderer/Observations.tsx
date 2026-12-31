@@ -23,8 +23,9 @@ export function AnalysisProgress({ run, onStop }: { run: Run; onStop: () => void
         Stop
       </button>
       <p className="detail-line">
-        {run.written ? `Writing (${run.written} characters)` : 'Waiting for the model...'} ·{' '}
-        {seconds} s
+        {run.waiting
+          ? 'Waiting before the next image...'
+          : `${run.written ? `Writing (${run.written} characters)` : 'Waiting for the model...'} · ${seconds} s`}
       </p>
       <progress aria-label="Images processed" max={run.total} value={done} />
     </div>

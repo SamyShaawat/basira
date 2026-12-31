@@ -2,9 +2,9 @@
 // what is shown, and how a run ends.
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { join } from 'node:path'
-import { dicom, type Fields } from '../test/dicom'
-import { appDir, choose, expect, lowContrast, openFolder, prepared, write } from './app'
-import { type Fake, requests, test } from './ollama'
+import { dicom, dicomdir, type Fields } from '../test/dicom'
+import { appDir, choose, drop, expect, lowContrast, openFolder, prepared, write, resize } from './app'
+import { type Fake, requests, test, bodies, chat, end, finish, said } from './ollama'
 
 // Written out, so that a changed word fails here.
 const RULES =
@@ -128,18 +128,7 @@ async function open(
   await provider(page).selectOption('ollama')
 }
 
-const said = (content: string) => ({ message: { role: 'assistant', content }, done: false })
-const end = (reason = 'stop') => ({ message: { content: '' }, done: true, done_reason: reason })
 
-/** Waits for the chat with this number, the first being 1. */
-const chat = async (fake: Fake, number: number) => {
-  await expect.poll(() => fake.chats.length, { timeout: 20_000 }).toBe(number)
-}
-/** Answers the newest chat and ends it. */
-function finish(fake: Fake, ...lines: object[]) {
-  for (const line of lines) fake.say(line)
-  fake.chats.at(-1)!.end()
-}
 /** Answers the chats from `from` to `to`, each with its number. */
 async function reply(fake: Fake, to: number, from = 1) {
   for (let i = from; i <= to; i++) {
@@ -148,13 +137,6 @@ async function reply(fake: Fake, to: number, from = 1) {
   }
 }
 
-type Body = {
-  model: string
-  messages: { role: string; content: string; images?: string[] }[]
-  options: { num_predict: number }
-  think?: boolean
-}
-const bodies = (fake: Fake) => requests(fake, '/api/chat').map(({ body }) => JSON.parse(body) as Body)
 
 type Picture = { width: number; height: number; grey: number[] }
 /** The pictures that were sent, decoded: the red of each pixel, row after row. */
@@ -182,18 +164,6 @@ const greys = async (app: ElectronApplication, fake: Fake) =>
 function near(found: number[], wanted: number[]) {
   expect(found).toHaveLength(wanted.length)
   found.forEach((value, i) => expect(Math.abs(value - wanted[i]!), `${found}`).toBeLessThanOrEqual(2))
-}
-
-async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
 }
 
 type Held = { held: (() => void)[]; read: number; made: number }
@@ -495,7 +465,11 @@ test('bounds the picture and the answer by the depth, with square pixels and no 
     await reply(fake, 2)
     await expect(status(page)).toHaveText('Analysis finished')
     return {
-      sizes: (await pictures(app, fake)).map(({ width, height }) => `${width}x${height}`),
+      // From the PNG header: the pixels of pictures this large take most of the test to read.
+      sizes: bodies(fake).map((body) => {
+        const png = Buffer.from(body.messages[1]!.images![0]!, 'base64')
+        return `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`
+      }),
       asked: bodies(fake).map(({ options, think }) => [options.num_predict, think]),
     }
   }
@@ -1039,24 +1013,23 @@ test('shows the observations as recorded, and the image of the one chosen', asyn
   await expect(imageNumber(page)).toHaveText('Image 1 of 3')
   expect(await page.evaluate(() => 'pwned' in window)).toBe(false)
 
-  // The tabs by the keyboard: the greyed one is not reached, and no image moves.
+  // The tabs by the keyboard, around at the ends: no image moves.
   await page.keyboard.press('ArrowDown')
   await tab(page, /Observations/).focus()
   for (const [key, name] of [
     ['ArrowRight', 'Chat'],
+    ['ArrowRight', 'Summary'],
     ['ArrowRight', 'Analyze'],
+    ['ArrowLeft', 'Summary'],
     ['ArrowLeft', 'Chat'],
     ['ArrowLeft', 'Observations (5)'],
     ['Home', 'Analyze'],
-    ['End', 'Chat'],
+    ['End', 'Summary'],
   ] as const) {
     await page.keyboard.press(key)
     await expect(tab(page, name)).toBeFocused()
     await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
   }
-  await expect(tab(page, 'Summary')).toHaveAttribute('aria-disabled', 'true')
-  await tab(page, 'Summary').click({ force: true })
-  await expect(tab(page, 'Summary')).toHaveAttribute('aria-selected', 'false')
   await expect(imageNumber(page)).toHaveText('Image 2 of 3')
 })
 
@@ -1434,3 +1407,477 @@ test('fits and stays readable at both sizes and themes, also zoomed', async ({
     }
   }
 })
+
+/** Stores settings as Save does, and loads the page with them. */
+async function set(app: ElectronApplication, page: Page, change: object) {
+  await page.evaluate((change) => {
+    const now = JSON.parse(localStorage.getItem('settings') ?? '{}') as object
+    localStorage.setItem('settings', JSON.stringify({ ...now, ...change }))
+  }, change)
+  await reload(app, page)
+}
+
+/** Every image of up to 32, with content scoring. */
+const SCORING = { provider: 'ollama', sample: true, percent: 100, min: 1, max: 32, score: true }
+const waiting = (page: Page) => progress(page).getByText('Waiting before the next image...')
+const EMPTY =
+  'Every image of the sample looks empty. Lower the content score threshold in Settings.'
+/** Black, but for so many of its hundred lines. */
+const part = (lines: number, more: Fields) =>
+  dicom({
+    rows: 100,
+    columns: 100,
+    values: Array.from({ length: 100 * 100 }, (_, i) => (i < lines * 100 ? 200 : 0)),
+    center: [128],
+    width: [256],
+    annotation: 'NO',
+    ...more,
+  })
+/** One series of pictures with so many bright lines each. */
+const lined = (...lines: number[]) =>
+  Object.fromEntries(
+    lines.map((bright, i) => [`p${i}`, part(bright, { instanceNumber: i + 1 })]),
+  )
+
+test('pauses between two images, not before the first and not after the last', async ({
+  page,
+  app,
+  data,
+  fake,
+}) => {
+  await set(app, page, { provider: 'ollama', delay: 3000 })
+  await open(app, page, data, slices(3))
+  await what(page).selectOption('series')
+  await start(page).click()
+  await chat(fake, 1)
+  await expect(waiting(page)).toHaveCount(0)
+  // The run holds the delay from its start.
+  await page.keyboard.press('Control+Comma')
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings.getByRole('checkbox', { name: 'Show advanced settings' }).check()
+  await settings.getByRole('tab', { name: 'Analysis' }).click()
+  await settings.getByLabel('Delay between slides (ms):').fill('0')
+  await settings.getByRole('button', { name: 'Save' }).click()
+  for (const number of [2, 3]) {
+    const before = Date.now()
+    finish(fake, said('Answer.'), end())
+    await expect(waiting(page)).toBeVisible()
+    await expect(progress(page)).not.toContainText('Waiting for the model')
+    expect(fake.chats).toHaveLength(number - 1)
+    await chat(fake, number)
+    expect(Date.now() - before).toBeGreaterThanOrEqual(2900)
+    await expect(waiting(page)).toHaveCount(0)
+    await expect(progress(page)).toContainText('Waiting for the model... · 0 s')
+  }
+  finish(fake, said('Answer.'), end())
+  await expect(status(page)).toHaveText('Analysis finished', { timeout: 2000 })
+})
+
+test('ends a pause at Stop, and makes none after a failure', async ({ app, page, data, fake }) => {
+  await set(app, page, { provider: 'ollama', delay: 3000 })
+  await open(app, page, data, slices(3))
+  await what(page).selectOption('series')
+  await start(page).click()
+  await reply(fake, 1)
+  await expect(waiting(page)).toBeVisible()
+  await stop(page).click()
+  await expect(progress(page)).toHaveCount(0)
+  await expect(status(page)).toHaveText('Analysis cancelled')
+  await expect(cards(page)).toHaveCount(1)
+  // Past the end of that pause: nothing more of the stopped run is sent.
+  await page.waitForTimeout(3500)
+  expect(fake.chats).toHaveLength(1)
+
+  // A new run starts without one, and a failure is shown at once.
+  await tab(page, 'Analyze').click()
+  fake.chats.length = 0
+  await start(page).click()
+  await chat(fake, 1)
+  finish(fake, { error: 'x' })
+  await expect(failure(page)).toBeVisible({ timeout: 2000 })
+})
+
+test('makes no pause with a delay of 0', async ({ app, page, data, fake }) => {
+  await set(app, page, { provider: 'ollama', delay: 0 })
+  await open(app, page, data, slices(3))
+  await page.evaluate(() =>
+    new MutationObserver(() => {
+      if (document.body.textContent!.includes('before the next image')) document.title = 'paused'
+    }).observe(document.body, { subtree: true, childList: true, characterData: true }),
+  )
+  await start(page).click()
+  await reply(fake, 3)
+  await expect(status(page)).toHaveText('Analysis finished')
+  expect(await page.title()).not.toBe('paused')
+})
+
+test('skips the images of a quick sample that look empty', async ({ app, page, data, fake }) => {
+  // With 0.15: 14 lines are too few, 15 are enough. The first, middle and last are empty.
+  await set(app, page, { ...SCORING, delay: 3000 })
+  await open(app, page, data, lined(0, 100, 14, 15, 0, 100, 100, 0))
+  await expect(sent(page)).toHaveText('Up to 8 images will be sent to Ollama on this PC.')
+  await start(page).click()
+  // No pause before the first that is sent.
+  const before = Date.now()
+  await chat(fake, 1)
+  expect(Date.now() - before).toBeLessThan(2500)
+  await expect(progress(page)).toContainText('0 of 7 images processed')
+  await reply(fake, 4)
+  // Nor after the last that is sent, with an empty one behind it.
+  await expect(status(page)).toHaveText('Analysis finished', { timeout: 2000 })
+  await expect(cards(page).locator('strong')).toHaveText([2, 4, 6, 7].map((n) => `Slide ${n}`))
+  expect(fake.chats).toHaveLength(4)
+
+  // Every one empty: the run fails and says what to do.
+  await set(app, page, { threshold: 1 })
+  // In a folder of its own: the files above are more.
+  await open(app, page, join(data, 'blank'), lined(0, 0))
+  fake.chats.length = 0
+  await start(page).click()
+  await expect(failure(page)).toHaveText(EMPTY)
+  await expect(status(page)).toHaveText('Analysis failed')
+  await expect(progress(page)).toHaveCount(0)
+  await expect(cards(page)).toHaveCount(0)
+  expect(fake.chats).toHaveLength(0)
+})
+
+test('scores only a quick sample of representative slices', async ({ app, page, data, fake }) => {
+  const all = async (change: object, choice: string) => {
+    await set(app, page, { ...SCORING, delay: 0, ...change })
+    await open(app, page, data, lined(0, 0, 0))
+    await what(page).selectOption(choice)
+    await expect(sent(page)).toHaveText('3 images will be sent to Ollama on this PC.')
+    fake.chats.length = 0
+    await start(page).click()
+    await reply(fake, 3)
+    await expect(status(page)).toHaveText('Analysis finished')
+  }
+  await all({ sample: false }, 'sample')
+  await all({ score: false }, 'sample')
+  await all({}, 'series')
+})
+
+test('scores the picture in the window that is sent', async ({ app, page, data, fake }) => {
+  await set(app, page, { ...SCORING, delay: 0 })
+  await open(app, page, data, lined(0, 0))
+  await start(page).click()
+  await expect(failure(page)).toHaveText(EMPTY)
+  // In the lung window black is a light grey.
+  await page.keyboard.press('2')
+  await expect(page.getByRole('main').locator('.window')).toHaveText('W 1500 · L -600')
+  await tab(page, 'Analyze').click()
+  await start(page).click()
+  await reply(fake, 2)
+  await expect(status(page)).toHaveText('Analysis finished')
+})
+
+const offer = (page: Page) => page.getByRole('dialog', { name: 'Analyze this study?' })
+const notNow = (page: Page) => offer(page).getByRole('button', { name: 'Not now' })
+const AUTO = { provider: 'ollama', auto: true, delay: 0 }
+const openSample = (page: Page) =>
+  page.getByRole('button', { name: 'Open the sample study' }).click()
+const words = (images: string) =>
+  `${images} of this series will be sent to Qwen 3.5 2B on this PC.`
+
+test('asks after an open, and sends nothing before the yes', async ({ app, page, fake }) => {
+  await set(app, page, AUTO)
+  for (const [theme, width, height, zoom] of [
+    ['light', 1440, 900, 1],
+    ['dark', 1024, 700, 1.5],
+  ] as const) {
+    await page.evaluate((theme) => (document.documentElement.dataset['theme'] = theme), theme)
+    await resize(app, page, width, height, zoom)
+    await openSample(page)
+    await expect(offer(page).locator('p')).toHaveText([words('6 images')], { timeout: 20_000 })
+    await expect(offer(page).locator('.dialog-actions button')).toHaveText([
+      'Not now',
+      'Start analysis',
+    ])
+    await expect(notNow(page)).toBeFocused()
+    expect(await page.evaluate(lowContrast)).toEqual([])
+    for (const button of await offer(page).getByRole('button').all())
+      await expect(button).toBeInViewport({ ratio: 1 })
+    await page.keyboard.press('Control+Enter')
+    await page.keyboard.press('Escape')
+    await expect(offer(page)).toHaveCount(0)
+    await expect(page.locator('.image')).toBeFocused()
+    await page.keyboard.press('Control+w')
+  }
+  for (const name of ['Not now', 'Close dialog']) {
+    await openSample(page)
+    await offer(page).getByRole('button', { name }).click({ timeout: 20_000 })
+    await expect(offer(page)).toHaveCount(0)
+    await expect(page.locator('.image')).toBeFocused()
+    // Not asked again for the same study.
+    await page.getByRole('menuitem', { name: 'View' }).click()
+    await item(page, 'Start page').click()
+    await page.getByRole('button', { name: /Return/ }).click()
+    await expect(page.locator('.image')).toBeFocused()
+    await expect(offer(page)).toHaveCount(0)
+    await page.keyboard.press('Control+w')
+  }
+  await page.waitForTimeout(500)
+  expect(fake.seen).toEqual([])
+
+  await openSample(page)
+  await offer(page).getByRole('button', { name: 'Start analysis' }).click({ timeout: 20_000 })
+  await expect(offer(page)).toHaveCount(0)
+  await expect(tab(page, 'Observations')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('.image')).toBeFocused()
+  await reply(fake, 6)
+  await expect(status(page)).toHaveText('Analysis finished')
+  await expect(offer(page)).toHaveCount(0)
+})
+
+test('asks after every way of opening, with the count and the note of the study', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  await set(app, page, AUTO)
+  const dismiss = async (lines: string[]) => {
+    await expect(offer(page).locator('p')).toHaveText(lines)
+    await notNow(page).click()
+    await expect(offer(page)).toHaveCount(0)
+  }
+  // A folder of one image whose file does not say that no text is drawn into it.
+  await write(join(data, 'one'), { a: flat(100, { annotation: undefined }) })
+  await openFolder(app, page, join(data, 'one'))
+  await dismiss([words('1 image'), BURNED])
+  await write(join(data, 'two'), slices(2))
+  await drop(page, [join(data, 'two', 's1-0'), join(data, 'two', 's1-1')])
+  await dismiss([words('2 images')])
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Open recent' }).click()
+  await page.getByRole('menu', { name: 'Open recent' }).getByRole('menuitem').first().click()
+  await dismiss([words('1 image'), BURNED])
+  await write(join(data, 'disc'), {
+    DICOMDIR: dicomdir([{ type: 'PATIENT' }, 'IM1']),
+    IM1: flat(100),
+  })
+  await choose(app, join(data, 'disc', 'DICOMDIR'))
+  await page.keyboard.press('Control+Shift+O')
+  await dismiss([words('1 image')])
+
+  // With content scoring the count is the most that can go.
+  await page.keyboard.press('Control+w')
+  await set(app, page, SCORING)
+  await openFolder(app, page, join(data, 'two'))
+  await dismiss([`Up to ${words('2 images')}`])
+  expect(fake.seen).toEqual([])
+})
+
+test('does not ask after a failed or cancelled open, or for a cloud provider', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  await set(app, page, { ...AUTO, provider: 'openai' })
+  await openSample(page)
+  await prepared(page)
+  await expect(page.locator('.image')).toBeFocused()
+  await expect(offer(page)).toHaveCount(0)
+  // Choosing Ollama afterwards asks nothing either.
+  await provider(page).selectOption('ollama')
+  await expect(offer(page)).toHaveCount(0)
+
+  await write(join(data, 'empty'), { 'note.txt': 'x' })
+  await openFolder(app, page, join(data, 'empty'))
+  const none = page.getByRole('dialog', { name: 'No DICOM Files' })
+  await none.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(offer(page)).toHaveCount(0)
+  await openFolder(app, page, null)
+  await page.waitForTimeout(500)
+  await expect(offer(page)).toHaveCount(0)
+  expect(fake.seen).toEqual([])
+})
+
+test('asks after the other dialog is closed', async ({ app, page, data, fake }) => {
+  await set(app, page, AUTO)
+  await write(join(data, 'skipped'), { a: flat(100), 'note.txt': 'x' })
+  await openFolder(app, page, join(data, 'skipped'))
+  const skipped = page.getByRole('dialog', { name: 'Skipped files' })
+  await expect(skipped).toBeVisible()
+  await expect(offer(page)).toHaveCount(0)
+  await skipped.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(offer(page)).toBeVisible()
+
+  // A notice that comes while it is asked: the question makes way, and comes back.
+  await write(join(data, 'empty'), { 'note.txt': 'x' })
+  await drop(page, [join(data, 'empty')])
+  const none = page.getByRole('dialog', { name: 'No DICOM Files' })
+  await expect(none).toBeVisible()
+  await expect(offer(page)).toHaveCount(0)
+  await none.getByRole('button', { name: 'Close', exact: true }).click()
+  await dismissOffer(page)
+  await expect(page.locator('.image')).toBeFocused()
+
+  // Opened while the file dialog of the system is up: the answer of it comes later.
+  const later = () =>
+    app.evaluate(({ dialog }) => {
+      dialog.showOpenDialog = (() =>
+        new Promise((done) => {
+          Object.assign(globalThis, { done })
+        })) as typeof dialog.showOpenDialog
+    })
+  const chosen = (path: string) =>
+    app.evaluate(
+      (_, path) =>
+        (globalThis as unknown as { done: (answer: object) => void }).done({
+          canceled: false,
+          filePaths: [path],
+        }),
+      path,
+    )
+  // Each round opens another count of images, so that its status is that of its own open.
+  for (const [images, name, show] of [
+    [2, 'Keyboard shortcuts', () => page.keyboard.press('Control+/')],
+    [3, 'Settings', () => page.keyboard.press('Control+Comma')],
+    [4, 'Local models', () => panel(page).getByRole('button', { name: 'Local models...' }).click()],
+  ] as const) {
+    await write(join(data, `${images}`), slices(images))
+    await later()
+    await page.keyboard.press('Control+o')
+    await show()
+    const other = page.getByRole('dialog', { name })
+    await expect(other).toBeVisible()
+    await chosen(join(data, `${images}`))
+    await expect(status(page)).toHaveText(`Loaded ${images} images`)
+    await expect(offer(page)).toHaveCount(0)
+    await expect(other).toBeVisible()
+    await page.keyboard.press('Escape')
+    await dismissOffer(page)
+  }
+  expect(requests(fake, '/api/chat')).toEqual([])
+})
+
+test('asks after an open that ended a chat answer', async ({ app, page, fake }) => {
+  await set(app, page, AUTO)
+  await openSample(page)
+  await dismissOffer(page)
+  await tab(page, 'Chat').click()
+  const field = panel(page).getByRole('textbox')
+  await field.fill('What is this?')
+  await field.press('Enter')
+  await chat(fake, 1)
+  await menu(page, 'File', 'Open sample study')
+  await answer(page, 'Discard and continue').click()
+  await expect.poll(() => fake.chatsCut).toBe(1)
+  await offer(page).getByRole('button', { name: 'Start analysis' }).click({ timeout: 20_000 })
+  await reply(fake, 7, 2)
+  await expect(status(page)).toHaveText('Analysis finished')
+})
+
+test('asks once, after the help window that a study was dropped on is closed', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  await set(app, page, AUTO)
+  await write(data, slices(2))
+  await menu(page, 'Help', "What's new")
+  const help = page.getByRole('dialog', { name: "What's new" })
+  await drop(page, [join(data, 's1-0'), join(data, 's1-1')])
+  await expect(status(page)).toHaveText('Loaded 2 images')
+  await expect(help).toBeVisible()
+  await expect(offer(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await dismissOffer(page)
+  await menu(page, 'Help', "What's new")
+  await page.keyboard.press('Escape')
+  await expect(offer(page)).toHaveCount(0)
+  expect(fake.seen).toEqual([])
+})
+
+/** Opens the folder while Settings changes the provider, so that the question stays to come. */
+async function openWhileCloudIsChosen(app: ElectronApplication, page: Page, data: string) {
+  await write(data, slices(2))
+  await app.evaluate(({ dialog }) => {
+    dialog.showOpenDialog = (() =>
+      new Promise((done) => {
+        Object.assign(globalThis, { done })
+      })) as typeof dialog.showOpenDialog
+  })
+  await page.keyboard.press('Control+o')
+  await page.keyboard.press('Control+Comma')
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings.getByLabel('Provider:').selectOption('openai')
+  await app.evaluate(
+    (_, path) =>
+      (globalThis as unknown as { done: (answer: object) => void }).done({
+        canceled: false,
+        filePaths: [path],
+      }),
+    data,
+  )
+  await expect(status(page)).toHaveText('Loaded 2 images')
+  await settings.getByRole('button', { name: 'Save' }).click()
+  await expect(provider(page)).toHaveValue('openai')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+
+test('does not ask once a cloud provider was chosen while the study was read', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  await set(app, page, AUTO)
+  await openWhileCloudIsChosen(app, page, data)
+  expect(fake.seen).toEqual([])
+})
+
+const tour = (page: Page) => page.getByRole('dialog', { name: 'Interactive tour' })
+const takeTour = (page: Page) => page.getByRole('button', { name: 'Take the guided tour' }).click()
+/** Ends the tour and sees that no question is left behind it. */
+async function skipTour(page: Page) {
+  await page.keyboard.press('Escape')
+  await expect(tour(page)).toHaveCount(0)
+  await expect(offer(page)).toHaveCount(0)
+}
+
+test('asks neither during nor after the tour about the samples it opens', async ({
+  app,
+  page,
+  fake,
+}) => {
+  await set(app, page, AUTO)
+  await takeTour(page)
+  await expect(tour(page)).toBeVisible({ timeout: 20_000 })
+  await expect(offer(page)).toHaveCount(0)
+  await skipTour(page)
+  await expect(page.locator('.image')).toBeVisible()
+  expect(fake.seen).toEqual([])
+  await menu(page, 'Help', 'Open sample study')
+  await expect(offer(page)).toBeVisible({ timeout: 20_000 })
+})
+
+for (const closed of [false, true])
+  test(`asks nothing under a tour while a question is to come, ${closed ? 'the study closed' : 'over its study'}`, async ({
+    app,
+    page,
+    data,
+    fake,
+  }) => {
+    await set(app, page, AUTO)
+    await openWhileCloudIsChosen(app, page, data)
+    if (closed) await page.keyboard.press('Control+w')
+    else await menu(page, 'View', 'Start page')
+    await page.keyboard.press('Control+Comma')
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    await settings.getByLabel('Provider:').selectOption('ollama')
+    await settings.getByRole('button', { name: 'Save' }).click()
+    await takeTour(page)
+    await expect(tour(page)).toBeVisible({ timeout: 20_000 })
+    await expect(offer(page)).toHaveCount(0)
+    await skipTour(page)
+    expect(fake.seen).toEqual([])
+  })
+
+async function dismissOffer(page: Page) {
+  await notNow(page).click()
+  await expect(offer(page)).toHaveCount(0)
+}
