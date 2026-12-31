@@ -377,7 +377,8 @@ for (const { name, second } of [
     await expect(question(page)).toContainText(text(1))
     const end = ended(app)
     if (second) app.process().kill('SIGTERM')
-    else await discard(page)
+    // Gone, perhaps, before the click returns.
+    else await discard(page).catch(() => {})
     await end
   })
 
