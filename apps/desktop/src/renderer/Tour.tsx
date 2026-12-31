@@ -19,7 +19,7 @@ const steps: Step[] = [
     'Welcome to Basira',
     '',
     (sample) =>
-      `This short tour shows the main screen using ${sample ? 'synthetic sample scans' : 'the open study'}. Nothing of a study is sent to an AI model unless you start an analysis or send a question in Chat.`,
+      `This short tour shows the main screen using ${sample ? 'synthetic sample scans' : 'the open study'}. Nothing of a study is sent to an AI model unless you start an analysis, send a question in Chat or create a summary.`,
   ],
   [
     'Open your scans',
@@ -68,7 +68,7 @@ const steps: Step[] = [
     'Review, ask and summarize',
     '[role="tablist"][aria-label="AI"]',
     () =>
-      'Observations appear as each image finishes; choose one to see its image. Chat asks a model on this PC, which sees the image on screen only if you include it; its answers are unverified. Summary is not ready yet.',
+      'Observations appear as each image finishes; choose one to see its image. Chat asks a model on this PC, which sees the image on screen only if you include it; its answers are unverified. Summary combines the observations and your measurements with a model on this PC; you can edit and export it.',
   ],
   [
     'Replay this tour any time',

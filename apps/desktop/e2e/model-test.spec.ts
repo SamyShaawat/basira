@@ -2,7 +2,7 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { appDir, expect, launch, lowContrast, prepared, resize } from './app'
-import { type Fake, hosts, installed, requests, test } from './ollama'
+import { end, type Fake, finish, hosts, installed, requests, test } from './ollama'
 
 const HERE = 'Runs on this PC with Ollama. Images stay on this computer.'
 const TESTING = 'Testing the model... The first answer can take minutes while Ollama loads the model.'
@@ -21,7 +21,6 @@ const choice = (page: Page) => panel(page).getByLabel('Model', { exact: true })
 const link = (page: Page, name: string) => panel(page).getByRole('button', { name, exact: true })
 const test_ = (page: Page) => panel(page).locator('.links button').nth(1)
 const piece = (content: string) => ({ message: { role: 'assistant', content }, done: false })
-const end = (reason = 'stop') => ({ message: { content: '' }, done: true, done_reason: reason })
 
 const chooser = (page: Page) => panel(page).getByLabel('Provider')
 const top = (page: Page) => page.locator('.topbar .model')
@@ -42,21 +41,12 @@ async function begin(page: Page, fake: Fake) {
   await expect(test_(page)).toHaveText('Stop test')
 }
 
-/** Writes the last lines of the newest answer and ends it. */
-function finish(fake: Fake, ...lines: (object | string)[]) {
-  for (const line of lines) fake.say(line)
-  fake.chats.at(-1)!.end()
-}
 
 test('shows the panel beside a study and asks Ollama nothing', async ({ page, fake }) => {
   await expect(page.getByRole('menubar')).toBeVisible()
   await expect(panel(page)).toHaveCount(0)
   await study(page)
   await expect(panel(page).getByRole('tab')).toHaveText(['Analyze', 'Observations', 'Chat', 'Summary'])
-  await expect(panel(page).getByRole('tab', { name: 'Summary' })).toHaveAttribute(
-    'aria-disabled',
-    'true',
-  )
   await expect(panel(page).getByRole('heading')).toHaveText([
     '1. Choose an AI model',
     '2. Choose what to analyze',
@@ -80,16 +70,17 @@ test('shows the panel beside a study and asks Ollama nothing', async ({ page, fa
   await expect(panel(page)).toContainText(
     'Educational use only. AI output can be wrong and is not a diagnosis.',
   )
-  // By the keyboard the greyed tabs are not reached, and the keys of the tabs move no image.
+  // The keyboard goes round all four tabs, and the keys of the tabs move no image.
   const tab = (name: string) => panel(page).getByRole('tab', { name })
   await tab('Analyze').focus()
   for (const [key, name] of [
     ['ArrowRight', 'Observations'],
     ['ArrowRight', 'Chat'],
+    ['ArrowRight', 'Summary'],
     ['ArrowRight', 'Analyze'],
-    ['ArrowLeft', 'Chat'],
+    ['ArrowLeft', 'Summary'],
     ['Home', 'Analyze'],
-    ['End', 'Chat'],
+    ['End', 'Summary'],
   ] as const) {
     await page.keyboard.press(key)
     await expect(tab(name)).toBeFocused()
@@ -117,8 +108,8 @@ test('sends the model one message with nothing of the study, and checks it each 
     if (id) ids.push(id)
   })
   await study(page)
-  // The viewer asks for the image after the study shows; its ID is one of the markers below.
-  await expect.poll(() => ids.length).toBeGreaterThan(0)
+  // The request events can arrive after the images are on the screen.
+  await expect.poll(() => ids.length).toBeGreaterThanOrEqual(12)
   await begin(page, fake)
   finish(fake, piece('Ready.'), end())
   await expect(note(page)).toContainText('It replied: Ready.')

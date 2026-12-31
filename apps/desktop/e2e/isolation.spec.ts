@@ -123,6 +123,9 @@ test('SP-01: the page has no Node and reaches no server', async ({ page }) => {
     'localChat',
     'localStopChat',
     'onLocalChatText',
+    'localSummary',
+    'localStopSummary',
+    'exportSummary',
   ])
 
   const server = await serve()

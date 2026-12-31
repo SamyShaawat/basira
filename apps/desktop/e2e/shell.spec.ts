@@ -464,6 +464,7 @@ const listed = [
   ['C', 'Drag to adjust contrast'],
   ['Ctrl+Enter', 'Start the analysis'],
   ['Ctrl+.', 'Stop the analysis'],
+  ['Ctrl+Shift+S', 'Create a summary'],
   ['1 to 5', 'CT presets: soft tissue, lung, bone, brain, liver'],
   ['Ctrl+,', 'Settings'],
   ['Ctrl+Shift+L', 'Switch light or dark mode'],
@@ -574,8 +575,9 @@ test('the shortcuts list names the keys that work, and no others', async ({ page
   expect(rows).toEqual(listed)
   await expect(shortcuts(page).locator('kbd')).toHaveText(listed.map(([keys]) => keys!))
   const keys = rows.map(([keys]) => keys!)
-  // Stop analysis is enabled only while an analysis runs (analysis.spec.ts).
-  const working = [...new Set([...enabled, 'Ctrl+.'])]
+  // Stop analysis is enabled only while an analysis runs (analysis.spec.ts), Create summary only
+  // with an observation (summary.spec.ts).
+  const working = [...new Set([...enabled, 'Ctrl+.', 'Ctrl+Shift+S'])]
   expect(keys.filter((key) => inMenus.includes(key)).sort()).toEqual(working.sort())
 })
 
