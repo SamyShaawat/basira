@@ -16,6 +16,8 @@ import iconIco from '../../resources/icon.ico?asset'
 import iconPng from '../../resources/icon.png?asset'
 import type { AnalysisRequest } from '../core/analysis'
 import type { ChatRequest } from '../core/chat'
+import { type ExportRequest, exportRequest } from '../core/report'
+import type { SummaryRequest } from '../core/summary'
 import { MAX_FILES } from '../core/limits'
 import { catalogue, localName, OLLAMA_ADDRESS, OLLAMA_DOWNLOAD } from '../core/local-models'
 import { keyText, providerIds, type ProviderId } from '../core/providers'
@@ -24,13 +26,14 @@ import type { IndexRequest } from '../indexer/read'
 import { channels } from '../shared/ipc'
 import { appOrigin } from './app-path'
 import { readConfig, type Config } from './config'
+import { exportSummary } from './export'
 import { handle } from './ipc'
 import { providerOrigins, testKey } from './key-test'
 import { keyStore } from './keys'
 import { appId, writeLauncher } from './launcher'
 import { modelStore } from './models'
 import { lock } from './network'
-import { analysisRequest, chatRequest, ollama } from './ollama'
+import { analysisRequest, chatRequest, ollama, summaryRequest } from './ollama'
 import { studySession } from './open'
 import { handleProtocols, registerSchemes } from './protocols'
 import { fixedProxy } from './proxy'
@@ -60,6 +63,10 @@ if (process.platform === 'linux' && devUrl && !process.env['CI'])
 
 registerSchemes()
 
+/** The app's window. The one that prints a PDF is never it. */
+let main: BrowserWindow | undefined
+const appWindow = () => (main?.isDestroyed() ? undefined : main)
+
 // Nothing of the helper reaches a log: its messages could hold names or paths.
 const study = studySession(() =>
   utilityProcess.fork(indexerPath, [], { serviceName: 'basira-indexer', stdio: 'ignore' }),
@@ -72,7 +79,7 @@ function handleStudy(): void {
     // A few updates a second are enough for the eye.
     if (Date.now() - sent < 50) return
     sent = Date.now()
-    BrowserWindow.getAllWindows()[0]?.webContents.send(channels.progress, files)
+    appWindow()?.webContents.send(channels.progress, files)
   }
   let choosing = false
   // One native dialog at a time.
@@ -86,7 +93,7 @@ function handleStudy(): void {
       choosing = true
       try {
         const { canceled, filePaths } = await dialog.showOpenDialog(
-          BrowserWindow.getAllWindows()[0]!,
+          appWindow()!,
           options,
         )
         if (canceled || !filePaths.length) return { state: 'cancelled' }
@@ -189,7 +196,7 @@ function handleKeys(fetch: Parameters<typeof testKey>[2]): void {
 
 function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
   const send = (channel: string, value: unknown) =>
-    BrowserWindow.getAllWindows()[0]?.webContents.send(channel, value)
+    appWindow()?.webContents.send(channel, value)
   const local = ollama(fetch, {
     changed: (download) => send(channels.localProgress, download),
     wrote: (text) => send(channels.localTestText, text),
@@ -200,9 +207,12 @@ function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
     local.stopTest()
     local.stopAnalysis()
     local.stopChat()
+    local.stopSummary()
   }
-  // A test, an analysis and a chat end with their page: closed, or loaded again.
+  // A test, an analysis, a chat and a summary end with their page: closed, or loaded again.
   app.on('web-contents-created', (_event, contents) => {
+    // Not with the page of a PDF that is being printed.
+    if (contents.session !== session.defaultSession) return
     contents.on('did-start-navigation', ({ isMainFrame, isSameDocument }) => {
       if (isMainFrame && !isSameDocument) stop()
     })
@@ -256,6 +266,35 @@ function handleLocal(fetch: Parameters<typeof ollama>[0]): void {
     (request) => local.answer(request as ChatRequest),
   )
   handle(ipcMain, channels.localStopChat, pageOrigin, none, () => local.stopChat())
+  // The notes of an analysis and measurements in a fixed form: the rules are main's own.
+  handle(
+    ipcMain,
+    channels.localSummary,
+    pageOrigin,
+    ([request, ...rest]) => !rest.length && summaryRequest(request),
+    (request) => local.summarize(request as SummaryRequest),
+  )
+  handle(ipcMain, channels.localStopSummary, pageOrigin, none, () => local.stopSummary())
+}
+
+function handleExport(): void {
+  let exporting = false
+  handle(
+    ipcMain,
+    channels.exportSummary,
+    pageOrigin,
+    ([request, ...rest]) => !rest.length && exportRequest(request),
+    async (request) => {
+      // One native dialog at a time.
+      if (exporting) return { state: 'cancelled' }
+      exporting = true
+      try {
+        return await exportSummary(appWindow()!, request as ExportRequest)
+      } finally {
+        exporting = false
+      }
+    },
+  )
 }
 
 async function lockSessions(): Promise<void> {
@@ -299,7 +338,7 @@ function reveal(window: BrowserWindow | undefined): void {
 
 function createWindow(): void {
   // Shown at once: without a GPU, ready-to-show may never fire.
-  const window = new BrowserWindow({
+  const window = (main = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 1024,
@@ -316,7 +355,7 @@ function createWindow(): void {
       spellcheck: false,
       preload: join(import.meta.dirname, '../preload/index.cjs'),
     },
-  })
+  }))
 
   // With measurements the page decides whether the window closes. A page that hangs cannot
   // answer, and Electron then keeps the window: it is ended here.
@@ -346,13 +385,14 @@ app.on('web-contents-created', (_event, contents) => {
 app.on('window-all-closed', () => app.quit())
 
 if (app.requestSingleInstanceLock()) {
-  app.on('second-instance', () => reveal(BrowserWindow.getAllWindows()[0]))
+  app.on('second-instance', () => reveal(appWindow()))
 
   void app.whenReady().then(async () => {
     // The default menu links to external sites.
     Menu.setApplicationMenu(null)
     handleProtocols(join(import.meta.dirname, '../renderer'), study.source)
     handleStudy()
+    handleExport()
     await lockSessions()
     // Nothing listens there, so the window's session has no way out. Development needs one.
     if (!devUrl)

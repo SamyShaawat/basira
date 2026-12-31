@@ -2,7 +2,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { change, type History, redo, undo } from '../core/history'
-import { angle, angleText, length, lengthText, type MeasureText, type Point, roiText } from '../core/measure'
+import {
+  angle,
+  angleNote,
+  angleText,
+  length,
+  lengthNote,
+  lengthText,
+  type MeasureText,
+  type Point,
+  roiNote,
+  roiText,
+} from '../core/measure'
 import type { Settings } from '../core/settings'
 import type { Series } from '../shared/ipc'
 import { type Drawing, Drawings, type Measurement } from './Drawings'
@@ -470,20 +481,32 @@ export function Viewer(props: Props) {
     if (!text) return
     onMeasurements((all) => {
       const history = all[instance] ?? none
-      return { ...all, [instance]: change(history, [...history.now, measurement]) }
+      return { ...all, [instance]: change(history, [...history.now, { ...measurement, note: text.note }]) }
     })
     setFinished(text.line)
     setHeld(instance)
   }
-  function textOf(measurement: Measurement, { calibration }: View): MeasureText | undefined {
+  /** The words of a measurement, on the image and in a summary. */
+  function textOf(
+    measurement: Measurement,
+    { calibration }: View,
+  ): (MeasureText & { note: string }) | undefined {
     const { points } = measurement
     const [a, b, c] = points as [Point, Point, Point?]
-    if (measurement.kind === 'roi') return measurement.stats && roiText(measurement.stats, calibration)
-    if (measurement.kind === 'length')
-      return same(a, b) ? undefined : lengthText(length(a, b, calibration), calibration)
+    if (measurement.kind === 'roi') {
+      const { stats } = measurement
+      return stats && { ...roiText(stats, calibration), note: roiNote(stats) }
+    }
+    if (measurement.kind === 'length') {
+      if (same(a, b)) return undefined
+      const value = length(a, b, calibration)
+      return { ...lengthText(value, calibration), note: lengthNote(value, calibration) }
+    }
     // No second arm while the pointer is still on the end of the first.
     const degrees = c && !same(b, c) ? angle(a, b, c, calibration) : undefined
-    return degrees === undefined ? undefined : angleText(degrees)
+    return degrees === undefined
+      ? undefined
+      : { ...angleText(degrees), note: angleNote(degrees) }
   }
   const kept = (onScreen && measurements[onScreen.instance]?.now) ?? []
   const drawing = draft && draft.instance === onScreen?.instance ? draft : undefined

@@ -1,10 +1,10 @@
 // The chat about the open study with a model on this PC, against the fake of ollama.ts: what is
 // sent, what is shown, and how an answer ends.
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
-import { expect, lowContrast, openFolder, prepared, status, write } from './app'
+import { expect, lowContrast, openFolder, prepared, resize, status, write } from './app'
 import {
   ask,
   ASKING,
@@ -19,7 +19,7 @@ import {
   study,
   tab,
 } from './chatting'
-import { chat, end, type Fake, finish, requests, said, test } from './ollama'
+import { type Body, bodies, chat, end, type Fake, finish, said, test } from './ollama'
 
 // Written out, so that a changed word fails here.
 const RULES =
@@ -67,27 +67,7 @@ async function exchange(page: Page, fake: Fake, number: number, text: string, re
   await expect(send(page)).toHaveText('Send')
 }
 
-type Body = {
-  model: string
-  messages: { role: string; content: string; images?: string[] }[]
-  stream: boolean
-  options: { num_predict: number }
-  think?: boolean
-}
-const bodies = (fake: Fake) => requests(fake, '/api/chat').map(({ body }) => JSON.parse(body) as Body)
 const sent = (fake: Fake) => bodies(fake).at(-1)!.messages
-
-async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
-}
 
 test('shows the tab as recorded, and asks Ollama nothing', async ({ page, fake }) => {
   await study(page)

@@ -358,7 +358,8 @@ for (const { name, run } of quits) {
 
     await run(app, page)
     const end = ended(app)
-    await discard(page)
+    // The application can be gone before the click returns; without the click it would not end.
+    await discard(page).catch(() => {})
     await end
   })
 }

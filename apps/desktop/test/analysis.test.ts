@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest'
-import { depths, MAX_CONTEXT, MAX_PICTURE, prompt, sample } from '../src/core/analysis'
+import { contentScore, depths, MAX_CONTEXT, MAX_PICTURE, prompt, sample } from '../src/core/analysis'
 import { defaults, parseSettings, type Settings } from '../src/core/settings'
 import { group, type Instance } from '../src/core/study'
 import { analysisRequest } from '../src/main/ollama'
@@ -47,6 +47,17 @@ describe('the quick sample', () => {
   it('never takes more than 32', () => {
     expect(sample(5000, { ...ticked, percent: 100, min: 32, max: 32 })).toHaveLength(32)
   })
+})
+
+test('the content score is the share of pixels brighter than 8 % of white', () => {
+  const picture = (...greys: number[]) => greys.flatMap((grey) => [grey, grey, grey, 255])
+  // 8 % of 255 is 20.4.
+  expect(contentScore(picture(0, 20, 21, 255))).toBe(0.5)
+  expect(contentScore(picture(0, 0))).toBe(0)
+  expect(contentScore(picture(100, 100))).toBe(1)
+  // Of a colour its mean, without the alpha.
+  expect(contentScore([60, 0, 0, 255])).toBe(0)
+  expect(contentScore([64, 0, 0, 255])).toBe(1)
 })
 
 test('the words say nothing about notes that there are not', () => {

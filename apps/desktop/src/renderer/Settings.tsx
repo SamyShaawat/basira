@@ -122,6 +122,10 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
     document.getElementById(`tab-${next}`)!.focus()
   }
 
+  /** Without representative slices their fields are greyed, as recorded. */
+  const off = (key: Field) =>
+    !draft.sample && (['percent', 'min', 'max', 'threshold'] as Field[]).includes(key)
+
   /** What is wrong with a number field, if anything. */
   function problem(key: Field) {
     const value = draft[key]
@@ -137,7 +141,7 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
 
   async function save() {
     if (storing.current) return
-    const bad = numbers.find(problem)
+    const bad = numbers.find((key) => !off(key) && problem(key))
     if (bad) {
       // The field is shown before it takes the focus.
       flushSync(() => {
@@ -155,12 +159,17 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
       if (!done) return
     }
     const { theme: chosen, ...values } = draft
-    const typed = Object.fromEntries(numbers.map((key) => [key, Number(draft[key])]))
-    onSave({ ...values, ...(typed as Record<Field, number>) }, chosen)
+    // Text left wrong in a greyed field: the stored value stays.
+    const typed = Object.fromEntries(
+      numbers.map((key) => [key, problem(key) ? settings[key] : Number(draft[key])]),
+    ) as Record<Field, number>
+    // And the minimum is never stored above the maximum.
+    if (typed.min > typed.max) Object.assign(typed, { min: settings.min, max: settings.max })
+    onSave({ ...values, ...typed }, chosen)
   }
 
   function number(key: Field) {
-    const refused = wrong?.key === key
+    const refused = wrong?.key === key && !off(key)
     const [min, max] = key === 'threshold' ? [0, 1] : limits[key]
     return (
       <div className="field">
@@ -172,6 +181,7 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
           max={max}
           step={key === 'threshold' ? 0.01 : 1}
           value={draft[key]}
+          disabled={off(key)}
           aria-invalid={refused}
           aria-describedby={refused ? 'setting-error' : undefined}
           onChange={(event) => {
@@ -337,6 +347,7 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
               </select>
             </div>
             {number('tokens')}
+            <p className="muted">Slides per batch and AI auto-measurements have no effect yet.</p>
           </div>
           <div
             id="panel-Viewer"
