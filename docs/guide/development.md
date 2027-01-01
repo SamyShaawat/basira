@@ -91,6 +91,9 @@ pnpm gate            # all of these
 
 The scripts in `tools/ci` need Python 3.12 or newer and Git.
 
+The desktop lint uses type information. In `src`, `test` and `e2e` a function has at most 120 lines (without
+blank lines and comments), a cyclomatic complexity of 20 and a nesting of 4.
+
 ## Foundations in place
 
 - The desktop window is isolated, and it can call the server's health check.
@@ -136,6 +139,7 @@ In `services/orchestrator`. Settings and how to run it are in [its README](../..
 ```bash
 uv sync --locked
 uv run ruff check
+uv run ruff check ../../tools ../../deploy  # Python outside the server, rules in ruff.toml
 uv run ruff format --check
 uv run mypy
 uv run pytest

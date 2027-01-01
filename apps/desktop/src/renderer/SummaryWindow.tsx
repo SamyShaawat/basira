@@ -114,6 +114,30 @@ function Editor({ text, onEdit }: { text: string; onEdit: (text: string) => void
   )
 }
 
+type DoneProps = {
+  result: Exclude<ExportResult, { state: 'cancelled' }>
+  onClose: () => void
+}
+
+/** Where the export went, or why there is none. */
+const ExportDone = ({ result, onClose }: DoneProps) => (
+  <Dialog
+    title={result.state === 'done' ? 'Export Complete' : 'Export Failed'}
+    onClose={onClose}
+    actions={
+      <button type="button" className="button" onClick={onClose}>
+        OK
+      </button>
+    }
+  >
+    <div className="dialog-body">
+      <p className="dialog-text exported">
+        {result.state === 'done' ? `Summary exported to:\n${result.path}` : failures[result.reason]}
+      </p>
+    </div>
+  </Dialog>
+)
+
 type Props = {
   summary: Summary
   onEdit: (text: string) => void
@@ -226,23 +250,7 @@ export function SummaryWindow({ summary, onEdit, onSaved, onClose }: Props) {
       </Dialog>
       {preview && <PrintPreview summary={summary} onClose={() => setPreview(false)} />}
       {result && result.state !== 'cancelled' && (
-        <Dialog
-          title={result.state === 'done' ? 'Export Complete' : 'Export Failed'}
-          onClose={() => setResult(undefined)}
-          actions={
-            <button type="button" className="button" onClick={() => setResult(undefined)}>
-              OK
-            </button>
-          }
-        >
-          <div className="dialog-body">
-            <p className="dialog-text exported">
-              {result.state === 'done'
-                ? `Summary exported to:\n${result.path}`
-                : failures[result.reason]}
-            </p>
-          </div>
-        </Dialog>
+        <ExportDone result={result} onClose={() => setResult(undefined)} />
       )}
     </>
   )

@@ -107,7 +107,7 @@ test('reports the server version, or that it cannot', async () => {
   ])
     expect(await respond(body)).toEqual({ state: 'unreachable' })
   expect(await respond('{"status":"ok","version":"1"}', 500)).toEqual({ state: 'unreachable' })
-  expect(await serverStatus(undefined, () => Promise.reject())).toEqual({
+  expect(await serverStatus(undefined, () => Promise.reject(new Error()))).toEqual({
     state: 'not-configured',
   })
 })

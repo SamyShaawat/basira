@@ -15,11 +15,12 @@ HERE = Path(__file__).resolve().parent
 PROJECT = "synthetic-" + uuid.uuid4().hex
 
 
-def compose(*args, stdin=None):
+def compose(*args, stdin=None, stderr=None):
     return subprocess.check_output(
         ["docker", "compose", "-f", "compose.yaml", "-p", PROJECT, *args],
         cwd=HERE,
         stdin=stdin,
+        stderr=stderr,
         timeout=300,
     )
 
@@ -93,6 +94,7 @@ if __name__ == "__main__":
                         "exec", "-T", "model", "python", "/stack/probe.py", stdin=source
                     ).decode()
                 )
-            assert b"synthetic-marker-42" not in compose("logs", "model")
+            # Both streams: a Python server logs to stderr.
+            assert b"synthetic-marker-42" not in compose("logs", "model", stderr=subprocess.STDOUT)
         finally:
             compose("down", "--volumes")

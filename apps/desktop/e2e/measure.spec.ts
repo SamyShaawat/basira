@@ -75,7 +75,7 @@ for (const { name, spacing, mm, pixel } of [
     await draw(page, [box.width / 2, box.height / 2], [box.width / 2 + 20, box.height / 2 - 10])
     await tool(page, 'Measure').click()
     const around = centre(box)
-    const moved = zoomed(home, 1.21, around[0]!, around[1]!)
+    const moved = zoomed(home, 1.21, around[0], around[1])
     const placed = { ...moved, left: moved.left + 20, top: moved.top - 10 }
     await draw(page, canvas(placed, 8, 16), canvas(placed, 48, 46))
     expect(Math.abs((await distance(page, 'mm')) - mm)).toBeLessThanOrEqual(pixel)
@@ -118,7 +118,7 @@ for (const { name, spacing, mm, pixel } of [
     await moveTo(page, [box.width / 2, box.height / 2])
     await ctrlWheel(page, -240)
     const around = centre(box)
-    const near = zoomed(home, 1.21, around[0]!, around[1]!)
+    const near = zoomed(home, 1.21, around[0], around[1])
     await clickAt(page, canvas(near, 48, 46))
     await expect(announced(page)).toHaveText(/^Distance: /)
     await expectLine(page, near, POINTS)
@@ -421,7 +421,7 @@ test('keeps each line on its image points through zoom, pan, resize and Fit', as
   await moveTo(page, [box.width / 2, box.height / 2])
   await ctrlWheel(page, -240)
   const around = centre(box)
-  let place = zoomed(home, 1.21, around[0]!, around[1]!)
+  let place = zoomed(home, 1.21, around[0], around[1])
   await expectLine(page, place, POINTS, 1.5, first)
   // Zoom does not grow the line or its text.
   await expect(first).toHaveCSS('stroke-width', '2px')
@@ -461,7 +461,7 @@ test('shows the value only while some part of its line is in view', async ({ app
   const outside = () =>
     expect(async () => {
       const [x1, y1, x2, y2] = await ends(lines(page))
-      for (const [x, y] of [[x1!, y1!], [x2!, y2!]])
+      for (const [x, y] of [[x1!, y1!], [x2!, y2!]] as const)
         expect(x < 0 || y < 0 || x > box.width || y > box.height).toBe(true)
     }).toPass()
 
@@ -517,7 +517,7 @@ test('shows a line only on its own image, and keeps it while the study is open',
     const seen: string[] = []
     const viewer = document.querySelector('.viewer')!
     new MutationObserver(() => {
-      const image = /Image (\d) of/.exec(viewer.textContent!)![1]!
+      const image = /Image (\d) of/.exec(viewer.textContent)![1]!
       seen.push(`${image}:${viewer.querySelectorAll('.drawings line').length}`)
     }).observe(viewer, { subtree: true, childList: true, characterData: true })
     Object.assign(window, { seen })

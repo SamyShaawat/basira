@@ -11,7 +11,9 @@ bad = []
 for name in filter(None, files):
     text = Path(name).read_text(encoding="utf-8")
     text = re.sub(r"^```.*?^```|`[^`\n]*`", "", text, flags=re.M | re.S)  # code is not a link
-    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+    # A link may carry a title, and a path with spaces stands in <>.
+    for target in re.findall(r"""\]\((<[^>\n]*>|[^)\s]+)(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\)""", text):
+        target = target.strip("<>")
         if re.match(r"[a-z]+:|#", target):
             continue
         if not (Path(name).parent / unquote(target.split("#")[0])).exists():

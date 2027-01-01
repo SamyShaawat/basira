@@ -414,7 +414,7 @@ async function watchProviders(app: ElectronApplication) {
     Object.assign(globalThis, { asked, status: 200, held: undefined })
     session.fromPartition('providers').fetch = async (url, init) => {
       const set = globalThis as unknown as { status: number; held?: Promise<void> }
-      asked.push({ url: String(url), method: init?.method ?? 'GET', body: String(init?.body ?? '') })
+      asked.push({ url: url as string, method: init?.method ?? 'GET', body: (init?.body ?? '') as string })
       await set.held
       return new Response('{}', { status: set.status })
     }
@@ -600,7 +600,7 @@ test('shows the recommended model names in full', async ({ page }) => {
       const context = document.createElement('canvas').getContext('2d')!
       context.font = getComputedStyle(select).font
       return {
-        text: context.measureText(select.selectedOptions[0]!.textContent!).width,
+        text: context.measureText(select.selectedOptions[0]!.textContent).width,
         box: select.getBoundingClientRect().width,
         label: document.querySelector('label[for=ai-provider]')!.getBoundingClientRect().width,
       }

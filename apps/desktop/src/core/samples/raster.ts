@@ -27,26 +27,26 @@ export function noiseTile(seed: number, cell: number): Float32Array {
       const gx = x / cell
       const x0 = Math.floor(gx)
       const fx = (gx - x0) ** 2 * (3 - 2 * (gx - x0))
-      const a = lattice[(y0 % n) * n + (x0 % n)]
-      const b = lattice[(y0 % n) * n + ((x0 + 1) % n)]
-      const c = lattice[((y0 + 1) % n) * n + (x0 % n)]
-      const d = lattice[((y0 + 1) % n) * n + ((x0 + 1) % n)]
+      const a = lattice[(y0 % n) * n + (x0 % n)]!
+      const b = lattice[(y0 % n) * n + ((x0 + 1) % n)]!
+      const c = lattice[((y0 + 1) % n) * n + (x0 % n)]!
+      const d = lattice[((y0 + 1) % n) * n + ((x0 + 1) % n)]!
       out[y * 256 + x] = a + (b - a) * fx + (c - a + (a - b - c + d) * fx) * fy
     }
   }
   return out
 }
 
-export const sample = (tile: Float32Array, x: number, y: number): number => tile[((y & 255) << 8) | (x & 255)]
+export const sample = (tile: Float32Array, x: number, y: number): number => tile[((y & 255) << 8) | (x & 255)]!
 
 /** Piecewise linear interpolation in a table of [key, value...] rows with ascending keys. */
-export function lerpTable(table: number[][], key: number): number[] {
+export function lerpTable<Values extends number[]>(table: [number, ...Values][], key: number): Values {
   let i = 1
-  while (i < table.length - 1 && table[i][0] < key) i++
-  const a = table[i - 1]
-  const b = table[i]
+  while (i < table.length - 1 && table[i]![0] < key) i++
+  const a = table[i - 1]!
+  const b = table[i]!
   const t = Math.min(1, Math.max(0, (key - a[0]) / (b[0] - a[0])))
-  return a.slice(1).map((v, k) => v + (b[k + 1] - v) * t)
+  return a.slice(1).map((v, k) => (v) + ((b[k + 1]) - (v)) * t) as Values
 }
 
 /** Closed Catmull-Rom curve through the points. */
@@ -54,10 +54,10 @@ export function smooth(points: Point[], steps = 8): Point[] {
   const out: Point[] = []
   const n = points.length
   for (let i = 0; i < n; i++) {
-    const p0 = points[(i + n - 1) % n]
-    const p1 = points[i]
-    const p2 = points[(i + 1) % n]
-    const p3 = points[(i + 2) % n]
+    const p0 = points[(i + n - 1) % n]!
+    const p1 = points[i]!
+    const p2 = points[(i + 1) % n]!
+    const p3 = points[(i + 2) % n]!
     for (let s = 0; s < steps; s++) {
       const t = s / steps
       const at = (k: 0 | 1) =>
@@ -115,10 +115,10 @@ export class Grid {
     let low = Infinity
     let high = -Infinity
     for (let i = 0; i < n; i++) {
-      px[i] = Math.min(width, Math.max(0, (points[i][0] - this.x0) / this.step + 0.5))
-      py[i] = (points[i][1] - this.y0) / this.step + 0.5
-      low = Math.min(low, py[i])
-      high = Math.max(high, py[i])
+      px[i] = Math.min(width, Math.max(0, (points[i]![0] - this.x0) / this.step + 0.5))
+      py[i] = (points[i]![1] - this.y0) / this.step + 0.5
+      low = Math.min(low, py[i]!)
+      high = Math.max(high, py[i]!)
     }
     const top = Math.max(0, Math.floor(low))
     const bottom = Math.min(height, Math.ceil(high))
@@ -126,12 +126,12 @@ export class Grid {
     // Where each sub-row crosses the outline.
     const rows: number[][] = Array.from({ length: (bottom - top) * subRows }, () => [])
     for (let i = 0, j = n - 1; i < n; j = i++) {
-      const [from, to] = py[i] < py[j] ? [i, j] : [j, i]
-      const first = Math.max(0, Math.ceil((py[from] - top) * subRows - 0.5))
-      const end = Math.min(rows.length, Math.ceil((py[to] - top) * subRows - 0.5))
+      const [from, to] = py[i]! < py[j]! ? [i, j] : [j, i]
+      const first = Math.max(0, Math.ceil((py[from]! - top) * subRows - 0.5))
+      const end = Math.min(rows.length, Math.ceil((py[to]! - top) * subRows - 0.5))
       for (let r = first; r < end; r++) {
         const y = top + (r + 0.5) / subRows
-        rows[r].push(px[from] + ((y - py[from]) / (py[to] - py[from])) * (px[to] - px[from]))
+        rows[r]!.push(px[from]! + ((y - py[from]!) / (py[to]! - py[from]!)) * (px[to]! - px[from]!))
       }
     }
     // Coverage is built as differences, so the inside of a span costs nothing extra.
@@ -140,24 +140,24 @@ export class Grid {
       let left = width
       let right = 0
       for (let r = (row - top) * subRows; r < (row - top + 1) * subRows; r++) {
-        const cross = rows[r].sort((a, b) => a - b)
+        const cross = rows[r]!.sort((a, b) => a - b)
         for (let k = 0; k < cross.length; k++) {
-          const x = Math.floor(cross[k])
-          const part = (cross[k] - x) / subRows
+          const x = Math.floor(cross[k]!)
+          const part = (cross[k]! - x) / subRows
           const sign = k % 2 ? -1 : 1
-          delta[x] += sign * (1 / subRows - part)
-          delta[x + 1] += sign * part
+          delta[x]! += sign * (1 / subRows - part)
+          delta[x + 1]! += sign * part
           left = Math.min(left, x)
           right = Math.max(right, x + 2)
         }
       }
       let cover = 0
       for (let x = left; x < Math.min(right, width + 2); x++) {
-        cover += delta[x]
+        cover += delta[x]!
         delta[x] = 0
         if (cover > 1e-6 && x < width) {
           const at = row * width + x
-          data[at] += (add ? value : value - data[at]) * Math.min(1, cover) * alpha
+          data[at]! += (add ? value : value - data[at]!) * Math.min(1, cover) * alpha
         }
       }
     }
@@ -208,8 +208,8 @@ export class Grid {
     let top = height
     let bottom = -1
     for (let s = 0; s + 1 < path.length; s++) {
-      const [ax, ay, az, ar] = path[s]
-      const [bx, by, bz, br] = path[s + 1]
+      const [ax, ay, az, ar] = path[s]!
+      const [bx, by, bz, br] = path[s + 1]!
       const dx = bx - ax
       const dy = by - ay
       // A flat drawing (a chord) has z = 0 throughout.
@@ -232,7 +232,7 @@ export class Grid {
           const across2 = ex * ex + ey * ey
           if (across2 >= reach * reach) continue
           const v = value(ar + (br - ar) * t, Math.sqrt(across2), Math.abs(az + dz * t - z))
-          if (v > mask[y * width + x]) mask[y * width + x] = v
+          if (v > mask[y * width + x]!) mask[y * width + x] = v
         }
       }
       left = Math.min(left, x1)
@@ -243,8 +243,8 @@ export class Grid {
     for (let y = top; y <= bottom; y++) {
       for (let x = left; x <= right; x++) {
         const at = y * width + x
-        if (mask[at] > 0) {
-          data[at] = blend(data[at], mask[at])
+        if (mask[at]! > 0) {
+          data[at] = blend(data[at]!, mask[at]!)
           mask[at] = 0
         }
       }
@@ -255,13 +255,13 @@ export class Grid {
 /** Separable 1-2-1 style blur, `amount` 0..0.33 per neighbour. */
 export function blur(data: Float32Array, width: number, amount: number): void {
   const keep = 1 - 2 * amount
-  for (const [stride, run] of [[1, width], [width, data.length / width]]) {
+  for (const [stride, run] of [[1, width], [width, data.length / width]] as const) {
     for (let line = 0; line < data.length / run; line++) {
       let at = stride === 1 ? line * width : line
-      let prev = data[at]
+      let prev = data[at]!
       for (let i = 0; i < run; i++, at += stride) {
-        const here = data[at]
-        data[at] = here * keep + (prev + (i + 1 < run ? data[at + stride] : here)) * amount
+        const here = data[at]!
+        data[at] = here * keep + (prev + (i + 1 < run ? data[at + stride]! : here)) * amount
         prev = here
       }
     }

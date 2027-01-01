@@ -15,7 +15,7 @@ function maxError(actual: string, reference: Buffer) {
   const pixels = Buffer.from(actual, 'base64')
   expect(pixels.length).toBe(256 * 256)
   expect(reference.length).toBe(pixels.length)
-  return pixels.reduce((max, value, i) => Math.max(max, Math.abs(value - reference[i])), 0)
+  return pixels.reduce((max, value, i) => Math.max(max, Math.abs(value - reference[i]!)), 0)
 }
 
 test('PT-11: render synthetic instances through dicom: under the app policy', async ({
@@ -53,7 +53,7 @@ test('PT-11: render synthetic instances through dicom: under the app policy', as
       protocol.unhandle('dicom')
       protocol.handle('dicom', ({ method, url }) => {
         if (method !== 'GET' || !Object.hasOwn(files, url)) return new Response(null, { status: 404 })
-        return new Response(Buffer.from(files[url], 'base64'), {
+        return new Response(Buffer.from(files[url]!, 'base64'), {
           headers: { 'access-control-allow-origin': 'app://basira', 'content-type': 'application/dicom' },
         })
       })
@@ -70,7 +70,7 @@ test('PT-11: render synthetic instances through dicom: under the app policy', as
     // A document keeps its original protocol handlers until the next navigation.
     await page.reload()
     await page.addScriptTag({ type: 'module', url: `app://basira/${folder}/codec.js` })
-    const decode = (uid: string) => page.evaluate((url) => window.decode(url), urls[uid])
+    const decode = (uid: string) => page.evaluate((url) => window.decode(url), urls[uid]!)
     expect((await decode(unsupported)).error).toContain(unsupported)
     expect((await decode('corrupt')).error).toContain('RangeError')
     for (const uid of syntaxes) {

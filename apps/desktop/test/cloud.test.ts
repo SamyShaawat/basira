@@ -4,6 +4,7 @@ import { assistant, analysisRequest, chatRequest, MAX_ANSWER, type Message } fro
 import { cloud } from '../src/main/cloud'
 import { providerOrigins } from '../src/main/key-test'
 import { MAX_LINE } from '../src/main/stream'
+import type { Depth } from '../src/core/analysis'
 
 const own = Object.fromEntries(
   providers.map(({ id, models }) => [
@@ -89,16 +90,16 @@ async function asked(
   {
     choice = providers.find((p) => p.id === provider)!.models[0].id,
     key = 'sk-marker',
-    depth = 'balanced' as 'fast' | 'balanced' | 'deep' | null,
+    depth = 'balanced',
     signal = new AbortController().signal,
     sent = messages,
-  } = {},
+  }: { choice?: string; key?: string; depth?: Depth | null; signal?: AbortSignal; sent?: Message[] } = {},
 ) {
   const requests: Sent[] = []
   const written: string[] = []
   const chat = cloud(
     async (url, init) => {
-      requests.push({ url, init, body: JSON.parse(String(init.body)) })
+      requests.push({ url, init, body: JSON.parse(init.body as string) })
       return typeof reply === 'string' ? new Response(reply) : reply()
     },
     async () => key || undefined,
@@ -125,7 +126,7 @@ test('asks each provider as its documentation says, with the key in a header onl
   for (const { url, init } of [openai!, gemini!, claude!, openrouter!]) {
     expect(providerOrigins).toContain(new URL(url).origin)
     expect(url).not.toContain('sk-marker')
-    expect(String(init.body)).not.toContain('sk-marker')
+    expect(init.body as string).not.toContain('sk-marker')
     expect(init).toMatchObject({
       method: 'POST',
       redirect: 'error',

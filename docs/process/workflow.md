@@ -177,7 +177,7 @@ CI runs on pull requests into `dev` only (`.github/workflows/ci.yml`). The deskt
 
 | Gate | Desktop and contracts (pnpm) | Services (uv) |
 |---|---|---|
-| Lint | `pnpm lint` | `uv run ruff check` and `uv run ruff format --check` |
+| Lint | `pnpm lint` | `uv run ruff check` (also on `../../tools ../../deploy`) and `uv run ruff format --check` |
 | Types | `pnpm typecheck` | `uv run mypy` |
 | Unit and integration tests | `pnpm test` | `uv run pytest` |
 | End to end (Playwright on Electron with the test stack) | `pnpm e2e` | |

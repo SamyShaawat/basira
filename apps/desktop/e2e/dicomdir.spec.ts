@@ -187,7 +187,7 @@ test('a cancelled dialog changes nothing, and only one dialog opens', async ({
       Object.assign(globalThis, { calls: ++calls })
       await new Promise((resolve) => setTimeout(resolve, 200))
       return { canceled: true, filePaths: [] }
-    }) as typeof dialog.showOpenDialog
+    })
   })
   expect(
     await page.evaluate(() =>

@@ -67,7 +67,7 @@ function reachOut(target: string): Promise<void> {
         resolve()
       }
     }),
-    navigator.sendBeacon(`${target}beacon`, 'x'),
+    Promise.resolve(navigator.sendBeacon(`${target}beacon`, 'x')),
     settled(create('img', { src: `${target}image` })),
     settled(create('script', { src: `${target}script` })),
     settled(create('link', { rel: 'stylesheet', href: `${target}style` })),

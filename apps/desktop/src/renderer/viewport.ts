@@ -126,7 +126,7 @@ let wanted: Voi | undefined
 let overridden = false
 
 function applyWindow(target: Types.IStackViewport): void {
-  const image = cache.getImage(target.getCurrentImageId()!)
+  const image = cache.getImage(target.getCurrentImageId())
   if (!image || !(wanted || overridden || withoutWindow(image))) return
   overridden = true
   const { width, center } = wanted ?? {
@@ -216,7 +216,7 @@ function report(target: Types.IStackViewport): void {
     rows: image.rows,
     columns: image.columns,
     calibration: spacing,
-    colour: image.numberOfComponents! > 1,
+    colour: image.numberOfComponents > 1,
     roi: (a, b) => ellipse(values(image, file), a, b, spacing),
     read: (at) => pointText(values(image, file), toImage(at)),
     toCanvas: ({ x, y }) => [left + x * dx, top + y * dy],
@@ -256,7 +256,7 @@ function mount(element: HTMLDivElement): Types.IStackViewport {
     target.render()
   })
   observer.observe(element)
-  const target = created.getViewport('stack') as Types.IStackViewport
+  const target = created.getViewport<Types.IStackViewport>('stack')
   listening = new AbortController()
   element.addEventListener(Enums.Events.IMAGE_RENDERED, () => report(target), {
     signal: listening.signal,
@@ -270,7 +270,9 @@ const toImageId = (instance: string) => `wadouri:dicom://instance/${instance}`
 function withoutWindow(image: Types.IImage): boolean {
   const { imageId, color, voiLUT } = image
   if (color || voiLUT || fileOf(imageId)?.Modality !== 'CT') return false
-  const voi = metaData.get(MetadataEnums.MetadataModules.VOI_LUT, imageId)
+  const voi = metaData.get(MetadataEnums.MetadataModules.VOI_LUT, imageId) as
+    | { windowCenter?: unknown; windowWidth?: unknown }
+    | undefined
   const [center] = numbers(voi?.windowCenter)
   const [width] = numbers(voi?.windowWidth)
   return !(Number.isFinite(center) && width! > 0)
@@ -325,7 +327,7 @@ function forget(imageId: string): void {
 
 /** Cornerstone draws what there is of too short pixel data, without an error. */
 function complete(image: Types.IImage): void {
-  if (image.getPixelData().length < image.rows * image.columns * image.numberOfComponents!)
+  if (image.getPixelData().length < image.rows * image.columns * image.numberOfComponents)
     throw new Error('The pixel data is too short')
 }
 
@@ -399,7 +401,7 @@ export function setWindow(voi?: Voi): void {
 
 /** From the 1st to the 99th percentile of the values of the image on the screen. */
 export function autoWindow(): Voi {
-  const image = cache.getImage(viewport!.getCurrentImageId()!)!
+  const image = cache.getImage(viewport!.getCurrentImageId())!
   const values = Float64Array.from(image.getPixelData())
   // The loader rescales most images while it decodes them.
   if (!image.preScale?.scaled)

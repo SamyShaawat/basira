@@ -168,7 +168,7 @@ export function parseSettings(text: string | null): Settings {
     // No JSON: all defaults.
   }
   const number = (key: keyof typeof limits) =>
-    within(stored[key], limits[key]) ? (stored[key] as number) : defaults[key]
+    within(stored[key], limits[key]) ? stored[key] : defaults[key]
   const custom = customModels(stored.custom)
   // Only the opposite of the default, exactly, changes a box.
   const box = (key: 'auto' | 'measure' | 'sample' | 'score' | 'withMeasurements' | 'withImages') =>

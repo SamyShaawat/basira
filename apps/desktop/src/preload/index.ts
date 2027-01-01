@@ -10,7 +10,7 @@ const bridge: Bridge = {
     // A File made by script has no path and is left out.
     const paths = files.map((file) => webUtils.getPathForFile(file)).filter(Boolean)
     return paths.length
-      ? ipcRenderer.invoke(channels.openDropped, paths)
+      ? (ipcRenderer.invoke(channels.openDropped, paths) as ReturnType<Bridge['openDropped']>)
       : { state: 'cancelled' }
   },
   openDicomdir: () => ipcRenderer.invoke(channels.openDicomdir),

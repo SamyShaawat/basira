@@ -36,7 +36,7 @@ function parse({ name, bytes }: SampleFile): Parsed {
     if (!value) throw new Error(`${name}: ${tag} is missing`)
     return value
   }
-  const text = (tag: string) => new TextDecoder().decode(get(tag)).split('\0')[0].trimEnd()
+  const text = (tag: string) => new TextDecoder().decode(get(tag)).split('\0')[0]!.trimEnd()
   return {
     name,
     text,
@@ -83,7 +83,7 @@ describe('sample studies (APP-04)', () => {
     for (const p of parsed) expect(p.pixels.length, p.name).toBe(p.u16('00280010') * p.u16('00280011') * 2)
     const axial = parsed.filter((p) => p.text('0008103e').startsWith('Axial chest'))
     for (const p of axial) expect([p.u16('00280010'), p.u16('00280011'), p.numbers('00180050')[0]]).toEqual([512, 512, 5])
-    const heights = axial.map((p) => p.numbers('00200032')[2])
+    const heights = axial.map((p) => p.numbers('00200032')[2]!)
     expect(heights).toEqual([...heights].sort((a, b) => b - a))
   })
 
@@ -100,12 +100,12 @@ describe('sample studies (APP-04)', () => {
 
   it('has the documented nodule in the right lung on CT image 5', () => {
     const slice = parsed.find((p) => p.name === 'ct-1-2-05.dcm')!
-    const [x0, y0, z] = slice.numbers('00200032')
-    const [spacing] = slice.numbers('00280030')
+    const [x0, y0, z] = slice.numbers('00200032') as [number, number, number]
+    const [spacing] = slice.numbers('00280030') as [number]
     expect(z).toBe(NODULE.z)
     expect(NODULE.x).toBeLessThan(0) // negative x is the patient's right
     const view = new DataView(slice.pixels.buffer, slice.pixels.byteOffset)
-    const intercept = slice.numbers('00281052')[0]
+    const intercept = slice.numbers('00281052')[0]!
     const hu = (dx: number, dy: number) => {
       const column = Math.round((NODULE.x + dx - x0) / spacing)
       const row = Math.round((NODULE.y + dy - y0) / spacing)
@@ -127,8 +127,8 @@ describe('sample studies (APP-04)', () => {
   it('shows contrast: blood above liver, liver above chest muscle', () => {
     const at = (name: string, x: number, y: number) => {
       const slice = parsed.find((p) => p.name === name)!
-      const [x0, y0] = slice.numbers('00200032')
-      const [spacing] = slice.numbers('00280030')
+      const [x0, y0] = slice.numbers('00200032') as [number, number]
+      const [spacing] = slice.numbers('00280030') as [number]
       const view = new DataView(slice.pixels.buffer, slice.pixels.byteOffset)
       const column = Math.round((x - x0) / spacing)
       const row = Math.round((y - y0) / spacing)

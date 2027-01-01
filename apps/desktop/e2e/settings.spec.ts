@@ -833,7 +833,7 @@ const record = (page: Page) =>
   page.evaluate(() => {
     const times: number[] = []
     const bar = document.querySelector('[aria-label="Playback"]')!
-    const number = () => /Image (\d+) of/.exec(bar.textContent!)![1]
+    const number = () => /Image (\d+) of/.exec(bar.textContent)![1]
     let last = number()
     new MutationObserver(() => {
       if (number() === last) return

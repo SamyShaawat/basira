@@ -149,7 +149,7 @@ async function watchAnnounced(page: Page) {
     const said: string[] = []
     new MutationObserver((records) => {
       for (const { addedNodes } of records)
-        for (const node of addedNodes) if (node instanceof Element) said.push(node.textContent!)
+        for (const node of addedNodes) if (node instanceof Element) said.push(node.textContent)
     }).observe(document.querySelector('.announce')!, { childList: true })
     Object.assign(window, { said })
   })
@@ -473,7 +473,7 @@ test('takes the keys from any focus, but not in a dialog, a menu or a text field
         void document.body.dispatchEvent(
           new KeyboardEvent('keydown', { key, code, ctrlKey: true, bubbles: true }),
         ),
-      [key!, code!] as const,
+      [key, code] as const,
     )
   await arabic('غ', 'KeyY')
   await shows(page, both)

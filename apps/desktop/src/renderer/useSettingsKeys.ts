@@ -65,7 +65,7 @@ export function useSettingsKeys(endpoint: string, show: (id: RemoteId) => void) 
 
   return {
     draft: keys,
-    onDraft(next: KeyDraft) {
+    onDraft(this: void, next: KeyDraft) {
       setKeys(next)
       setKeyError(undefined)
     },

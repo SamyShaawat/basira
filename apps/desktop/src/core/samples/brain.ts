@@ -10,7 +10,7 @@ const CSF = 3000
 const GREY = 1750
 const WHITE = 1080
 /** Head half width and half length per level, mm. */
-const HEAD = [[75, 97], [77, 98], [76, 97], [74, 95], [71, 91], [59, 76]]
+const HEAD: [number, number][] = [[75, 97], [77, 98], [76, 97], [74, 95], [71, 91], [59, 76]]
 
 const NOISE = { warp: noiseTile(21, 16), bias: noiseTile(23, 64), grain: noiseTile(27, 2), mottle: noiseTile(29, 8) }
 
@@ -29,9 +29,9 @@ function outline(a: number, b: number, inset: number, seed: number, wobble = 0.0
 function distanceTo(g: Grid, dist: Float32Array, curve: Point[]): void {
   const reach = 8
   for (let s = 0; s + 1 < curve.length; s++) {
-    const [ax, ay] = curve[s]
-    const dx = curve[s + 1][0] - ax
-    const dy = curve[s + 1][1] - ay
+    const [ax, ay] = curve[s]!
+    const dx = curve[s + 1]![0] - ax
+    const dy = curve[s + 1]![1] - ay
     const length2 = dx * dx + dy * dy || 1e-9
     const x1 = Math.max(0, Math.floor((Math.min(ax, ax + dx) - reach - g.x0) / g.step))
     const x2 = Math.min(g.width - 1, Math.ceil((Math.max(ax, ax + dx) + reach - g.x0) / g.step))
@@ -43,7 +43,7 @@ function distanceTo(g: Grid, dist: Float32Array, curve: Point[]): void {
         const px = g.x0 + i * g.step - ax
         const t = Math.min(1, Math.max(0, (px * dx + py * dy) / length2))
         const d = Math.hypot(px - t * dx, py - t * dy)
-        if (d < dist[j * g.width + i]) dist[j * g.width + i] = d
+        if (d < dist[j * g.width + i]!) dist[j * g.width + i] = d
       }
     }
   }
@@ -67,11 +67,11 @@ function sulcus(rnd: () => number, from: Point, heading: number, length: number,
 function grooves(level: number, brain: Point[]): Point[][] {
   const rnd = random(100 + level)
   const out: Point[][] = []
-  const depth = [14, 15, 15, 17, 21, 19][level]
+  const depth = [14, 15, 15, 17, 21, 19][level]!
   let travelled = 6
   for (let i = 0; i < brain.length; i++) {
-    const [x, y] = brain[i]
-    const next = brain[(i + 1) % brain.length]
+    const [x, y] = brain[i]!
+    const next = brain[(i + 1) % brain.length]!
     travelled += Math.hypot(next[0] - x, next[1] - y)
     if (travelled < (level > 3 ? 12.5 : 14)) continue
     travelled = rnd() * 4
@@ -100,9 +100,9 @@ function grooves(level: number, brain: Point[]): Point[][] {
   if (level < 2) {
     for (const s of [-1, 1]) {
       // Sylvian fissure, from the side surface inwards and back around the insula
-      const curve = smooth([[s * (HEAD[level][0] - 16), -18], [s * 48, -15], [s * 38, -7], [s * 36, 5], [s * 39, 17], [s * 44, 24], [s * 39, 17], [s * 36, 5]], 5).slice(0, 26)
+      const curve = smooth([[s * (HEAD[level]![0] - 16), -18], [s * 48, -15], [s * 38, -7], [s * 36, 5], [s * 39, 17], [s * 44, 24], [s * 39, 17], [s * 36, 5]], 5).slice(0, 26)
       out.push(curve, curve.map(([x, y]): Point => [x + s * 0.9, y + 0.6]))
-      for (const i of [9, 16, 23]) sulcus(rnd, curve[i], s > 0 ? rnd() - 0.6 : Math.PI + 0.6 - rnd(), 10, out)
+      for (const i of [9, 16, 23]) sulcus(rnd, curve[i]!, s > 0 ? rnd() - 0.6 : Math.PI + 0.6 - rnd(), 10, out)
     }
   }
   return out
@@ -151,7 +151,7 @@ function deepStructures(g: Grid, level: number): void {
 function level(index: number): Image {
   const origin = -((MR_SIZE - 1) * MR_PIXEL) / 2
   const g = new Grid(MR_SIZE, MR_SIZE, origin, origin, MR_PIXEL)
-  const [a, b] = HEAD[index]
+  const [a, b] = HEAD[index]!
   const ring = (inset: number, value: number) => g.poly(outline(a, b, inset, index + 2), value)
   ring(0, 1150) // skin
   ring(1.8, 2050) // fat
@@ -169,21 +169,21 @@ function level(index: number): Image {
   const inside = new Grid(MR_SIZE, MR_SIZE, origin, origin, MR_PIXEL)
   inside.poly(brain, 1)
   const dist = new Float32Array(MR_SIZE * MR_SIZE).fill(8)
-  distanceTo(g, dist, [...brain, brain[0]])
+  distanceTo(g, dist, [...brain, brain[0]!])
   for (const curve of grooves(index, brain)) distanceTo(g, dist, curve)
   for (let j = 0; j < MR_SIZE; j++) {
     for (let i = 0; i < MR_SIZE; i++) {
       const at = j * MR_SIZE + i
       const cover = inside.data[at]
       if (!cover) continue
-      const d = dist[at] + 0.55 * sample(NOISE.mottle, i + index * 40, j) + 0.35 * sample(NOISE.warp, i * 2, j * 2 + index * 17)
+      const d = dist[at]! + 0.55 * sample(NOISE.mottle, i + index * 40, j) + 0.35 * sample(NOISE.warp, i * 2, j * 2 + index * 17)
       const csf = Math.min(1, Math.max(0, (0.85 - d) / 0.9))
       const white = Math.min(1, Math.max(0, (d - 3.6 - 0.8 * sample(NOISE.warp, i, j + index * 60)) / 0.8))
       const tissue = GREY + (WHITE - GREY) * white
       // Narrow grooves only partly fill the slice: some are much fainter than others.
       const fluid = CSF * (0.84 + 0.22 * sample(NOISE.warp, i + 90, j + index * 33))
       const v = tissue + (fluid - tissue) * csf
-      g.data[at] += (v - g.data[at]) * cover
+      g.data[at]! += (v - g.data[at]!) * cover
     }
   }
   deepStructures(g, index)
@@ -193,16 +193,16 @@ function level(index: number): Image {
   // Vessels in the grooves show as dark dots.
   const rnd = random(300 + index)
   for (let i = 0; i < 30; i++) {
-    const at = brain[Math.floor(rnd() * brain.length)]
+    const at = brain[Math.floor(rnd() * brain.length)]!
     const path: Node3[] = [[at[0] * 1.012, at[1] * 1.012, 0, 0.5 + rnd() * 0.7]]
-    g.tube([path[0], path[0]], 0, (old, c) => old + (350 - old) * c)
+    g.tube([path[0]!, path[0]!], 0, (old, c) => old + (350 - old) * c)
   }
 
   const { data } = g
   for (let i = 0; i < data.length; i++) {
     const x = i % MR_SIZE
     const y = (i / MR_SIZE) | 0
-    if (data[i] > 0) data[i] *= 1 + 0.09 * sample(NOISE.bias, x, y + index * 30) + 0.07 * sample(NOISE.mottle, x + index * 50, y) + 0.05 * sample(NOISE.grain, x, y)
+    if (data[i]! > 0) data[i]! *= 1 + 0.09 * sample(NOISE.bias, x, y + index * 30) + 0.07 * sample(NOISE.mottle, x + index * 50, y) + 0.05 * sample(NOISE.grain, x, y)
   }
   blur(data, MR_SIZE, 0.14)
   const pixels = new Uint16Array(data.length)
@@ -210,7 +210,7 @@ function level(index: number): Image {
     // Rician noise, as in a magnitude image.
     const n = rnd() + rnd() + rnd() - 1.5
     const m = rnd() + rnd() + rnd() - 1.5
-    pixels[i] = Math.min(4095, Math.hypot(data[i] + n * 100, m * 100))
+    pixels[i] = Math.min(4095, Math.hypot(data[i]! + n * 100, m * 100))
   }
   return { rows: MR_SIZE, columns: MR_SIZE, pixels }
 }

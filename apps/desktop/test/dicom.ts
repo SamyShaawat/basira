@@ -92,7 +92,6 @@ export function dicom(fields: Fields = {}): Buffer {
   }
   const implicit = f.syntax === IMPLICIT
   const e = (tag: number, vr: string, value: Value) => element(tag, vr, value, implicit)
-  const join = (values?: number[]) => values?.join('\\')
   const syntax = element(0x00020010, 'UI', f.syntax, false)
   // The length of the meta group is required (PS3.10), and the image reader insists on it.
   const length = Buffer.alloc(4)
@@ -118,6 +117,17 @@ export function dicom(fields: Fields = {}): Buffer {
     e(0x00200013, 'IS', f.instanceNumber?.toString()),
     e(0x00200032, 'DS', join(f.position)),
     e(0x00200037, 'DS', join(f.orientation)),
+    ...imageElements(f, e, implicit),
+    pixelData(f, e),
+  ])
+}
+
+type Element = (tag: number, vr: string, value: Value) => Buffer
+const join = (values?: number[]) => values?.join('\\')
+
+/** What describes the pixels and how they are shown, up to the private element and the dose. */
+function imageElements(f: Fields, e: Element, implicit: boolean): Buffer[] {
+  return [
     e(0x00280002, 'US', f.colour ? 3 : 1),
     e(0x00280004, 'CS', f.photometric ?? (f.colour ? 'RGB' : 'MONOCHROME2')),
     e(0x00280006, 'US', f.colour ? 0 : undefined),
@@ -136,14 +146,14 @@ export function dicom(fields: Fields = {}): Buffer {
     f.lut ? e(0x00283010, 'SQ', table(f.lut, implicit)) : Buffer.alloc(0),
     e(0x00291000, 'OB', f.padding ? new Uint8Array(f.padding) : undefined),
     e(0x3004000e, 'DS', f.doseScaling?.toString()),
-    !f.pixels ? Buffer.alloc(0) : f.frame
-        ? encapsulated(f.frame)
-        : e(
-            0x7fe00010,
-            'OW',
-            f.colour ? Buffer.from(f.values ?? new Uint8Array(f.rows * f.columns * 3).fill(90)) : raw(f),
-          ),
-  ])
+  ]
+}
+
+function pixelData(f: Fields, e: Element): Buffer {
+  if (!f.pixels) return Buffer.alloc(0)
+  if (f.frame) return encapsulated(f.frame)
+  const bytes = f.colour ? Buffer.from(f.values ?? new Uint8Array(f.rows! * f.columns! * 3).fill(90)) : raw(f)
+  return e(0x7fe00010, 'OW', bytes)
 }
 
 /** The one item of a VOI LUT Sequence: its descriptor and its data. */

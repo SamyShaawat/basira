@@ -156,7 +156,7 @@ async function chatted(
   const written: string[] = []
   const local = ollama(
     async (url, init) => {
-      sent.push(JSON.parse(String(init!.body)))
+      sent.push(JSON.parse(init.body as string))
       return url.endsWith('/api/show')
         ? reply({ capabilities: can, thinking })
         : new Response(body)

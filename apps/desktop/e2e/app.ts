@@ -31,7 +31,17 @@ export const offline = '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1
 export async function start(userData: string, env?: Record<string, string>, args: string[] = []) {
   const app = await _electron.launch({
     // The owner's keyring is never used: Chromium keeps to its own plain store.
-    args: [appDir, `--user-data-dir=${userData}`, offline, '--password-store=basic', sameScale, ...args],
+    // `-r` is read only before the app's folder; of two equal switches, the last one counts.
+    args: [
+      '-r',
+      join(import.meta.dirname, 'performance.cjs'),
+      appDir,
+      `--user-data-dir=${userData}`,
+      offline,
+      '--password-store=basic',
+      sameScale,
+      ...args,
+    ],
     env: appEnv(env),
     // Without this Playwright adds --no-sandbox on Linux.
     chromiumSandbox: true,
@@ -234,11 +244,11 @@ export async function drop(page: Page, files: string[]) {
 export async function connections(netLog: string): Promise<string[]> {
   const log = JSON.parse(await readFile(netLog, 'utf8')) as {
     constants: { logEventTypes: Record<string, number> }
-    events: { type: number; params?: Record<string, unknown> }[]
+    events: { type: number; params?: { address?: string; host?: string } }[]
   }
   const names = new Map(Object.entries(log.constants.logEventTypes).map(([k, v]) => [v, k]))
   const targets = log.events.flatMap(({ type, params }) => {
-    const target = params?.['address'] ?? params?.['host']
+    const target = params?.address ?? params?.host
     return /CONNECT|HOST_RESOLVER|DNS/.test(names.get(type)!) && target ? [String(target)] : []
   })
   // Chromium's IPv6 route check connects a UDP socket to this address and sends nothing.

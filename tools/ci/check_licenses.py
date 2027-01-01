@@ -51,7 +51,7 @@ def npm_licenses():
 python, npm = list(python_licenses()), list(npm_licenses())
 # Electron ships with the application although it is a development dependency.
 electron = ROOT / "apps/desktop/node_modules/electron/package.json"
-shipped = npm + [("electron", [json.loads(electron.read_text(encoding="utf-8")).get("license", "unknown")])]
+shipped = [*npm, ("electron", [json.loads(electron.read_text(encoding="utf-8")).get("license", "unknown")])]
 
 bad = [f"{name}: licence not allowed: {licence[:60]!r}"
        for name, licences in python + shipped for licence in licences
