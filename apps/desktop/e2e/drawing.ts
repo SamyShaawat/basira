@@ -2,8 +2,15 @@
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { dicom, type Fields } from '../test/dicom'
 import { expect, openFolder, write } from './app'
+import { answer } from './locators'
 
 export const SIZE = 64
+/** The linear VOI function of PS3.3 C.11.2.1.2. */
+export const voi = (x: number, center: number, width: number) =>
+  Math.min(255, Math.max(0, ((x - (center - 0.5)) / (width - 1) + 0.5) * 255))
+/** Which of the 16 squares of the pattern stands where: no flip or turn leaves it alike. */
+export const cell = (column: number, row: number) => (row * 4 + column + 11) % 16
+
 /** Dark grey all over: the yellow line shows on it, and the window is the file's own. */
 export const plain: Fields = {
   rows: SIZE,
@@ -15,6 +22,10 @@ export const plain: Fields = {
 }
 export const series = (number: number, fields: Fields) =>
   dicom({ seriesUid: `1.2.3.1.${number}`, seriesNumber: number, ...plain, ...fields })
+/** A series of one image, listed in the order of `number`. */
+export const namedSeries = (number: number, name: string, fields: Fields) =>
+  dicom({ seriesUid: `1.2.3.1.${number}`, seriesNumber: number, seriesDescription: name, ...fields })
+
 export const slices = (count: number, more: Fields = {}) =>
   Object.fromEntries(
     Array.from({ length: count }, (_, n) => [
@@ -24,11 +35,7 @@ export const slices = (count: number, more: Fields = {}) =>
   )
 
 /** Answers the question asked before measurements are lost. */
-export const discard = (page: Page) =>
-  page
-    .getByRole('dialog', { name: 'Unsaved work' })
-    .getByRole('button', { name: 'Discard and continue' })
-    .click()
+export const discard = (page: Page) => answer(page, 'Discard and continue').click()
 
 export const area = (page: Page) => page.getByRole('group', { name: 'Image area' })
 export const tools = (page: Page) => page.getByRole('group', { name: 'Image tools' })
@@ -40,7 +47,12 @@ export const readout = (page: Page) => page.locator('.readout')
 export const HINT = 'Point at the image to see the position and value.'
 export const announced = (page: Page) => page.locator('.viewer .announce')
 export const playback = (page: Page) => page.getByRole('group', { name: 'Playback' })
-export const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
+/** The text of the window numbers. */
+export const windowText = (page: Page) => main(page).locator('.window')
+export const main = (page: Page) => page.getByRole('main')
+export const preset = (page: Page) => tools(page).getByRole('combobox', { name: 'Window preset' })
+export const ovals = (page: Page) => area(page).locator('.drawings ellipse')
+export const clear = (page: Page) => tool(page, 'Clear')
 
 /** Right of the middle of the shared screen, where no other window's pointer gets in (tools.spec). */
 export async function aside(app: ElectronApplication) {
@@ -84,6 +96,10 @@ export async function fitted(page: Page, [row, column]: number[] = [1, 1]): Prom
 /** The canvas place of an image point; the centre of the first pixel is (0, 0). */
 export const canvas = (place: Place, x: number, y: number) =>
   [place.left + (x + 0.5) * place.dx, place.top + (y + 0.5) * place.dy] as const
+
+/** The canvas place where `moveTo` leaves the pointer when sent to the middle of the image area. */
+export const centre = (box: { x: number; y: number; width: number; height: number }) =>
+  [Math.round(box.x + box.width / 2) - box.x, Math.round(box.y + box.height / 2) - box.y] as const
 
 /** Puts the pointer on a canvas place, on a whole pixel of the page. */
 export async function moveTo(page: Page, [x, y]: readonly [number, number]) {

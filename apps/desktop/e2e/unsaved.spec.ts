@@ -15,23 +15,16 @@ import {
   series,
   slices,
   tool,
+  discard,
 } from './drawing'
 import { serve } from './servers'
+import { item, menu, question, answer, windowCount } from './locators'
 
-const question = (page: Page) => page.getByRole('dialog', { name: 'Unsaved work' })
-const answer = (page: Page, name: string) =>
-  question(page).getByRole('button', { name, exact: true })
 const cancel = (page: Page) => answer(page, 'Cancel').click()
-const discard = (page: Page) => answer(page, 'Discard and continue').click()
 const text = (count: number) =>
   `This study has ${count === 1 ? '1 measurement. It is' : `${count} measurements. They are`} not saved and will be lost.`
-const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true })
 const drawnAgain = (page: Page) => expect(playback(page).locator('.window')).toHaveText(/^W /)
 
-async function menu(page: Page, name: string, entry: string) {
-  await item(page, name).click()
-  await item(page, entry).click()
-}
 async function openButton(page: Page, entry: string) {
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   await item(page, entry).click()
@@ -73,8 +66,6 @@ const dicomdirTitle = 'Select DICOMDIR file'
 /** Asks the window to close, as its close button does. */
 const closeWindow = (app: ElectronApplication) =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
-const windows = (app: ElectronApplication) =>
-  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
 const ended = (app: ElectronApplication) => app.waitForEvent('close', { timeout: 20_000 })
 
 /** The native dialog stays open until `release` gives it a folder. */
@@ -354,7 +345,7 @@ for (const { name, run } of quits) {
     await cancel(page)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(lines(page)).toHaveCount(1)
-    expect(await windows(app)).toBe(1)
+    expect(await windowCount(app)).toBe(1)
 
     await run(app, page)
     const end = ended(app)
@@ -420,7 +411,7 @@ test('keeps one question while it is open, and nothing else is taken', async ({
   await expect(page.getByRole('menu')).toHaveCount(0)
   await cancel(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  expect(await windows(app)).toBe(1)
+  expect(await windowCount(app)).toBe(1)
   expect(await chosen(app)).toBeUndefined()
   await expect(tool(page, 'Measure')).toHaveAttribute('aria-pressed', 'true')
   await expect(playback(page)).toContainText('Image 1 of 2')
@@ -431,7 +422,7 @@ test('keeps one question while it is open, and nothing else is taken', async ({
   await closeWindow(app)
   await discard(page)
   await expect(page.getByText('No study open')).toBeVisible()
-  expect(await windows(app)).toBe(1)
+  expect(await windowCount(app)).toBe(1)
 })
 
 test('lies over the Settings window and gives the focus back', async ({ app, page, data }) => {
@@ -524,7 +515,7 @@ test('takes the question away when the reading has replaced the study', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await replaced(app, page)
   await expect(area(page)).toBeFocused()
-  expect(await windows(app)).toBe(1)
+  expect(await windowCount(app)).toBe(1)
 })
 
 test('is readable in both themes', async ({ app, page, data }) => {
@@ -581,7 +572,7 @@ test('keeps the window when the page stops answering after Cancel', async ({ app
   await closeWindow(app)
   await cancel(page)
   await app.evaluate(({ BrowserWindow }) => void BrowserWindow.getAllWindows()[0]!.emit('unresponsive'))
-  expect(await windows(app)).toBe(1)
+  expect(await windowCount(app)).toBe(1)
   await expect(lines(page)).toHaveCount(1)
 })
 
@@ -600,7 +591,7 @@ test('ends at a signal in development, where the dev server restarts it', async 
     // The page may hold its window only after a press.
     await page.getByText('held').click()
     await closeWindow(app)
-    expect(await windows(app)).toBe(1)
+    expect(await windowCount(app)).toBe(1)
     const end = ended(app)
     app.process().kill('SIGTERM')
     await end

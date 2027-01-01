@@ -1,7 +1,8 @@
 // The welcome dialog (APP-09, PT-117): at first start and from Help.
 import type { Page } from '@playwright/test'
-import { expect, lowContrast, NOTICE, prepared, resize, start, status, test as base, welcome } from './app'
+import { expect, lowContrast, NOTICE, prepared, resize, start, test as base, welcome, SIZES } from './app'
 import { area, canvas, draw, fitted, labels, open, playback, slices, tool } from './drawing'
+import { tour, storedSettings, status } from './locators'
 
 /** The dialog is left as it comes. */
 const test = base.extend({
@@ -15,8 +16,6 @@ const test = base.extend({
 const button = (page: Page, name: string) =>
   welcome(page).getByRole('button', { name, exact: true })
 const box = (page: Page) => welcome(page).getByRole('checkbox', { name: "Don't show this again" })
-const tour = (page: Page) => page.getByRole('dialog', { name: 'Interactive tour' })
-const stored = (page: Page) => page.evaluate(() => localStorage.getItem('settings'))
 
 async function fromHelp(page: Page) {
   await page.getByRole('menuitem', { name: 'Help' }).click()
@@ -55,7 +54,7 @@ test('offers the tour at start, and Not now closes it until the next start', asy
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('No study open')).toBeVisible()
   // Nothing was chosen, so nothing is stored; and a reload is no new start.
-  expect(await stored(page)).toBeNull()
+  expect(await storedSettings(page)).toBeNull()
   await page.reload()
   await expect(page.getByRole('menubar')).toBeVisible()
   await expect(welcome(page)).toHaveCount(0)
@@ -166,9 +165,7 @@ test('is readable and fits in both themes, also in a low window and zoomed', asy
   await expect(welcome(page)).toBeVisible()
   for (const theme of ['light', 'dark'])
     for (const [width, height, zoom] of [
-      [1440, 900, 1],
-      [1024, 700, 1],
-      [1024, 700, 1.5],
+      ...SIZES,
       [1024, 700, 2],
     ] as const) {
       const at = `${theme} ${width} ${zoom}`
