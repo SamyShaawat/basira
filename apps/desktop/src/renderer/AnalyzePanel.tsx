@@ -24,8 +24,10 @@ const TESTING = `${ASKING} The first answer can take minutes while Ollama loads 
 const STOPPED = 'The test was stopped.'
 
 /** Where the chosen model runs and what goes there; also the top bar's tooltip. */
-export const about = (cloud?: string, hasKey?: boolean, own?: boolean) =>
-  own
+export const about = (cloud?: string, hasKey?: boolean, own?: boolean, away?: string) =>
+  away
+    ? `Images leave this PC and go to ${away}.`
+  : own
     ? 'Images are sent to the endpoint saved with your custom model.'
   : !cloud
     ? HERE
@@ -139,6 +141,8 @@ export function AnalyzePanel(props: Props) {
     [provider, cloud ? cloud.value : local, hasKey],
   )
 
+  /** The host of the custom model's server, if it is on the internet. */
+  const away = cloud && 'away' in cloud ? cloud.away : undefined
   /** The Custom provider has no model yet. */
   const empty = cloud?.value === ''
   // One answer at a time, over every provider.
@@ -165,7 +169,7 @@ export function AnalyzePanel(props: Props) {
     test && test.of === cloud?.provider.id ? words(test, local, test.of) : undefined
   // A cloud provider's note keeps its sentence about what is sent under the result.
   const note =
-    [outcome, cloud && about(cloud.provider.name, hasKey, cloud.provider.id === 'custom')].filter(Boolean).join('\n') || about()
+    [outcome, cloud && about(cloud.provider.name, hasKey, cloud.provider.id === 'custom', away)].filter(Boolean).join('\n') || about()
 
   // These keys move no image.
   const onTabKey = (event: KeyboardEvent) => {
@@ -288,7 +292,7 @@ export function AnalyzePanel(props: Props) {
                   ))}
                 </select>
               </div>
-              <p className={cloud && provider !== 'custom' ? 'note warn' : 'note'}>{note}</p>
+              <p className={cloud && (provider !== 'custom' || away) ? 'note warn' : 'note'}>{note}</p>
               {/* The start and the end, not each piece of the answer. */}
               <p className="announce" aria-live="polite">
                 {testing ? (cloud ? ASKING : TESTING) : outcome}

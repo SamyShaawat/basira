@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { keyText, providers, type Models, type ProviderId } from '../core/providers'
+import { keyText, providerIds, type Models, type RemoteId } from '../core/providers'
+import { serverOf } from '../core/endpoint'
 import {
   defaults,
   fraction,
@@ -68,16 +69,18 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
   const refresh = () => {
     // What is known at once, then what the providers list now.
     for (const fetch of [false, true]) void window.basira.providerModels(fetch).then(setCurrent)
-    return window.basira.providerKeys().then(setList)
   }
-  useEffect(() => void refresh(), [])
+  // With a model of the Custom provider, also whether the key is for its server.
+  const readKeys = () => window.basira.providerKeys(draft.endpoint || undefined).then(setList)
+  useEffect(refresh, [])
+  useEffect(() => void readKeys(), [draft.endpoint])
   // While keys are being stored the window stays, and Save is not taken twice.
   const storing = useRef(false)
   const close = () => storing.current || onClose()
 
   /** Applies the typed keys and the removals; false keeps the window open. */
   async function saveKeys(): Promise<boolean> {
-    const fail = (id: ProviderId, message: string) => {
+    const fail = (id: RemoteId, message: string) => {
       flushSync(() => {
         setTab('Providers')
         setDraft((d) => ({ ...d, provider: id }))
@@ -86,16 +89,21 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
       document.getElementById('setting-key')!.focus()
       return false
     }
-    const changes = providers.flatMap(({ id }) => {
+    const server = serverOf(draft.endpoint)?.origin
+    const changes = [...providerIds, 'custom' as const].flatMap((id) => {
+      // A key typed for another server than the chosen one is not stored.
+      if (id === 'custom' && keys.server !== server) return []
       const typed = keys.typed[id]?.trim()
       return typed || keys.removed[id] ? [{ id, typed }] : []
     })
     const bad = changes.find(({ typed }) => typed && !keyText(typed))
     if (bad) return fail(bad.id, badKey)
-    let unsealed: ProviderId | undefined
+    let unsealed: RemoteId | undefined
     for (const { id, typed } of changes) {
       const done = typed
-        ? await window.basira.saveKey(id, typed).catch(() => 'failed' as const)
+        ? await window.basira
+            .saveKey(id, typed, id === 'custom' ? draft.endpoint : undefined)
+            .catch(() => 'failed' as const)
         : await window.basira.removeKey(id).catch(() => false)
       if (done === 'failed' || done === false)
         return fail(id, 'The key could not be stored. Try again, or choose Cancel.')
@@ -104,7 +112,8 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
     // Where the window did not say so before, it stays once, so that the user knows.
     if (unsealed && !list?.memory) {
       setKeys({ typed: {}, removed: {} })
-      await refresh()
+      refresh()
+      await readKeys()
       setTab('Providers')
       setDraft((d) => ({ ...d, provider: unsealed }))
       return false

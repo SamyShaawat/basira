@@ -386,6 +386,8 @@ button:focus-visible {
 .card span,
 .muted {
   color: var(--muted);
+  /* A server's host name may be long. */
+  overflow-wrap: anywhere;
 }
 
 .card span {
@@ -1367,6 +1369,8 @@ dialog:has(> .local) > :not(.local) {
 .sent {
   margin-top: 8px;
   color: var(--muted);
+  /* A server's host name may be long. */
+  overflow-wrap: anywhere;
 }
 
 .burned {

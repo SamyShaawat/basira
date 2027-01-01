@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- The Custom provider can now be any server on the internet over https, so pictures, the typed context, the chat and summary input can leave this PC to a host the user typed. The panel then says so and names the host. Http stays limited to this PC and private networks (ADR 0024, which replaces ADR 0023).
+- The key of the Custom provider is sent only to the origin it was saved for.
 - New box in Settings, off by default: include the patient's name, ID and birth date in AI requests. While it is ticked they go with each analysis, chat question and summary, also to a cloud provider, and the panel says so.
 - With a cloud provider chosen, the rendered pictures, the typed study context, the chat and, for a summary, the observations and measurements now leave the PC. No names, identifiers, dates, UIDs, paths or file names are sent (ADR 0020, which replaces ADR 0019).
 
@@ -46,6 +48,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- The Custom provider takes an https address of any server and, optionally, an API key, with Test key and Remove key as for the other providers.
 - The Custom provider: a model on a server of your own, on this PC or in your own network, for test, analysis, chat and summary.
 - Let AI choose the series: a model on this PC reads the list of series and suggests which to analyze, and Basira asks before an image is sent. Not with a cloud provider.
 - A print preview of the summary, with the page boxes of the PDF: fit width or page, zoom, portrait and landscape, page buttons and box, single, facing and all pages. Print... opens the system's print window with those pages. Every page carries the notice.

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type Scope, scopes } from '../core/analysis'
 import { catalogue } from '../core/local-models'
 import { patientOf } from '../core/patient'
-import type { Models, ProviderId } from '../core/providers'
+import type { Models, RemoteId } from '../core/providers'
 import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
@@ -119,7 +119,7 @@ export function App() {
   const images = series?.instances.length ?? 0
 
   /** Which providers have a key, and the exact model of each line. Neither asks a provider. */
-  const [keys, setKeys] = useState<ProviderId[]>()
+  const [keys, setKeys] = useState<RemoteId[]>()
   const [models, setModels] = useState<Models>()
   const readModels = () => void window.basira.providerModels(false).then(setModels)
   // Also after Settings, which can save or remove a key. With Ollama no key is looked at.
@@ -140,7 +140,7 @@ export function App() {
     : (!own && keys && !keys.includes(cloud!) ? 'Needs key · ' : '') + chosen.name
   const hasKey = !!cloud && !!keys?.includes(cloud)
   // As the recorded tooltip is built: the provider, the panel's note, what a click does.
-  const modelTip = `${own ? 'Custom' : (chosen?.provider.name ?? 'Ollama')}: ${about(chosen?.provider.name, hasKey, own)} Click to change the model.`
+  const modelTip = `${own ? 'Custom' : (chosen?.provider.name ?? 'Ollama')}: ${about(chosen?.provider.name, hasKey, own, chosen && 'away' in chosen ? chosen.away : undefined)} Click to change the model.`
   const refusal = own
     ? chosen!.value
       ? undefined
