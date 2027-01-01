@@ -893,6 +893,10 @@ test('gives a running playback the new speed at once', async ({ app, page, data 
   await rate(page).fill('5')
   await save(page)
   await page.clock.runFor(250)
+  // The number is that of the picture, and the held clock holds its frames too. Single frames
+  // draw it: at most 378 ms in all, before the second step at 400 ms.
+  const second = playback(page).getByText('Image 2 of 5')
+  for (let ms = 250; ms < 370 && !(await second.isVisible()); ms += 16) await page.clock.runFor(16)
   await expect(playback(page)).toContainText('Image 2 of 5')
   await expect(playback(page).getByRole('button', { name: 'Pause' })).toBeVisible()
 })
