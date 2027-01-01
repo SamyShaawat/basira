@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The README is a product page with an animation and new pictures made from the application by `pnpm --filter desktop capture`. The roadmap moved to `docs/planning/roadmap.md`, and the layout table to the development guide.
 - The tooltips are drawn by the application, as in the original: the same dark box on Windows and Linux (light in the dark theme), also on keyboard focus.
 - The main window says and does the same as the original in more places: "Ctrl+Return" in the Analyze menu, the hints of the series panel and the start page, and Clear, which is active without a drawing too.
 - The README is a short project page; how the application behaves and how to work on it are in the new user and development guides.

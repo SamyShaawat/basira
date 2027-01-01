@@ -104,7 +104,7 @@ Written and complete before code:
 - A visible change adds screenshots of our own application to the description: light theme, plus the dark theme and the small window (1024x700) when they matter, before and after when something changed. They are PNG files of at most about 300 KB each in `docs/screenshots/<slice id>/`, with synthetic data only, linked by commit SHA so the links stay valid. A recorded screen of the reference application, or a side-by-side with one, never goes there or into the repository.
 - The `gate` check, which includes the end-to-end tests on Linux and Windows, is green on the exact commit that lands. If `dev` moved, test the merged tree first.
 - When it is, merge into `dev` at once, without waiting for the owner (owner's rule). A pull request that is not green is fixed, never bypassed. This does not cover releases: step 7 needs the owner's OK each time.
-- A pull request that changes what works updates the README's feature bullets, roadmap line and picture, the [user guide](../guide/user-guide.md) and CHANGELOG. One that changes how to build or run, the layout or a milestone's state updates [README.md](../../README.md) or the [development guide](../guide/development.md). The reviewer checks it.
+- A pull request that changes what works updates the README's feature bullets and pictures, the [user guide](../guide/user-guide.md) and CHANGELOG. One that changes how to build or run or the layout updates the [development guide](../guide/development.md), and a milestone's state the [roadmap](../planning/roadmap.md). The reviewer checks it.
 - Fast-forward local `dev`.
 - Then delete the branch, local and remote, after checking it is fully merged and has no uncommitted work.
 - Never force, reset or discard work that is not yours. If a branch has diverged or has local changes, leave it and tell the owner.
@@ -167,7 +167,7 @@ Flaky tests
 - No automated test calls a real or external model. Tests use a deterministic fake model. No automated test or CI job calls a cloud AI service, the application sends one no study data (ADR 0019), and no component sends telemetry.
 - Developers have no access to the institute's systems or data. Support uses bundles without patient data.
 - Never copy GPL or proprietary code.
-- Never run or unpack the FileCR installer.
+- Never run or unpack the original application's installer.
 - Source systems and local files are never modified.
 - Improvements stay apart: their own branches, labelled `improvement`, never mixed into milestone slices.
 

@@ -174,6 +174,16 @@ test('writes no file of the samples and connects nowhere', async ({ userData }) 
   }
 })
 
+/**
+ * The reading process starts and is never told what to read, so it is still there however slow the
+ * test is: the samples are ready in a second or two.
+ */
+const holdReading = (app: ElectronApplication) =>
+  app.evaluate(({ utilityProcess }) => {
+    const { fork } = utilityProcess
+    utilityProcess.fork = (...args) => Object.assign(fork(...args), { postMessage: () => {} })
+  })
+
 test('Cancel while preparing keeps the open study, and the window answers', async ({ app, page }) => {
   const data = await mkdtemp(join(tmpdir(), 'desktop-e2e-data-'))
   try {
@@ -189,6 +199,7 @@ test('Cancel while preparing keeps the open study, and the window answers', asyn
       await expect.poll(() => indexer(app)).toBeUndefined()
     }
 
+    await holdReading(app)
     await menu(page, 'File', 'Open sample study')
     await expect(preparing(page)).toContainText('Preparing the sample studies')
     await expect(preparing(page)).not.toContainText('files read')
@@ -198,7 +209,7 @@ test('Cancel while preparing keeps the open study, and the window answers', asyn
     await expect(bar).not.toHaveAttribute('value')
     expect((await bar.boundingBox())!.width).toBeGreaterThan(200)
     await expect(status(page)).toHaveText('Preparing the sample studies')
-    // Computed in the reading process, so main and the page still answer.
+    // Read in a process of its own, and main and the page still answer.
     await expect.poll(() => indexer(app)).toBeDefined()
     expect(await page.evaluate(() => window.basira.serverStatus())).toEqual({
       state: 'not-configured',
