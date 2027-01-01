@@ -28,3 +28,7 @@ A change comes with a test that fails without it. Every behaviour that a slice d
 `pnpm gate` runs all gates of both applications on your machine. It needs what the [development guide](docs/guide/development.md) lists under Requirements. The scripts in `tools/ci` need Python 3.12 or newer and Git; the secret scan runs on Linux x64 and downloads gitleaks, and the phantom test needs `tools/ci/requirements.txt`.
 
 CI runs on pull requests into `dev` only. Its `gate` check must pass before a merge.
+
+## Licence
+
+Basira is not open source: all rights are reserved, see [LICENSE](LICENSE). Ask the owner before you send a change.
