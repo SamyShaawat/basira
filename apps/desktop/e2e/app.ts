@@ -2,6 +2,7 @@ import { _electron, expect, test as base, type ElectronApplication, type Page } 
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { keepStart, record, recordStart } from './record'
 
 export { expect }
 
@@ -35,6 +36,7 @@ export async function start(userData: string, env?: Record<string, string>, args
     // Without this Playwright adds --no-sandbox on Linux.
     chromiumSandbox: true,
   })
+  recordStart(app)
   // Workers share one screen: another's window over this one makes the system move the real pointer
   // out of the page, between the test's own events. Playwright's input does not go that way.
   await app.evaluate(({ app, BrowserWindow }) => {
@@ -69,6 +71,7 @@ export async function launch(...given: Parameters<typeof start>) {
     if (await later.count()) await later.click()
     await expect(welcome(page)).toHaveCount(0)
   } catch (error) {
+    await keepStart(app, test.info()).catch((lost) => console.error('No record of the start:', lost))
     await app.close()
     throw error
   }
@@ -105,11 +108,13 @@ export const test = base.extend<{
     await use(app)
     await app.close()
   },
-  page: async ({ app }, use) => {
+  page: async ({ app }, use, testInfo) => {
     const page = await app.firstWindow()
     // The title is in the head, so it can show before the body exists.
     await page.waitForLoadState('domcontentloaded')
+    const keep = await record(app, page)
     await use(page)
+    if (testInfo.status !== testInfo.expectedStatus) await keep(testInfo)
   },
 })
 

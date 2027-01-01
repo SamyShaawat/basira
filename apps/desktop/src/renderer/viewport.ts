@@ -3,14 +3,16 @@ import {
   cache,
   Enums,
   eventTarget,
+  getWebWorkerManager,
   imageLoader,
   init,
   metaData,
+  registerImageLoader,
   RenderingEngine,
   type Types,
   utilities as rendering,
 } from '@cornerstonejs/core'
-import { init as initLoader } from '@cornerstonejs/dicom-image-loader'
+import { init as initLoader, wadouri } from '@cornerstonejs/dicom-image-loader'
 import { Enums as MetadataEnums, utilities } from '@cornerstonejs/metadata'
 import {
   type Calibration,
@@ -34,6 +36,68 @@ const FILES = MetadataEnums.MetadataModules.NATURALIZED
 eventTarget.addEventListener(Enums.Events.IMAGE_CACHE_IMAGE_REMOVED, (event: Event) =>
   utilities.clearTypedCacheData(FILES, (event as CustomEvent<{ imageId: string }>).detail.imageId),
 )
+
+// How long one try for an image may take. Long, because a slow disc must still get through.
+const LIMIT = 30_000
+// Why a load was given up. Only these are tried again.
+const LATE = new Error('The image did not arrive in time')
+const RESTARTED = new Error('The workers were restarted')
+/** Gives up each load that is under way. */
+const underWay = new Set<(reason: Error) => void>()
+
+/**
+ * Ends the decoding workers and makes new ones. Comlink never settles what was under way in an
+ * ended worker, so every load is given up, and `read` asks again.
+ */
+function restartWorkers(): void {
+  const manager = getWebWorkerManager()
+  const { workerFn, instances } = manager.workerRegistry.dicomImageLoader!
+  // Not `terminate` alone: after it the manager makes only one worker again.
+  manager.terminate('dicomImageLoader')
+  manager.registerWorker('dicomImageLoader', workerFn, {
+    overwrite: true,
+    maxWorkerInstances: instances.length,
+  })
+  // The pool still counts the decodes that will never end. At five it would start no other.
+  const { numRequests } = manager.workerPoolManager as unknown as {
+    numRequests: Record<string, number>
+  }
+  for (const type in numRequests) numRequests[type] = 0
+  for (const giveUp of underWay) giveUp(RESTARTED)
+}
+
+/**
+ * The loader's own promise with a time limit. The cache gets this one, so that what comes after
+ * it was given up is neither cached nor drawn.
+ */
+function limited(imageId: string, made: Promise<unknown>): Promise<Types.IImage> {
+  return new Promise((resolve, reject) => {
+    let givenUp = false
+    const settled = () => {
+      clearTimeout(timer)
+      underWay.delete(giveUp)
+    }
+    const giveUp = (reason: Error) => {
+      givenUp = true
+      settled()
+      reject(reason)
+    }
+    const timer = setTimeout(() => {
+      giveUp(LATE)
+      restartWorkers()
+    }, LIMIT)
+    underWay.add(giveUp)
+    void (made as Promise<Types.IImage>).then(resolve, reject).finally(() => {
+      settled()
+      // A late answer has put its file back. Nothing would drop it if no newer try holds it.
+      if (givenUp && !cache.getImageLoadObject(imageId)) utilities.clearTypedCacheData(FILES, imageId)
+    })
+  })
+}
+
+registerImageLoader('wadouri', (imageId, options) => ({
+  promise: limited(imageId, wadouri.loadImageFromNaturalizedMetadata(imageId, options).promise),
+}))
 
 let engine: RenderingEngine | undefined
 let viewport: Types.IStackViewport | undefined
@@ -212,11 +276,28 @@ function withoutWindow(image: Types.IImage): boolean {
   return !(Number.isFinite(center) && width! > 0)
 }
 
+/** Asks for the image, and once more if it did not arrive in time. */
+async function load(imageId: string, study: number): Promise<Types.IImage> {
+  for (let late = 0; ; ) {
+    const asking = imageLoader.loadAndCacheImage(imageId)
+    try {
+      return await asking
+    } catch (error) {
+      if (error !== LATE && error !== RESTARTED) throw error
+      // The cache lets go of it a moment later. Another read may have asked anew already.
+      if (cache.getImageLoadObject(imageId)?.promise === asking) forget(imageId)
+      // A try lost to a restart for another image does not count.
+      if (error === LATE) late++
+      if (late === 2 || study !== dropped) throw error
+    }
+  }
+}
+
 /** The decoded image, from the cache or from its file. */
 async function read(imageId: string): Promise<Types.IImage> {
   const study = dropped
   try {
-    const image = await imageLoader.loadAndCacheImage(imageId)
+    const image = await load(imageId, study)
     // The pixels are decoded: the bytes of the file are not needed any more. What describes
     // the image stays, because the viewport asks for it at each draw.
     const file = utilities.getCacheData(FILES, imageId) as Record<string, unknown> | undefined
