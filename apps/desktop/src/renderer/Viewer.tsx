@@ -138,9 +138,9 @@ export function Viewer(props: Props) {
   const voi = chosen ?? drawn?.window
   const images = series.instances.length
   const [view, setView] = useState<View>()
-  // Drawings show only with their own image, which is the one on the screen.
-  const onScreen =
-    shown && view?.instance === series.instances[drawn.index] ? view : undefined
+  // Drawings show only with their own image, which is the one on the screen. That is the one
+  // last drawn: `drawn` is a frame ahead of it, from the read of the next image to its draw.
+  const onScreen = shown && view && series.instances.includes(view.instance) ? view : undefined
   /** The measurement that is being drawn: the ref for the events, the state for the picture. */
   const pending = useRef<Measurement & { instance: string }>(undefined)
   const [draft, setDraft] = useState(pending.current)
@@ -368,12 +368,13 @@ export function Viewer(props: Props) {
     const click = kind === 'angle' || !!(kind && pending.current)
     if (kind) {
       // An image that is on its way would take the drawing's place: none is started.
-      if (!onScreen || (!playing && drawn.index !== index)) return
+      if (!onScreen || (!playing && onScreen.instance !== series.instances[index])) return
       const point = onScreen.toImage(at)
       // A length and an angle start on the image; the box of a region is moved onto it.
       if (kind !== 'roi' && !pending.current && !same(point, within(point, onScreen))) return
       // Pauses, and stays on the image that was pressed.
-      if (playing) move(() => drawn.index)
+      const on = series.instances.indexOf(onScreen.instance)
+      if (playing) move(() => on)
       setFinished('')
       setRefused('')
       if (kind === 'roi' && onScreen.colour) {

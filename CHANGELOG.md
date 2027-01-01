@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- While a series was playing, a click with Measure, Angle or ROI could be lost: it neither paused nor set a point. In the same moment the drawings and the values under the pointer were gone, and Clear and Undo did nothing.
 - With a cloud provider selected, which is the default, the Analyze commands, Ctrl+Enter and "Start analysis" looked as if they were not built. They now stay active, as in the original, and without a key say to configure it in Settings.
 - The window shown while the sample studies, a folder or a DICOMDIR are read had words only. It now has a moving bar, as in the original.
 - An analysis that failed because the model on this PC could not be used now has a Local models button beside the reason.
