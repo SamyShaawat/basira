@@ -18,13 +18,19 @@ export function appEnv(env: Record<string, string> = {}): Record<string, string>
   return { ...Object.fromEntries(inherited), HTTPS_PROXY: '', ...env }
 }
 
+// Sizes in the tests are for a display at 100 %, whatever the one of this computer is set to.
+const sameScale = '--force-device-scale-factor=1'
+
+export const welcome = (page: Page) => page.getByRole('dialog', { name: 'Welcome to Basira' })
+
 // No name resolves, so a broken guard or a stray download reaches nothing outside.
 export const offline = '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'
 
-export async function launch(userData: string, env?: Record<string, string>, args: string[] = []) {
+/** The application as it starts, with the welcome dialog if it is due. */
+export async function start(userData: string, env?: Record<string, string>, args: string[] = []) {
   const app = await _electron.launch({
     // The owner's keyring is never used: Chromium keeps to its own plain store.
-    args: [appDir, `--user-data-dir=${userData}`, offline, '--password-store=basic', ...args],
+    args: [appDir, `--user-data-dir=${userData}`, offline, '--password-store=basic', sameScale, ...args],
     env: appEnv(env),
     // Without this Playwright adds --no-sandbox on Linux.
     chromiumSandbox: true,
@@ -40,6 +46,25 @@ export async function launch(userData: string, env?: Record<string, string>, arg
       // Gone already.
       .catch(() => {})
     await close()
+  }
+  return app
+}
+
+/** Started, and the welcome dialog closed with "Not now", as most tests need it. */
+export async function launch(...given: Parameters<typeof start>) {
+  const app = await start(...given)
+  // Another address than ours shows a page that is not Basira's.
+  if (given[1]?.['ELECTRON_RENDERER_URL']) return app
+  try {
+    const page = await app.firstWindow()
+    // The dialog, if it is due, comes with the menus.
+    await expect(page.getByRole('menubar', { includeHidden: true })).toBeAttached()
+    const later = welcome(page).getByRole('button', { name: 'Not now' })
+    if (await later.count()) await later.click()
+    await expect(welcome(page)).toHaveCount(0)
+  } catch (error) {
+    await app.close()
+    throw error
   }
   return app
 }

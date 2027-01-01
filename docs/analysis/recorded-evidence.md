@@ -342,7 +342,7 @@ Not found in the session:
 
 Missing in the second capture folder too, as far as sampled:
 
-- Progress while opening a large folder.
+- Progress while opening a large folder. A small one shows "Loading DICOM" with a moving bar (frame 310; see R1-11).
 - A saved custom model and its row actions.
 - Key images in an export (the setting is on but no export has any).
 - A print button in the print preview.

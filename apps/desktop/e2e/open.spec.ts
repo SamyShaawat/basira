@@ -228,6 +228,7 @@ test('shows progress, and Cancel ends the reading', async ({ app, page, data }) 
   await openFolder(app, page, join(data, 'many'))
   const box = page.getByRole('dialog', { name: 'Reading files' })
   await expect(box).toContainText(/[1-9]\d* files read/)
+  await expect(box.getByRole('progressbar', { name: 'Loading' })).toBeVisible()
   const first = Number((await box.locator('p').textContent())!.split(' ')[0])
   await expect(status(page)).toHaveText(/^Reading files: \d+$/)
   await expect

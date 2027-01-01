@@ -56,3 +56,44 @@ dialog:has(> .about) {
   color: var(--danger);
   font-size: 12px;
 }
+
+/* The welcome dialog. */
+dialog:has(> .welcome) {
+  max-width: calc(100vw - 40px);
+}
+
+.welcome {
+  width: min(620px, calc(100vw - 42px));
+  /* Room for the title bar and the buttons. */
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  padding: 22px 22px 0;
+}
+
+.welcome-art {
+  position: relative;
+  height: min(192px, 25vh);
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #0a0f1f 45%, #18325e);
+}
+
+/* All three drawings: no text lies beside them here. */
+.welcome-art .art {
+  width: 80%;
+  mask-image: none;
+}
+
+.welcome h3 {
+  margin: 14px 0 10px;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.welcome label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 12px 0;
+}

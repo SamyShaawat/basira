@@ -18,7 +18,7 @@ const news = [
   'Ask that model questions about the open study; the image on the screen goes along only when you tick its box. Its answers are unverified.',
   'Combine the observations and your measurements into a summary with that model, edit it and export it as PDF, Word, HTML or text.',
   'Light and dark themes, settings that are kept, and a list of keyboard shortcuts.',
-  'Take a guided tour of the main screen with the Tour button or F1. It changes nothing in your study.',
+  'Take a guided tour of the main screen with the Tour button or F1, or from the welcome window at the start. It changes nothing in your study.',
 ]
 
 /** Title of each tab and its paragraphs. */
