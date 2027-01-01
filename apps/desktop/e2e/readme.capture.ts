@@ -5,10 +5,11 @@ import { execFileSync } from 'node:child_process'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { appDir, expect, prepared, resize } from './app'
-import { ask, box, panel, provider, tab } from './chatting'
+import { ask } from './chatting'
 import { area, playback, tool, tools } from './drawing'
 import { seal } from './fake-provider'
 import { chat, end, type Fake, finish, installed, said, test } from './ollama'
+import { start, cards, create, summaryWindow, box, panel, provider, tab, closeSummary } from './locators'
 
 const out = join(appDir, '../../docs/screenshots/readme')
 
@@ -133,11 +134,6 @@ function film(page: Page, folder: string) {
 
 // ---- What the pictures and the animation share ----
 
-const start = (page: Page) => panel(page).getByRole('button', { name: 'Start analysis' })
-const cards = (page: Page) => panel(page).getByRole('list', { name: 'Observations' }).getByRole('button')
-const create = (page: Page) => panel(page).getByRole('button', { name: 'Create summary' })
-const summary = (page: Page) => page.getByRole('dialog', { name: 'Summary', exact: true })
-const close = (page: Page) => summary(page).getByRole('button', { name: 'Close', exact: true })
 const slider = (page: Page) => playback(page).getByRole('slider')
 
 /** The sample study is open and its thumbnails are drawn. */
@@ -210,7 +206,7 @@ test('pictures', async ({ app, page, fake }) => {
   await create(page).click()
   await chat(fake, SLICES.length + 1)
   finish(fake, said(SUMMARY), end())
-  await summary(page).getByRole('button', { name: 'Print preview' }).click()
+  await summaryWindow(page).getByRole('button', { name: 'Print preview' }).click()
   const preview = page.getByRole('dialog', { name: 'Print Preview' })
   // One step in from the whole page: the text can be read and the first picture is still in view.
   await preview.getByRole('button', { name: 'Zoom in' }).click()
@@ -220,7 +216,7 @@ test('pictures', async ({ app, page, fake }) => {
   await page.mouse.move(2, 2)
   await picture(page, 'print-preview')
   await page.keyboard.press('Escape')
-  await close(page).click()
+  await closeSummary(page).click()
 
   await page.keyboard.press('Control+Shift+L')
   await tab(page, 'Chat').click()
@@ -281,7 +277,7 @@ test('animation', async ({ app, page, fake, data }) => {
   await chat(fake, SLICES.length + 1)
   await shot(5)
   finish(fake, said(SUMMARY), end())
-  await expect(summary(page)).toBeVisible()
+  await expect(summaryWindow(page)).toBeVisible()
   await shot(25)
   await gif(join(out, 'demo.gif'))
 })

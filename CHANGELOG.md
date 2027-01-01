@@ -37,6 +37,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A click with the Measure tool, with up to 3 pixels of movement, now sets the first point of a line, instead of nothing or a tiny line.
 - Settings, Appearance: the note about the other ways to switch the theme uses the recorded words.
 - The privacy sentence of the cloud providers now says what is sent to the chosen provider.
+- Tests: helpers that several test files repeated are now in shared files (#306). No test was added, removed or renamed.
 - CI runs the desktop end-to-end tests in two shards on each system, so that a job stays within its time limit.
 - Plan: no study data goes to a cloud AI provider; AI uses a model on this PC or, later, the institute's server. The provider settings stay (ADR 0019, which replaces the sending part of ADR 0017).
 - A CT image whose file gives no usable window now takes the default window of Settings (400/40) instead of one from its smallest to its largest value. Other modalities and colour images are unchanged.

@@ -3,7 +3,6 @@ import type { Page } from '@playwright/test'
 import { expect, openFolder, test } from './app'
 import {
   announced,
-  area,
   canvas,
   discard,
   draw,
@@ -16,15 +15,15 @@ import {
   type Place,
   playback,
   readout,
-  rows,
   series,
   slices,
   tool,
   tools,
+  ovals,
+  clear,
 } from './drawing'
+import { rows } from './locators'
 
-const ovals = (page: Page) => area(page).locator('.drawings ellipse')
-const clear = (page: Page) => tool(page, 'Clear')
 const undo = (page: Page) => page.keyboard.press('Control+z')
 const redo = (page: Page) => page.keyboard.press('Control+y')
 

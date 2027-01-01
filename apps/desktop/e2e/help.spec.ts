@@ -1,8 +1,8 @@
 // Help > "What's new" and "About and terms".
-import type { ElectronApplication, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { appDir, choose, expect, lowContrast, NOTICE, test } from './app'
+import { appDir, choose, expect, lowContrast, NOTICE, test, resize, SIZES } from './app'
 import { area, open, playback, slices, tool } from './drawing'
 
 const { version } = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8')) as {
@@ -205,18 +205,6 @@ test('with a study open, the keys of the viewer and the menus do nothing behind 
   await expect(tool(page, 'Measure')).toHaveAttribute('aria-pressed', 'true')
 })
 
-async function size(app: ElectronApplication, page: Page, width: number, height: number, zoom: number) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
-}
-
 /** The dialog and its buttons are inside the window, and nothing is wider than its box. */
 const fits = (page: Page) =>
   page.evaluate(() => {
@@ -257,14 +245,12 @@ test('stay readable and fit in both themes, also in a low window and zoomed', as
   await expect(help(page)).toBeVisible()
   for (const theme of ['light', 'dark']) {
     for (const [width, height, zoom] of [
-      [1440, 900, 1],
-      [1024, 700, 1],
-      [1024, 700, 1.5],
+      ...SIZES,
       // Too low for any of the texts: they scroll.
       [1024, 700, 2],
     ] as const) {
       const at = `${theme} ${width} ${zoom}`
-      await size(app, page, width, height, zoom)
+      await resize(app, page, width, height, zoom)
       await page.evaluate((theme) => (document.documentElement.dataset['theme'] = theme), theme)
 
       await choice(page, "What's new")

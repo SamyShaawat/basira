@@ -6,47 +6,43 @@ import { once } from 'node:events'
 import type { ServerResponse } from 'node:http'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { appDir, expect, launch, lowContrast, prepared, resize } from './app'
+import { expect, launch, lowContrast, prepared, resize } from './app'
 import { calls, endpoints, hosts, KEY, seal, test, trust, type Answer, type Fake } from './fake-provider'
 import { serve } from './servers'
+import {
+  settings,
+  settingsButton,
+  settingsTab,
+  saveSettings,
+  showSettings,
+  settingsProvider,
+  defaultModel,
+  modelId,
+  apiKey,
+} from './locators'
+import { ANSWERED, callers } from './callers'
 
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
-const button = (page: Page, name: string) =>
-  dialog(page).getByRole('button', { name, exact: true })
-const provider = (page: Page) => dialog(page).getByLabel('Provider:')
-const key = (page: Page) => dialog(page).getByLabel('API key:')
-const model = (page: Page) => dialog(page).getByLabel('Default model:')
-const modelId = (page: Page) => dialog(page).locator('.model-id')
-const result = (page: Page) => dialog(page).getByRole('status')
-const alert = (page: Page) => dialog(page).getByRole('alert')
-const privacy = (page: Page) => dialog(page).getByRole('group', { name: 'Privacy' })
+const result = (page: Page) => settings(page).getByRole('status')
+const alert = (page: Page) => settings(page).getByRole('alert')
+const privacy = (page: Page) => settings(page).getByRole('group', { name: 'Privacy' })
+
 const STORED = 'A key is stored. Type to replace it.'
 const EMPTY = 'Enter your API key'
-const newestOf = (page: Page) => model(page).locator('optgroup[label="Always the newest"] option')
-const versionsOf = (page: Page) => model(page).locator('optgroup[label="All versions"] option')
+const newestOf = (page: Page) => defaultModel(page).locator('optgroup[label="Always the newest"] option')
+const versionsOf = (page: Page) => defaultModel(page).locator('optgroup[label="All versions"] option')
+
 const MEMORY = 'kept only until Basira closes'
 
-async function show(page: Page) {
-  await expect(page.getByRole('menubar')).toBeVisible()
-  await page.keyboard.press('Control+Comma')
-  await expect(dialog(page)).toBeVisible()
-}
-
-async function save(page: Page) {
-  await button(page, 'Save').click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-}
-
 async function store(page: Page, name: string, value: string) {
-  await show(page)
-  await provider(page).selectOption(name)
-  await key(page).fill(value)
-  await save(page)
+  await showSettings(page)
+  await settingsProvider(page).selectOption(name)
+  await apiKey(page).fill(value)
+  await saveSettings(page)
 }
 
 /** Clicks Test key and waits for the given words. */
 async function expectResult(page: Page, words: string, timeout = 5000) {
-  await button(page, 'Test key').click()
+  await settingsButton(page, 'Test key').click()
   await expect(result(page)).toHaveText(words, { timeout })
 }
 
@@ -77,10 +73,10 @@ test('shows the providers first, as recorded, and works by the keyboard', async 
   page,
   fake,
 }) => {
-  await show(page)
-  await expect(dialog(page).getByRole('tab')).toHaveText(['AI providers', 'Appearance'])
-  await expect(dialog(page).getByRole('tab', { name: 'AI providers' })).toBeFocused()
-  await expect(provider(page).locator('option')).toHaveText([
+  await showSettings(page)
+  await expect(settings(page).getByRole('tab')).toHaveText(['AI providers', 'Appearance'])
+  await expect(settings(page).getByRole('tab', { name: 'AI providers' })).toBeFocused()
+  await expect(settingsProvider(page).locator('option')).toHaveText([
     'OpenAI',
     'Gemini',
     'Claude',
@@ -88,9 +84,9 @@ test('shows the providers first, as recorded, and works by the keyboard', async 
     'Ollama',
     'Custom',
   ])
-  await expect(dialog(page).getByRole('group')).toHaveCount(3)
+  await expect(settings(page).getByRole('group')).toHaveCount(3)
   for (const name of ['API key', 'Model', 'Privacy'])
-    await expect(dialog(page).getByRole('group', { name, exact: true })).toBeVisible()
+    await expect(settings(page).getByRole('group', { name, exact: true })).toBeVisible()
   // Identifiers are sent only with this box.
   await expect(privacy(page).getByRole('checkbox')).not.toBeChecked()
   await expect(privacy(page)).toHaveText(
@@ -99,37 +95,37 @@ test('shows the providers first, as recorded, and works by the keyboard', async 
       'sent to OpenAI under your own API key. ' +
       'API keys are encrypted by your operating system.',
   )
-  await expect(button(page, 'Remove key')).toHaveCount(0)
-  await expect(key(page)).toHaveAttribute('placeholder', EMPTY)
-  await expect(key(page)).toHaveAttribute('type', 'password')
-  await expect(key(page)).toHaveValue('')
+  await expect(settingsButton(page, 'Remove key')).toHaveCount(0)
+  await expect(apiKey(page)).toHaveAttribute('placeholder', EMPTY)
+  await expect(apiKey(page)).toHaveAttribute('type', 'password')
+  await expect(apiKey(page)).toHaveValue('')
 
   for (const next of [
-    provider(page),
-    key(page),
-    button(page, 'Show'),
-    button(page, 'Test key'),
-    model(page),
+    settingsProvider(page),
+    apiKey(page),
+    settingsButton(page, 'Show'),
+    settingsButton(page, 'Test key'),
+    defaultModel(page),
   ]) {
     await page.keyboard.press('Tab')
     await expect(next).toBeFocused()
   }
-  await key(page).fill(KEY)
-  await button(page, 'Show').press('Enter')
-  await expect(key(page)).toHaveAttribute('type', 'text')
-  await button(page, 'Hide').press('Space')
-  await expect(key(page)).toHaveAttribute('type', 'password')
+  await apiKey(page).fill(KEY)
+  await settingsButton(page, 'Show').press('Enter')
+  await expect(apiKey(page)).toHaveAttribute('type', 'text')
+  await settingsButton(page, 'Hide').press('Space')
+  await expect(apiKey(page)).toHaveAttribute('type', 'password')
   // What is shown for one provider is not shown for the next, nor its key.
-  await button(page, 'Show').click()
-  await provider(page).selectOption('Gemini')
-  await expect(key(page)).toHaveAttribute('type', 'password')
-  await expect(key(page)).toHaveValue('')
-  await provider(page).selectOption('OpenAI')
-  await expect(key(page)).toHaveValue(KEY)
+  await settingsButton(page, 'Show').click()
+  await settingsProvider(page).selectOption('Gemini')
+  await expect(apiKey(page)).toHaveAttribute('type', 'password')
+  await expect(apiKey(page)).toHaveValue('')
+  await settingsProvider(page).selectOption('OpenAI')
+  await expect(apiKey(page)).toHaveValue(KEY)
   // Enter on the focused button tests, and the focus stays.
-  await button(page, 'Test key').press('Enter')
+  await settingsButton(page, 'Test key').press('Enter')
   await expect(result(page)).toHaveText('OpenAI accepted the key.')
-  await expect(button(page, 'Test key')).toBeFocused()
+  await expect(settingsButton(page, 'Test key')).toBeFocused()
   expect(fake.seen).toHaveLength(1)
   // Without stored keys, only the typed ones are used: the encryption is not asked for.
   expect(await calls(app)).toEqual([])
@@ -143,14 +139,14 @@ test('offers each provider its models, and keeps the choice over a restart', asy
     try {
       const page = await app.firstWindow()
       await page.waitForLoadState('domcontentloaded')
-      await show(page)
+      await showSettings(page)
       await act(page)
     } finally {
       await app.close()
     }
   }
   const expectModel = async (page: Page, name: string, id: string) => {
-    await expect(model(page).locator('option:checked')).toHaveText(name)
+    await expect(defaultModel(page).locator('option:checked')).toHaveText(name)
     await expect(modelId(page)).toHaveText(id)
   }
   await run(async (page) => {
@@ -160,29 +156,29 @@ test('offers each provider its models, and keeps the choice over a restart', asy
       ['Claude', 'Claude Sonnet 5.6 (recommended)', 'claude-sonnet-5-6'],
       ['OpenRouter', 'GPT-6.2 Sol (OpenRouter)', 'openai/gpt-6.2-sol'],
     ] as const) {
-      await provider(page).selectOption(name)
+      await settingsProvider(page).selectOption(name)
       await expectModel(page, label, id)
       await expect(newestOf(page)).toHaveCount(3)
     }
-    await provider(page).selectOption('Gemini')
-    await model(page).selectOption('carbon')
-    await provider(page).selectOption('Claude')
-    await model(page).selectOption('haiku')
+    await settingsProvider(page).selectOption('Gemini')
+    await defaultModel(page).selectOption('carbon')
+    await settingsProvider(page).selectOption('Claude')
+    await defaultModel(page).selectOption('haiku')
     await expectModel(page, 'Claude Haiku 5.5', 'claude-haiku-5-5')
-    await save(page)
+    await saveSettings(page)
   })
   await run(async (page) => {
-    await expect(provider(page)).toHaveValue('claude')
+    await expect(settingsProvider(page)).toHaveValue('claude')
     await expectModel(page, 'Claude Haiku 5.5', 'claude-haiku-5-5')
-    await provider(page).selectOption('Gemini')
+    await settingsProvider(page).selectOption('Gemini')
     await expectModel(page, 'Gemini 4 Carbon', 'gemini-4-carbon')
     // Reset is for the settings; Cancel discards it.
-    await button(page, 'Reset to defaults').click()
-    await expect(provider(page)).toHaveValue('openai')
-    await provider(page).selectOption('Claude')
+    await settingsButton(page, 'Reset to defaults').click()
+    await expect(settingsProvider(page)).toHaveValue('openai')
+    await settingsProvider(page).selectOption('Claude')
     await expectModel(page, 'Claude Sonnet 5.6 (recommended)', 'claude-sonnet-5-6')
-    await button(page, 'Cancel').click()
-    await show(page)
+    await settingsButton(page, 'Cancel').click()
+    await showSettings(page)
     await expectModel(page, 'Claude Haiku 5.5', 'claude-haiku-5-5')
   })
 })
@@ -194,11 +190,11 @@ test('tests each key by one request that holds the key and nothing of a study', 
 }) => {
   await page.getByRole('button', { name: 'Open the sample study' }).click()
   await prepared(page)
-  await show(page)
+  await showSettings(page)
   for (const [id, name, host, path] of endpoints) {
     const secret = `${KEY}-${id}`
-    await provider(page).selectOption(name)
-    await key(page).fill(`  ${secret}  `)
+    await settingsProvider(page).selectOption(name)
+    await apiKey(page).fill(`  ${secret}  `)
     // Twice: a cookie the provider set must not come back.
     for (let time = 0; time < 2; time++) {
       fake.seen.length = 0
@@ -212,7 +208,7 @@ test('tests each key by one request that holds the key and nothing of a study', 
       expect(headers['cookie']).toBeUndefined()
       expect(JSON.stringify(headers)).not.toMatch(/sample|synthetic|patient/i)
       // The result of the first is cleared, so that the second is waited for.
-      await key(page).fill(`${secret} `)
+      await apiKey(page).fill(`${secret} `)
     }
   }
   expect(fake.listed).toEqual([])
@@ -223,7 +219,7 @@ test('says in its own words what the answer was, and follows no redirect', async
   page,
   fake,
 }) => {
-  await show(page)
+  await showSettings(page)
   const cases = [
     ['OpenAI', 200, 'OpenAI accepted the key.'],
     ['OpenAI', 401, 'OpenAI refused this key.'],
@@ -238,30 +234,30 @@ test('says in its own words what the answer was, and follows no redirect', async
     ['OpenRouter', 401, 'OpenRouter refused this key.'],
   ] as const
   for (const [name, status, words] of cases) {
-    await provider(page).selectOption(name)
+    await settingsProvider(page).selectOption(name)
     fake.status = status
-    await key(page).fill(`${KEY}-${status}`)
+    await apiKey(page).fill(`${KEY}-${status}`)
     await expectResult(page, words)
   }
-  await expect(dialog(page)).not.toContainText('words of the provider')
+  await expect(settings(page)).not.toContainText('words of the provider')
 
   // The target is one of the four origins, so only the redirect rule keeps it untouched.
   fake.status = 302
   fake.headers = { location: 'https://api.openai.com/elsewhere' }
   fake.seen.length = 0
-  await key(page).fill(`${KEY}-redirect`)
+  await apiKey(page).fill(`${KEY}-redirect`)
   await expectResult(page, 'No answer from OpenRouter. Check the network connection.')
   expect(fake.seen.map(({ url }) => url)).toEqual(['/api/v1/key'])
 
   fake.close()
-  await key(page).fill(`${KEY}-closed`)
+  await apiKey(page).fill(`${KEY}-closed`)
   await expectResult(page, 'No answer from OpenRouter. Check the network connection.')
 })
 
 test('gives up after ten seconds', async ({ page, fake }) => {
   fake.held = []
-  await show(page)
-  await key(page).fill(KEY)
+  await showSettings(page)
+  await apiKey(page).fill(KEY)
   const from = Date.now()
   await expectResult(page, 'No answer from OpenAI. Check the network connection.', 20_000)
   expect(Date.now() - from).toBeGreaterThan(9000)
@@ -269,14 +265,14 @@ test('gives up after ten seconds', async ({ page, fake }) => {
 })
 
 test('runs one test at a time, and drops a late answer', async ({ page, fake }) => {
-  await show(page)
-  const test = button(page, 'Test key')
+  await showSettings(page)
+  const test = settingsButton(page, 'Test key')
   for (const change of [
-    () => provider(page).selectOption('Claude'),
-    () => key(page).fill(`${KEY}-other`),
+    () => settingsProvider(page).selectOption('Claude'),
+    () => apiKey(page).fill(`${KEY}-other`),
   ]) {
-    await provider(page).selectOption('OpenAI')
-    await key(page).fill(KEY)
+    await settingsProvider(page).selectOption('OpenAI')
+    await apiKey(page).fill(KEY)
     fake.held = []
     fake.seen.length = 0
     await test.click()
@@ -298,28 +294,28 @@ test('runs one test at a time, and drops a late answer', async ({ page, fake }) 
   await test.click()
   await expect.poll(() => fake.held!.length).toBe(1)
   await page.keyboard.press('Escape')
-  await show(page)
+  await showSettings(page)
   fake.release()
   await expectResult(page, 'Enter an API key first.')
   await expect(result(page)).toHaveText('Enter an API key first.')
 })
 
 test('makes no connection without a key', async ({ page, fake }) => {
-  await show(page)
+  await showSettings(page)
   for (const [id, name] of endpoints) {
-    await provider(page).selectOption(name)
-    await key(page).fill('   ')
+    await settingsProvider(page).selectOption(name)
+    await apiKey(page).fill('   ')
     await expectResult(page, 'Enter an API key first.')
     expect(await page.evaluate((id) => window.basira.testKey(id), id)).toBe('no-key')
   }
   // Nor with a key that cannot be sent.
-  await key(page).fill('clé')
+  await apiKey(page).fill('clé')
   await expectResult(page, 'Use at most 512 characters, without accents or other special letters.')
-  await button(page, 'Save').click()
+  await settingsButton(page, 'Save').click()
   await expect(alert(page)).toHaveText(
     'Use at most 512 characters, without accents or other special letters.',
   )
-  await expect(key(page)).toBeFocused()
+  await expect(apiKey(page)).toBeFocused()
   expect(fake.seen).toEqual([])
   await current(page)
   expect(fake.listed).toEqual([])
@@ -331,42 +327,42 @@ test('tests the typed key, or else the stored one, and shows only what is typed'
 }) => {
   const sent = () => fake.seen.at(-1)!.headers['authorization']
   await store(page, 'OpenAI', `${KEY}-old`)
-  await show(page)
-  await expect(key(page)).toHaveValue('')
-  await expect(key(page)).toHaveAttribute('placeholder', STORED)
-  await button(page, 'Show').click()
-  await expect(key(page)).toHaveValue('')
+  await showSettings(page)
+  await expect(apiKey(page)).toHaveValue('')
+  await expect(apiKey(page)).toHaveAttribute('placeholder', STORED)
+  await settingsButton(page, 'Show').click()
+  await expect(apiKey(page)).toHaveValue('')
   await expectResult(page, 'OpenAI accepted the key.')
   expect(sent()).toBe(`Bearer ${KEY}-old`)
-  await key(page).fill(`${KEY}-new`)
+  await apiKey(page).fill(`${KEY}-new`)
   await expect(result(page)).toHaveText('')
   await expectResult(page, 'OpenAI accepted the key.')
   expect(sent()).toBe(`Bearer ${KEY}-new`)
-  await button(page, 'Cancel').click()
-  await show(page)
+  await settingsButton(page, 'Cancel').click()
+  await showSettings(page)
   await expectResult(page, 'OpenAI accepted the key.')
   expect(sent()).toBe(`Bearer ${KEY}-old`)
 })
 
 test('stores and removes keys at Save only', async ({ page, userData, fake }) => {
-  await show(page)
+  await showSettings(page)
   for (const close of [
     () => page.keyboard.press('Escape'),
-    () => button(page, 'Cancel').click(),
-    () => button(page, 'Close dialog').click(),
+    () => settingsButton(page, 'Cancel').click(),
+    () => settingsButton(page, 'Close dialog').click(),
   ]) {
-    await key(page).fill(KEY)
+    await apiKey(page).fill(KEY)
     await close()
     expect(await keys(page)).toEqual({ keys: [], memory: false })
     expect(await onDisk(userData)).toBe('')
-    await show(page)
-    await expect(key(page)).toHaveValue('')
+    await showSettings(page)
+    await expect(apiKey(page)).toHaveValue('')
   }
   // Two providers at once, one with advanced settings changed too.
-  await key(page).fill(`${KEY}-openai`)
-  await provider(page).selectOption('Claude')
-  await key(page).fill(`${KEY}-claude`)
-  await save(page)
+  await apiKey(page).fill(`${KEY}-openai`)
+  await settingsProvider(page).selectOption('Claude')
+  await apiKey(page).fill(`${KEY}-claude`)
+  await saveSettings(page)
   expect(await keys(page)).toEqual({ keys: ['openai', 'claude'], memory: false })
   expect(Object.keys(JSON.parse(await onDisk(userData)) as object).sort()).toEqual([
     'claude',
@@ -374,29 +370,29 @@ test('stores and removes keys at Save only', async ({ page, userData, fake }) =>
   ])
 
   const remove = async () => {
-    await show(page)
-    await provider(page).selectOption('OpenAI')
-    await button(page, 'Remove key').click()
-    await expect(button(page, 'Remove key')).toHaveCount(0)
-    await expect(key(page)).toBeFocused()
-    await expect(key(page)).toHaveAttribute('placeholder', EMPTY)
+    await showSettings(page)
+    await settingsProvider(page).selectOption('OpenAI')
+    await settingsButton(page, 'Remove key').click()
+    await expect(settingsButton(page, 'Remove key')).toHaveCount(0)
+    await expect(apiKey(page)).toBeFocused()
+    await expect(apiKey(page)).toHaveAttribute('placeholder', EMPTY)
   }
   await remove()
   // A key that is to be removed is not tested.
   await expectResult(page, 'Enter an API key first.')
   expect(fake.seen).toEqual([])
-  await button(page, 'Cancel').click()
+  await settingsButton(page, 'Cancel').click()
   expect((await keys(page)).keys).toEqual(['openai', 'claude'])
 
   // Reset leaves the keys, also the removal that waits for Save.
-  await show(page)
-  await button(page, 'Reset to defaults').click()
-  await save(page)
+  await showSettings(page)
+  await settingsButton(page, 'Reset to defaults').click()
+  await saveSettings(page)
   expect((await keys(page)).keys).toEqual(['openai', 'claude'])
 
   await remove()
-  await button(page, 'Reset to defaults').click()
-  await save(page)
+  await settingsButton(page, 'Reset to defaults').click()
+  await saveSettings(page)
   expect((await keys(page)).keys).toEqual(['claude'])
   expect(Object.keys(JSON.parse(await onDisk(userData)) as object)).toEqual(['claude'])
 })
@@ -418,9 +414,9 @@ test('keeps a key over a restart, sealed', async ({ userData, fake }) => {
   expect(await onDisk(userData)).toContain('claude')
   expect(await holding(userData, KEY)).toEqual([])
   await run(async (page) => {
-    await show(page)
-    await provider(page).selectOption('Claude')
-    await expect(key(page)).toHaveAttribute('placeholder', STORED)
+    await showSettings(page)
+    await settingsProvider(page).selectOption('Claude')
+    await expect(apiKey(page)).toHaveAttribute('placeholder', STORED)
     await expectResult(page, 'Claude accepted the key.')
   })
   expect(fake.seen.at(-1)!.headers['authorization']).toBe(`Bearer ${KEY}`)
@@ -452,8 +448,8 @@ test('keeps a key over a restart with the real encryption of Windows', async ({
   await run(async (page) => {
     await expect(page).toHaveTitle('Basira')
     expect(await keys(page)).toEqual({ keys: ['openai'], memory: false })
-    await show(page)
-    await expect(key(page)).toHaveAttribute('placeholder', STORED)
+    await showSettings(page)
+    await expect(apiKey(page)).toHaveAttribute('placeholder', STORED)
     await expectResult(page, 'OpenAI accepted the key.')
   })
   expect(fake.seen.at(-1)!.headers['authorization']).toBe(`Bearer ${KEY}`)
@@ -477,13 +473,13 @@ test('writes no key without a protected store, and says so', async ({ userData, 
     }
   }
   await run(async (_app, page) => {
-    await show(page)
+    await showSettings(page)
     await expect(privacy(page)).toContainText(MEMORY)
     await expect(privacy(page)).not.toContainText('encrypted')
-    await key(page).fill(KEY)
-    await save(page)
-    await show(page)
-    await expect(key(page)).toHaveAttribute('placeholder', STORED)
+    await apiKey(page).fill(KEY)
+    await saveSettings(page)
+    await showSettings(page)
+    await expect(apiKey(page)).toHaveAttribute('placeholder', STORED)
     await expectResult(page, 'OpenAI accepted the key.')
     expect(await keys(page)).toEqual({ keys: ['openai'], memory: true })
   })
@@ -496,39 +492,39 @@ test('writes no key without a protected store, and says so', async ({ userData, 
 
 test('stays open once when a key cannot be sealed after all', async ({ app, page, userData }) => {
   await seal(app, { available: false })
-  await show(page)
+  await showSettings(page)
   await expect(privacy(page)).not.toContainText(MEMORY)
-  await provider(page).selectOption('Gemini')
-  await key(page).fill(KEY)
-  await button(page, 'Save').click()
+  await settingsProvider(page).selectOption('Gemini')
+  await apiKey(page).fill(KEY)
+  await settingsButton(page, 'Save').click()
   await expect(privacy(page)).toContainText(MEMORY)
-  await expect(provider(page)).toHaveValue('gemini')
-  await expect(key(page)).toHaveValue('')
-  await expect(key(page)).toHaveAttribute('placeholder', STORED)
+  await expect(settingsProvider(page)).toHaveValue('gemini')
+  await expect(apiKey(page)).toHaveValue('')
+  await expect(apiKey(page)).toHaveAttribute('placeholder', STORED)
   expect(await holding(userData, KEY)).toEqual([])
-  await save(page)
+  await saveSettings(page)
 })
 
 test('stays open with the typed key when storing fails', async ({ app, page, userData }) => {
   await seal(app, { broken: true })
-  await show(page)
-  await provider(page).selectOption('Claude')
-  await key(page).fill(KEY)
-  await dialog(page).getByRole('tab', { name: 'Appearance' }).click()
-  await dialog(page).getByLabel('Application theme:').selectOption('dark')
-  await button(page, 'Save').click()
+  await showSettings(page)
+  await settingsProvider(page).selectOption('Claude')
+  await apiKey(page).fill(KEY)
+  await settings(page).getByRole('tab', { name: 'Appearance' }).click()
+  await settings(page).getByLabel('Application theme:').selectOption('dark')
+  await settingsButton(page, 'Save').click()
   await expect(alert(page)).toHaveText('The key could not be stored. Try again, or choose Cancel.')
-  await expect(dialog(page).getByRole('tab', { name: 'AI providers' })).toHaveAttribute(
+  await expect(settings(page).getByRole('tab', { name: 'AI providers' })).toHaveAttribute(
     'aria-selected',
     'true',
   )
-  await expect(key(page)).toBeFocused()
-  await expect(key(page)).toHaveValue(KEY)
+  await expect(apiKey(page)).toBeFocused()
+  await expect(apiKey(page)).toHaveValue(KEY)
   // Nothing else was applied.
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   expect(await onDisk(userData)).toBe('')
   await seal(app)
-  await save(page)
+  await saveSettings(page)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect((await keys(page)).keys).toEqual(['claude'])
 })
@@ -545,15 +541,15 @@ test('keeps the window while a key is being stored', async ({ app, page }) => {
   })
   const waiting = () =>
     app.evaluate(() => (globalThis as unknown as { waiting: unknown[] }).waiting.length)
-  await show(page)
-  await key(page).fill(KEY)
-  await button(page, 'Save').click()
+  await showSettings(page)
+  await apiKey(page).fill(KEY)
+  await settingsButton(page, 'Save').click()
   await expect.poll(waiting).toBe(1)
-  await button(page, 'Save').click()
+  await settingsButton(page, 'Save').click()
   await page.keyboard.press('Escape')
-  await button(page, 'Cancel').click()
-  await button(page, 'Close dialog').click()
-  await expect(dialog(page)).toBeVisible()
+  await settingsButton(page, 'Cancel').click()
+  await settingsButton(page, 'Close dialog').click()
+  await expect(settings(page)).toBeVisible()
   expect(await waiting()).toBe(1)
   await app.evaluate(() => (globalThis as unknown as { waiting: (() => void)[] }).waiting[0]!())
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -563,25 +559,22 @@ test('keeps the window while a key is being stored', async ({ app, page }) => {
 test('is readable with its messages, and fits a narrow window', async ({ app, page }) => {
   await seal(app, { broken: true })
   await expect(page).toHaveTitle('Basira')
-  await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700),
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1024)
+  await resize(app, page, 1024, 700)
   for (const theme of ['light', 'dark']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-    await show(page)
-    await provider(page).selectOption('OpenRouter')
-    await key(page).fill(KEY)
+    await showSettings(page)
+    await settingsProvider(page).selectOption('OpenRouter')
+    await apiKey(page).fill(KEY)
     await expectResult(page, 'OpenRouter accepted the key.')
-    await button(page, 'Save').click()
+    await settingsButton(page, 'Save').click()
     await expect(alert(page)).toBeVisible()
     expect(await page.evaluate(lowContrast), theme).toEqual([])
-    const box = (await dialog(page).boundingBox())!
+    const box = (await settings(page).boundingBox())!
     expect(box.y).toBeGreaterThanOrEqual(0)
     expect(box.y + box.height).toBeLessThanOrEqual(700)
     // Nothing is cut off inside it.
     expect(
-      await dialog(page).evaluate((element) => [
+      await settings(page).evaluate((element) => [
         element.scrollHeight - element.clientHeight,
         element.scrollWidth - element.clientWidth,
       ]),
@@ -596,8 +589,8 @@ test('takes a damaged file, or an entry it cannot open, as no key', async ({ pag
   for (const content of ['{', 'null', '{"openai":"AAAA","claude":7}']) {
     await writeFile(file(userData), content)
     expect((await keys(page)).keys, content).toEqual([])
-    await show(page)
-    await expect(key(page)).toHaveAttribute('placeholder', EMPTY)
+    await showSettings(page)
+    await expect(apiKey(page)).toHaveAttribute('placeholder', EMPTY)
     await expectResult(page, 'Enter an API key first.')
     await page.keyboard.press('Escape')
   }
@@ -607,81 +600,49 @@ test('takes a damaged file, or an entry it cannot open, as no key', async ({ pag
 
 test('refuses other callers and other arguments', async ({ app, page, userData }) => {
   await expect(page).toHaveTitle('Basira')
-  const elsewhere = await serve((_request, response) => response.end('<title>x</title>'))
-  try {
-    const results = await app.evaluate(
-      async ({ BrowserWindow }, { preload, url }) => {
-        const attempt = (window: Electron.BrowserWindow, script: string) =>
-          window.webContents.executeJavaScript(
-            `${script}.then(() => 'answered', (error) => error.message.split(': ').pop())`,
-          ) as Promise<string>
-        // Another origin with the same preload.
-        const other = new BrowserWindow({
-          show: false,
-          webPreferences: { preload, partition: 'other' },
-        })
-        await other.loadURL(url)
-        // Our origin, but able to send anything.
-        const raw = new BrowserWindow({
-          show: false,
-          webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
-        })
-        await raw.loadURL('app://basira/')
-        const invoke = (args: string) =>
-          attempt(raw, `require('electron').ipcRenderer.invoke(${args})`)
-        const results = {
-          other: await Promise.all(
-            [
-              'providerKeys()',
-              "saveKey('openai', 'k')",
-              "removeKey('openai')",
-              "testKey('openai', 'k')",
-              'providerModels(true)',
-            ].map((call) => attempt(other, `window.basira.${call}`)),
-          ),
-          refused: await Promise.all(
-            [
-              "'providers:keys', 'openai'",
-              "'providers:save', 'openai'",
-              "'providers:save', 'other', 'k'",
-              "'providers:save', 'openai', ''",
-              "'providers:save', 'openai', '  '",
-              "'providers:save', 'openai', 'a\\nb'",
-              "'providers:save', 'openai', 'é'",
-              "'providers:save', 'openai', 'k'.repeat(513)",
-              "'providers:save', 'openai', 7",
-              "'providers:save', 'openai', ['k']",
-              "'providers:save', 'openai', 'k', 'k'",
-              "'providers:remove'",
-              "'providers:remove', '__proto__'",
-              "'providers:remove', 'openai', 'openai'",
-              "'providers:test'",
-              "'providers:test', 'other', 'k'",
-              "'providers:test', 'openai', ''",
-              "'providers:test', 'openai', 7",
-              "'providers:test', 'openai', 'k', 'k'",
-              "'providers:models'",
-              "'providers:models', 'true'",
-              "'providers:models', 1",
-              "'providers:models', true, 'gpt-9-sol'",
-            ].map(invoke),
-          ),
-          allowed: await invoke("'providers:save', 'openai', ' ' + 'k'.repeat(512) + ' '"),
-        }
-        other.destroy()
-        raw.destroy()
-        return results
-      },
-      { preload: join(appDir, 'out', 'preload', 'index.cjs'), url: elsewhere.url },
-    )
-    expect(results.other).toEqual(Array(5).fill('refused'))
-    expect(results.refused).toEqual(Array(23).fill('refused'))
-    expect(results.allowed).toBe('answered')
-    const stored = JSON.parse(await onDisk(userData)) as { openai: string }
-    expect(String(Buffer.from(stored.openai, 'base64'))).toBe(`sealed ${'k'.repeat(512)}`)
-  } finally {
-    elsewhere.close()
-  }
+  const { other, raw } = await callers(app, {
+    then: ANSWERED,
+    other: [
+      'providerKeys()',
+      "saveKey('openai', 'k')",
+      "removeKey('openai')",
+      "testKey('openai', 'k')",
+      'providerModels(true)',
+    ].map((call) => `window.basira.${call}`),
+    raw: [
+      "'providers:keys', 'openai'",
+      "'providers:save', 'openai'",
+      "'providers:save', 'other', 'k'",
+      "'providers:save', 'openai', ''",
+      "'providers:save', 'openai', '  '",
+      "'providers:save', 'openai', 'a\\nb'",
+      "'providers:save', 'openai', 'é'",
+      "'providers:save', 'openai', 'k'.repeat(513)",
+      "'providers:save', 'openai', 7",
+      "'providers:save', 'openai', ['k']",
+      "'providers:save', 'openai', 'k', 'k'",
+      "'providers:remove'",
+      "'providers:remove', '__proto__'",
+      "'providers:remove', 'openai', 'openai'",
+      "'providers:test'",
+      "'providers:test', 'other', 'k'",
+      "'providers:test', 'openai', ''",
+      "'providers:test', 'openai', 7",
+      "'providers:test', 'openai', 'k', 'k'",
+      "'providers:models'",
+      "'providers:models', 'true'",
+      "'providers:models', 1",
+      "'providers:models', true, 'gpt-9-sol'",
+      // The one that is allowed, last.
+      "'providers:save', 'openai', ' ' + 'k'.repeat(512) + ' '",
+    ],
+  })
+  const results = { other, refused: raw.slice(0, -1), allowed: raw.at(-1) }
+  expect(results.other).toEqual(Array(5).fill('refused'))
+  expect(results.refused).toEqual(Array(23).fill('refused'))
+  expect(results.allowed).toBe('answered')
+  const stored = JSON.parse(await onDisk(userData)) as { openai: string }
+  expect(String(Buffer.from(stored.openai, 'base64'))).toBe(`sealed ${'k'.repeat(512)}`)
 })
 
 test('lets only the key test reach a provider', async ({ app, page, fake }) => {
@@ -725,8 +686,8 @@ test('sends the test through the fixed proxy, with no direct retry', async ({
       await seal(app)
       const page = await app.firstWindow()
       await page.waitForLoadState('domcontentloaded')
-      await show(page)
-      await key(page).fill(KEY)
+      await showSettings(page)
+      await apiKey(page).fill(KEY)
       await expectResult(page, 'No answer from OpenAI. Check the network connection.')
     } finally {
       await app.close()
@@ -748,17 +709,17 @@ test('puts no key in its output, the page, its storage or its title', async ({
   for (const stream of [app.process().stdout!, app.process().stderr!])
     stream.on('data', (chunk) => (output += String(chunk)))
   page.on('console', (message) => (output += message.text()))
-  await show(page)
-  await key(page).fill(KEY)
+  await showSettings(page)
+  await apiKey(page).fill(KEY)
   for (const status of [200, 401, 500]) {
     fake.status = status
-    await button(page, 'Test key').click()
+    await settingsButton(page, 'Test key').click()
     await expect(result(page)).toContainText('OpenAI')
-    await expect(button(page, 'Test key')).toHaveAttribute('aria-disabled', 'false')
-    await key(page).fill(`${KEY} `)
+    await expect(settingsButton(page, 'Test key')).toHaveAttribute('aria-disabled', 'false')
+    await apiKey(page).fill(`${KEY} `)
   }
   await seal(app, { broken: true })
-  await button(page, 'Save').click()
+  await settingsButton(page, 'Save').click()
   await expect(alert(page)).toBeVisible()
   // A refused call with the key in it: Electron reports the error of a handler.
   await page.evaluate(
@@ -767,8 +728,8 @@ test('puts no key in its output, the page, its storage or its title', async ({
   )
   await expect.poll(() => output).toContain('refused')
   await seal(app)
-  await save(page)
-  await show(page)
+  await saveSettings(page)
+  await showSettings(page)
   await expectResult(page, 'OpenAI could not check the key. Try again later.')
   expect(output).not.toContain(KEY)
   expect(await page.title()).toBe('Basira')
@@ -834,16 +795,17 @@ async function nextDay(page: Page, userData: string, id: Id) {
   return (await current(page))[id]
 }
 
-const chosen = (page: Page) => model(page).locator('option:checked')
-const others = (page: Page) => model(page).locator('optgroup[label^="Also offered"] option')
+const chosen = (page: Page) => defaultModel(page).locator('option:checked')
+const others = (page: Page) => defaultModel(page).locator('optgroup[label^="Also offered"] option')
+
 const groups = (page: Page) =>
-  model(page)
+  defaultModel(page)
     .locator('optgroup')
     .evaluateAll((all) => all.map((group) => (group as HTMLOptGroupElement).label))
 const NEWEST = 'Basira uses the newest version of the model you choose.'
 const unchecked = (page: Page) =>
-  dialog(page).getByText('Not checked by Basira: this model may not accept images.')
-const gone = (page: Page) => dialog(page).getByText('does not list the model you chose now')
+  settings(page).getByText('Not checked by Basira: this model may not accept images.')
+const gone = (page: Page) => settings(page).getByText('does not list the model you chose now')
 
 test('asks for each list with its key, after Save and when a day old', async ({
   page,
@@ -854,14 +816,14 @@ test('asks for each list with its key, after Save and when a day old', async ({
   await prepared(page)
   for (const [id] of endpoints) offer(fake, id)
   // Without a key there is nothing to ask.
-  await show(page)
+  await showSettings(page)
   await current(page)
   expect([...fake.seen, ...fake.listed]).toEqual([])
   for (const [id, name] of endpoints) {
-    await provider(page).selectOption(name)
-    await key(page).fill(`${KEY}-${id}`)
+    await settingsProvider(page).selectOption(name)
+    await apiKey(page).fill(`${KEY}-${id}`)
   }
-  await save(page)
+  await saveSettings(page)
   await current(page)
 
   const paths: Record<Id, string> = {
@@ -897,7 +859,7 @@ test('asks for each list with its key, after Save and when a day old', async ({
   // A day old, or a time in the future: opening Settings asks again.
   for (const hours of [25, -1]) {
     await age(userData, hours)
-    await show(page)
+    await showSettings(page)
     await expect.poll(() => fake.listed.length).toBe(4)
     await current(page)
     check()
@@ -953,11 +915,11 @@ test('uses the newest version of the chosen line, and keeps the choice', async (
 }) => {
   offer(fake, 'openai', 'gpt-6.9-sol', 'gpt-6.10-sol', 'gpt-6.3-astra', 'gpt-6.1-sol', 'gpt-7-sol-preview', 'gpt-7-sol-2026-12-01', 'gpt-7-sol-latest', 'ft:gpt-7-sol', 'gpt-7-sol:free', 'gpt-7-sol-audio', 'gpt-7-sol-pro')
   await addKey(page, 'openai')
-  await show(page)
-  await model(page).selectOption('sol')
+  await showSettings(page)
+  await defaultModel(page).selectOption('sol')
   await expect(chosen(page)).toHaveText('GPT-6.10 Sol')
   await expect(modelId(page)).toHaveText('gpt-6.10-sol')
-  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
+  await expect(settings(page).getByText(NEWEST)).toBeVisible()
   // Besides the built-in ones: the versions of the list, and of the variants only the other
   // family, the snapshot that has no base and the preview.
   await expect(others(page)).toHaveText([
@@ -967,13 +929,13 @@ test('uses the newest version of the chosen line, and keeps the choice', async (
     'gpt-7-sol-pro',
     'gpt-7-sol-preview (preview)',
   ])
-  await save(page)
+  await saveSettings(page)
 
   // An older one than the built-in wins too: the key may not have the newer.
   offer(fake, 'openai', 'gpt-6-sol')
   expect((await nextDay(page, userData, 'openai'))['sol']).toBe('gpt-6-sol')
-  await show(page)
-  await expect(model(page)).toHaveValue('sol')
+  await showSettings(page)
+  await expect(defaultModel(page)).toHaveValue('sol')
   await expect(chosen(page)).toHaveText('GPT-6 Sol')
   await page.keyboard.press('Escape')
 
@@ -1057,9 +1019,9 @@ test('takes only models that read images and write text, where the list says', a
     '@gemini-5-flash-lite': 'gemini-5-flash-lite',
   })
   // Claude's and OpenRouter's lists say it, so no line about it, also for another family.
-  await show(page)
-  await provider(page).selectOption('Claude')
-  await model(page).selectOption({ label: 'claude-nova-1' })
+  await showSettings(page)
+  await settingsProvider(page).selectOption('Claude')
+  await defaultModel(page).selectOption({ label: 'claude-nova-1' })
   await expect(unchecked(page)).toHaveCount(0)
 })
 
@@ -1070,8 +1032,8 @@ test('offers a new family, follows its versions and says when it has gone', asyn
 }) => {
   offer(fake, 'gemini', 'gemini-4-quartz', 'gemma-4-31b-it', 'gemini-embedding-2', 'gemini-3.8-flash')
   await addKey(page, 'gemini')
-  await show(page)
-  await provider(page).selectOption('Gemini')
+  await showSettings(page)
+  await settingsProvider(page).selectOption('Gemini')
   // Ours first and selected; a new family is never selected by itself.
   await expect(newestOf(page)).toHaveText([
     'Gemini 3.8 Flash (recommended)',
@@ -1080,25 +1042,25 @@ test('offers a new family, follows its versions and says when it has gone', asyn
   ])
   await expect(others(page)).toHaveText(['gemini-4-quartz', 'gemma-4-31b-it'])
   expect(await groups(page)).toEqual(['Always the newest', 'All versions', 'Also offered by Gemini'])
-  await expect(model(page)).toHaveValue('flash')
+  await expect(defaultModel(page)).toHaveValue('flash')
   await expect(unchecked(page)).toHaveCount(0)
-  await model(page).selectOption({ label: 'gemini-4-quartz' })
+  await defaultModel(page).selectOption({ label: 'gemini-4-quartz' })
   await expect(modelId(page)).toHaveText('gemini-4-quartz')
   await expect(unchecked(page)).toBeVisible()
-  await save(page)
+  await saveSettings(page)
 
   offer(fake, 'gemini', 'gemini-4-quartz', 'gemini-4.10-quartz', 'gemini-4.9-quartz')
   await nextDay(page, userData, 'gemini')
-  await show(page)
-  await expect(model(page)).toHaveValue('+gemini-%-quartz')
+  await showSettings(page)
+  await expect(defaultModel(page)).toHaveValue('+gemini-%-quartz')
   await expect(modelId(page)).toHaveText('gemini-4.10-quartz')
   await expect(gone(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
 
   offer(fake, 'gemini', 'gemini-3.8-flash')
   await nextDay(page, userData, 'gemini')
-  await show(page)
-  await expect(model(page)).toHaveValue('flash')
+  await showSettings(page)
+  await expect(defaultModel(page)).toHaveValue('flash')
   await expect(modelId(page)).toHaveText('gemini-3.8-flash')
   await expect(gone(page)).toHaveText(
     'Gemini does not list the model you chose now. Basira uses Gemini 3.8 Flash (recommended).',
@@ -1106,10 +1068,10 @@ test('offers a new family, follows its versions and says when it has gone', asyn
   await expect(unchecked(page)).toHaveCount(0)
   expect(await groups(page)).toEqual(['Always the newest', 'All versions'])
   // Saving something else does not lose the choice: it is used again when it comes back.
-  await save(page)
+  await saveSettings(page)
   offer(fake, 'gemini', 'gemini-5-quartz')
   await nextDay(page, userData, 'gemini')
-  await show(page)
+  await showSettings(page)
   await expect(modelId(page)).toHaveText('gemini-5-quartz')
   await expect(gone(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
@@ -1117,9 +1079,9 @@ test('offers a new family, follows its versions and says when it has gone', asyn
   await writeFile(modelsFile(userData), '{')
   offer(fake, 'gemini')
   fake.lists[hostOf.gemini] = reply('', 500)
-  await show(page)
+  await showSettings(page)
   await expect(gone(page)).toBeVisible()
-  await expect(model(page)).toHaveValue('flash')
+  await expect(defaultModel(page)).toHaveValue('flash')
 })
 
 test('follows the pages of a list, five at most', async ({ page, fake }) => {
@@ -1208,8 +1170,8 @@ test('keeps the last good list through every failure, and says nothing', async (
     // Chromium itself sends a GET again when a connection it had open is reset.
     if (what !== 'no connection') expect(fake.listed, what).toHaveLength(1)
   }
-  await show(page)
-  await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+  await showSettings(page)
+  await expect(settings(page).getByRole('alert')).toHaveCount(0)
   await expect(result(page)).toHaveText('')
   await expect(others(page)).toHaveText(['gpt-7-nova', 'gpt-7-sol'])
   await expect(versionsOf(page)).toHaveCount(19)
@@ -1251,9 +1213,9 @@ test('takes no id but its own kind from a provider, and no name', async ({
   )
   offer(fake, 'openrouter', ...many)
   expect(Object.keys(await addKey(page, 'openrouter'))).toHaveLength(3 + 1000)
-  await show(page)
-  await provider(page).selectOption('OpenRouter')
-  await expect(dialog(page)).not.toContainText('HOSTILE')
+  await showSettings(page)
+  await settingsProvider(page).selectOption('OpenRouter')
+  await expect(settings(page)).not.toContainText('HOSTILE')
 })
 
 test('reads a damaged or changed list file as no list', async ({ page, userData, fake }) => {
@@ -1299,8 +1261,8 @@ test('shows the last good list after a restart without a network', async ({ user
   // No name resolves now.
   await run([], async (page) => {
     expect((await current(page)).claude['sonnet']).toBe('claude-sonnet-6-1')
-    await show(page)
-    await provider(page).selectOption('Claude')
+    await showSettings(page)
+    await settingsProvider(page).selectOption('Claude')
     await expect(chosen(page)).toHaveText('Claude Sonnet 6.1 (recommended)')
   })
 })
@@ -1317,13 +1279,13 @@ test('reads the exact model of the release before as its line', async ({ page })
     ),
   )
   await page.reload()
-  await show(page)
-  await expect(model(page)).toHaveValue('opus')
+  await showSettings(page)
+  await expect(defaultModel(page)).toHaveValue('opus')
   await expect(chosen(page)).toHaveText('Claude Opus 5.6')
-  await provider(page).selectOption('OpenAI')
-  await expect(model(page)).toHaveValue('sol')
-  await provider(page).selectOption('Gemini')
-  await expect(model(page)).toHaveValue('flash')
+  await settingsProvider(page).selectOption('OpenAI')
+  await expect(defaultModel(page)).toHaveValue('sol')
+  await settingsProvider(page).selectOption('Gemini')
+  await expect(defaultModel(page)).toHaveValue('flash')
   await expect(gone(page)).toHaveCount(0)
 })
 
@@ -1357,29 +1319,29 @@ onOwnScreen('takes a list that arrives late without touching what the user does'
   const held: ServerResponse[] = []
   fake.lists[hostOf.openai] = (_url, response) => void held.push(response)
   const arrive = (id: string) => held.pop()!.end(JSON.stringify(listOf.openai([id])))
-  const open = () => model(page).evaluate((element) => element.matches(':open'))
+  const open = () => defaultModel(page).evaluate((element) => element.matches(':open'))
   await age(userData, 25)
-  await show(page)
+  await showSettings(page)
   await expect.poll(() => held.length).toBe(1)
   // What is known shows at once.
-  await model(page).selectOption('sol')
+  await defaultModel(page).selectOption('sol')
   await expect(chosen(page)).toHaveText('GPT-7 Sol')
-  await key(page).fill('typed')
-  await model(page).focus()
-  await model(page).click()
+  await apiKey(page).fill('typed')
+  await defaultModel(page).focus()
+  await defaultModel(page).click()
   await expect.poll(open).toBe(true)
   arrive('gpt-8-sol')
   await expect(modelId(page)).toHaveText('gpt-8-sol')
   expect(await open()).toBe(true)
   await page.keyboard.press('Escape')
-  await expect(model(page)).toBeFocused()
-  await expect(model(page)).toHaveValue('sol')
-  await expect(key(page)).toHaveValue('typed')
+  await expect(defaultModel(page)).toBeFocused()
+  await expect(defaultModel(page)).toHaveValue('sol')
+  await expect(apiKey(page)).toHaveValue('typed')
   await page.keyboard.press('Escape')
 
   // The window is closed before the list arrives.
   await age(userData, 25)
-  await show(page)
+  await showSettings(page)
   await expect.poll(() => held.length).toBe(1)
   await page.keyboard.press('Escape')
   const errors: string[] = []
@@ -1387,8 +1349,8 @@ onOwnScreen('takes a list that arrives late without touching what the user does'
   arrive('gpt-9-sol')
   expect((await current(page)).openai['sol']).toBe('gpt-9-sol')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await show(page)
-  await model(page).selectOption('sol')
+  await showSettings(page)
+  await defaultModel(page).selectOption('sol')
   await expect(modelId(page)).toHaveText('gpt-9-sol')
   expect(errors).toEqual([])
 })
@@ -1424,28 +1386,25 @@ test('works by the keyboard and fits 1024 pixels with the longest ids', async ({
   const long = `maker/${'w'.repeat(120)}-1`
   offer(fake, 'openrouter', long)
   await addKey(page, 'openrouter')
-  await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700),
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1024)
-  await show(page)
-  await provider(page).selectOption('OpenRouter')
-  await model(page).focus()
+  await resize(app, page, 1024, 700)
+  await showSettings(page)
+  await settingsProvider(page).selectOption('OpenRouter')
+  await defaultModel(page).focus()
   await page.keyboard.press('End')
-  await expect(model(page)).toHaveValue(`+${long.slice(0, -1)}%`)
+  await expect(defaultModel(page)).toHaveValue(`+${long.slice(0, -1)}%`)
   await expect(modelId(page)).toHaveText(long)
   expect(
-    await dialog(page).evaluate((element) => [
+    await settings(page).evaluate((element) => [
       element.scrollHeight - element.clientHeight,
       element.scrollWidth - element.clientWidth,
     ]),
   ).toEqual([0, 0])
-  const box = (await dialog(page).boundingBox())!
-  const select = (await model(page).boundingBox())!
+  const box = (await settings(page).boundingBox())!
+  const select = (await defaultModel(page).boundingBox())!
   expect(select.x + select.width).toBeLessThanOrEqual(box.x + box.width)
   expect(await page.evaluate(lowContrast)).toEqual([])
   await page.keyboard.press('Home')
-  await expect(model(page)).toHaveValue('gpt-sol')
+  await expect(defaultModel(page)).toHaveValue('gpt-sol')
 })
 
 // Every model (docs/slices/R5-5-all-models.md).
@@ -1514,13 +1473,13 @@ test('offers every built-in model without a key, chosen by the keyboard and kept
   page,
   fake,
 }) => {
-  await show(page)
+  await showSettings(page)
   for (const [name, versions] of Object.entries(VERSIONS)) {
-    await provider(page).selectOption(name)
+    await settingsProvider(page).selectOption(name)
     await expect(versionsOf(page), name).toHaveText(versions)
     expect(await groups(page)).toEqual(['Always the newest', 'All versions'])
   }
-  await provider(page).selectOption('OpenRouter')
+  await settingsProvider(page).selectOption('OpenRouter')
   await expect(versionsOf(page)).toHaveCount(201)
   const routed = await versionsOf(page).allTextContents()
   expect(routed).toEqual(
@@ -1528,21 +1487,21 @@ test('offers every built-in model without a key, chosen by the keyboard and kept
   )
 
   // The keyboard alone: the last entry of the long list, then one step up.
-  await model(page).focus()
+  await defaultModel(page).focus()
   await page.keyboard.press('End')
   await expect(chosen(page)).toHaveText(routed.at(-1)!)
   await page.keyboard.press('ArrowUp')
   await expect(chosen(page)).toHaveText(routed.at(-2)!)
   // A version stays: there is no newest one to follow.
-  await expect(dialog(page).getByText(NEWEST)).toHaveCount(0)
+  await expect(settings(page).getByText(NEWEST)).toHaveCount(0)
   await expect(unchecked(page)).toHaveCount(0)
-  await provider(page).selectOption('OpenAI')
-  await model(page).selectOption({ label: 'GPT-5.5' })
+  await settingsProvider(page).selectOption('OpenAI')
+  await defaultModel(page).selectOption({ label: 'GPT-5.5' })
   await expect(modelId(page)).toHaveText('gpt-5.5')
-  await save(page)
+  await saveSettings(page)
   await page.reload()
-  await show(page)
-  await expect(model(page)).toHaveValue('@gpt-5.5')
+  await showSettings(page)
+  await expect(defaultModel(page)).toHaveValue('@gpt-5.5')
   await expect(chosen(page)).toHaveText('GPT-5.5')
   await expect(gone(page)).toHaveCount(0)
   expect(fake.connections).toBe(0)
@@ -1568,7 +1527,7 @@ test('offers every model of a key list, and a chosen one stays as it is', async 
   ]
   offer(fake, 'openai', ...list)
   await addKey(page, 'openai')
-  await show(page)
+  await showSettings(page)
   await expect(others(page)).toHaveText([
     'gpt-4o-2024-05-13',
     'gpt-4o-mini',
@@ -1578,33 +1537,33 @@ test('offers every model of a key list, and a chosen one stays as it is', async 
     'gpt-8-sol-preview (preview)',
   ])
   await expect(versionsOf(page)).toHaveCount(19)
-  await model(page).selectOption({ label: 'o3' })
+  await defaultModel(page).selectOption({ label: 'o3' })
   await expect(modelId(page)).toHaveText('o3')
   await expect(unchecked(page)).toBeVisible()
-  await expect(dialog(page).getByText(NEWEST)).toHaveCount(0)
-  await save(page)
+  await expect(settings(page).getByText(NEWEST)).toHaveCount(0)
+  await saveSettings(page)
 
   // A newer one does not move the choice; one that leaves the list is said to be gone.
   offer(fake, 'openai', ...list, 'o5')
   await nextDay(page, userData, 'openai')
-  await show(page)
-  await expect(model(page)).toHaveValue('@o3')
+  await showSettings(page)
+  await expect(defaultModel(page)).toHaveValue('@o3')
   await expect(modelId(page)).toHaveText('o3')
   await page.keyboard.press('Escape')
   // Also when it becomes the newest of its family, and is listed as that: it still does not move.
   offer(fake, 'openai', 'gpt-5.5', 'o3')
   await nextDay(page, userData, 'openai')
-  await show(page)
+  await showSettings(page)
   await expect(chosen(page)).toHaveText('o3')
   await expect(gone(page)).toHaveCount(0)
-  await expect(dialog(page).getByText(NEWEST)).toHaveCount(0)
+  await expect(settings(page).getByText(NEWEST)).toHaveCount(0)
   await page.keyboard.press('Escape')
   offer(fake, 'openai', 'gpt-5.5')
   await nextDay(page, userData, 'openai')
-  await show(page)
+  await showSettings(page)
   await expect(gone(page)).toBeVisible()
-  await expect(model(page)).toHaveValue('astra')
-  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
+  await expect(defaultModel(page)).toHaveValue('astra')
+  await expect(settings(page).getByText(NEWEST)).toBeVisible()
 })
 
 test('stays usable with hundreds of models in a list', async ({ app, page, fake }) => {
@@ -1612,23 +1571,23 @@ test('stays usable with hundreds of models in a list', async ({ app, page, fake 
   offer(fake, 'openrouter', ...many)
   await addKey(page, 'openrouter')
   await resize(app, page, 1024, 700)
-  await show(page)
-  await provider(page).selectOption('OpenRouter')
+  await showSettings(page)
+  await settingsProvider(page).selectOption('OpenRouter')
   await expect(others(page)).toHaveCount(600)
-  await model(page).focus()
+  await defaultModel(page).focus()
   await page.keyboard.press('End')
   await expect(modelId(page)).toHaveText('maker/seer-600')
-  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
+  await expect(settings(page).getByText(NEWEST)).toBeVisible()
   await page.keyboard.press('ArrowUp')
   await expect(modelId(page)).toHaveText('maker/seer-599')
-  await expect(model(page)).toHaveValue('@maker/seer-599')
+  await expect(defaultModel(page)).toHaveValue('@maker/seer-599')
   expect(
-    await dialog(page).evaluate((element) => [
+    await settings(page).evaluate((element) => [
       element.scrollHeight - element.clientHeight,
       element.scrollWidth - element.clientWidth,
     ]),
   ).toEqual([0, 0])
-  await expect(button(page, 'Save')).toBeInViewport({ ratio: 1 })
+  await expect(settingsButton(page, 'Save')).toBeInViewport({ ratio: 1 })
 })
 
 test('keeps a choice of the release before after the update', async ({ page, userData, fake }) => {
@@ -1649,49 +1608,50 @@ test('keeps a choice of the release before after the update', async ({ page, use
     }),
   )
   await page.reload()
-  await show(page)
+  await showSettings(page)
   // The family's newest model is built in: it is shown there, and still follows the family.
   await expect(chosen(page)).toHaveText('Claude Fable 5.2')
   await expect(modelId(page)).toHaveText('claude-fable-5-2')
-  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
+  await expect(settings(page).getByText(NEWEST)).toBeVisible()
   await expect(gone(page)).toHaveCount(0)
   await expect(others(page)).toHaveCount(0)
-  await provider(page).selectOption('OpenAI')
-  await expect(model(page)).toHaveValue('sol')
-  await provider(page).selectOption('Gemini')
-  await expect(model(page)).toHaveValue('carbon')
-  await provider(page).selectOption('Claude')
-  await save(page)
+  await settingsProvider(page).selectOption('OpenAI')
+  await expect(defaultModel(page)).toHaveValue('sol')
+  await settingsProvider(page).selectOption('Gemini')
+  await expect(defaultModel(page)).toHaveValue('carbon')
+  await settingsProvider(page).selectOption('Claude')
+  await saveSettings(page)
 
   offer(fake, 'claude', 'claude-fable-5-2', 'claude-fable-5-3')
   await addKey(page, 'claude')
-  await show(page)
-  await expect(model(page)).toHaveValue('+claude-fable-%')
+  await showSettings(page)
+  await expect(defaultModel(page)).toHaveValue('+claude-fable-%')
   await expect(modelId(page)).toHaveText('claude-fable-5-3')
   await expect(chosen(page)).toHaveText('claude-fable-5-3')
 })
 
 // Custom models (docs/slices/R5-2-custom-models.md).
 
-const panel = (page: Page) => dialog(page).getByRole('tabpanel', { name: 'Custom models' })
+const panel = (page: Page) => settings(page).getByRole('tabpanel', { name: 'Custom models' })
+
 const form = (page: Page) => page.getByRole('dialog', { name: /^(Add|Edit) custom model$/ })
 const inForm = (page: Page, name: string) =>
   form(page).getByRole('button', { name, exact: true })
 const nameField = (page: Page) => form(page).getByLabel('Display name:')
 const idField = (page: Page) => form(page).getByLabel('Model ID:')
 const providerField = (page: Page) => form(page).getByLabel('Provider:')
-const addButton = (page: Page) => button(page, 'Add custom model')
+const addButton = (page: Page) => settingsButton(page, 'Add custom model')
+
 const rows = (page: Page) => panel(page).locator('tbody tr')
 const cells = (page: Page) =>
   rows(page).evaluateAll((all) =>
     all.map((row) => [...row.querySelectorAll('td')].slice(0, 3).map((cell) => cell.textContent)),
   )
-const tab = (page: Page, name: string) => dialog(page).getByRole('tab', { name })
 
 async function showCustom(page: Page) {
-  await show(page)
-  await dialog(page).getByRole('checkbox', { name: 'Show advanced settings' }).check()
-  await tab(page, 'Custom models').click()
+  await showSettings(page)
+  await settings(page).getByRole('checkbox', { name: 'Show advanced settings' }).check()
+  await settingsTab(page, 'Custom models').click()
 }
 
 async function fill(page: Page, name: string, id: string, provider = 'OpenAI') {
@@ -1709,20 +1669,20 @@ async function add(page: Page, name: string, id: string, provider = 'OpenAI') {
 
 /** The AI providers tab's choice for a provider; chooses first when a name is given. */
 async function choice(page: Page, name: string, pick?: string) {
-  await tab(page, 'AI providers').click()
-  await provider(page).selectOption(name)
-  if (pick) await model(page).selectOption({ label: pick })
+  await settingsTab(page, 'AI providers').click()
+  await settingsProvider(page).selectOption(name)
+  if (pick) await defaultModel(page).selectOption({ label: pick })
   const id = await modelId(page).textContent()
-  await tab(page, 'Custom models').click()
+  await settingsTab(page, 'Custom models').click()
   return id
 }
 
 test('adds a custom model in a second window, as recorded, by the keyboard alone', async ({
   page,
 }) => {
-  await show(page)
-  await dialog(page).getByRole('checkbox', { name: 'Show advanced settings' }).check()
-  await expect(dialog(page).getByRole('tab')).toHaveText([
+  await showSettings(page)
+  await settings(page).getByRole('checkbox', { name: 'Show advanced settings' }).check()
+  await expect(settings(page).getByRole('tab')).toHaveText([
     'AI providers',
     'Custom models',
     'Analysis',
@@ -1730,7 +1690,7 @@ test('adds a custom model in a second window, as recorded, by the keyboard alone
     'Summary',
     'Appearance',
   ])
-  await tab(page, 'AI providers').focus()
+  await settingsTab(page, 'AI providers').focus()
   await page.keyboard.press('ArrowRight')
   await expect(panel(page)).toContainText(
     'Add models that are not in the built-in catalog. Each model appears immediately under the ' +
@@ -1792,9 +1752,9 @@ test('adds a custom model in a second window, as recorded, by the keyboard alone
   await expect(addButton(page)).toBeFocused()
   expect(await cells(page)).toEqual([['My Model', 'gpt-7-mine', 'OpenAI']])
 
-  const edit = button(page, 'Edit My Model')
+  const edit = settingsButton(page, 'Edit My Model')
   await page.keyboard.press('Shift+Tab')
-  await expect(button(page, 'Remove My Model')).toBeFocused()
+  await expect(settingsButton(page, 'Remove My Model')).toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(edit).toBeFocused()
   await page.keyboard.press('Enter')
@@ -1808,18 +1768,18 @@ test('adds a custom model in a second window, as recorded, by the keyboard alone
   await page.keyboard.type(' 2')
   await page.keyboard.press('Enter')
   await expect(form(page)).toHaveCount(0)
-  await expect(button(page, 'Edit My Model 2')).toBeFocused()
+  await expect(settingsButton(page, 'Edit My Model 2')).toBeFocused()
   expect(await cells(page)).toEqual([['My Model 2', 'gpt-7-mine', 'OpenAI']])
 
   // In the draft the AI providers tab has it at once.
-  await tab(page, 'AI providers').click()
-  await expect(model(page).locator('optgroup[label="Custom models"] option')).toHaveText([
+  await settingsTab(page, 'AI providers').click()
+  await expect(defaultModel(page).locator('optgroup[label="Custom models"] option')).toHaveText([
     'My Model 2',
   ])
-  await tab(page, 'Custom models').click()
-  await dialog(page).getByRole('checkbox', { name: 'Show advanced settings' }).uncheck()
-  await expect(dialog(page).getByRole('tab')).toHaveText(['AI providers', 'Appearance'])
-  await expect(tab(page, 'Appearance')).toHaveAttribute('aria-selected', 'true')
+  await settingsTab(page, 'Custom models').click()
+  await settings(page).getByRole('checkbox', { name: 'Show advanced settings' }).uncheck()
+  await expect(settings(page).getByRole('tab')).toHaveText(['AI providers', 'Appearance'])
+  await expect(settingsTab(page, 'Appearance')).toHaveAttribute('aria-selected', 'true')
 })
 
 test('offers a custom model as the default, by its exact id, with no request', async ({
@@ -1836,39 +1796,39 @@ test('offers a custom model as the default, by its exact id, with no request', a
   await add(page, '<img src=x><b>Bold</b>', 'models/mine:2', 'Gemini')
   await add(page, 'Other', 'claude-9-mine', 'Claude')
 
-  await tab(page, 'AI providers').click()
-  await provider(page).selectOption('Gemini')
-  await expect(model(page).locator('optgroup').nth(1)).toHaveAttribute('label', 'Custom models')
-  await expect(model(page).locator('optgroup').last()).toHaveAttribute(
+  await settingsTab(page, 'AI providers').click()
+  await settingsProvider(page).selectOption('Gemini')
+  await expect(defaultModel(page).locator('optgroup').nth(1)).toHaveAttribute('label', 'Custom models')
+  await expect(defaultModel(page).locator('optgroup').last()).toHaveAttribute(
     'label',
     'Also offered by Gemini',
   )
   // Only this provider's, by name; HTML in a name is text.
-  await expect(model(page).locator('optgroup').nth(1).locator('option')).toHaveText([
+  await expect(defaultModel(page).locator('optgroup').nth(1).locator('option')).toHaveText([
     'Mine',
     '<img src=x><b>Bold</b>',
   ])
-  await expect(dialog(page).locator('img, b')).toHaveCount(0)
-  await expect(dialog(page).getByText(NEWEST)).toBeVisible()
-  await model(page).selectOption({ label: 'Mine' })
+  await expect(settings(page).locator('img, b')).toHaveCount(0)
+  await expect(settings(page).getByText(NEWEST)).toBeVisible()
+  await defaultModel(page).selectOption({ label: 'Mine' })
   await expect(modelId(page)).toHaveText('gemini-9-mine')
-  await expect(dialog(page).getByText(NEWEST)).toHaveCount(0)
+  await expect(settings(page).getByText(NEWEST)).toHaveCount(0)
   await expect(unchecked(page)).toBeVisible()
   await expect(gone(page)).toHaveCount(0)
   // Also where the provider's list says which models read images.
-  await provider(page).selectOption('Claude')
-  await model(page).selectOption({ label: 'Other' })
+  await settingsProvider(page).selectOption('Claude')
+  await defaultModel(page).selectOption({ label: 'Other' })
   await expect(modelId(page)).toHaveText('claude-9-mine')
   await expect(unchecked(page)).toBeVisible()
-  await save(page)
+  await saveSettings(page)
   await current(page)
   expect(asked()).toHaveLength(before)
   expect(JSON.stringify(asked())).not.toContain('mine')
   expect(await readFile(modelsFile(userData), 'utf8')).not.toContain('mine')
 
-  await show(page)
+  await showSettings(page)
   await expect(chosen(page)).toHaveText('Other')
-  await provider(page).selectOption('Gemini')
+  await settingsProvider(page).selectOption('Gemini')
   await expect(chosen(page)).toHaveText('Mine')
 })
 
@@ -1881,7 +1841,7 @@ test('gives a chosen custom model up only when it is removed or moved', async ({
   await choice(page, 'Claude', 'C')
 
   const edit = async (name: string, change: () => Promise<unknown>) => {
-    await button(page, `Edit ${name}`).click()
+    await settingsButton(page, `Edit ${name}`).click()
     await change()
     await inForm(page, 'Save model').click()
     await expect(form(page)).toHaveCount(0)
@@ -1897,20 +1857,20 @@ test('gives a chosen custom model up only when it is removed or moved', async ({
   // Given up for good: the same ID, added again, does not bring the choice back.
   await add(page, 'Again', 'a-2')
   expect(await choice(page, 'OpenAI')).toBe('gpt-6.3-astra')
-  await button(page, 'Remove Again').click()
+  await settingsButton(page, 'Remove Again').click()
   // The new provider's own choice stays.
   expect(await choice(page, 'Gemini')).toBe('gemini-3.8-flash')
   expect(await choice(page, 'Claude')).toBe('c-1')
 
   // A row in the middle: the next one's button has the focus.
-  await button(page, 'Remove B').click()
-  await expect(button(page, 'Remove C')).toBeFocused()
+  await settingsButton(page, 'Remove B').click()
+  await expect(settingsButton(page, 'Remove C')).toBeFocused()
   expect(await choice(page, 'Claude')).toBe('c-1')
   // The last row: the one before.
-  await button(page, 'Remove C').press('Enter')
-  await expect(button(page, 'Remove A')).toBeFocused()
+  await settingsButton(page, 'Remove C').press('Enter')
+  await expect(settingsButton(page, 'Remove A')).toBeFocused()
   expect(await choice(page, 'Claude')).toBe('claude-sonnet-5-6')
-  await button(page, 'Remove A').press('Space')
+  await settingsButton(page, 'Remove A').press('Space')
   await expect(addButton(page)).toBeFocused()
   await expect(rows(page)).toHaveCount(0)
   await add(page, 'Again', 'c-1', 'Claude')
@@ -1931,27 +1891,27 @@ test('keeps nothing of the second window when it is closed, and nothing before S
     await fill(page, 'Dropped', 'dropped-1', 'Claude')
     await close()
     await expect(form(page)).toHaveCount(0)
-    await expect(dialog(page)).toBeVisible()
+    await expect(settings(page)).toBeVisible()
     await expect(addButton(page)).toBeFocused()
     await expect(rows(page)).toHaveCount(0)
   }
   await add(page, 'Kept', 'kept-1')
   for (const close of ways) {
-    await button(page, 'Edit Kept').click()
+    await settingsButton(page, 'Edit Kept').click()
     await fill(page, 'Changed', 'changed-1')
     await close()
-    await expect(button(page, 'Edit Kept')).toBeFocused()
+    await expect(settingsButton(page, 'Edit Kept')).toBeFocused()
     expect(await cells(page)).toEqual([['Kept', 'kept-1', 'OpenAI']])
   }
   await choice(page, 'OpenAI', 'Kept')
-  await save(page)
+  await saveSettings(page)
 
   for (const close of ['Cancel', 'Close dialog', 'Escape']) {
     await showCustom(page)
     await add(page, 'More', 'more-1')
-    await button(page, 'Remove Kept').click()
+    await settingsButton(page, 'Remove Kept').click()
     if (close === 'Escape') await page.keyboard.press(close)
-    else await button(page, close).click()
+    else await settingsButton(page, close).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await showCustom(page)
     expect(await cells(page), close).toEqual([['Kept', 'kept-1', 'OpenAI']])
@@ -2004,7 +1964,7 @@ test('refuses a wrong display name, model ID or duplicate at its field', async (
   expect((await cells(page)).at(-1)).toEqual(['n'.repeat(100), 'm'.repeat(128), 'OpenAI'])
 
   // An edit is checked too: onto another entry of the provider.
-  await button(page, `Edit ${'n'.repeat(100)}`).click()
+  await settingsButton(page, `Edit ${'n'.repeat(100)}`).click()
   await idField(page).fill('same-1')
   await inForm(page, 'Save model').click()
   await expect(form(page).getByRole('alert')).toHaveText(TWICE)
@@ -2028,17 +1988,17 @@ test('keeps custom models over a restart and a reset, and reads damaged ones as 
     await showCustom(page)
     await add(page, 'Mine', 'gpt-7-mine')
     await choice(page, 'OpenAI', 'Mine')
-    await save(page)
+    await saveSettings(page)
   })
   await run(async (page) => {
     await showCustom(page)
     expect(await cells(page)).toEqual(row)
     expect(await choice(page, 'OpenAI')).toBe('gpt-7-mine')
     // The reset gives the choice up, not the model.
-    await button(page, 'Reset to defaults').click()
+    await settingsButton(page, 'Reset to defaults').click()
     expect(await choice(page, 'OpenAI')).toBe('gpt-6.3-astra')
     expect(await cells(page)).toEqual(row)
-    await save(page)
+    await saveSettings(page)
   })
   await run(async (page) => {
     await showCustom(page)
@@ -2078,10 +2038,7 @@ test('stays readable and in a narrow window with 100 long custom models', async 
 }) => {
   const [longName, longId] = ['W'.repeat(100), `${'w'.repeat(125)}-99`]
   await expect(page).toHaveTitle('Basira')
-  await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700),
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1024)
+  await resize(app, page, 1024, 700)
   // One short of the limit, so that the last one is added by hand.
   await page.evaluate(() => {
     const custom = Array.from({ length: 99 }, (_, at) => ({
@@ -2111,7 +2068,7 @@ test('stays readable and in a narrow window with 100 long custom models', async 
   const full = () => panel(page).getByText('You can add at most 100 custom models.')
   await showCustom(page)
   await expect(rows(page).first().locator('td').first()).toHaveText('<img src=x onerror=alert(1)>')
-  await expect(dialog(page).locator('img')).toHaveCount(0)
+  await expect(settings(page).locator('img')).toHaveCount(0)
   await expect(addButton(page)).toBeEnabled()
   await expect(full()).toHaveCount(0)
   await add(page, longName, longId, 'OpenRouter')
@@ -2122,13 +2079,13 @@ test('stays readable and in a narrow window with 100 long custom models', async 
   await addButton(page).click({ force: true })
   await addButton(page).press('Enter')
   await expect(form(page)).toHaveCount(0)
-  await save(page)
+  await saveSettings(page)
 
   for (const theme of ['light', 'dark']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     await showCustom(page)
     await expect(rows(page)).toHaveCount(100)
-    await fits(dialog(page))
+    await fits(settings(page))
     // The table scrolls, not the window, and nothing is wider than it.
     expect(
       await table().evaluate((element) => [
@@ -2137,7 +2094,7 @@ test('stays readable and in a narrow window with 100 long custom models', async 
       ]),
     ).toEqual([true, 0])
     await expect(addButton(page)).toBeInViewport({ ratio: 1 })
-    await expect(button(page, 'Save')).toBeInViewport({ ratio: 1 })
+    await expect(settingsButton(page, 'Save')).toBeInViewport({ ratio: 1 })
     await table().focus()
     await page.keyboard.press('End')
     await expect(rows(page).last()).toBeInViewport()
@@ -2151,14 +2108,14 @@ test('stays readable and in a narrow window with 100 long custom models', async 
     await fits(form(page))
     expect(await page.evaluate(lowContrast), `window, ${theme}`).toEqual([])
     await page.keyboard.press('Escape')
-    await tab(page, 'AI providers').click()
-    await provider(page).selectOption('OpenRouter')
-    await model(page).selectOption({ index: 102 })
+    await settingsTab(page, 'AI providers').click()
+    await settingsProvider(page).selectOption('OpenRouter')
+    await defaultModel(page).selectOption({ index: 102 })
     await expect(modelId(page)).toHaveText(longId)
-    await fits(dialog(page))
+    await fits(settings(page))
     expect(await page.evaluate(lowContrast), `providers, ${theme}`).toEqual([])
     // Below the limit the button is enabled, and its text is checked too.
-    await tab(page, 'Custom models').click()
+    await settingsTab(page, 'Custom models').click()
     await rows(page).first().getByRole('button', { name: /^Remove / }).click()
     await expect(addButton(page)).toBeEnabled()
     expect(await page.evaluate(lowContrast), `add button, ${theme}`).toEqual([])

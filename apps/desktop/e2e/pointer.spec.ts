@@ -1,7 +1,7 @@
 // The line under the playback bar: the pointer's position and value, computed here from the files.
 import type { Page } from '@playwright/test'
 import { type Fields } from '../test/dicom'
-import { expect, launch, test } from './app'
+import { expect, launch, test, resize } from './app'
 import {
   announced,
   area,
@@ -17,14 +17,15 @@ import {
   type Place,
   playback,
   readout,
-  rows,
   series,
   SIZE,
   slices,
   tool,
   tools,
   zoomed,
+  centre,
 } from './drawing'
+import { rows } from './locators'
 
 /** Every pixel differs from its neighbours. */
 const stored = Array.from({ length: SIZE * SIZE }, (_, i) => (i % SIZE) + 100 * Math.floor(i / SIZE))
@@ -84,7 +85,7 @@ for (const spacing of [
     const box = (await area(page).boundingBox())!
     await moveTo(page, [box.width / 2, box.height / 2])
     await ctrlWheel(page, -240)
-    const around = [Math.round(box.x + box.width / 2) - box.x, Math.round(box.y + box.height / 2) - box.y]
+    const around = centre(box)
     const moved = zoomed(home, 1.21, around[0]!, around[1]!)
     expect(await reads(page, moved, hu)).toBeGreaterThan(2)
     await tool(page, 'Pan').click()
@@ -233,7 +234,7 @@ test('follows the screen under a resting pointer: images, zoom, Fit and size', a
   await page.keyboard.press('f')
   await moveTo(page, [px!, py!])
   await on(1)
-  const around = [Math.round(box.x + box.width / 2) - box.x, Math.round(box.y + box.height / 2) - box.y]
+  const around = centre(box)
   /** The pixel under the resting pointer in this place. */
   const under = ({ left, top, dx, dy }: Place) =>
     [Math.floor((px! - left) / dx), Math.floor((py! - top) / dy)] as const
@@ -250,8 +251,7 @@ test('follows the screen under a resting pointer: images, zoom, Fit and size', a
   await page.keyboard.press('f')
   await on(1)
 
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700))
-  await page.waitForFunction(() => innerWidth === 1024)
+  await resize(app, page, 1024, 700)
   // The tool bar wraps here, so the area starts lower: the resting pointer has another place in it.
   const small = (await area(page).boundingBox())!
   expect(small.x).toBe(box.x)

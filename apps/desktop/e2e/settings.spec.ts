@@ -2,7 +2,7 @@
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { dicom, type Fields } from '../test/dicom'
-import { expect, launch, lowContrast, openFolder, prepared, test, write } from './app'
+import { expect, launch, lowContrast, openFolder, prepared, test, write, resize } from './app'
 import {
   area,
   aside,
@@ -12,50 +12,42 @@ import {
   open,
   plain,
   playback,
-  rows,
   series,
   SIZE,
   tool,
   tools,
 } from './drawing'
+import { settings, html, storedSettings, settingsButton, settingsTab, saveSettings, rows } from './locators'
 
 const SHOWN = ['AI providers', 'Custom models', 'Analysis', 'Viewer', 'Summary', 'Appearance']
-const html = (page: Page) => page.locator('html')
 const menu = (page: Page, name: string) =>
   page.getByRole('menubar').getByRole('menuitem', { name, exact: true })
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
-const tab = (page: Page, name: string) => dialog(page).getByRole('tab', { name })
-const tabs = (page: Page) => dialog(page).getByRole('tab')
-const button = (page: Page, name: string) =>
-  dialog(page).getByRole('button', { name, exact: true })
+const tabs = (page: Page) => settings(page).getByRole('tab')
+
 const advanced = (page: Page) =>
-  dialog(page).getByRole('checkbox', { name: 'Show advanced settings' })
-const width = (page: Page) => dialog(page).getByLabel('Default window width:')
-const level = (page: Page) => dialog(page).getByLabel('Default window level:')
-const rate = (page: Page) => dialog(page).getByLabel('Playback speed (images per second):')
-const theme = (page: Page) => dialog(page).getByLabel('Application theme:')
+  settings(page).getByRole('checkbox', { name: 'Show advanced settings' })
+const width = (page: Page) => settings(page).getByLabel('Default window width:')
+const level = (page: Page) => settings(page).getByLabel('Default window level:')
+const rate = (page: Page) => settings(page).getByLabel('Playback speed (images per second):')
+const theme = (page: Page) => settings(page).getByLabel('Application theme:')
+
 const overlay = (page: Page) =>
-  dialog(page).getByRole('checkbox', { name: 'Show metadata overlay', exact: true })
+  settings(page).getByRole('checkbox', { name: 'Show metadata overlay', exact: true })
+
 const windowText = (page: Page) => playback(page).locator('.window')
-const stored = (page: Page) => page.evaluate(() => localStorage.getItem('settings'))
 
 /** Opens the window by its key; the menus show from when the page listens. */
 async function show(page: Page) {
   await expect(menu(page, 'File')).toBeVisible()
   await page.keyboard.press('Control+Comma')
-  await expect(dialog(page)).toBeVisible()
+  await expect(settings(page)).toBeVisible()
 }
 
 /** Opens with the Viewer tab shown and selected. */
 async function showViewer(page: Page) {
   await show(page)
   await advanced(page).check()
-  await tab(page, 'Viewer').click()
-}
-
-async function save(page: Page) {
-  await button(page, 'Save').click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await settingsTab(page, 'Viewer').click()
 }
 
 async function set(page: Page, values: { width?: number; level?: number; rate?: number }) {
@@ -63,7 +55,7 @@ async function set(page: Page, values: { width?: number; level?: number; rate?: 
   if (values.width !== undefined) await width(page).fill(String(values.width))
   if (values.level !== undefined) await level(page).fill(String(values.level))
   if (values.rate !== undefined) await rate(page).fill(String(values.rate))
-  await save(page)
+  await saveSettings(page)
 }
 
 async function expectValues(page: Page, values: [string, string, string]) {
@@ -95,17 +87,17 @@ test('opens by menu and key, with and without a study, and gives the focus back'
   ]
   const closers = [
     () => page.keyboard.press('Escape'),
-    () => button(page, 'Cancel').click(),
-    () => button(page, 'Close dialog').click(),
+    () => settingsButton(page, 'Cancel').click(),
+    () => settingsButton(page, 'Close dialog').click(),
   ]
   const round = async () => {
     for (const { back, open } of ways)
       for (const close of closers) {
         await open()
-        await expect(dialog(page)).toBeVisible()
+        await expect(settings(page)).toBeVisible()
         // Without advanced settings only the tab that works is there.
         await expect(tabs(page)).toHaveText(['AI providers', 'Appearance'])
-        await expect(tab(page, 'AI providers')).toBeFocused()
+        await expect(settingsTab(page, 'AI providers')).toBeFocused()
         await expect(advanced(page)).not.toBeChecked()
         await close()
         await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -126,15 +118,15 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
   await expect(tabs(page)).toHaveText(SHOWN)
   // Checking does not move away from the tab in view.
   const selected = async (name: string) => {
-    await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
-    await expect(dialog(page).getByRole('tab', { selected: true })).toHaveCount(1)
-    await expect(dialog(page).getByRole('tabpanel')).toHaveCount(1)
-    await expect(dialog(page).getByRole('tabpanel', { name })).toBeVisible()
-    await expect(tab(page, name)).toHaveAttribute('tabindex', '0')
+    await expect(settingsTab(page, name)).toHaveAttribute('aria-selected', 'true')
+    await expect(settings(page).getByRole('tab', { selected: true })).toHaveCount(1)
+    await expect(settings(page).getByRole('tabpanel')).toHaveCount(1)
+    await expect(settings(page).getByRole('tabpanel', { name })).toBeVisible()
+    await expect(settingsTab(page, name)).toHaveAttribute('tabindex', '0')
   }
   await selected('AI providers')
-  await expect(tab(page, 'Viewer')).toHaveAttribute('tabindex', '-1')
-  await tab(page, 'AI providers').focus()
+  await expect(settingsTab(page, 'Viewer')).toHaveAttribute('tabindex', '-1')
+  await settingsTab(page, 'AI providers').focus()
   for (const [key, name] of [
     ['ArrowRight', 'Custom models'],
     ['ArrowRight', 'Analysis'],
@@ -152,9 +144,9 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
   ] as const) {
     await page.keyboard.press(key)
     await selected(name)
-    await expect(tab(page, name)).toBeFocused()
+    await expect(settingsTab(page, name)).toBeFocused()
   }
-  await tab(page, 'Viewer').click()
+  await settingsTab(page, 'Viewer').click()
   await expectValues(page, ['400', '40', '10'])
   await advanced(page).uncheck()
   await expect(tabs(page)).toHaveText(['AI providers', 'Appearance'])
@@ -162,25 +154,25 @@ test('shows the Viewer tab with advanced settings, and moves between tabs by the
   await advanced(page).check()
   await selected('Appearance')
   for (const gone of ['Custom models', 'Analysis', 'Viewer', 'Summary']) {
-    await tab(page, gone).click()
+    await settingsTab(page, gone).click()
     await advanced(page).uncheck()
     await selected('Appearance')
     await advanced(page).check()
   }
   // Unchecking moves only away from the tab that goes.
-  await tab(page, 'AI providers').click()
+  await settingsTab(page, 'AI providers').click()
   await advanced(page).uncheck()
   await selected('AI providers')
   await advanced(page).check()
 
   // Kept with the settings; the providers are again shown first.
-  await tab(page, 'Appearance').click()
-  await save(page)
+  await settingsTab(page, 'Appearance').click()
+  await saveSettings(page)
   await show(page)
   await expect(advanced(page)).toBeChecked()
   await expect(tabs(page)).toHaveText(SHOWN)
   await selected('AI providers')
-  await expect(tab(page, 'AI providers')).toBeFocused()
+  await expect(settingsTab(page, 'AI providers')).toBeFocused()
 })
 
 test('changes nothing before Save, and nothing at Cancel, Escape and the close button', async ({
@@ -189,8 +181,8 @@ test('changes nothing before Save, and nothing at Cancel, Escape and the close b
   await expect(menu(page, 'File')).toBeVisible()
   for (const close of [
     () => page.keyboard.press('Escape'),
-    () => button(page, 'Cancel').click(),
-    () => button(page, 'Close dialog').click(),
+    () => settingsButton(page, 'Cancel').click(),
+    () => settingsButton(page, 'Close dialog').click(),
   ]) {
     await showViewer(page)
     await expectValues(page, ['400', '40', '10'])
@@ -198,18 +190,18 @@ test('changes nothing before Save, and nothing at Cancel, Escape and the close b
     await level(page).fill('-600')
     await rate(page).fill('30')
     await overlay(page).uncheck()
-    await tab(page, 'Appearance').click()
+    await settingsTab(page, 'Appearance').click()
     await theme(page).selectOption('dark')
     await expect(html(page)).toHaveAttribute('data-theme', 'light')
-    expect(await stored(page)).toBeNull()
+    expect(await storedSettings(page)).toBeNull()
     await close()
     await expect(html(page)).toHaveAttribute('data-theme', 'light')
-    expect(await stored(page)).toBeNull()
+    expect(await storedSettings(page)).toBeNull()
     await show(page)
     await expect(advanced(page)).not.toBeChecked()
     await expect(theme(page)).toHaveValue('light')
     await advanced(page).check()
-    await tab(page, 'Viewer').click()
+    await settingsTab(page, 'Viewer').click()
     await expect(overlay(page)).toBeChecked()
     await page.keyboard.press('Escape')
   }
@@ -225,26 +217,26 @@ test('refuses an empty or out of range value at its field', async ({ page }) => 
   for (const [field, good, range, values] of wrong) {
     for (const value of values) {
       await field(page).fill(value)
-      await button(page, 'Save').click()
-      await expect(dialog(page).getByRole('alert')).toHaveText(`Enter a whole number from ${range}.`)
+      await settingsButton(page, 'Save').click()
+      await expect(settings(page).getByRole('alert')).toHaveText(`Enter a whole number from ${range}.`)
       await expect(field(page)).toBeFocused()
       await expect(field(page)).toHaveAttribute('aria-invalid', 'true')
       await expect(field(page)).toHaveAccessibleDescription(`Enter a whole number from ${range}.`)
-      expect(await stored(page), value).toBeNull()
+      expect(await storedSettings(page), value).toBeNull()
     }
     await field(page).fill(good)
-    await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+    await expect(settings(page).getByRole('alert')).toHaveCount(0)
   }
 
   // From the other tab, also with the Viewer tab hidden: it is shown again.
   await rate(page).fill('61')
   for (const hide of [false, true]) {
-    await tab(page, 'Appearance').click()
+    await settingsTab(page, 'Appearance').click()
     if (hide) await advanced(page).uncheck()
-    await button(page, 'Save').click()
-    await expect(tab(page, 'Viewer')).toHaveAttribute('aria-selected', 'true')
+    await settingsButton(page, 'Save').click()
+    await expect(settingsTab(page, 'Viewer')).toHaveAttribute('aria-selected', 'true')
     await expect(rate(page)).toBeFocused()
-    await expect(dialog(page).getByRole('alert')).toBeVisible()
+    await expect(settings(page).getByRole('alert')).toBeVisible()
   }
 
   // Both ends of each range are taken.
@@ -255,7 +247,7 @@ test('refuses an empty or out of range value at its field', async ({ page }) => 
     await width(page).fill(w)
     await level(page).fill(l)
     await rate(page).fill(r)
-    await save(page)
+    await saveSettings(page)
     await showViewer(page)
     await expectValues(page, [w, l, r])
   }
@@ -267,38 +259,38 @@ test('fills every field with the defaults, which still need Save', async ({ page
   await level(page).fill('-600')
   await rate(page).fill('30')
   await overlay(page).uncheck()
-  await tab(page, 'Appearance').click()
+  await settingsTab(page, 'Appearance').click()
   await theme(page).selectOption('dark')
-  await save(page)
+  await saveSettings(page)
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
 
   await show(page)
-  const before = await stored(page)
-  await tab(page, 'Viewer').click()
+  const before = await storedSettings(page)
+  await settingsTab(page, 'Viewer').click()
   await rate(page).fill('99')
-  await button(page, 'Save').click()
-  await expect(dialog(page).getByRole('alert')).toBeVisible()
-  await button(page, 'Reset to defaults').click()
-  await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+  await settingsButton(page, 'Save').click()
+  await expect(settings(page).getByRole('alert')).toBeVisible()
+  await settingsButton(page, 'Reset to defaults').click()
+  await expect(settings(page).getByRole('alert')).toHaveCount(0)
   await expectValues(page, ['400', '40', '10'])
   await expect(overlay(page)).toBeChecked()
-  await tab(page, 'Appearance').click()
+  await settingsTab(page, 'Appearance').click()
   await expect(theme(page)).toHaveValue('light')
   await expect(advanced(page)).toBeChecked()
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
-  expect(await stored(page)).toBe(before)
+  expect(await storedSettings(page)).toBe(before)
   await page.keyboard.press('Escape')
 
   await show(page)
   await expectValues(page, ['1500', '-600', '30'])
-  await tab(page, 'Viewer').click()
+  await settingsTab(page, 'Viewer').click()
   await expect(overlay(page)).not.toBeChecked()
-  await button(page, 'Reset to defaults').click()
-  await save(page)
+  await settingsButton(page, 'Reset to defaults').click()
+  await saveSettings(page)
   await expect(html(page)).toHaveAttribute('data-theme', 'light')
   await show(page)
   await expectValues(page, ['400', '40', '10'])
-  await tab(page, 'Viewer').click()
+  await settingsTab(page, 'Viewer').click()
   await expect(overlay(page)).toBeChecked()
 })
 
@@ -325,16 +317,16 @@ test('keeps the settings over a restart, and reads damaged storage as defaults',
     await overlay(page).focus()
     await page.keyboard.press('Space')
     await expect(overlay(page)).not.toBeChecked()
-    await tab(page, 'Appearance').click()
+    await settingsTab(page, 'Appearance').click()
     await theme(page).selectOption('dark')
-    await save(page)
+    await saveSettings(page)
   })
   await run(async (page) => {
     await expect(html(page)).toHaveAttribute('data-theme', 'dark')
     await show(page)
     await expect(advanced(page)).toBeChecked()
     await expectValues(page, ['1500', '-600', '30'])
-    await tab(page, 'Viewer').click()
+    await settingsTab(page, 'Viewer').click()
     await expect(overlay(page)).not.toBeChecked()
     await page.evaluate(() => localStorage.setItem('settings', '{"width":'))
   })
@@ -362,9 +354,9 @@ test('keeps the theme of the settings and of the button in step', async ({ page 
   await page.keyboard.press('Control+Shift+L')
   await show(page)
   await expect(theme(page)).toHaveValue('light')
-  await tab(page, 'Appearance').click()
+  await settingsTab(page, 'Appearance').click()
   await theme(page).selectOption('dark')
-  await save(page)
+  await saveSettings(page)
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
   await page.getByRole('button', { name: 'Light mode' }).click()
   await expect(html(page)).toHaveAttribute('data-theme', 'light')
@@ -387,10 +379,10 @@ test('keeps its keys from the viewer', async ({ app, page }) => {
   await show(page)
   await advanced(page).check()
   const keys = ['2', 'p', 'c', 'f', 'ArrowDown', 'End', 'Space', 'Control+o', 'Control+w']
-  await tab(page, 'Appearance').focus()
+  await settingsTab(page, 'Appearance').focus()
   for (const key of keys) await page.keyboard.press(key)
-  await tab(page, 'Appearance').press('ArrowLeft')
-  await tab(page, 'Summary').press('ArrowLeft')
+  await settingsTab(page, 'Appearance').press('ArrowLeft')
+  await settingsTab(page, 'Summary').press('ArrowLeft')
   await width(page).fill('')
   await width(page).pressSequentially('12345')
   await expect(width(page)).toHaveValue('12345')
@@ -403,7 +395,7 @@ test('has the metadata overlay ticked, between the window level and the playback
 }) => {
   await showViewer(page)
   await expect(overlay(page)).toBeChecked()
-  const viewer = dialog(page).getByRole('tabpanel', { name: 'Viewer' })
+  const viewer = settings(page).getByRole('tabpanel', { name: 'Viewer' })
   await expect(viewer.locator('label')).toHaveText([
     'Default window width:',
     'Default window level:',
@@ -433,7 +425,7 @@ test('draws no text on the image, with the metadata overlay on or off', async ({
   const on = await looks()
   await showViewer(page)
   await overlay(page).uncheck()
-  await save(page)
+  await saveSettings(page)
   expect((await looks()).equals(on)).toBe(true)
 })
 
@@ -458,50 +450,51 @@ const NUMBERS = {
 } as const
 type Numbered = keyof typeof NUMBERS
 const box = (page: Page, key: keyof typeof BOXES) =>
-  dialog(page).getByRole('checkbox', { name: BOXES[key], exact: true })
+  settings(page).getByRole('checkbox', { name: BOXES[key], exact: true })
+
 const numberField = (page: Page, key: Numbered) =>
-  dialog(page).getByLabel(NUMBERS[key][0], { exact: true })
-const language = (page: Page) => dialog(page).getByLabel('Summary language:')
-const analysis = (page: Page) => dialog(page).getByRole('tabpanel', { name: 'Analysis' })
+  settings(page).getByLabel(NUMBERS[key][0], { exact: true })
+const language = (page: Page) => settings(page).getByLabel('Summary language:')
+const analysis = (page: Page) => settings(page).getByRole('tabpanel', { name: 'Analysis' })
 
 async function showTab(page: Page, name: string) {
   await show(page)
   await advanced(page).check()
-  await tab(page, name).click()
+  await settingsTab(page, name).click()
 }
 
 async function expectAnalysisDefaults(page: Page) {
-  await tab(page, 'Analysis').click()
+  await settingsTab(page, 'Analysis').click()
   for (const key of ['auto', 'measure', 'sample', 'score'] as const)
     await expect(box(page, key)).not.toBeChecked()
   for (const key of Object.keys(NUMBERS) as Numbered[])
     await expect(numberField(page, key)).toHaveValue(NUMBERS[key][1])
   await expect(language(page)).toHaveValue('en')
-  await tab(page, 'Summary').click()
+  await settingsTab(page, 'Summary').click()
   await expect(box(page, 'withMeasurements')).toBeChecked()
   await expect(box(page, 'withImages')).toBeChecked()
 }
 
 /** Every value of both tabs, away from its default. */
 async function changeAll(page: Page) {
-  await tab(page, 'Analysis').click()
+  await settingsTab(page, 'Analysis').click()
   for (const key of ['auto', 'measure', 'sample', 'score'] as const) await box(page, key).check()
   for (const key of Object.keys(NUMBERS) as Numbered[])
     await numberField(page, key).fill(NUMBERS[key][4])
   await language(page).selectOption('Arabic')
-  await tab(page, 'Summary').click()
+  await settingsTab(page, 'Summary').click()
   await box(page, 'withMeasurements').uncheck()
   await box(page, 'withImages').uncheck()
 }
 
 async function expectChanged(page: Page) {
-  await tab(page, 'Analysis').click()
+  await settingsTab(page, 'Analysis').click()
   for (const key of ['auto', 'measure', 'sample', 'score'] as const)
     await expect(box(page, key)).toBeChecked()
   for (const key of Object.keys(NUMBERS) as Numbered[])
     await expect(numberField(page, key)).toHaveValue(NUMBERS[key][4])
   await expect(language(page)).toHaveValue('ar')
-  await tab(page, 'Summary').click()
+  await settingsTab(page, 'Summary').click()
   await expect(box(page, 'withMeasurements')).not.toBeChecked()
   await expect(box(page, 'withImages')).not.toBeChecked()
 }
@@ -537,13 +530,13 @@ test('shows the Analysis and Summary tabs as recorded, with their defaults', asy
       .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)),
   ).toEqual(['en', 'es', 'fr', 'de', 'zh', 'ja', 'ar'])
   await expectAnalysisDefaults(page)
-  await expect(dialog(page).getByRole('tabpanel', { name: 'Summary' }).locator('label')).toHaveText([
+  await expect(settings(page).getByRole('tabpanel', { name: 'Summary' }).locator('label')).toHaveText([
     BOXES.withMeasurements,
     BOXES.withImages,
   ])
 
   // By the keyboard, in the order shown; the disabled box is passed over.
-  await tab(page, 'Analysis').click()
+  await settingsTab(page, 'Analysis').click()
   const tabbed = async (targets: Locator[]) => {
     for (const target of targets) {
       await page.keyboard.press('Tab')
@@ -559,7 +552,7 @@ test('shows the Analysis and Summary tabs as recorded, with their defaults', asy
     language(page),
     numberField(page, 'tokens'),
   ])
-  await tab(page, 'Summary').click()
+  await settingsTab(page, 'Summary').click()
   await tabbed([box(page, 'withMeasurements'), box(page, 'withImages')])
 })
 
@@ -586,7 +579,7 @@ test('greys the sample fields without representative slices, and keeps their val
   for (const control of greyed) await expect(control).toBeDisabled()
   await expect(box(page, 'score')).toBeChecked()
   await expect(numberField(page, 'percent')).toHaveValue('25')
-  await save(page)
+  await saveSettings(page)
   await showTab(page, 'Analysis')
   await expect(box(page, 'score')).toBeDisabled()
   await expect(box(page, 'score')).toBeChecked()
@@ -597,13 +590,13 @@ test('greys the sample fields without representative slices, and keeps their val
   await box(page, 'sample').check()
   await numberField(page, 'percent').fill('0')
   await numberField(page, 'threshold').fill('2')
-  await button(page, 'Save').click()
-  await expect(dialog(page).getByRole('alert')).toBeVisible()
+  await settingsButton(page, 'Save').click()
+  await expect(settings(page).getByRole('alert')).toBeVisible()
   await box(page, 'sample').uncheck()
   // The message goes with its field's greying.
-  await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+  await expect(settings(page).getByRole('alert')).toHaveCount(0)
   await expect(numberField(page, 'percent')).toHaveAttribute('aria-invalid', 'false')
-  await save(page)
+  await saveSettings(page)
   await showTab(page, 'Analysis')
   await expect(numberField(page, 'percent')).toHaveValue('25')
   await expect(numberField(page, 'threshold')).toHaveValue('0.15')
@@ -613,7 +606,7 @@ test('greys the sample fields without representative slices, and keeps their val
   await numberField(page, 'min').fill('20')
   await numberField(page, 'max').fill('')
   await box(page, 'sample').uncheck()
-  await save(page)
+  await saveSettings(page)
   await showTab(page, 'Analysis')
   await expect(numberField(page, 'min')).toHaveValue('6')
   await expect(numberField(page, 'max')).toHaveValue('10')
@@ -626,12 +619,12 @@ test('refuses a wrong value of the Analysis tab at its field', async ({ page }) 
   const whole = (key: Numbered) => `Enter a whole number from ${NUMBERS[key][2]} to ${NUMBERS[key][3]}.`
   const share = 'Enter a number from 0 to 1, with at most two decimals.'
   const refused = async (key: Numbered, message: string) => {
-    await button(page, 'Save').click()
-    await expect(dialog(page).getByRole('alert')).toHaveText(message)
+    await settingsButton(page, 'Save').click()
+    await expect(settings(page).getByRole('alert')).toHaveText(message)
     await expect(numberField(page, key)).toBeFocused()
     await expect(numberField(page, key)).toHaveAttribute('aria-invalid', 'true')
     await expect(numberField(page, key)).toHaveAccessibleDescription(message)
-    expect(await stored(page)).toBeNull()
+    expect(await storedSettings(page)).toBeNull()
   }
   for (const key of Object.keys(NUMBERS) as Numbered[]) {
     const [, good, low, high] = NUMBERS[key]
@@ -648,7 +641,7 @@ test('refuses a wrong value of the Analysis tab at its field', async ({ page }) 
     await numberField(page, key).pressSequentially('1e')
     await refused(key, message)
     await numberField(page, key).fill(good)
-    await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+    await expect(settings(page).getByRole('alert')).toHaveCount(0)
   }
 
   // A minimum above the maximum; the message goes when either changes.
@@ -657,41 +650,41 @@ test('refuses a wrong value of the Analysis tab at its field', async ({ page }) 
     await numberField(page, 'max').fill('20')
     await refused('max', 'Enter at least the minimum of 21.')
     await numberField(page, mended).fill(mended === 'min' ? '20' : '21')
-    await expect(dialog(page).getByRole('alert')).toHaveCount(0)
+    await expect(settings(page).getByRole('alert')).toHaveCount(0)
     await expect(numberField(page, 'max')).toHaveAttribute('aria-invalid', 'false')
   }
 
   // From another tab, also a hidden one; the Analysis tab comes before the Viewer tab.
   await numberField(page, 'tokens').fill('1')
-  await tab(page, 'Viewer').click()
+  await settingsTab(page, 'Viewer').click()
   await rate(page).fill('61')
   for (const from of ['Viewer', 'Summary', 'Appearance']) {
-    await tab(page, from).click()
+    await settingsTab(page, from).click()
     if (from === 'Appearance') await advanced(page).uncheck()
-    await button(page, 'Save').click()
-    await expect(tab(page, 'Analysis')).toHaveAttribute('aria-selected', 'true')
+    await settingsButton(page, 'Save').click()
+    await expect(settingsTab(page, 'Analysis')).toHaveAttribute('aria-selected', 'true')
     await expect(numberField(page, 'tokens')).toBeFocused()
-    await expect(dialog(page).getByRole('alert')).toHaveText(whole('tokens'))
+    await expect(settings(page).getByRole('alert')).toHaveText(whole('tokens'))
   }
   await numberField(page, 'tokens').fill('256')
-  await button(page, 'Save').click()
-  await expect(tab(page, 'Viewer')).toHaveAttribute('aria-selected', 'true')
+  await settingsButton(page, 'Save').click()
+  await expect(settingsTab(page, 'Viewer')).toHaveAttribute('aria-selected', 'true')
   await expect(rate(page)).toBeFocused()
   await rate(page).fill('10')
 
   // Both ends of each range are taken.
   for (const end of [2, 3] as const) {
-    await tab(page, 'Analysis').click()
+    await settingsTab(page, 'Analysis').click()
     for (const key of Object.keys(NUMBERS) as Numbered[])
       await numberField(page, key).fill(String(NUMBERS[key][end]))
-    await save(page)
+    await saveSettings(page)
     await showTab(page, 'Analysis')
     for (const key of Object.keys(NUMBERS) as Numbered[])
       await expect(numberField(page, key)).toHaveValue(String(NUMBERS[key][end]))
   }
   await numberField(page, 'threshold').fill('0.15')
-  await save(page)
-  expect(JSON.parse((await stored(page))!)).toMatchObject({ threshold: 0.15, min: 32, max: 32 })
+  await saveSettings(page)
+  expect(JSON.parse((await storedSettings(page))!)).toMatchObject({ threshold: 0.15, min: 32, max: 32 })
 })
 
 test('keeps the Analysis and Summary values only at Save, and Reset gives the defaults', async ({
@@ -702,27 +695,27 @@ test('keeps the Analysis and Summary values only at Save, and Reset gives the de
   page.on('request', (request) => requests.push(request.url()))
   for (const close of [
     () => page.keyboard.press('Escape'),
-    () => button(page, 'Cancel').click(),
+    () => settingsButton(page, 'Cancel').click(),
   ]) {
     await showTab(page, 'Analysis')
     await changeAll(page)
     await close()
-    expect(await stored(page)).toBeNull()
+    expect(await storedSettings(page)).toBeNull()
     await showTab(page, 'Analysis')
     await expectAnalysisDefaults(page)
     await page.keyboard.press('Escape')
   }
   await showTab(page, 'Analysis')
   await changeAll(page)
-  await save(page)
+  await saveSettings(page)
   await showTab(page, 'Analysis')
   await expectChanged(page)
 
-  const before = await stored(page)
-  await button(page, 'Reset to defaults').click()
+  const before = await storedSettings(page)
+  await settingsButton(page, 'Reset to defaults').click()
   await expectAnalysisDefaults(page)
-  expect(await stored(page)).toBe(before)
-  await save(page)
+  expect(await storedSettings(page)).toBe(before)
+  await saveSettings(page)
   await showTab(page, 'Analysis')
   await expectAnalysisDefaults(page)
   expect(requests).toEqual([])
@@ -746,7 +739,7 @@ test('keeps the Analysis and Summary values over a restart, and reads what is da
   await run(async (page) => {
     await showTab(page, 'Analysis')
     await changeAll(page)
-    await save(page)
+    await saveSettings(page)
   })
   await run(async (page) => {
     await showTab(page, 'Analysis')
@@ -778,31 +771,23 @@ test('keeps the Analysis and Summary values over a restart, and reads what is da
   await run(async (page) => {
     await show(page)
     await expectAnalysisDefaults(page)
-    await tab(page, 'Viewer').click()
+    await settingsTab(page, 'Viewer').click()
     await expectValues(page, ['1500', '-600', '30'])
     await expect(overlay(page)).not.toBeChecked()
   })
 })
 
 test('keeps one height of all tabs, and scrolls where the page is low', async ({ app, page }) => {
-  const size = async (width: number, height: number) => {
-    await app.evaluate(
-      ({ BrowserWindow }, [width, height]) =>
-        BrowserWindow.getAllWindows()[0]!.setContentSize(width!, height!),
-      [width, height],
-    )
-    await expect.poll(() => page.evaluate(() => innerHeight)).toBe(height)
-  }
-  await size(1440, 900)
+  await resize(app, page, 1440, 900)
   await showTab(page, 'Analysis')
   const measure = async () => {
     const found = []
     for (const name of SHOWN) {
-      await tab(page, name).click()
-      const panel = await dialog(page)
+      await settingsTab(page, name).click()
+      const panel = await settings(page)
         .getByRole('tabpanel')
         .evaluate((element) => [element.clientHeight, element.scrollHeight])
-      found.push({ name, box: (await dialog(page).boundingBox())!.height, fits: panel[1]! <= panel[0]! })
+      found.push({ name, box: (await settings(page).boundingBox())!.height, fits: panel[1]! <= panel[0]! })
     }
     return found
   }
@@ -821,7 +806,7 @@ test('keeps one height of all tabs, and scrolls where the page is low', async ({
   expect(names.map((name) => name.lines)).toEqual(SHOWN.map(() => 1))
 
   // All of it still fits at the smallest window.
-  await size(1024, 700)
+  await resize(app, page, 1024, 700)
   expect((await measure()).filter((t) => !t.fits)).toEqual([])
   // Zoomed there, the page is lower than the tab, which scrolls.
   await app.evaluate(({ BrowserWindow }) =>
@@ -831,14 +816,14 @@ test('keeps one height of all tabs, and scrolls where the page is low', async ({
   const low = await measure()
   expect(new Set(low.map((t) => t.box)).size).toBe(1)
   expect(low.find((t) => t.name === 'Analysis')!.fits).toBe(false)
-  await tab(page, 'Analysis').click()
+  await settingsTab(page, 'Analysis').click()
   await numberField(page, 'tokens').focus()
   for (const target of [
     numberField(page, 'tokens'),
-    button(page, 'Save'),
-    button(page, 'Cancel'),
+    settingsButton(page, 'Save'),
+    settingsButton(page, 'Cancel'),
     advanced(page),
-    tab(page, 'Analysis'),
+    settingsTab(page, 'Analysis'),
   ])
     await expect(target).toBeInViewport({ ratio: 1 })
 })
@@ -889,9 +874,9 @@ test('gives a running playback the new speed at once', async ({ app, page, data 
   await playback(page).getByRole('button', { name: 'Play' }).click()
   await expect(playback(page).getByRole('button', { name: 'Pause' })).toBeVisible()
   await show(page)
-  await tab(page, 'Viewer').click()
+  await settingsTab(page, 'Viewer').click()
   await rate(page).fill('5')
-  await save(page)
+  await saveSettings(page)
   await page.clock.runFor(250)
   // The number is that of the picture, and the held clock holds its frames too. Single frames
   // draw it: at most 378 ms in all, before the second step at 400 ms.
@@ -1047,19 +1032,16 @@ test('takes the default for only the images of a series that lack a window', asy
 
 test('is readable in both themes and fits a narrow window', async ({ app, page }) => {
   await expect(menu(page, 'File')).toBeVisible()
-  await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700),
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(1024)
+  await resize(app, page, 1024, 700)
   for (const name of ['light', 'dark']) {
     await expect(html(page)).toHaveAttribute('data-theme', name)
     await showViewer(page)
     await rate(page).fill('61')
-    await button(page, 'Save').click()
+    await settingsButton(page, 'Save').click()
     for (const shown of SHOWN) {
-      await tab(page, shown).click()
+      await settingsTab(page, shown).click()
       expect(await page.evaluate(lowContrast), `${shown}, ${name}`).toEqual([])
-      const cut = await dialog(page).evaluate((element) => {
+      const cut = await settings(page).evaluate((element) => {
         const box = element.getBoundingClientRect()
         return [element, ...element.querySelectorAll('*')]
           .filter((child) => {
@@ -1077,7 +1059,7 @@ test('is readable in both themes and fits a narrow window', async ({ app, page }
           .map((child) => `${child.tagName}.${child.className}`)
       })
       expect(cut, `${shown}, ${name}`).toEqual([])
-      const box = (await dialog(page).boundingBox())!
+      const box = (await settings(page).boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(0)
       expect(box.x + box.width).toBeLessThanOrEqual(1024)
       expect(box.y + box.height).toBeLessThanOrEqual(700)

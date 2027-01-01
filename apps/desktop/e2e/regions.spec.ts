@@ -1,7 +1,7 @@
 // The Angle and ROI tools. Angles and statistics are computed here from the files and read back.
 import type { Page } from '@playwright/test'
 import { type Fields } from '../test/dicom'
-import { expect, openFolder, test } from './app'
+import { expect, openFolder, test, resize } from './app'
 import {
   announced,
   area,
@@ -21,18 +21,19 @@ import {
   type Place,
   playback,
   readout,
-  rows,
   series,
   SIZE,
   slices,
   tool,
   tools,
   zoomed,
+  ovals,
+  clear,
+  centre,
 } from './drawing'
+import { rows } from './locators'
 
 const GREEN = [74, 222, 128]
-const ovals = (page: Page) => area(page).locator('.drawings ellipse')
-const clear = (page: Page) => tool(page, 'Clear')
 
 type Spot = readonly [number, number]
 /** Three clicks: the corner, then the end of each arm. */
@@ -93,7 +94,7 @@ for (const spacing of [
     await clear(page).click()
     await moveTo(page, [box.width / 2, box.height / 2])
     await ctrlWheel(page, -240)
-    const around = [Math.round(box.x + box.width / 2) - box.x, Math.round(box.y + box.height / 2) - box.y]
+    const around = centre(box)
     await clicks(page, zoomed(home, 1.21, around[0]!, around[1]!), ARMS)
     expect(Math.abs((await shownAngle(page)) - wanted)).toBeLessThanOrEqual(0.5)
   })
@@ -246,7 +247,7 @@ test(`drops a half-finished ${what} for another tool or image, and keeps it thro
   const box = (await area(page).boundingBox())!
   await moveTo(page, [box.width / 2, box.height / 2])
   await ctrlWheel(page, -240)
-  const around = [Math.round(box.x + box.width / 2) - box.x, Math.round(box.y + box.height / 2) - box.y]
+  const around = centre(box)
   const stands = async (place: Place) =>
     expect(async () => {
       const found = await ends(lines(page).first())
@@ -258,8 +259,7 @@ test(`drops a half-finished ${what} for another tool or image, and keeps it thro
   await tools(page).getByRole('combobox', { name: 'Window preset' }).selectOption('Lung')
   await page.keyboard.press('f')
   await stands(home)
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700))
-  await page.waitForFunction(() => innerWidth === 1024)
+  await resize(app, page, 1024, 700)
   const small = await fitted(page)
   await stands(small)
   await click(page, canvas(small, 52, 44))

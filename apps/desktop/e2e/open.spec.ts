@@ -16,8 +16,10 @@ import {
   openFolder,
   test,
   write,
+  resize,
 } from './app'
-import { serve } from './servers'
+import { rows, anyStatus, dialog } from './locators'
+import { callers } from './callers'
 
 /** Three images in one series and one in another, three folders deep, under any names. */
 const chest = (root: string) => {
@@ -37,9 +39,6 @@ const chest = (root: string) => {
   })
 }
 
-const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
-const status = (page: Page) => page.getByRole('status')
-const dialog = (page: Page) => page.getByRole('dialog')
 const close = (page: Page) =>
   dialog(page).getByRole('button', { name: /^(OK|Close)$/ }).click()
 /** The first instance id of the open study, as the page received it. */
@@ -64,7 +63,7 @@ test('opens a nested folder by content and lists its series', async ({ app, page
   await chest(data)
   await openFolder(app, page, data)
 
-  await expect(status(page)).toHaveText('Loaded 1 image')
+  await expect(anyStatus(page)).toHaveText('Loaded 1 image')
   expect(await app.evaluate(() => (globalThis as unknown as { asked: unknown }).asked)).toEqual({
     title: 'Select DICOM folder',
     properties: ['openDirectory'],
@@ -77,17 +76,17 @@ test('opens a nested folder by content and lists its series', async ({ app, page
   await expect(page.getByRole('main')).toContainText('Image 1 of 1')
 
   await rows(page).nth(1).click()
-  await expect(status(page)).toHaveText('Loaded 3 images')
+  await expect(anyStatus(page)).toHaveText('Loaded 3 images')
   await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true')
   await expect(rows(page).first()).toHaveAttribute('aria-current', 'false')
   await page.keyboard.press('ArrowUp')
   await expect(rows(page).first()).toBeFocused()
-  await expect(status(page)).toHaveText('Loaded 1 image')
+  await expect(anyStatus(page)).toHaveText('Loaded 1 image')
   await page.keyboard.press('ArrowDown')
-  await expect(status(page)).toHaveText('Loaded 3 images')
+  await expect(anyStatus(page)).toHaveText('Loaded 3 images')
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Enter')
-  await expect(status(page)).toHaveText('Loaded 1 image')
+  await expect(anyStatus(page)).toHaveText('Loaded 1 image')
   // A collapsed study hides its series.
   await page.locator('summary').click()
   await expect(rows(page).first()).toBeHidden()
@@ -135,7 +134,7 @@ test('says when there is nothing to open', async ({ app, page, data }) => {
   await expect(box.getByRole('listitem')).toHaveCount(2)
   await close(page)
   await expect(page.getByText('No study open')).toBeVisible()
-  await expect(status(page)).toHaveText('Ready')
+  await expect(anyStatus(page)).toHaveText('Ready')
 })
 
 test('cancelled and failed opens keep the open study', async ({ app, page, data }) => {
@@ -146,7 +145,7 @@ test('cancelled and failed opens keep the open study', async ({ app, page, data 
   const unchanged = async () => {
     await expect(rows(page)).toHaveCount(2)
     await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true')
-    await expect(status(page)).toHaveText('Loaded 3 images')
+    await expect(anyStatus(page)).toHaveText('Loaded 3 images')
   }
 
   await openFolder(app, page, null)
@@ -227,7 +226,7 @@ test('shows progress, and Cancel ends the reading', async ({ app, page, data }) 
   await expect(box).toContainText(/[1-9]\d* files read/)
   await expect(box.getByRole('progressbar', { name: 'Loading' })).toBeVisible()
   const first = Number((await box.locator('p').textContent())!.split(' ')[0])
-  await expect(status(page)).toHaveText(/^Reading files: \d+$/)
+  await expect(anyStatus(page)).toHaveText(/^Reading files: \d+$/)
   await expect
     .poll(async () => Number((await box.locator('p').textContent())!.split(' ')[0]))
     .toBeGreaterThan(first)
@@ -237,7 +236,7 @@ test('shows progress, and Cancel ends the reading', async ({ app, page, data }) 
 
   await expect(dialog(page)).toHaveCount(0)
   await expect(rows(page)).toHaveCount(2)
-  await expect(status(page)).toHaveText('Loaded 1 image')
+  await expect(anyStatus(page)).toHaveText('Loaded 1 image')
   await expect.poll(() => indexer(app)).toBeUndefined()
 
   // And by the button.
@@ -262,7 +261,7 @@ test('a crash of the reading process is a message, not a dead app', async ({ app
   await close(page)
   await expect(rows(page)).toHaveCount(2)
   await openFolder(app, page, join(data, 'good'))
-  await expect(status(page)).toHaveText('Loaded 1 image')
+  await expect(anyStatus(page)).toHaveText('Loaded 1 image')
 })
 
 test('shows hostile text from files as plain, bounded text', async ({ app, page, data }) => {
@@ -343,14 +342,14 @@ test('closes the study, and shows the start page and back', async ({ app, page, 
   await page.getByRole('menuitem', { name: 'View', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Start page' }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Start by opening a study')
-  await expect(status(page)).toHaveText('Loaded 3 images')
+  await expect(anyStatus(page)).toHaveText('Loaded 3 images')
   await page.getByRole('button', { name: 'Return to the open study' }).click()
   await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true')
 
   const current = await openBehind(app, page, data).then(() => firstId(page))
   await page.keyboard.press('Control+w')
   await expect(page.getByText('No study open')).toBeVisible()
-  await expect(status(page)).toHaveText('Ready')
+  await expect(anyStatus(page)).toHaveText('Ready')
   await expect(page.getByRole('button', { name: 'Return to the open study' })).toHaveCount(0)
   expect((await fetchInstance(page, current)).status).toBe(404)
   expect((await fetchInstance(page, id)).status).toBe(404)
@@ -370,12 +369,7 @@ test('fits both sizes and themes with contrast, open study and dialog', async ({
   // The progress is a dialog too.
   await expect(page.getByRole('dialog', { name: 'Skipped files' })).toBeVisible()
   for (const [width, height] of [[1440, 900], [1024, 700]] as const) {
-    await app.evaluate(
-      ({ BrowserWindow }, [width, height]) =>
-        BrowserWindow.getAllWindows()[0]!.setContentSize(width!, height!),
-      [width, height],
-    )
-    await page.waitForFunction((width) => innerWidth === width, width)
+    await resize(app, page, width, height)
     const box = (await dialog(page).boundingBox())!
     expect(box.y).toBeGreaterThanOrEqual(0)
     expect(box.y + box.height).toBeLessThanOrEqual(height)
@@ -400,50 +394,24 @@ test('refuses open calls from elsewhere or with wrong arguments', async ({ app, 
   await chest(data)
   await choose(app, data)
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
-  const elsewhere = await serve((_request, response) => response.end('<title>x</title>'))
-  try {
-    const results = await app.evaluate(
-      async ({ BrowserWindow }, { preload, url, path }) => {
-        const attempt = (window: Electron.BrowserWindow, script: string) =>
-          window.webContents.executeJavaScript(
-            `${script}.then(() => 'ran', (error) => error.message)`,
-          )
-        const other = new BrowserWindow({
-          show: false,
-          webPreferences: { preload, partition: 'other' },
-        })
-        await other.loadURL(url)
-        const raw = new BrowserWindow({
-          show: false,
-          webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
-        })
-        await raw.loadURL('app://basira/')
-        const invoke = (channel: string, args: string) =>
-          attempt(raw, `require('electron').ipcRenderer.invoke('${channel}'${args})`)
-        const good = JSON.stringify([path])
-        const results = [
-          await attempt(other, 'window.basira.openFolder()'),
-          await invoke('study:open-folder', `, ${good}`),
-          await invoke('study:open-dropped', ''),
-          await invoke('study:open-dropped', ', []'),
-          await invoke('study:open-dropped', `, '/etc'`),
-          await invoke('study:open-dropped', `, ['etc']`),
-          await invoke('study:open-dropped', ', [1]'),
-          await invoke('study:open-dropped', `, ${good}, 1`),
-          await invoke('study:open-dropped', `, Array(20001).fill('/x')`),
-          await invoke('study:cancel', ', 1'),
-          await invoke('study:close', ', 1'),
-        ]
-        other.destroy()
-        raw.destroy()
-        return results
-      },
-      { preload: join(appDir, 'out/preload/index.cjs'), url: elsewhere.url, path: data },
-    )
-    expect(results).toEqual(Array(11).fill(expect.stringMatching(/: Error: refused$/)))
-  } finally {
-    elsewhere.close()
-  }
+  const invoke = (channel: string, args: string) => `'${channel}'${args}`
+  const good = JSON.stringify([data])
+  const { other, raw } = await callers(app, {
+    other: ['window.basira.openFolder()'],
+    raw: [
+      invoke('study:open-folder', `, ${good}`),
+      invoke('study:open-dropped', ''),
+      invoke('study:open-dropped', ', []'),
+      invoke('study:open-dropped', `, '/etc'`),
+      invoke('study:open-dropped', `, ['etc']`),
+      invoke('study:open-dropped', ', [1]'),
+      invoke('study:open-dropped', `, ${good}, 1`),
+      invoke('study:open-dropped', `, Array(20001).fill('/x')`),
+      invoke('study:cancel', ', 1'),
+      invoke('study:close', ', 1'),
+    ],
+  })
+  expect([...other, ...raw]).toEqual(Array(11).fill(expect.stringMatching(/: Error: refused$/)))
 })
 
 test('opening and reading files connects nowhere', async ({ userData, data }) => {
