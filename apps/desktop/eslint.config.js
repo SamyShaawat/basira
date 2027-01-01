@@ -8,9 +8,12 @@ export default defineConfig(
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
-    files: ['**/*.{js,mjs}'],
+    files: ['**/*.{js,mjs,cjs}'],
     // Plain scripts belong to no TypeScript project.
     extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
+    files: ['**/*.{js,mjs}'],
     languageOptions: { sourceType: 'module' },
   },
   {
