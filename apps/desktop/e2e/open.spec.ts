@@ -1,6 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdir, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import { link, mkdir, rm, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
 import {
@@ -213,10 +213,13 @@ test('opens dropped folders and files and never navigates', async ({ page, data 
 /** Enough files that reading them takes a while. */
 async function many(root: string) {
   await mkdir(root, { recursive: true })
-  for (let at = 0; at < 8000; at += 200)
-    await Promise.all(
-      Array.from({ length: 200 }, (_, i) => writeFile(join(root, `${at + i}`), dicom({ studyUid: '7.7' }))),
-    )
+  // Hard links: writing 8000 files took most of the test's time on a slow Windows machine.
+  // One file for each batch, because NTFS allows 1024 names for a file.
+  for (let at = 0; at < 8000; at += 200) {
+    const first = join(root, `${at}`)
+    await writeFile(first, dicom({ studyUid: '7.7' }))
+    await Promise.all(Array.from({ length: 199 }, (_, i) => link(first, join(root, `${at + i + 1}`))))
+  }
 }
 
 test('shows progress, and Cancel ends the reading', async ({ app, page, data }) => {
