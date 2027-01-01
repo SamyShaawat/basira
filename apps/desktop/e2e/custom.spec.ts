@@ -76,6 +76,8 @@ async function open(app: ElectronApplication, page: Page, data: string) {
   await mkdir(folder)
   await write(folder, study)
   await openFolder(app, page, folder)
+  // Shown: a progress dialog of the reading can no longer come over what is clicked next.
+  await expect(page.locator('.study')).toHaveText('OCELOT')
 }
 
 test('analyzes, chats, summarizes and tests with a model of the own server', async ({ app, page, data, own }) => {
