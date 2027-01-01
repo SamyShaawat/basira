@@ -14,7 +14,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- The window could stay empty after a start. A page that fails to load is now loaded again, up to three times (#383).
 - A summary could begin with `<notes>` and end with `</notes>`: small models copy the marks that Basira puts around the text it sends. They are now left out of summaries, observations and chat answers, also while an answer is being written (#385).
 - An image that never arrived left the viewer on "Loading image..." for good. After 30 seconds it is now asked for once more, with new decoding workers; after another 30 seconds the viewer says "This image cannot be shown." and other images can be opened. Why it happened on a CI machine is not known (#381).
 - While a series was playing, a click with Measure, Angle or ROI could be lost: it neither paused nor set a point. In the same moment the drawings and the values under the pointer were gone, and Clear and Undo did nothing.
