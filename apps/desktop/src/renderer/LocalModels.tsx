@@ -8,13 +8,13 @@ import { ModelCard } from './ModelCard'
 import { useOllama } from './useOllama'
 
 /** What the window says about Ollama itself. */
-function status(list: LocalList | undefined, installed: number) {
+function status(list: LocalList | undefined, installed: number, get: () => void) {
   if (!list) return 'Checking Ollama...'
   if (list.state === 'offline')
     return (
       <>
         Ollama is not running at {OLLAMA_ADDRESS}. Install it from{' '}
-        <button type="button" className="inline-link" onClick={() => window.basira.localGet()}>
+        <button type="button" className="inline-link" onClick={get}>
           ollama.com/download
         </button>
         , start it, then click Refresh.
@@ -74,7 +74,7 @@ export function LocalModels({ onUse, onClose }: Props) {
           the internet; nothing of a study is sent.
         </p>
         <p className="box" role="status">
-          {status(list, models.length)}
+          {status(list, models.length, ollama.get)}
         </p>
         <p className="announce" aria-live="polite">
           {said}

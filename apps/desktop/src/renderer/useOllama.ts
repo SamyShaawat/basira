@@ -1,6 +1,6 @@
 // What the user's Ollama has, the download that runs, and the check of a chosen model.
 import { useEffect, useRef, useState } from 'react'
-import { catalogue } from '../core/local-models'
+import { catalogue, OLLAMA_DOWNLOAD } from '../core/local-models'
 import type { LocalDownload, LocalList } from '../shared/ipc'
 import { failed, refusals } from './localModelText'
 
@@ -69,10 +69,17 @@ export function useOllama(onUse: (name: string) => void) {
     else setRefused(refusals[result](name))
   }
 
+  function get() {
+    setRefused('')
+    window.basira
+      .localGet()
+      .catch(() => setRefused(`Your browser could not be opened. Go to ${OLLAMA_DOWNLOAD} there.`))
+  }
+
   function cancel() {
     cancelled.current = true
     void window.basira.localCancel()
   }
 
-  return { list, download, said, refused, selected, setSelected, refresh, use, cancel }
+  return { list, download, said, refused, selected, setSelected, refresh, use, get, cancel }
 }

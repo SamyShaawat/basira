@@ -16,7 +16,8 @@ export function appEnv(env: Record<string, string> = {}): Record<string, string>
   const inherited = Object.entries(process.env).filter(
     ([name]) => !/^(https?|all|no)_proxy$/i.test(name) && !name.startsWith('BASIRA_') && name !== 'ELECTRON_RENDERER_URL',
   ) as [string, string][]
-  return { ...Object.fromEntries(inherited), HTTPS_PROXY: '', ...env }
+  // No session bus: over it a hidden run opens the system's file and print windows on the real desktop.
+  return { ...Object.fromEntries(inherited), HTTPS_PROXY: '', DBUS_SESSION_BUS_ADDRESS: 'disabled:', ...env }
 }
 
 // Sizes in the tests are for a display at 100 %, whatever the one of this computer is set to.
@@ -156,6 +157,17 @@ export async function resize(
   await page.waitForFunction((height) => Math.abs(innerHeight - height) <= 1, height / zoom)
 }
 
+/**
+ * Does what ends the application, and waits for the end. The application can be gone before the act
+ * returns, so its rejection says nothing: an act that did nothing leaves the application running,
+ * and the wait fails.
+ */
+export async function endsApp(app: ElectronApplication, act: () => Promise<unknown>) {
+  const end = app.waitForEvent('close', { timeout: 20_000 })
+  await act().catch(() => {})
+  await end
+}
+
 /** The native dialog cannot be driven: main's call to it is answered here. */
 export const choose = (app: ElectronApplication, path: string | null) =>
   app.evaluate(({ dialog }, path) => {
@@ -163,6 +175,15 @@ export const choose = (app: ElectronApplication, path: string | null) =>
       Object.assign(globalThis, { asked: options })
       return { canceled: !path, filePaths: path ? [path] : [] }
     }) as typeof dialog.showOpenDialog
+  }, path)
+
+/** The same for the save dialog. */
+export const saveAs = (app: ElectronApplication, path: string | null) =>
+  app.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = (async (_window: unknown, options: unknown) => {
+      Object.assign(globalThis, { saving: options })
+      return { canceled: !path, filePath: path ?? '' }
+    }) as typeof dialog.showSaveDialog
   }, path)
 
 /** The samples are generated at each open; slow machines need longer than the default to finish. */

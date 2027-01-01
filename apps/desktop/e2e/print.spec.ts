@@ -141,10 +141,44 @@ test('moves between the pages by its buttons, the page box and scrolling', async
   await view(page).focus()
   await page.keyboard.press('Home')
   await at(1)
+  // Page 2 is the current one before it is seen whole: End comes while the view still moves.
   await page.keyboard.press('PageDown')
   await expect(number(page)).toHaveValue('2')
   await page.keyboard.press('End')
   await at(5)
+})
+
+test('takes Home and End in the last frame of a smooth scroll', async ({ app, page, data, fake }) => {
+  await show(app, page, data, fake, lines(1, 180).join('\n'))
+  await view(page).focus()
+  // PageDown and PageUp scroll 7/8 of the view, smoothly. A key that came after the view got there
+  // and before Chromium ended the scroll was lost. The listener is there before the key is pressed.
+  const watch = (way: 1 | -1) =>
+    view(page).evaluate((box: HTMLElement, way) => {
+      const target = box.scrollTop + way * Math.floor(box.clientHeight * 0.875)
+      const arrived = new Promise<void>((resolve) => {
+        box.addEventListener('scroll', function seen() {
+          if (way * (box.scrollTop - target) < 0) return
+          box.removeEventListener('scroll', seen)
+          resolve()
+        })
+      })
+      Object.assign(window, { arrived })
+    }, way)
+  const arrived = () => page.evaluate(() => (window as unknown as { arrived: Promise<void> }).arrived)
+  for (const [key, now] of [
+    ['End', '5'],
+    ['Home', '1'],
+  ] as const) {
+    await page.keyboard.press(key === 'End' ? 'Home' : 'End')
+    await expect(number(page)).toHaveValue(key === 'End' ? '1' : '5')
+    await watch(key === 'End' ? 1 : -1)
+    await page.keyboard.press(key === 'End' ? 'PageDown' : 'PageUp')
+    await arrived()
+    await page.keyboard.press(key)
+    await expect(number(page)).toHaveValue(now)
+    await whole(page, Number(now))
+  }
 })
 
 test('zooms by tenths, by the list and to the width, and keeps the page', async ({

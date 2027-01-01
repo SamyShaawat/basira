@@ -1,7 +1,7 @@
 // The question before measurements are lost: every way there, and what each answer does.
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
-import { choose, drop, expect, launch, lowContrast, prepared, test, write } from './app'
+import { choose, drop, endsApp, expect, launch, lowContrast, prepared, test, write } from './app'
 import {
   area,
   canvas,
@@ -66,7 +66,6 @@ const dicomdirTitle = 'Select DICOMDIR file'
 /** Asks the window to close, as its close button does. */
 const closeWindow = (app: ElectronApplication) =>
   app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
-const ended = (app: ElectronApplication) => app.waitForEvent('close', { timeout: 20_000 })
 
 /** The native dialog stays open until `release` gives it a folder. */
 const hold = (app: ElectronApplication) =>
@@ -330,10 +329,7 @@ const quits = [
 for (const { name, run } of quits) {
   test(`ends at once at ${name} without measurements`, async ({ app, page, data }) => {
     await open(app, page, data, { a: series(1, {}) })
-    const end = ended(app)
-    // The application can be gone before the call returns.
-    await run(app, page).catch(() => {})
-    await end
+    await endsApp(app, () => run(app, page))
   })
 
   test(`asks at ${name}, and ends only after Discard`, async ({ app, page, data }) => {
@@ -348,10 +344,7 @@ for (const { name, run } of quits) {
     expect(await windowCount(app)).toBe(1)
 
     await run(app, page)
-    const end = ended(app)
-    // The application can be gone before the click returns; without the click it would not end.
-    await discard(page).catch(() => {})
-    await end
+    await endsApp(app, () => discard(page))
   })
 }
 
@@ -366,11 +359,7 @@ for (const { name, second } of [
     await measure(page)
     app.process().kill('SIGTERM')
     await expect(question(page)).toContainText(text(1))
-    const end = ended(app)
-    if (second) app.process().kill('SIGTERM')
-    // Gone, perhaps, before the click returns.
-    else await discard(page).catch(() => {})
-    await end
+    await endsApp(app, async () => (second ? app.process().kill('SIGTERM') : discard(page)))
   })
 
 test('shows a minimised window for the question', async ({ app, page, data }) => {
@@ -461,9 +450,7 @@ test('lies over the Settings window and gives the focus back', async ({ app, pag
   }
 
   await closeWindow(app)
-  const end = ended(app)
-  await discard(page)
-  await end
+  await endsApp(app, () => discard(page))
 })
 
 test('lies over the progress of a reading', async ({ app, page, data }) => {
@@ -560,9 +547,7 @@ for (const { name, stop } of [
     await open(app, page, data, { a: series(1, {}) })
     await measure(page)
     await stop(app)
-    const end = ended(app)
-    await closeWindow(app).catch(() => {})
-    await end
+    await endsApp(app, () => closeWindow(app))
   })
 
 // Only a close that waits for the page ends a hung window; the event is sent by hand here.
@@ -592,9 +577,7 @@ test('ends at a signal in development, where the dev server restarts it', async 
     await page.getByText('held').click()
     await closeWindow(app)
     expect(await windowCount(app)).toBe(1)
-    const end = ended(app)
-    app.process().kill('SIGTERM')
-    await end
+    await endsApp(app, async () => app.process().kill('SIGTERM'))
   } finally {
     await app.close()
     server.close()

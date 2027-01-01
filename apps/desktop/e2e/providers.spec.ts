@@ -4,7 +4,7 @@ import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import type { ServerResponse } from 'node:http'
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, launch, lowContrast, prepared, resize } from './app'
 import { calls, endpoints, hosts, KEY, seal, test, trust, type Answer, type Fake } from './fake-provider'
@@ -19,6 +19,7 @@ import {
   defaultModel,
   modelId,
   apiKey,
+  dialog,
 } from './locators'
 import { ANSWERED, callers } from './callers'
 
@@ -527,6 +528,35 @@ test('stays open with the typed key when storing fails', async ({ app, page, use
   await saveSettings(page)
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect((await keys(page)).keys).toEqual(['claude'])
+})
+
+test('stays open when a key cannot be removed, and closes with Cancel', async ({ app, page, userData }) => {
+  await seal(app)
+  await store(page, 'Claude', KEY)
+  // A folder where the new file is written first: nothing of the keys can be written.
+  await mkdir(`${file(userData)}.tmp`)
+  await showSettings(page)
+  await settingsButton(page, 'Remove key').click()
+  await settingsButton(page, 'Save').click()
+  await expect(alert(page)).toHaveText('The key could not be stored. Try again, or choose Cancel.')
+  expect((await keys(page)).keys).toEqual(['claude'])
+  await settingsButton(page, 'Cancel').click()
+  await expect(dialog(page)).toHaveCount(0)
+})
+
+test('says that a key is kept in memory also when the keys cannot be read again', async ({ app, page }) => {
+  await seal(app, { available: false })
+  await showSettings(page)
+  await expect(privacy(page)).toContainText('encrypted')
+  await apiKey(page).fill(KEY)
+  await app.evaluate(({ ipcMain }) => {
+    ipcMain.removeHandler('providers:keys')
+    ipcMain.handle('providers:keys', () => Promise.reject(new Error()))
+  })
+  await settingsButton(page, 'Save').click()
+  await expect(alert(page)).toHaveText('The key is kept only until Basira closes.')
+  await settingsButton(page, 'Save').click()
+  await expect(dialog(page)).toHaveCount(0)
 })
 
 test('keeps the window while a key is being stored', async ({ app, page }) => {

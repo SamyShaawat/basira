@@ -4,7 +4,7 @@ import type { ElectronApplication, Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { chmod, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, lowContrast, NOTICE, prepared, resize } from './app'
+import { expect, lowContrast, NOTICE, prepared, resize, saveAs } from './app'
 import { canvas, clickAt, draw, fitted, labels, open, slices, tool } from './drawing'
 import { unzip, wellFormed } from './files'
 import { bodies, chat, end, type Fake, finish, requests, said, test } from './ollama'
@@ -114,14 +114,7 @@ async function measureAll(page: Page) {
   await expect(labels(page)).toHaveCount(3)
 }
 
-/** The save dialog is native: main's call to it is answered here, and what it asked for kept. */
-const saveAs = (app: ElectronApplication, path: string | null) =>
-  app.evaluate(({ dialog }, path) => {
-    dialog.showSaveDialog = (async (_window: unknown, options: unknown) => {
-      Object.assign(globalThis, { saving: options })
-      return { canceled: !path, filePath: path ?? '' }
-    }) as typeof dialog.showSaveDialog
-  }, path)
+/** What the save dialog was asked for. */
 const saving = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as { saving?: unknown }).saving)
 
@@ -924,6 +917,22 @@ test('says why a file could not be written, and writes no half file', async ({
   await mkdir(join(data, 'taken.txt', 'inside'), { recursive: true })
   for (const [path, words] of tries) {
     await saveAs(app, path!)
+    await exportButton(page).click()
+    await expect(failed(page)).toContainText(words!)
+    await ok(page)
+  }
+  // A full disk and a folder that may only be read cannot be made here: writing answers with their codes.
+  for (const [code, words] of [
+    ['ENOSPC', 'The disk is full.'],
+    ['EPERM', 'You may not write to that folder.'],
+    ['EROFS', 'You may not write to that folder.'],
+  ]) {
+    await app.evaluate((_electron, code) => {
+      const files = process.getBuiltinModule('node:fs/promises')
+      files.writeFile = () => Promise.reject(Object.assign(new Error(), { code }))
+      process.getBuiltinModule('node:module').syncBuiltinESMExports()
+    }, code)
+    await saveAs(app, join(data, 'b.txt'))
     await exportButton(page).click()
     await expect(failed(page)).toContainText(words!)
     await ok(page)
