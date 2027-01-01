@@ -8,6 +8,9 @@ import {
   MAX_CONTEXT,
   picture,
   prompt,
+  sizePrompt,
+  validField,
+  withFindings,
 } from '../core/analysis'
 import { type ChatRequest, chatRules, MAX_QUESTION, MAX_TURNS } from '../core/chat'
 import { localName } from '../core/local-models'
@@ -39,6 +42,8 @@ export const MAX_ANSWER = 64 * 1024
 const TEST = 'Reply with one short sentence to say that you are ready.'
 /** A provider's model may think before it answers, and that counts as part of the answer. */
 const TEST_TOKENS = { local: 200, cloud: 1024 }
+/** The first answer of an analysis with approximate sizes: a short list. Never above Max tokens. */
+const SIZE_TOKENS = { local: 256, cloud: 1024 }
 
 export type Message = {
   role: 'system' | 'user' | 'assistant'
@@ -67,13 +72,13 @@ const chosen = (provider: unknown, model: unknown) =>
 /** Whether the page asked for one picture, and nothing else, in the ways there are. */
 export function analysisRequest(value: unknown): value is AnalysisRequest {
   if (typeof value !== 'object' || value === null) return false
-  const { provider, model, image, depth, tokens, context, patient, ...rest } = value as Record<
-    string,
-    unknown
-  >
+  const { provider, model, image, depth, tokens, context, patient, measure, field, ...rest } =
+    value as Record<string, unknown>
   return (
     !Object.keys(rest).length &&
     patientOrNone(patient) &&
+    (measure === undefined || measure === true) &&
+    (field === undefined || (measure === true && validField(field))) &&
     chosen(provider, model) &&
     picture(image) &&
     typeof depth === 'string' &&
@@ -154,13 +159,13 @@ export function summaryRequest(value: unknown): value is SummaryRequest {
   )
 }
 
-/** Whether the page asked a model on this PC to choose from a list of series, and nothing else. */
+/** Whether the page asked a model to choose from a list of series, and nothing else. */
 export function planRequest(value: unknown): value is PlanRequest {
   if (typeof value !== 'object' || value === null) return false
-  const { model, series, depth, tokens, ...rest } = value as Record<string, unknown>
+  const { provider, model, series, depth, tokens, ...rest } = value as Record<string, unknown>
   return (
     !Object.keys(rest).length &&
-    localName(model) &&
+    chosen(provider, model) &&
     Array.isArray(series) &&
     series.length > 0 &&
     series.length <= MAX_SERIES &&
@@ -217,16 +222,26 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
   /** The answer that is being written. */
   let talking: { kind: Kind; stop: AbortController } | undefined
 
-  /** One answer, whose text is told a few times a second. */
-  async function talk(
-    kind: Kind,
-    { provider, model }: Where,
-    messages: Message[],
-    { tokens, depth, room }: { tokens: number; depth?: Depth; room?: number },
-    tell: (text: string) => void,
-  ): Promise<Result> {
+  type Limits = { tokens: number; depth?: Depth; room?: number }
+  type Talk = NonNullable<typeof talking>
+
+  /** One piece of work with a model, which Stop ends as a whole. */
+  async function job(kind: Kind, work: (mine: Talk) => Promise<Result>): Promise<Result> {
     if (talking) throw new Error('refused')
     const mine = (talking = { kind, stop: new AbortController() })
+    const answer = await work(mine)
+    if (talking === mine) talking = undefined
+    return answer
+  }
+
+  /** One request of a job, whose answer's text is told a few times a second. */
+  async function request(
+    mine: Talk,
+    { provider, model }: Where,
+    messages: Message[],
+    { tokens, depth, room }: Limits,
+    tell: (text: string) => void,
+  ): Promise<Result> {
     let latest: string | undefined
     let timer: NodeJS.Timeout | undefined
     const flush = () => {
@@ -248,9 +263,17 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
       ? cloud(provider, model, messages, { ...options, depth })
       : local(model, messages, { ...options, think: !!depth && depths[depth].think, room }))
     flush()
-    if (talking === mine) talking = undefined
     return answer
   }
+
+  /** A job of one request. */
+  const talk = (
+    kind: Kind,
+    where: Where,
+    messages: Message[],
+    limits: Limits,
+    tell: (text: string) => void,
+  ) => job(kind, (mine) => request(mine, where, messages, limits, tell))
 
   /** Ends the transfer, so that the model does not go on writing for nobody. */
   function stop(kind: Kind): void {
@@ -284,16 +307,37 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
 
     /** One picture, with the fixed words and the notes of the user: nothing else of the study but
      * the patient's details if the user ticked their box. The same holds for the two below. */
-    analyze(request: AnalysisRequest): Promise<Result> {
-      const { image, depth, tokens, context, patient } = request
-      const [rules, ask] = withPatient(prompt(context), patient)
-      return talk(
-        'analysis',
-        request,
-        [rules!, { ...ask!, images: [base64(image)] }],
-        { depth, tokens: most(request, depth, tokens) },
-        (text) => counted(text.length),
-      )
+    analyze(asked: AnalysisRequest): Promise<Result> {
+      const { provider, image, depth, tokens, context, patient, measure, field } = asked
+      const pictured = ([rules, ask]: Message[]) => [rules!, { ...ask!, images: [base64(image)] }]
+      return job('analysis', async (mine) => {
+        let messages = prompt(context)
+        /** The characters of the answers before the one that is being written. */
+        let before = 0
+        const tell = (text: string) => counted(before + text.length)
+        if (measure) {
+          // Neither a thinking local model nor much of the token limit: only a short list is asked.
+          const first = await request(
+            mine,
+            asked,
+            pictured(sizePrompt(field)),
+            provider
+              ? { depth: 'fast', tokens: Math.min(tokens, SIZE_TOKENS.cloud) }
+              : { tokens: Math.min(tokens, SIZE_TOKENS.local) },
+            tell,
+          )
+          if (first.state !== 'done') return first
+          before = first.text.length
+          messages = withFindings(messages, first.text)
+        }
+        return request(
+          mine,
+          asked,
+          pictured(withPatient(messages, patient)),
+          { depth, tokens: most(asked, depth, tokens) },
+          tell,
+        )
+      })
     },
 
     stopAnalysis: (): void => stop('analysis'),
@@ -324,13 +368,13 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
 
     stopSummary: (): void => stop('summary'),
 
-    /** The list of series, with the fixed words: no picture, and never to a provider. */
+    /** The list of series, with the fixed words: no picture, and never the patient's details. */
     plan(request: PlanRequest): Promise<Result> {
-      const { model, depth } = request
+      const { depth } = request
       const messages = planMessages(request)
-      const tokens = most({ model }, depth, request.tokens)
+      const tokens = most(request, depth, request.tokens)
       const room = contextSize(messages, tokens)
-      return talk('plan', { model }, messages, { depth, tokens, room }, () => {})
+      return talk('plan', request, messages, { depth, tokens, room }, () => {})
     },
 
     stopPlan: (): void => stop('plan'),

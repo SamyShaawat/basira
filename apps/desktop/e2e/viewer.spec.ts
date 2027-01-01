@@ -1493,13 +1493,13 @@ test('says why a thumbnail cannot be drawn, and draws the next one', async ({
     [2, cannot],
     [3, cannot],
   ] as const) {
-    await expect(rows(page).nth(row)).toHaveAttribute('title', text)
+    await expect(rows(page).nth(row)).toHaveAttribute('data-tip', text)
     await expect(rows(page).nth(row)).toHaveAccessibleDescription(text)
     await expect(rows(page).nth(row).locator('.thumb.broken')).toBeVisible()
     // The mark adds nothing to the name of the row.
     await expect(rows(page).nth(row)).toHaveAccessibleName(/^(Unsupported|Damaged|Short) ?CT/)
   }
-  await expect(rows(page).first()).not.toHaveAttribute('title', /./)
+  await expect(rows(page).first()).not.toHaveAttribute('data-tip', /./)
 })
 
 /** Three series: the first of three images, whose middle one is not the one the viewer opens. */

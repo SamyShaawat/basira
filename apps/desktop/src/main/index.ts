@@ -26,7 +26,7 @@ import type { PlanRequest } from '../core/plan'
 import type { SummaryRequest } from '../core/summary'
 import { MAX_FILES } from '../core/limits'
 import { catalogue, localName, OLLAMA_ADDRESS, OLLAMA_DOWNLOAD } from '../core/local-models'
-import { nearby, readChoice } from '../core/endpoint'
+import { boundKey, keyFor, readChoice } from '../core/endpoint'
 import { cloudChoice, keyText, providerIds, type ProviderId, type RemoteId } from '../core/providers'
 import indexerPath from '../indexer/index?modulePath'
 import type { IndexRequest } from '../indexer/read'
@@ -35,7 +35,7 @@ import { appOrigin } from './app-path'
 import { analysisRequest, assistant, chatRequest, planRequest, summaryRequest } from './assistant'
 import { cloud } from './cloud'
 import { readConfig, type Config } from './config'
-import { custom } from './custom'
+import { custom, ownFetch, testOwnKey } from './custom'
 import { exportSummary, printSummary } from './export'
 import { handle } from './ipc'
 import { providerOrigins, testKey } from './key-test'
@@ -154,23 +154,40 @@ function handleStudy(): void {
 }
 
 /** Returns what asks a provider for an answer: the key and the exact model stay in main. */
-function handleKeys(fetch: Parameters<typeof testKey>[2]): ReturnType<typeof cloud> {
+function handleKeys(
+  fetch: Parameters<typeof testKey>[2],
+  ownServer: Parameters<typeof testKey>[2],
+): { provider: ReturnType<typeof cloud>; own: ReturnType<typeof custom> } {
   const keys = keyStore(join(app.getPath('userData'), 'provider-keys.json'), safeStorage)
   const models = modelStore(join(app.getPath('userData'), 'provider-models.json'), keys.get, fetch)
   const known = (id: unknown) => providerIds.includes(id as ProviderId)
+  const sealed = () => keys.get('custom')
+  /** The key of the Custom provider for the server of this choice. */
+  const ownKey = async (choice: unknown) => keyFor(await sealed(), readChoice(choice)!.url)
   handle(
     ipcMain,
     channels.providerKeys,
     pageOrigin,
-    (args) => args.length === 0,
-    () => keys.list(),
+    // With a choice of the Custom provider: whether the key stored is for its server.
+    ([choice, ...rest]) => !rest.length && (choice === undefined || !!readChoice(choice)),
+    async (choice) => {
+      const list = await keys.list()
+      if (choice !== undefined && (await ownKey(choice))) list.keys.push('custom')
+      return list
+    },
   )
   handle(
     ipcMain,
     channels.saveKey,
     pageOrigin,
-    ([id, key, ...rest]) => !rest.length && known(id) && !!keyText(key),
-    async (id, key) => {
+    ([id, key, choice, ...rest]) =>
+      !rest.length &&
+      !!keyText(key) &&
+      (id === 'custom' ? !!readChoice(choice) : known(id) && choice === undefined),
+    async (id, key, choice) => {
+      // The page names the model; which server gets the key is main's own.
+      if (id === 'custom')
+        return keys.save('custom', boundKey(readChoice(choice)!.url, keyText(key)!))
       const saved = await keys.save(id as ProviderId, keyText(key)!)
       // Not waited for: the window closes at once.
       if (saved !== 'failed') void models.refresh(id as ProviderId, true)
@@ -191,19 +208,23 @@ function handleKeys(fetch: Parameters<typeof testKey>[2]): ReturnType<typeof clo
     ipcMain,
     channels.removeKey,
     pageOrigin,
-    ([id, ...rest]) => !rest.length && known(id),
-    (id) => keys.remove(id as ProviderId),
+    ([id, ...rest]) => !rest.length && (id === 'custom' || known(id)),
+    (id) => keys.remove(id as RemoteId),
   )
   handle(
     ipcMain,
     channels.testKey,
     pageOrigin,
-    (args) =>
-      known(args[0]) && (args.length === 1 || (args.length === 2 && !!keyText(args[1]))),
-    async (id, key) =>
-      testKey(id as ProviderId, keyText(key) ?? (await keys.get(id as ProviderId)), fetch),
+    ([id, key, choice, ...rest]) =>
+      !rest.length &&
+      (key === undefined || !!keyText(key)) &&
+      (id === 'custom' ? !!readChoice(choice) : known(id) && choice === undefined),
+    async (id, key, choice) =>
+      id === 'custom'
+        ? testOwnKey(readChoice(choice)!.url, keyText(key) ?? (await ownKey(choice)), ownServer)
+        : testKey(id as ProviderId, keyText(key) ?? (await keys.get(id as ProviderId)), fetch),
   )
-  return cloud(fetch, keys.get, models.current)
+  return { provider: cloud(fetch, keys.get, models.current), own: custom(ownServer, sealed) }
 }
 
 function handleModels(
@@ -302,7 +323,7 @@ function handleModels(
     (request) => models.summarize(request as SummaryRequest),
   )
   handle(ipcMain, channels.localStopSummary, pageOrigin, none, () => models.stopSummary())
-  // The list of series, for a model on this PC only: the rules are main's own.
+  // The list of series: the rules are main's own.
   handle(
     ipcMain,
     channels.localPlan,
@@ -369,19 +390,16 @@ async function lockSessions(): Promise<void> {
   // And one for Ollama on this PC. It is never given the proxy.
   const local = session.fromPartition('ollama')
   lock(local, ({ origin }) => origin === OLLAMA_ADDRESS)
-  // And one for a server of the user's own: on this PC or in the own network only. Its answers
-  // never come through the proxy.
+  // And two for a server the user names, locked to what is being asked: one for this PC and the
+  // own network, never with the proxy, and one for any other https address.
   const near = session.fromPartition('custom')
-  lock(near, nearby)
-  for (const target of proxy ? [server, providers] : [])
+  const far = session.fromPartition('custom-public')
+  const ownServer = ownFetch(near, far)
+  for (const target of proxy ? [server, providers, far] : [])
     await target.setProxy({ mode: 'fixed_servers', proxyRules: `https=${proxy}` })
-  const provider = handleKeys((url, init) => providers.fetch(url, init))
+  const { provider, own } = handleKeys((url, init) => providers.fetch(url, init), ownServer)
   await near.setProxy({ mode: 'direct' })
-  handleModels(
-    (url, init) => local.fetch(url, init),
-    provider,
-    custom((url, init) => near.fetch(url, init)),
-  )
+  handleModels((url, init) => local.fetch(url, init), provider, own)
   handle(
     ipcMain,
     channels.serverStatus,

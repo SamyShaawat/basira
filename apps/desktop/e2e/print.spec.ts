@@ -363,3 +363,45 @@ test('is readable and in reach in both themes, also in a low window and zoomed',
       expect((await place(page, 1)).height, at).toBeGreaterThan(150)
     }
 })
+
+test('draws the tooltips of its tools over the dialog, where the pointer can go onto them', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  await show(app, page, data, fake, 'One line.')
+  await expect(preview(page).locator('[title]')).toHaveCount(0)
+  await tool(page, 'Fit width').hover()
+  const tip = page.locator('.tooltip')
+  await expect(tip).toHaveText('Fit width')
+  // On top of the dialog, and not made inert by it.
+  const onTop = () =>
+    tip.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect()
+      return document.elementFromPoint(left + width / 2, top + height / 2) === element
+    })
+  expect(await onTop()).toBe(true)
+  await tip.hover()
+  await expect(tip).toHaveText('Fit width')
+
+  // Hidden by a key, it does not come back while the pointer moves inside the button, onto its icon.
+  await page.clock.install()
+  await page.clock.pauseAt(Date.now() + 60_000)
+  const box = (await tool(page, 'Fit page').boundingBox())!
+  await page.mouse.move(box.x + 2, box.y + 2)
+  await page.clock.runFor(500)
+  await expect(tip).toHaveText('Fit page')
+  await page.keyboard.press('x')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.clock.runFor(1000)
+  await expect(tip).toHaveCount(0)
+  // Esc still closes the preview, with a tooltip shown.
+  await page.mouse.move(0, 0)
+  await tool(page, 'Fit width').hover()
+  await page.clock.runFor(500)
+  await expect(tip).toHaveText('Fit width')
+  await page.keyboard.press('Escape')
+  await expect(preview(page)).toHaveCount(0)
+  await expect(tip).toHaveCount(0)
+})

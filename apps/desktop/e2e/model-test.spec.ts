@@ -353,7 +353,7 @@ test('keeps one choice for the panel, the top bar and Settings', async ({ userDa
     await expect(top(page)).toHaveText('Needs key · GPT-6.3 Astra')
     await expect(top(page)).toHaveAccessibleName('Needs key · GPT-6.3 Astra')
     await expect(top(page)).toHaveAttribute(
-      'title',
+      'data-tip',
       `OpenAI: ${standing('OpenAI')} Click to change the model.`,
     )
     await expect(top(page)).toHaveAccessibleDescription(/^OpenAI: .* Click to change the model\.$/)

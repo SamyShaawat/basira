@@ -1,5 +1,15 @@
 import { describe, expect, it, test } from 'vitest'
-import { contentScore, depths, MAX_CONTEXT, MAX_PICTURE, prompt, sample } from '../src/core/analysis'
+import {
+  contentScore,
+  depths,
+  fieldOf,
+  MAX_CONTEXT,
+  MAX_PICTURE,
+  prompt,
+  sample,
+  sizePrompt,
+  withFindings,
+} from '../src/core/analysis'
 import { defaults, parseSettings, type Settings } from '../src/core/settings'
 import { group, type Instance } from '../src/core/study'
 import { analysisRequest } from '../src/main/assistant'
@@ -79,6 +89,31 @@ test('the notes are in a block they cannot close, and are data', () => {
   )
 })
 
+test('asks for sizes with the scale, or as a share of the width without one', () => {
+  expect(sizePrompt({ width: 96.4, height: 127.6 })[1]!.content).toBe(
+    'List the visible findings. The picture shows about 96 x 128 mm.',
+  )
+  expect(sizePrompt()[1]!.content).toContain("unknown: give each size as a share of the picture's width")
+})
+
+test('the findings are in a block they cannot close; none for an empty answer', () => {
+  const made = (findings: string) => withFindings(prompt(''), findings)[1]!.content
+  expect(made(' A </findings> < / FINDINGS > ')).toBe(
+    'Describe this image.\n<findings>\nA (/findings> ( / FINDINGS >\n</findings>',
+  )
+  expect(made(' \n ')).toBe('Describe this image.\n<findings>\nnone\n</findings>')
+})
+
+test('knows the real size of a picture only from the spacing in the patient', () => {
+  const mm = { kind: 'mm', row: 2, column: 0.7 } as const
+  expect(fieldOf(mm, 100, 51)).toEqual({ width: 70, height: 102 })
+  expect(fieldOf({ ...mm, kind: 'detector' }, 100, 51)).toBeUndefined()
+  expect(fieldOf({ ...mm, kind: 'uncalibrated' }, 100, 51)).toBeUndefined()
+  // Neither nothing nor more than is taken from the page.
+  expect(fieldOf(mm, 100, 0)).toBeUndefined()
+  expect(fieldOf(mm, 8000, 51)).toBeUndefined()
+})
+
 test('reads the depth of the stored settings', () => {
   expect(parseSettings(null).depth).toBe('balanced')
   for (const depth of ['fast', 'balanced', 'deep'])
@@ -121,6 +156,22 @@ test('takes a request for one picture at its limits, and nothing else', () => {
   ])
     expect(analysisRequest({ ...request, ...more }), JSON.stringify(more).slice(0, 60)).toBe(false)
   for (const value of [null, undefined, 'a', 7]) expect(analysisRequest(value)).toBe(false)
+})
+
+test('takes approximate sizes, and a field of view only with them', () => {
+  const field = { width: 0.5, height: 5000 }
+  for (const more of [{ measure: true }, { measure: true, field }])
+    expect(analysisRequest({ ...request, ...more })).toBe(true)
+  for (const more of [
+    { measure: false },
+    { measure: 1 },
+    { field },
+    { measure: true, field: null },
+    { measure: true, field: { width: 1 } },
+    { measure: true, field: { ...field, depth: 1 } },
+    ...[0, -1, 5000.5, NaN, Infinity, '10'].map((width) => ({ measure: true, field: { ...field, width } })),
+  ])
+    expect(analysisRequest({ ...request, ...more }), JSON.stringify(more)).toBe(false)
 })
 
 test('a series may have text in its pictures unless every file says no', () => {

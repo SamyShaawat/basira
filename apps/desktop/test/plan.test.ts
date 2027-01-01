@@ -10,11 +10,16 @@ const request = {
 }
 
 describe('a plan request', () => {
-  it('is a list of series for a model on this PC', () => {
-    expect(planRequest(request)).toBe(true)
+  it.each([
+    ['on this PC', {}],
+    ['of a cloud provider', { provider: 'openai', model: 'sol' }],
+    ['of the own server', { provider: 'custom', model: 'own http://127.0.0.1:1234/v1' }],
+  ])('is a list of series for a model %s', (_name, change) => {
+    expect(planRequest({ ...request, ...change })).toBe(true)
   })
   it.each([
-    ['a provider', { provider: 'openai' }],
+    ['an unknown provider', { provider: 'ollama' }],
+    ['a name that no provider has', { provider: 'openai', model: 'a b' }],
     ['a cloud model of Ollama', { model: 'big:cloud' }],
     ['no series', { series: [] }],
     ['too many series', { series: Array(MAX_SERIES + 1).fill(request.series[0]) }],

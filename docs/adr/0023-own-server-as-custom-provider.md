@@ -1,7 +1,7 @@
 # 0023. The Custom provider reaches only this PC and private networks
 
 - Date: 2026-12-30
-- Status: proposed
+- Status: superseded by [0024](0024-custom-provider-any-address-and-key.md)
 - Deciders: project owner
 
 ## Context
