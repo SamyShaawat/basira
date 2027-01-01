@@ -15,6 +15,7 @@ The documents below describe the desktop application and the servers in an insti
 | [adr/](adr/README.md) | Architecture decision records |
 | [wireframes/M1-1-sign-in/](wireframes/M1-1-sign-in/README.md) | Sign-in wireframes and their rules, approved by the owner, 2026-12-29 |
 | [planning/implementation-plan.md](planning/implementation-plan.md) | Milestones and slices |
+| [planning/roadmap.md](planning/roadmap.md) | Each step and its state |
 | [testing/parity-test-plan.md](testing/parity-test-plan.md) | Test, safety and parity plan |
 | [testing/parity-table.md](testing/parity-table.md) | Status of each recorded feature of the original |
 | [process/workflow.md](process/workflow.md) | Delivery workflow and gates |

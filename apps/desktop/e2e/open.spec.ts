@@ -1,6 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdir, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, rm, symlink, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
 import {
@@ -210,22 +210,19 @@ test('opens dropped folders and files and never navigates', async ({ page, data 
   await stayed()
 })
 
-/** Enough files that reading them takes a while. */
-async function many(root: string) {
-  await mkdir(root, { recursive: true })
-  for (let at = 0; at < 8000; at += 200)
-    await Promise.all(
-      Array.from({ length: 200 }, (_, i) => writeFile(join(root, `${at + i}`), dicom({ studyUid: '7.7' }))),
-    )
-}
+/**
+ * Thousands of real files that are there already, so that reading them takes a while: creating as
+ * many takes longer than a test may on a slow Windows machine. The reader only reads them, and does
+ * not follow their links.
+ */
+const packages = join(appDir, '../../node_modules/.pnpm')
 
 test('shows progress, and Cancel ends the reading', async ({ app, page, data }) => {
   await chest(join(data, 'good'))
-  await many(join(data, 'many'))
   await openFolder(app, page, join(data, 'good'))
   await expect(rows(page)).toHaveCount(2)
 
-  await openFolder(app, page, join(data, 'many'))
+  await openFolder(app, page, packages)
   const box = page.getByRole('dialog', { name: 'Reading files' })
   await expect(box).toContainText(/[1-9]\d* files read/)
   await expect(box.getByRole('progressbar', { name: 'Loading' })).toBeVisible()
@@ -244,20 +241,20 @@ test('shows progress, and Cancel ends the reading', async ({ app, page, data }) 
   await expect.poll(() => indexer(app)).toBeUndefined()
 
   // And by the button.
-  await openFolder(app, page, join(data, 'many'))
+  await openFolder(app, page, packages)
   await box.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog(page)).toHaveCount(0)
   await expect(rows(page)).toHaveCount(2)
+  await expect.poll(() => indexer(app)).toBeUndefined()
 })
 
 test('a crash of the reading process is a message, not a dead app', async ({ app, page, data }) => {
   await chest(join(data, 'good'))
-  await many(join(data, 'many'))
   await openFolder(app, page, join(data, 'good'))
   await expect(rows(page)).toHaveCount(2)
   // The ended reader can stay listed for a moment; the kill below must not pick it.
   await expect.poll(() => indexer(app)).toBeUndefined()
-  await openFolder(app, page, join(data, 'many'))
+  await openFolder(app, page, packages)
   await expect(page.getByRole('dialog', { name: 'Reading files' })).toBeVisible()
   process.kill((await indexer(app))!, 'SIGKILL')
 

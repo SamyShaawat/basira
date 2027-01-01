@@ -7,6 +7,19 @@ The rules for changes are in [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [d
 - Node 24 or newer and pnpm 10.28.2.
 - [uv](https://docs.astral.sh/uv/) for desktop end-to-end tests, the server and the contracts.
 
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `apps/desktop/` | Desktop application |
+| [`services/orchestrator/`](../../services/orchestrator/README.md) | Server (skeleton) |
+| `packages/contracts/` | OpenAPI description and the TypeScript types generated from it |
+| `docs/` | Guides, analysis, requirements, architecture, plan, tests, workflow and screenshots |
+| [`deploy/test-stack/`](../slices/M0-6-test-stack.md) | Offline synthetic test stack and instructions |
+| `tools/phantom/` | Generator of synthetic CT test data |
+| `tools/ci/` | Scripts run by CI |
+| `.github/` | CI workflow, issue forms and pull request template |
+
 ## Run
 
 From the project root:
@@ -17,7 +30,7 @@ nx serve basira  # run, applying code changes
 pnpm dev         # the same
 ```
 
-`nx serve basira` needs `npm install -g nx` once. `npx nx serve basira` and `pnpm dev` work without it.
+`nx serve basira` needs `npm install -g nx@24.2.1` once. `npx nx serve basira` and `pnpm dev` work without it.
 
 Code changes show without a restart:
 
@@ -70,9 +83,10 @@ pnpm typecheck
 pnpm test            # unit tests
 pnpm build
 pnpm e2e             # builds, then runs the end-to-end tests in the app
+pnpm contracts:check # the API description matches the server
 pnpm services:check  # server lint, format, types and tests
 pnpm licenses:check  # licences of shipped dependencies
-pnpm gate            # all of these and contracts:check
+pnpm gate            # all of these
 ```
 
 The scripts in `tools/ci` need Python 3.12 or newer and Git.
@@ -97,6 +111,16 @@ The tests drive the built application with Playwright and use fakes for every se
 ```bash
 env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 xvfb-run -a --server-args="-screen 0 1920x1080x24" pnpm e2e
 ```
+
+## README pictures
+
+The pictures and the animation of the README come from the real application, with the synthetic sample studies and the fake Ollama of the tests. The model's answers are canned text. After a visible change, take them again (ffmpeg and openssl are needed; on Linux, add the hidden screen above):
+
+```bash
+pnpm --filter desktop capture
+```
+
+The script is `apps/desktop/e2e/readme.capture.ts`, and `pnpm e2e` does not run it. It writes `docs/screenshots/readme/`.
 
 ## Contracts
 

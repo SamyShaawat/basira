@@ -35,6 +35,12 @@ export async function start(userData: string, env?: Record<string, string>, args
     // Without this Playwright adds --no-sandbox on Linux.
     chromiumSandbox: true,
   })
+  // Workers share one screen: another's window over this one makes the system move the real pointer
+  // out of the page, between the test's own events. Playwright's input does not go that way.
+  await app.evaluate(({ app, BrowserWindow }) => {
+    BrowserWindow.getAllWindows().forEach((window) => window.setIgnoreMouseEvents(true))
+    app.on('browser-window-created', (_event, window) => window.setIgnoreMouseEvents(true))
+  })
   // With measurements the page keeps its window open and asks, so close() would wait for ever.
   const close = app.close.bind(app)
   app.close = async () => {
