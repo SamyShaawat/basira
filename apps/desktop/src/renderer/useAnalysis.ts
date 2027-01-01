@@ -1,7 +1,7 @@
 // The run of an analysis and what it wrote. It lives in the App, not in the panel: it goes on
 // while the start page or another series is shown. It ends with its study.
 import { useEffect, useRef, useState } from 'react'
-import { type Depth, depths, sample, type Scope } from '../core/analysis'
+import { type AnalysisRequest, type Depth, depths, sample, type Scope } from '../core/analysis'
 import { catalogue } from '../core/local-models'
 import type { Patient } from '../core/patient'
 import { providers, type RemoteId } from '../core/providers'
@@ -127,6 +127,21 @@ export function why(answer: ModelAnswer, model: string, provider?: RemoteId): st
     : `${name} answered with no text.`
 }
 
+/** What is asked about one picture: what is off or unknown is left out. */
+function requestOf(job: Job, image: Uint8Array, field?: AnalysisRequest['field']): AnalysisRequest {
+  const { provider, model, depth, tokens, context, patient, measure } = job
+  return {
+    ...(provider && { provider }),
+    model,
+    image,
+    depth,
+    tokens,
+    context,
+    ...(patient && { patient }),
+    ...(measure && { measure, ...(field && { field }) }),
+  }
+}
+
 export function useAnalysis() {
   const [run, setRun] = useState<Run>()
   /** The run that is going on; what an older one still awaits is dropped. */
@@ -144,8 +159,7 @@ export function useAnalysis() {
     setRun((now) => now && { ...now, ...next(now) })
 
   async function start(job: Job) {
-    const { images, provider, model, depth, tokens, context, patient, measure, delay, threshold } =
-      job
+    const { images, provider, model, depth, measure, delay, threshold } = job
     if (current.current) return
     const mine = (current.current = {})
     // Skipped images are taken off.
@@ -191,16 +205,7 @@ export function useAnalysis() {
         change(() => ({ waiting: false, since: Date.now() }))
       }
       const answer = await window.basira
-        .localAnalyze({
-          ...(provider && { provider }),
-          model,
-          image,
-          depth,
-          tokens,
-          context,
-          ...(patient && { patient }),
-          ...(measure && { measure, ...(field && { field }) }),
-        })
+        .localAnalyze(requestOf(job, image, field))
         .catch((): ModelAnswer => ({ state: 'failed', reason: 'error' }))
       if (current.current !== mine) return
       if (answer.state !== 'done' || !answer.text.trim()) {

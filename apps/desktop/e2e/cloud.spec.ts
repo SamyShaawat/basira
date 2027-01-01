@@ -147,7 +147,7 @@ async function study(app: ElectronApplication, page: Page, data: string) {
 const storeKeys = (page: Page) =>
   page.evaluate(
     async ([ids, key]) => {
-      for (const id of ids) await window.basira.saveKey(id, key!)
+      for (const id of ids) await window.basira.saveKey(id, key)
     },
     [endpoints.map(([id]) => id), KEY] as const,
   )

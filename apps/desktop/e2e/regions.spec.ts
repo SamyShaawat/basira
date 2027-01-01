@@ -64,7 +64,7 @@ for (const spacing of [
   [1.5, 1.5],
   [2, 0.5],
 ])
-  test(`measures an angle with spacing ${spacing}, fitted and zoomed`, async ({
+  test(`measures an angle with spacing ${String(spacing)}, fitted and zoomed`, async ({
     app,
     page,
     data,
@@ -95,7 +95,7 @@ for (const spacing of [
     await moveTo(page, [box.width / 2, box.height / 2])
     await ctrlWheel(page, -240)
     const around = centre(box)
-    await clicks(page, zoomed(home, 1.21, around[0]!, around[1]!), ARMS)
+    await clicks(page, zoomed(home, 1.21, around[0], around[1]), ARMS)
     expect(Math.abs((await shownAngle(page)) - wanted)).toBeLessThanOrEqual(0.5)
   })
 
@@ -255,7 +255,7 @@ test(`drops a half-finished ${what} for another tool or image, and keeps it thro
       const wanted = [...canvas(place, 50, 14), ...canvas(place, 20, 32)].slice(0, count * 2)
       wanted.forEach((v, i) => expect(Math.abs(found[i]! - v)).toBeLessThanOrEqual(1.5))
     }).toPass()
-  await stands(zoomed(home, 1.21, around[0]!, around[1]!))
+  await stands(zoomed(home, 1.21, around[0], around[1]))
   await tools(page).getByRole('combobox', { name: 'Window preset' }).selectOption('Lung')
   await page.keyboard.press('f')
   await stands(home)

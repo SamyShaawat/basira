@@ -234,11 +234,11 @@ export async function drop(page: Page, files: string[]) {
 export async function connections(netLog: string): Promise<string[]> {
   const log = JSON.parse(await readFile(netLog, 'utf8')) as {
     constants: { logEventTypes: Record<string, number> }
-    events: { type: number; params?: Record<string, unknown> }[]
+    events: { type: number; params?: { address?: string; host?: string } }[]
   }
   const names = new Map(Object.entries(log.constants.logEventTypes).map(([k, v]) => [v, k]))
   const targets = log.events.flatMap(({ type, params }) => {
-    const target = params?.['address'] ?? params?.['host']
+    const target = params?.address ?? params?.host
     return /CONNECT|HOST_RESOLVER|DNS/.test(names.get(type)!) && target ? [String(target)] : []
   })
   // Chromium's IPv6 route check connects a UDP socket to this address and sends nothing.

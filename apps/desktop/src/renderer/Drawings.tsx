@@ -33,7 +33,7 @@ function crosses([x1, y1]: Place, [x2, y2]: Place, width: number, height: number
 }
 
 /** The box of an oval: its middle and radii. */
-function oval([[x1, y1], [x2, y2]]: Place[] & [Place, Place]) {
+function oval([[x1, y1], [x2, y2]]: [Place, Place]) {
   return { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, rx: Math.abs(x2 - x1) / 2, ry: Math.abs(y2 - y1) / 2 }
 }
 

@@ -173,8 +173,8 @@ async function chunk() {
 async function held(page: Page, ids: string[]) {
   return page.evaluate(
     async ([url, ids]) => {
-      const module = (await import(url as string)) as typeof import('../src/renderer/viewport')
-      return module.held(ids as string[])
+      const module = (await import(url)) as typeof import('../src/renderer/viewport')
+      return module.held(ids)
     },
     [await chunk(), ids] as const,
   )
@@ -184,8 +184,8 @@ async function held(page: Page, ids: string[]) {
 async function setLimit(page: Page, bytes: number) {
   await page.evaluate(
     async ([url, bytes]) => {
-      const module = (await import(url as string)) as typeof import('../src/renderer/viewport')
-      module.setLimit(bytes as number)
+      const module = (await import(url)) as typeof import('../src/renderer/viewport')
+      module.setLimit(bytes)
     },
     [await chunk(), bytes] as const,
   )
@@ -1005,9 +1005,9 @@ const record = (page: Page) =>
       [...bar.querySelectorAll('button')]
         .find((b) => b.textContent === name)!
         .getAttribute('aria-disabled') === 'true'
-    let last = Number(/Image (\d+) of/.exec(bar.textContent!)![1])
+    let last = Number(/Image (\d+) of/.exec(bar.textContent)![1])
     new MutationObserver(() => {
-      const n = Number(/Image (\d+) of/.exec(bar.textContent!)![1])
+      const n = Number(/Image (\d+) of/.exec(bar.textContent)![1])
       if (n === last) return
       last = n
       steps.push({ n, time: performance.now(), previous: grey('Previous'), next: grey('Next') })
@@ -1502,7 +1502,7 @@ async function expectThumbnail(
       expect(Math.abs(channel - expected(cell(column, line))), `square ${i}`).toBeLessThanOrEqual(3)
   }
   // 36 high and as wide as the image, at most 36: a wider image is fitted into the box.
-  expect(found.box).toEqual([Math.min(36, (36 * width!) / height!), 36])
+  expect(found.box).toEqual([Math.min(36, (36 * width) / height), 36])
   expect(found.alt).toBe('')
 }
 

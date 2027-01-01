@@ -64,7 +64,7 @@ for (const spacing of [
   [1.5, 1.5],
   [2, 0.5],
 ])
-  test(`reads the pixel under the pointer with spacing ${spacing}, fitted, zoomed and panned`, async ({
+  test(`reads the pixel under the pointer with spacing ${String(spacing)}, fitted, zoomed and panned`, async ({
     app,
     page,
     data,
@@ -86,7 +86,7 @@ for (const spacing of [
     await moveTo(page, [box.width / 2, box.height / 2])
     await ctrlWheel(page, -240)
     const around = centre(box)
-    const moved = zoomed(home, 1.21, around[0]!, around[1]!)
+    const moved = zoomed(home, 1.21, around[0], around[1])
     expect(await reads(page, moved, hu)).toBeGreaterThan(2)
     await tool(page, 'Pan').click()
     await draw(page, [box.width / 2, box.height / 2], [box.width / 2 + 60, box.height / 2 + 40])
@@ -205,7 +205,7 @@ test('follows the screen under a resting pointer: images, zoom, Fit and size', a
   await page.evaluate(() => {
     const seen = new Set<string>()
     const line = document.querySelector('.readout')!
-    new MutationObserver(() => seen.add(line.textContent!)).observe(line, {
+    new MutationObserver(() => seen.add(line.textContent)).observe(line, {
       subtree: true,
       childList: true,
       characterData: true,
@@ -242,10 +242,10 @@ test('follows the screen under a resting pointer: images, zoom, Fit and size', a
   await area(page).evaluate((node, [x, y]) => {
     const box = node.getBoundingClientRect()
     node.dispatchEvent(
-      new WheelEvent('wheel', { deltaY: -480, ctrlKey: true, clientX: box.x + x!, clientY: box.y + y!, bubbles: true }),
+      new WheelEvent('wheel', { deltaY: -480, ctrlKey: true, clientX: box.x + x, clientY: box.y + y, bubbles: true }),
     )
   }, around)
-  const near = under(zoomed(home, 1.1 ** 4, around[0]!, around[1]!))
+  const near = under(zoomed(home, 1.1 ** 4, around[0], around[1]))
   expect(near).not.toEqual([40, 24])
   await on(1, ...near)
   await page.keyboard.press('f')

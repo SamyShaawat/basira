@@ -97,7 +97,7 @@ test('opens on a whole portrait page, with the text, the picture and the notice 
   await expect(opener(page)).toBeFocused()
   const path = join(data, 'a.pdf')
   await app.evaluate(({ dialog }, filePath) => {
-    dialog.showSaveDialog = (() => Promise.resolve({ canceled: false, filePath })) as never
+    dialog.showSaveDialog = (() => Promise.resolve({ canceled: false, filePath }))
   }, path)
   await summaryWindow(page).getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Export Complete' })).toBeVisible()
@@ -248,7 +248,7 @@ const answer = (app: ElectronApplication, done: boolean, reason = '', hold = fal
             state.release = () => back(done, reason)
             if (!hold) state.release()
           })
-        }) as typeof contents.print
+        })
       })
     },
     [done, reason, hold] as const,

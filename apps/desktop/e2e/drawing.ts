@@ -166,9 +166,9 @@ export async function colour(
   ).toString('base64')
   return app.evaluate(
     ({ nativeImage }, [png, wanted]) => {
-      const bitmap = nativeImage.createFromBuffer(Buffer.from(png as string, 'base64')).toBitmap()
+      const bitmap = nativeImage.createFromBuffer(Buffer.from(png, 'base64')).toBitmap()
       const off = (rgb: number[]) =>
-        rgb.reduce((sum, v, i) => sum + Math.abs(v - (wanted as number[])[i]!), 0)
+        rgb.reduce((sum, v, i) => sum + Math.abs(v - wanted[i]!), 0)
       // Blue, green, red in the bitmap.
       const found: number[][] = []
       for (let i = 0; i < bitmap.length; i += 4)

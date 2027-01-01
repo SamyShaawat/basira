@@ -30,7 +30,7 @@ export const off = (draft: Draft, key: Field) =>
   !draft.sample && (['percent', 'min', 'max', 'threshold'] as Field[]).includes(key)
 
 /** What is wrong with a number field, if anything. */
-export function problem(draft: Draft, key: Field) {
+export function problem(draft: Draft, key: Field): string | undefined {
   const value = draft[key]
   if (key === 'threshold')
     return value && fraction(Number(value))
@@ -40,6 +40,7 @@ export function problem(draft: Draft, key: Field) {
     return `Enter a whole number from ${limits[key][0]} to ${limits[key][1]}.`
   if (key === 'max' && Number(value) < Number(draft.min))
     return `Enter at least the minimum of ${draft.min}.`
+  return undefined
 }
 
 /** The numbers that Save stores. */

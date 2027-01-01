@@ -198,7 +198,7 @@ test.describe('an invalid address', () => {
 
 type NetLog = {
   constants: { logEventTypes: Record<string, number> }
-  events: { type: number; params?: Record<string, unknown> }[]
+  events: { type: number; params?: { address?: string; host?: string } }[]
 }
 
 test('a whole launch connects to the orchestrator only', async ({
@@ -223,7 +223,7 @@ test('a whole launch connects to the orchestrator only', async ({
   // Where a socket or a name lookup was aimed.
   const targets = log.events.flatMap(({ type, params }) => {
     const name = names.get(type)!
-    const target = params?.['address'] ?? params?.['host']
+    const target = params?.address ?? params?.host
     return /CONNECT|HOST_RESOLVER|DNS/.test(name) && target ? [`${name} ${String(target)}`] : []
   })
   // Chromium's IPv6 route check: it connects a UDP socket to this address and sends nothing.

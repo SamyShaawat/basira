@@ -138,7 +138,7 @@ export async function readDirectory(path: string): Promise<string[] | undefined>
       return records.flatMap(({ dataSet }) => {
         const id = dataSet?.elements['x00041500']
         // The Record In-use Flag of a deleted record is 0.
-        if (!id || dataSet!.uint16('x00041410') === 0) return []
+        if (!id || dataSet.uint16('x00041410') === 0) return []
         // The bytes, not string(): that one stops at a NUL and would hide what follows.
         const text = bytes.toString('latin1', id.dataOffset, id.dataOffset + id.length)
         return text.replace(/[ \0]+$/, '') || []

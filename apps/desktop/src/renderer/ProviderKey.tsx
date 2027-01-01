@@ -89,7 +89,7 @@ export function useProviderKey(options: Options) {
       forget()
       onDraft({ ...entries, typed: { ...entries.typed, [keyId]: value } })
     },
-    remove() {
+    remove(this: void) {
       forget()
       onDraft({
         ...entries,

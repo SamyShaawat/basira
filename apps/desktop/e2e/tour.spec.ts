@@ -58,8 +58,8 @@ async function placed(page: Page, step: number) {
       const box = (await part.boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(0)
       expect(box.y).toBeGreaterThanOrEqual(0)
-      expect(box.x + box.width).toBeLessThanOrEqual(width!)
-      expect(box.y + box.height).toBeLessThanOrEqual(height!)
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
+      expect(box.y + box.height).toBeLessThanOrEqual(height)
     }
     if (!target) return void (await expect(ring(page)).toBeHidden())
     // What shows of it: the panel's cards are cut off by what scrolls them.
@@ -77,8 +77,8 @@ async function placed(page: Page, step: number) {
     for (const [key, more] of [['x', -3], ['y', -3], ['width', 6], ['height', 6]] as const)
       expect(Math.abs(around[key] - control[key] - more)).toBeLessThan(1)
     // In sight: at least a button's height of it, both ways.
-    expect(Math.min(control.x + control.width, width!) - Math.max(control.x, 0)).toBeGreaterThan(30)
-    expect(Math.min(control.y + control.height, height!) - Math.max(control.y, 0)).toBeGreaterThan(30)
+    expect(Math.min(control.x + control.width, width) - Math.max(control.x, 0)).toBeGreaterThan(30)
+    expect(Math.min(control.y + control.height, height) - Math.max(control.y, 0)).toBeGreaterThan(30)
   }, `step ${step + 1}`).toPass({ timeout: 5_000 })
 }
 
@@ -336,7 +336,7 @@ test('does not start from a dialog or during an open, and a cancelled open start
     dialog.showOpenDialog = (() =>
       new Promise((resolve) =>
         Object.assign(globalThis, { answer: () => resolve({ canceled: true, filePaths: [] }) }),
-      )) as typeof dialog.showOpenDialog
+      ))
   })
   await page.keyboard.press('Control+o')
   await expect.poll(() => app.evaluate(() => 'answer' in globalThis)).toBe(true)

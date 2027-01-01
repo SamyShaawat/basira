@@ -75,7 +75,7 @@ async function frozen(page: Page) {
 
 /** As the keyboard gives it; a script's focus alone is not always seen as that. */
 const focus = (control: Locator) =>
-  control.evaluate((element: HTMLElement) => element.focus({ focusVisible: true } as FocusOptions))
+  control.evaluate((element: HTMLElement) => element.focus({ focusVisible: true }))
 
 /** Shown by the resting pointer, which starts elsewhere. */
 async function hover(page: Page, control: Locator) {

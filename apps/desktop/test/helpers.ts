@@ -1,5 +1,6 @@
 // What several unit test files share.
 import { ESLint } from 'eslint'
+import tseslint from 'typescript-eslint'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect, vi } from 'vitest'
@@ -45,7 +46,11 @@ export function fakeHelper(postMessage: Helper['postMessage'] = () => {}) {
   return { helper, send: (m: unknown) => listeners['message']!(m), exit: () => listeners['exit']!() }
 }
 
-const eslint = new ESLint({ cwd: join(import.meta.dirname, '..') })
+const eslint = new ESLint({
+  cwd: join(import.meta.dirname, '..'),
+  // Rules that need types cannot read a file that is in no project.
+  overrideConfig: tseslint.configs.disableTypeChecked,
+})
 
 /** The lint rules that this code breaks at this path. The file need not exist. */
 export async function rulesBroken(filePath: string, code: string) {

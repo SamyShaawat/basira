@@ -523,7 +523,7 @@ test('a bar reached with Tab has a ring that shows, in both themes', async ({ ap
         getComputedStyle(e).outlineColor,
         getComputedStyle(e).backgroundColor,
       ])
-      expect(ratio(ring!, line!), theme).toBeGreaterThanOrEqual(3)
+      expect(ratio(ring, line), theme).toBeGreaterThanOrEqual(3)
     }
     // The bar is the colour of the border it replaces.
     const colours = await page.evaluate(() => [

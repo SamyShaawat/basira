@@ -5,17 +5,17 @@ import { blur, Grid, lerpTable, noiseTile, oval, random, sample, smooth, type No
 export const NODULE = { x: -74.609375, y: -8.984375, z: 32, diameter: 8, hu: 30 }
 
 // z, half width, front y, back y
-const BODY = [[-270, 155, -100, 118], [-170, 148, -102, 115], [-80, 160, -112, 124], [-20, 166, -120, 126],
+const BODY: [number, number, number, number][] = [[-270, 155, -100, 118], [-170, 148, -102, 115], [-80, 160, -112, 124], [-20, 166, -120, 126],
   [52, 176, -118, 128], [97, 190, -108, 128], [120, 195, -88, 122], [133, 178, -78, 112], [145, 130, -65, 100],
   [165, 66, -55, 80], [215, 58, -50, 70]]
-const CAVITY = [[-180, 136, -86, 100], [-125, 142, -92, 105], [-60, 140, -95, 102], [-20, 134, -92, 100],
+const CAVITY: [number, number, number, number][] = [[-180, 136, -86, 100], [-125, 142, -92, 105], [-60, 140, -95, 102], [-20, 134, -92, 100],
   [30, 124, -85, 100], [52, 116, -78, 100], [74, 106, -68, 97], [97, 92, -52, 92], [120, 70, -38, 85],
   [138, 42, -22, 72]]
 // z, half width of the mediastinum in front, in the middle and behind
-const MEDIASTINUM = [[-180, 10, 14, 22], [-100, 14, 22, 24], [-60, 18, 26, 26], [-20, 10, 34, 26], [30, 8, 32, 26],
+const MEDIASTINUM: [number, number, number, number][] = [[-180, 10, 14, 22], [-100, 14, 22, 24], [-60, 18, 26, 26], [-20, 10, 34, 26], [30, 8, 32, 26],
   [74, 18, 38, 30], [97, 30, 46, 34], [138, 40, 44, 40]]
 // z, centre x, centre y, half axes
-const HEART = [[-100, 34, -40, 16, 12], [-82, 32, -38, 60, 44], [-58, 24, -34, 64, 49], [-36, 14, -28, 52, 45],
+const HEART: [number, number, number, number, number][] = [[-100, 34, -40, 16, 12], [-82, 32, -38, 60, 44], [-58, 24, -34, 64, 49], [-36, 14, -28, 52, 45],
   [-14, 5, -24, 37, 33], [2, 0, -22, 16, 16]]
 
 /** Right half of the inside of the rib cage, from the back midline to the front, in units of the table. */
@@ -28,8 +28,8 @@ const HALF_STEPS = (HALF.length - 1) * 8
 function wall(z: number, t: number, side: number, off = 0): Point {
   const [w, front, back] = lerpTable(CAVITY, z)
   const i = Math.min(HALF_STEPS - 1e-6, Math.max(0, t * HALF_STEPS))
-  const a = RING[Math.floor(i)]
-  const b = RING[Math.floor(i) + 1]
+  const a = RING[Math.floor(i)]!
+  const b = RING[Math.floor(i) + 1]!
   const u = a[0] + (b[0] - a[0]) * (i % 1)
   const v = a[1] + (b[1] - a[1]) * (i % 1)
   const x = u * w
@@ -76,27 +76,27 @@ const ramp = (z: number, low: number, high: number, soft = 24) => Math.min(1, Ma
 
 function muscle(g: Grid, points: Point[], hu: number): void {
   g.poly(points, hu)
-  g.line([...points, points[0]], 2.8, -95, 0.9)
+  g.line([...points, points[0]!], 2.8, -95, 0.9)
 }
 
 const vertebraY = (z: number) => 0.24 * lerpTable(CAVITY, z)[2] + 16
 
 const tube = (...nodes: Node3[]): Node3[] => {
   // Round the corners of a path so vessels and bones curve.
-  const at = (i: number) => nodes[Math.min(nodes.length - 1, Math.max(0, i))]
+  const at = (i: number) => nodes[Math.min(nodes.length - 1, Math.max(0, i))]!
   const out: Node3[] = []
   for (let i = 0; i + 1 < nodes.length; i++) {
     for (let s = 0; s < 6; s++) {
       const t = s / 6
       out.push(at(i).map((p1, k) => {
-        const p0 = at(i - 1)[k]
-        const p2 = at(i + 1)[k]
-        const p3 = at(i + 2)[k]
+        const p0 = at(i - 1)[k]!
+        const p2 = at(i + 1)[k]!
+        const p3 = at(i + 2)[k]!
         return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
       }) as Node3)
     }
   }
-  out.push(nodes[nodes.length - 1])
+  out.push(nodes[nodes.length - 1]!)
   return out
 }
 const mirror = (path: Node3[]): Node3[] => path.map(([x, y, z, r]) => [-x, y, z, r])
@@ -120,7 +120,7 @@ function ribs() {
         path.push([x, y, z + 2 * Math.sin(s * 0.5 + i + side), (i === 0 ? 4.5 : 5.8) * taper * uneven])
       }
       bone.push(path)
-      const [x, y, z] = path[path.length - 1]
+      const [x, y, z] = path[path.length - 1]!
       if (i < 7) {
         const zs = z + 14 + i * 4
         const front = lerpTable(CAVITY, zs)[1]
@@ -188,19 +188,19 @@ function lungVessels(): Node3[][] {
   const grow = (from: Node3, dir: number[], length: number, depth: number) => {
     const d = dir.map((c) => c + (rnd() - 0.5) * 0.9)
     const n = Math.hypot(...d) || 1
-    const end = from.slice(0, 3).map((c, k) => c + (d[k] / n) * length) as number[]
-    if (!inLung(end[0], end[1], end[2])) return
+    const end = from.slice(0, 3).map((c, k) => c + (d[k]! / n) * length)
+    if (!inLung(end[0]!, end[1]!, end[2]!)) return
     const r = from[3] * 0.78
-    const mid = from.slice(0, 3).map((c, k) => (c + end[k]) / 2 + (rnd() - 0.5) * length * 0.25)
-    const to: Node3 = [end[0], end[1], end[2], r]
-    out.push([from, [mid[0], mid[1], mid[2], (from[3] + r) / 2], to])
+    const mid = from.slice(0, 3).map((c, k) => (c + end[k]!) / 2 + (rnd() - 0.5) * length * 0.25)
+    const to: Node3 = [end[0]!, end[1]!, end[2]!, r]
+    out.push([from, [mid[0]!, mid[1]!, mid[2]!, (from[3] + r) / 2], to])
     if (depth === 0) return
     for (let i = 0; i < 2 + (rnd() < 0.35 ? 1 : 0); i++) {
       grow(to, d.map((c) => c / n + (rnd() - 0.5) * 2.1), length * (0.72 + rnd() * 0.18), depth - 1)
     }
   }
   for (const side of [-1, 1]) {
-    for (const [dx, dy, dz] of [[1, -0.2, 1.3], [1, -0.7, 0.3], [1, 0.8, 0.3], [0.8, -0.5, -0.8], [0.7, 0.8, -0.9], [1, 0.1, -0.2], [0.5, 0.5, 1]]) {
+    for (const [dx, dy, dz] of [[1, -0.2, 1.3], [1, -0.7, 0.3], [1, 0.8, 0.3], [0.8, -0.5, -0.8], [0.7, 0.8, -0.9], [1, 0.1, -0.2], [0.5, 0.5, 1]] as const) {
       grow([side * 40, 4, -2, 3.8], [side * dx, dy, dz], 27, 7)
     }
   }
@@ -214,7 +214,7 @@ function lungVessels(): Node3[][] {
     const toward = [x - Math.sign(x) * 40, y - 4, z + 2]
     const n = Math.hypot(...toward) || 1
     const end = toward.map((c) => (c / n + (rnd() - 0.5)) * 5)
-    out.push([[x, y, z, r], [x + end[0], y + end[1], z + end[2], r * 0.8]])
+    out.push([[x, y, z, r], [x + end[0]!, y + end[1]!, z + end[2]!, r * 0.8]])
   }
   return out
 }
@@ -256,7 +256,7 @@ function lungMarkings(g: Grid, z: number, index: number): void {
     // Not every side branch stays in the slice.
     if (generation < 2 || rnd() < 0.7) grow(to, angle + turn, r * 0.6, generation + 1)
   }
-  const size = lerpTable([[-125, 2.2], [-60, 3.2], [-10, 4], [30, 3.6], [80, 2.4], [125, 1.7]], z)[0]
+  const size = lerpTable<[number]>([[-125, 2.2], [-60, 3.2], [-10, 4], [30, 3.6], [80, 2.4], [125, 1.7]], z)[0]
   for (const s of [-1, 1]) {
     const hilum: Point = [s * Math.min(34, w * 0.42), 5]
     for (const spread of [-1.55, -0.95, -0.35, 0.3, 0.95, 1.5]) {
@@ -291,8 +291,8 @@ function warp(g: Grid, seed: number, mm: number): void {
       const i = u | 0
       const j = v | 0
       const at = j * width + i
-      const top = from[at] + (from[at + 1] - from[at]) * (u - i)
-      const low = from[at + width] + (from[at + width + 1] - from[at + width]) * (u - i)
+      const top = from[at]! + (from[at + 1]! - from[at]!) * (u - i)
+      const low = from[at + width]! + (from[at + width + 1]! - from[at + width]!) * (u - i)
       data[y * width + x] = top + (low - top) * (v - j)
     }
   }
@@ -311,9 +311,9 @@ function softTissue(g: Grid, z: number): void {
     g.poly(oval(0, -16, 24, 12, 0, 0.1, 6), 75)
     return
   }
-  const thick = (table: number[][]) => lerpTable(table, z)[0]
+  const thick = (table: [number, number][]) => lerpTable(table, z)[0]
   g.poly(cavity(z, 13.5), 56) // intercostals
-  g.line([...cavity(z, 14), cavity(z, 14)[0]], 1.6, -50, 0.7)
+  g.line([...cavity(z, 14), cavity(z, 14)[0]!], 1.6, -50, 0.7)
   for (const s of [-1, 1]) {
     const lay = (t0: number, t1: number, off: number, thick: number, hu: number) => {
       if (thick > 1) muscle(g, band(z, s, t0, t1, off, thick), hu)
@@ -365,7 +365,7 @@ function softTissue(g: Grid, z: number): void {
 }
 
 function abdomen(g: Grid, z: number): void {
-  if (z > DOMES[0].top) return
+  if (z > DOMES[0]!.top) return
   // Keep the organs inside the rib cage.
   const clip = (points: Point[]): Point[] =>
     points.map(([x, y]) => {
@@ -396,7 +396,7 @@ function abdomen(g: Grid, z: number): void {
 
 /** Veins inside the liver, on the slices only: summed along the beam they would show as columns on a film. */
 function liverVeins(g: Grid, z: number): void {
-  const size = Math.min(1, (DOMES[0].top - z) / 60)
+  const size = Math.min(1, (DOMES[0]!.top - z) / 60)
   if (size <= 0) return
   const veins: [number, number, number][] = [[-66, -30, 5], [-84, 8, 4], [-52, 18, 3.5], [-98, -22, 2.5], [-58, -4, 6], [-36, -38, 3]]
   for (const [x, y, r] of veins) g.poly(oval(x + Math.sin(z / 13) * 6, y, r * 1.5 * size, r * size, x, 0.6, r * 10), BLOOD - 45, 0.85)
@@ -425,7 +425,7 @@ function boneTube(g: Grid, path: Node3[], z: number): void {
 
 function vertebra(g: Grid, z: number): void {
   const y = vertebraY(z)
-  const s = lerpTable([[-270, 1.3], [-80, 1.08], [40, 0.95], [140, 0.82]], z)[0]
+  const s = lerpTable<[number]>([[-270, 1.3], [-80, 1.08], [40, 0.95], [140, 0.82]], z)[0]
   const p = (points: Point[]): Point[] => points.map(([x, v]) => [x * s, y + v * s])
   // neural arch with transverse and spinous processes
   const arch: Point[] = [[0, 26], [9, 25], [13, 15], [19, 12], [33, 19], [36, 25], [30, 28], [17, 25], [13, 33], [5, 41],
@@ -443,14 +443,14 @@ function scapula(g: Grid, z: number): void {
     const t0 = 0.33 - 0.14 * grow
     const points = [0, 0.25, 0.5, 0.75, 1].map((k) => wall(z, t0 + (0.29 + 0.21 * grow - t0 + 0.1) * k, s, 30 - 3 * Math.sin(k * 3)))
     const width = [2.6, 4.2, 2.4, 2, 3.2]
-    const blade = points.map(([x, y], i): Node3 => [x, y, 0, width[i]])
+    const blade = points.map(([x, y], i): Node3 => [x, y, 0, width[i]!])
     g.tube(tube(...blade), 0, (old, c) => old + (560 - old) * c)
     g.tube(tube(...blade.map(([x, y, pz, r]): Node3 => [x, y, pz, r * 0.4])), 0, (old, c) => old + (260 - old) * c)
-    bonePoly(g, oval(points[0][0], points[0][1], 5.5, 4, s * -0.8), 1.5)
-    bonePoly(g, oval(points[4][0], points[4][1], 8, 6, s * 0.9), 1.8)
+    bonePoly(g, oval(points[0]![0], points[0]![1], 5.5, 4, s * -0.8), 1.5)
+    bonePoly(g, oval(points[4]![0], points[4]![1], 8, 6, s * 0.9), 1.8)
     if (between(z, 88, 128)) {
       bonePoly(g, oval(s * 150, 24, 9, 14, s * 0.5, 0.2, 61), 2) // glenoid
-      const mid = points[2]
+      const mid = points[2]!
       g.tube([[mid[0], mid[1], 0, 3], [mid[0] + s * 12, mid[1] + 6, 0, 2], [mid[0] + s * 24, mid[1] + 3, 0, 1.2]], 0, (old, c) => old + (520 - old) * c)
     }
     const r2 = 23 ** 2 - (z - 112) ** 2
@@ -481,7 +481,7 @@ function reconstruct(g: Grid, seed: number): void {
       x = 0
       y++
     }
-    const hu = data[i]
+    const hu = data[i]!
     if (hu > 25 && hu < 80) data[i] = hu + 14 * sample(TEXTURE.streak, x + y, y * 2 - x + seed * 31) + 9 * sample(TEXTURE.slow, x, y + seed) - (sample(TEXTURE.fine, x * 2 + y, y - x + seed) > 0.62 ? 45 : 0)
     else if (hu > 195 && hu < 330) data[i] = hu + 150 * sample(TEXTURE.fine, x + seed * 17, y) + 60 * sample(TEXTURE.grain, x, y + seed * 7)
     else if (hu > -130 && hu < -60) data[i] = hu + 18 * sample(TEXTURE.fine, x, y + seed * 29) + (sample(TEXTURE.streak, x * 2, y + seed * 3) > 0.55 ? 25 : 0)
@@ -498,7 +498,7 @@ function reconstruct(g: Grid, seed: number): void {
       y++
     }
     // Offset and white noise together, so the 256 pixel tile does not show as a repeat.
-    data[i] += 11 * sample(TEXTURE.grain, x + ox, y + oy) + 9 * sample(TEXTURE.grain, y * 3 + oy, x + ox * 2) + 24 * sample(WHITE, x + oy, y + ox)
+    data[i]! += 11 * sample(TEXTURE.grain, x + ox, y + oy) + 9 * sample(TEXTURE.grain, y * 3 + oy, x + ox * 2) + 24 * sample(WHITE, x + oy, y + ox)
   }
 }
 
@@ -513,7 +513,7 @@ function axial(m: Model, z: number, index: number): Grid {
   liverVeins(g, z)
   warp(g, index, 3.2)
   // the table, drawn after the warp so it stays a clean curve
-  for (const [off, width, hu] of [[0, 3.4, -320], [9, 1.6, -640]]) {
+  for (const [off, width, hu] of [[0, 3.4, -320], [9, 1.6, -640]] as const) {
     g.line(Array.from({ length: 21 }, (_, i): Point => [-190 + i * 19, 151 + off - 34 * ((i - 10) / 10) ** 2]), width, hu)
   }
   // fissures
@@ -537,7 +537,7 @@ function axial(m: Model, z: number, index: number): Grid {
   }
   for (const s of [-1, 1]) {
     // axillary nodes and vessels in the fat
-    for (const [t, off, r] of [[0.55, 27, 4.5], [0.6, 22, 3], [0.53, 36, 2.2]]) {
+    for (const [t, off, r] of [[0.55, 27, 4.5], [0.6, 22, 3], [0.53, 36, 2.2]] as const) {
       if (between(z, 30, 130)) g.poly(oval(...wall(z, t + Math.sin(z / 31) * 0.02, s, off), r, r * 0.8, s, 0.4, t * 100), 30)
     }
     // thyroid
@@ -582,11 +582,11 @@ function softProjections() {
     softTissue(g, z)
     for (let y = 0; y < NY; y++) {
       for (let x = 0; x < NX; x++) {
-        const hu = g.data[y * NX + x]
+        const hu = g.data[y * NX + x]!
         // Lung is made a little more lucent than its HU so the film has its contrast.
         const mu = hu < -700 ? 0.09 : Math.max(0, (hu + 1000) / 1000)
-        frontal[k * NX + x] += mu * VOXEL
-        lateral[k * NY + y] += mu * VOXEL
+        frontal[k * NX + x]! += mu * VOXEL
+        lateral[k * NY + y]! += mu * VOXEL
       }
     }
   }
@@ -602,10 +602,8 @@ export interface Image { rows: number; columns: number; pixels: Uint16Array }
 
 interface View { side: boolean; columns: number; rows: number; step: number; zTop: number; armsUp: boolean }
 
-function project(m: Model, soft: Soft, view: View, seed: number): Image {
-  const { side, columns, rows, step, zTop } = view
-  // Detector coordinates: u is x (frontal) or y (lateral, front on the left), v is -z.
-  const g = new Grid(columns, rows, -((columns - 1) * step) / 2, -zTop, step)
+/** The soft tissue as this view sees it, summed onto the detector. */
+function onDetector(g: Grid, soft: Soft, { side, columns, rows, step, zTop }: View): void {
   const { data } = g
   const source = side ? soft.lateral : soft.frontal
   const n = side ? NY : NX
@@ -615,20 +613,27 @@ function project(m: Model, soft: Soft, view: View, seed: number): Image {
     for (let i = 0; i < columns; i++) {
       const fu = Math.min(n - 1.001, Math.max(0, (g.x0 + i * step) / VOXEL + (n - 1) / 2))
       const u = Math.floor(fu)
-      const top = source[k * n + u] * (1 - fu + u) + source[k * n + u + 1] * (fu - u)
-      const bottom = source[(k + 1) * n + u] * (1 - fu + u) + source[(k + 1) * n + u + 1] * (fu - u)
+      const top = source[k * n + u]! * (1 - fu + u) + source[k * n + u + 1]! * (fu - u)
+      const bottom = source[(k + 1) * n + u]! * (1 - fu + u) + source[(k + 1) * n + u + 1]! * (fu - u)
       data[j * columns + i] = top + (bottom - top) * (fz - k)
     }
   }
-  blur(data, columns, 0.25)
+}
 
+/** Draws on a film, given in patient millimetres. */
+function film(g: Grid, side: boolean) {
   const flat = (path: Node3[]): Node3[] => path.map(([x, y, z, r]) => [side ? y : x, -z, 0, r])
   const add = (path: Node3[], density: number, core = 1) => g.chord(flat(path), density, core)
   const shade = (points: Point[], value: number) => g.poly(points, value, 1, true)
+  return { g, side, flat, add, shade }
+}
+type Film = ReturnType<typeof film>
 
+/** Vessels, airways, ribs and collar bones. */
+function chestCage({ side, add }: Film, m: Model): void {
   // The seven trees of a side share their first segment's start: draw those faintly, or they sum to a dot.
   for (const path of m.lung) {
-    const r = path[0][3]
+    const r = path[0]![3]
     if (r > 0.75) add(path, (side ? 0.7 : 1) * (r > 3.5 ? 0.08 : r > 1.6 ? 0.7 : 0.32))
   }
   add(TRACHEA, -0.75)
@@ -641,10 +646,12 @@ function project(m: Model, soft: Soft, view: View, seed: number): Image {
   }
   for (const path of m.ribs.cartilage) add(path, 0.08)
   for (const path of CLAVICLES) add(path, side ? 0.3 : 1.6, 0.62)
+}
 
+function spine({ g, side, flat, add, shade }: Film): void {
   for (let k = 0; k < 18; k++) {
     const z = 210 - k * 22.6
-    const s = lerpTable([[-190, 1.3], [-80, 1.1], [40, 0.94], [150, 0.74], [210, 0.66]], z)[0]
+    const s = lerpTable<[number]>([[-190, 1.3], [-80, 1.1], [40, 0.94], [150, 0.74], [210, 0.66]], z)[0]
     const y = vertebraY(z)
     const h = 9.3 * Math.min(1.15, s + 0.04)
     if (!side) {
@@ -667,7 +674,10 @@ function project(m: Model, soft: Soft, view: View, seed: number): Image {
       add([[0, y + 28 * s, z, 4.5], [0, y + 64 * s, z - 17 * s, 3]], 0.6, 0.6)
     }
   }
+}
 
+/** What lies in front of the lungs on the side view, and behind them on the front view. */
+function chestWall({ side, add, shade }: Film): void {
   if (side) {
     add(tube([0, lerpTable(CAVITY, 92)[1] - 9, 92, 8], [0, lerpTable(CAVITY, 30)[1] - 10, 30, 6.5], [0, lerpTable(CAVITY, -65)[1] - 9, -65, 5.5]), 0.9, 0.6)
   } else {
@@ -678,27 +688,45 @@ function project(m: Model, soft: Soft, view: View, seed: number): Image {
       add(tube([s * 100, 0, 106, 3], [s * 135, 0, 122, 4.5], [s * 168, 0, 134, 6]), 0.6)
     }
   }
+}
 
+function arms({ side, add }: Film, armsUp: boolean): void {
   for (const s of side ? [1] : [-1, 1]) {
-    const up = view.armsUp || side
+    const up = armsUp || side
     const shoulder: Node3 = [s * 180, 8, 110, 0]
     const elbow: Node3 = side
       ? [s * 180, -185, 172, 0]
       : up ? [s * 172, 8, 290, 0] : [s * 224, 8, -90, 0]
-    const mid = shoulder.map((c, i) => (c + elbow[i]) / 2) as Node3
+    const mid = shoulder.map((c, i) => (c + elbow[i]!) / 2) as Node3
     const limb = (r0: number, r1: number, r2: number): Node3[] => [[...shoulder.slice(0, 3), r0], [mid[0], mid[1], mid[2], r1], [elbow[0], elbow[1], elbow[2], r2]] as Node3[]
     if (up) add(limb(44, 34, 28), side ? 0.4 : 0.8)
     add(limb(12, 11, 12), 0.75, 0.6)
     add([[s * 180, 8, 112, 23], [s * 180.5, 8, 111, 23]], 0.35, 0.8)
   }
+}
+
+function noduleAndGas({ side, add }: Film): void {
   add([[NODULE.x, NODULE.y, NODULE.z, 4], [NODULE.x + 0.2, NODULE.y, NODULE.z, 4]], side ? 0.2 : 0.6)
   // gas in the stomach and the bowel
-  for (const [x, y, z, r] of [[52, -30, -122, 19], [70, -20, -185, 14], [40, -45, -215, 11], [-55, -40, -232, 13], [20, -50, -250, 10]]) {
-    for (const [dx, dz, k] of [[0, 0, 0.7], [11, -5, 0.45], [-7, -8, 0.5], [4, 8, 0.35], [14, 6, 0.3]]) {
+  for (const [x, y, z, r] of [[52, -30, -122, 19], [70, -20, -185, 14], [40, -45, -215, 11], [-55, -40, -232, 13], [20, -50, -250, 10]] as const) {
+    for (const [dx, dz, k] of [[0, 0, 0.7], [11, -5, 0.45], [-7, -8, 0.5], [4, 8, 0.35], [14, 6, 0.3]] as const) {
       add([[x + dx, y + dx, z + dz, r * k], [x + dx + 7, y + dx + 4, z + dz - 4, r * k * 0.6]], -0.3)
     }
   }
+}
 
+function project(m: Model, soft: Soft, view: View, seed: number): Image {
+  const { side, columns, rows, step, zTop } = view
+  // Detector coordinates: u is x (frontal) or y (lateral, front on the left), v is -z.
+  const g = new Grid(columns, rows, -((columns - 1) * step) / 2, -zTop, step)
+  onDetector(g, soft, view)
+  blur(g.data, columns, 0.25)
+  const on = film(g, side)
+  chestCage(on, m)
+  spine(on)
+  chestWall(on)
+  arms(on, view.armsUp)
+  noduleAndGas(on)
   return develop(g, view, seed)
 }
 
@@ -717,8 +745,8 @@ function develop(g: Grid, view: View, seed: number): Image {
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < columns; i++) {
       const at = j * columns + i
-      const a = Math.max(0, data[at] + 1.1 * (data[at] - local[at]))
-      let v = curve[Math.min(2048, ((a / full) * 1024) | 0)]
+      const a = Math.max(0, data[at]! + 1.1 * (data[at]! - local[at]!))
+      let v = curve[Math.min(2048, ((a / full) * 1024) | 0)]!
       v = v * 3900 + 55 * sample(TEXTURE.grain, i + seed, j) * Math.sqrt(v) + 90 * sample(WHITE, i + seed * 71 + (j >> 8) * 13, j) * Math.sqrt(v + 0.05)
       const u = Math.abs(g.x0 + i * view.step)
       if (u > half) v = 0
@@ -734,11 +762,11 @@ function boxBlur(data: Float32Array, width: number, height: number, r: number): 
     for (let line = 0; line < lines; line++) {
       const start = line * next
       const last = start + (run - 1) * stride
-      let sum = from[start] * r
-      for (let i = 0; i <= r; i++) sum += from[start + i * stride]
+      let sum = from[start]! * r
+      for (let i = 0; i <= r; i++) sum += from[start + i * stride]!
       for (let i = 0; i < run; i++) {
         out[start + i * stride] = sum / (2 * r + 1)
-        sum += from[i + r + 1 < run ? start + (i + r + 1) * stride : last] - from[i > r ? start + (i - r) * stride : start]
+        sum += from[i + r + 1 < run ? start + (i + r + 1) * stride : last]! - from[i > r ? start + (i - r) * stride : start]!
       }
     }
     return out

@@ -76,7 +76,7 @@ const hold = (app: ElectronApplication) =>
         Object.assign(globalThis, {
           release: (path: string) => resolve({ canceled: false, filePaths: [path] }),
         }),
-      )) as typeof dialog.showOpenDialog
+      ))
   })
 
 type Way = {

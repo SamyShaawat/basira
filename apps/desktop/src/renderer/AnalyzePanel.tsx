@@ -141,9 +141,10 @@ function chosenModels(settings: Settings, models: Models | undefined): CloudChoi
 }
 
 /** What holds Start analysis and Test model back. */
-function writingNow(answering: boolean, summarizing: boolean) {
+function writingNow(answering: boolean, summarizing: boolean): string | undefined {
   if (answering) return 'An answer is being written in Chat.'
   if (summarizing) return 'A summary is being written.'
+  return undefined
 }
 
 // A cloud provider's note keeps its sentence about what is sent under the result.
@@ -158,8 +159,9 @@ function noteOf(
 }
 
 /** Why Send waits in Chat, if it does. */
-function blocked(running: boolean, summarizing: boolean, testing: boolean) {
+function blocked(running: boolean, summarizing: boolean, testing: boolean): string | undefined {
   if (running) return 'An analysis is running. Send works when it ends.'
   if (summarizing) return 'A summary is being written. Send works when it ends.'
   if (testing) return 'The model is being tested. Send works when the test ends.'
+  return undefined
 }

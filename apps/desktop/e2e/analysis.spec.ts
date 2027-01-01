@@ -145,7 +145,7 @@ const greys = async (app: ElectronApplication, fake: Fake) =>
   )
 function near(found: number[], wanted: number[]) {
   expect(found).toHaveLength(wanted.length)
-  found.forEach((value, i) => expect(Math.abs(value - wanted[i]!), `${found}`).toBeLessThanOrEqual(2))
+  found.forEach((value, i) => expect(Math.abs(value - wanted[i]!), String(found)).toBeLessThanOrEqual(2))
 }
 
 type Held = { held: (() => void)[]; read: number; made: number }
@@ -524,7 +524,7 @@ test('says why at every command with a cloud provider without its key, and sends
     const requested: { url: string; body: string }[] = []
     Object.assign(globalThis, { requested })
     session.fromPartition('providers').fetch = async (url, init) => {
-      requested.push({ url: String(url), body: String(init?.body ?? '') })
+      requested.push({ url: url as string, body: (init?.body ?? '') as string })
       return new Response('{}')
     }
   })
@@ -1471,7 +1471,7 @@ test('makes no pause with a delay of 0', async ({ app, page, data, fake }) => {
   await open(app, page, data, slices(3))
   await page.evaluate(() =>
     new MutationObserver(() => {
-      if (document.body.textContent!.includes('before the next image')) document.title = 'paused'
+      if (document.body.textContent.includes('before the next image')) document.title = 'paused'
     }).observe(document.body, { subtree: true, childList: true, characterData: true }),
   )
   await start(page).click()
@@ -1688,7 +1688,7 @@ test('asks after the other dialog is closed', async ({ app, page, data, fake }) 
       dialog.showOpenDialog = (() =>
         new Promise((done) => {
           Object.assign(globalThis, { done })
-        })) as typeof dialog.showOpenDialog
+        }))
     })
   const chosen = (path: string) =>
     app.evaluate(
@@ -1767,7 +1767,7 @@ async function openWhileCloudIsChosen(app: ElectronApplication, page: Page, data
     dialog.showOpenDialog = (() =>
       new Promise((done) => {
         Object.assign(globalThis, { done })
-      })) as typeof dialog.showOpenDialog
+      }))
   })
   await page.keyboard.press('Control+o')
   await page.keyboard.press('Control+Comma')

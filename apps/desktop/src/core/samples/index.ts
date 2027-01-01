@@ -128,11 +128,11 @@ export function sampleStudies(): SampleFile[] {
     ...chest.axial.map((grid, i) => {
       const pixels = new Uint16Array(CT_SIZE * CT_SIZE)
       // Two's complement: Uint16Array keeps the low 16 bits of the signed value.
-      for (let p = 0; p < pixels.length; p++) pixels[p] = Math.round(Math.min(3000, Math.max(-1024, grid.data[p])))
+      for (let p = 0; p < pixels.length; p++) pixels[p] = Math.round(Math.min(3000, Math.max(-1024, grid.data[p]!)))
       return file(axial, i + 1, CT, { rows: CT_SIZE, columns: CT_SIZE, pixels }, [
         [0x00080008, 'CS', ['ORIGINAL', 'PRIMARY', 'AXIAL']],
-        ...plane(101, [origin, origin, CT_LEVELS[i]], [1, 0, 0, 0, 1, 0], CT_PIXEL, 5),
-        [0x00201041, 'DS', CT_LEVELS[i]],
+        ...plane(101, [origin, origin, CT_LEVELS[i]!], [1, 0, 0, 0, 1, 0], CT_PIXEL, 5),
+        [0x00201041, 'DS', CT_LEVELS[i]!],
         // lung (default), soft tissue
         ...hounsfield(0, [-200, 40], [1700, 400]),
       ], true)
@@ -142,8 +142,8 @@ export function sampleStudies(): SampleFile[] {
     ...brainImages().map((image, i) =>
       file(t2, i + 1, MR, image, [
         [0x00080008, 'CS', ['ORIGINAL', 'PRIMARY', 'M', 'SE']],
-        ...plane(301, [mrOrigin, mrOrigin, MR_LEVELS[i]], [1, 0, 0, 0, 1, 0], MR_PIXEL, 5),
-        [0x00201041, 'DS', MR_LEVELS[i]],
+        ...plane(301, [mrOrigin, mrOrigin, MR_LEVELS[i]!], [1, 0, 0, 0, 1, 0], MR_PIXEL, 5),
+        [0x00201041, 'DS', MR_LEVELS[i]!],
         [0x00180020, 'CS', 'SE'],
         [0x00180021, 'CS', 'SK'],
         [0x00180022, 'CS', ''],

@@ -131,14 +131,14 @@ export function modelStore(
       providers.map((provider) => {
         const entry = field(stored, provider.id)
         const at = field(entry, 'at')
-        const models = provider.models.flatMap((line) => {
+        const models = provider.models.flatMap((line): [string, string][] => {
           const id = field(field(entry, 'models'), line.id)
           return typeof id === 'string' && line.pattern.test(id) ? [[line.id, id]] : []
         })
         const listed = field(entry, 'others')
         const others = otherModels(
           provider.id,
-          Array.isArray(listed) ? listed.filter((id) => typeof id === 'string') : [],
+          Array.isArray(listed) ? listed.filter((id): id is string => typeof id === 'string') : [],
         )
         return [
           provider.id,
@@ -186,7 +186,7 @@ export function modelStore(
 
   return {
     /** The exact model of each line: from the last good list, else the built-in one. */
-    current(): Models {
+    current(this: void): Models {
       const entries = read()
       return Object.fromEntries(
         providers.map(({ id, models }) => [

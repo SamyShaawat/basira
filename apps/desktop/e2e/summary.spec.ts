@@ -571,7 +571,7 @@ test('opens one save dialog at a time, and an edit made meanwhile stays unsaved'
       return new Promise((done) => {
         state.choose = (filePath) => done({ canceled: false, filePath })
       })
-    }) as typeof dialog.showSaveDialog
+    })
   })
   const calls = () =>
     app.evaluate(() => (globalThis as unknown as { state: { calls: number } }).state.calls)
