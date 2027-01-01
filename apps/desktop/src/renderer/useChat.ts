@@ -72,7 +72,7 @@ export function useChat() {
     if (image) {
       try {
         const loaded = await loadViewport()
-        picture = await loaded.png(image.instance, depths[depth].side, image.voi)
+        picture = (await loaded.png(image.instance, depths[depth].side, image.voi))?.bytes
       } catch (error) {
         if (current.current === mine) end({ state: 'failed', error: message(error) })
         return

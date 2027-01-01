@@ -46,8 +46,8 @@ export type Settings = {
   patient: boolean
   /** How much each image of an analysis is looked at. */
   depth: Depth
-  /** The Analysis and Summary tabs. An analysis takes its tab but for `measure` and `batch`, which
-   * have no effect yet; a summary takes the language, the tokens and what it includes. */
+  /** The Analysis and Summary tabs. An analysis takes its tab but for `batch`, which has no
+   * effect yet; a summary takes the language, the tokens and what it includes. */
   auto: boolean
   measure: boolean
   sample: boolean

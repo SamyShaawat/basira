@@ -121,6 +121,7 @@ No answer is longer than Max tokens, and no picture is enlarged.
 - **Delay between slides:** a pause of this length (500 ms by default) between two images. Stop ends it at once. A change applies from the next run.
 - **Run:** progress is shown with Stop (Ctrl+.). The run goes on while you look at the start page or another series. A new run replaces the earlier observations.
 - **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why. When the model could not be used, for example because Ollama does not answer or the model is not installed, the tab also has a Local models button.
+- **Approximate sizes:** with "Enable AI auto-measurements (approximate)" ticked in Settings (off by default), each picture is sent twice. The first request asks the model what is visible and how large; that answer goes with the usual request, and the model is asked to give sizes under "Approximate measurements (visual estimate)". A run takes about twice as long and costs about twice as much with a cloud provider. For an image that is calibrated in the patient the model is told how many millimetres the picture shows; otherwise it is asked for shares of the picture's width. Nothing is drawn on the image and nothing is added to your measurements. **The sizes are the model's own estimates, not measurements, and can be wrong.**
 - **Observations:** each is marked unverified. Choosing one shows its full text and its image.
 - **Text in the pictures:** text drawn into an image, such as a name, is part of the picture that is sent. A note warns before Start when the images may hold such text.
 - **Lost with the study:** observations, study context and a running analysis. Basira asks before observations or a running analysis would be discarded.
@@ -150,7 +151,7 @@ Open Settings with Ctrl+, (comma). Settings are kept over a restart. Nothing cha
 | Appearance | Light or dark theme | Always |
 | Custom models | Your own models by display name and ID, offered as defaults | With advanced settings |
 | Viewer | Default window, playback speed, "Show metadata overlay" box | With advanced settings |
-| Analysis | Auto-analyze on open, representative slices, content-aware scoring, delay between slides and Max tokens, used by an analysis; Max tokens also by a summary. Slides per batch and AI auto-measurements have no effect yet | With advanced settings |
+| Analysis | Auto-analyze on open, representative slices, content-aware scoring, delay between slides and Max tokens, used by an analysis; Max tokens also by a summary. Approximate auto-measurements, used by an analysis. Slides per batch has no effect yet | With advanced settings |
 | Summary | What a [summary](#summary) includes | With advanced settings |
 
 The sample numbers, content-aware scoring and its threshold can be changed only while "Use representative slices" is ticked. They keep their values.
@@ -227,7 +228,7 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 
 - Nothing you open is saved. With a model on this PC, nothing of it leaves this computer.
 - Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, a list of local models, Test model, an analysis, a summary or the chat.
-- An analysis sends the model the rendered pictures, a fixed request for a description and the context you typed. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- An analysis sends the model the rendered pictures, a fixed request for a description and the context you typed. With approximate sizes on, it sends each picture twice, with the model's first answer and, for a calibrated image, the size in millimetres that the picture shows. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
 - A summary sends the model fixed rules, the observations, your measurements and the study context, with slide numbers only, and no picture.
 - A chat question sends the model your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
 - With a cloud provider, those go over the internet to that provider and are handled by its terms. OpenAI, Gemini and OpenRouter are asked not to store them, and OpenRouter to use only hosts that do not collect them.
@@ -240,7 +241,7 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 
 - Signing in with the institute's identity, and finding and opening its studies.
 - Grid layouts, multiplanar reconstruction and saved measurements with a list and export.
-- Letting AI choose the series, and auto-measurements.
+- Letting AI choose the series.
 - A custom provider and administrator limits.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
