@@ -32,10 +32,12 @@ Out: the institute's server.
 
 ## Results
 
-See the pull request.
+On Linux, 2027-01-01, after the merge: the custom, cloud, plan, estimates, help, tooltips, settings and analysis specs, 142 tests passed and 2 failed. The mistake was in the test: it opened the folder that holds the fake's certificate. Corrected, `custom.spec.ts` passed 11 of 11. Unit tests: 414 passed, 1 skipped.
+
+9 guards were broken one by one and all were caught: the menu sending a list unseen; any provider accepted; patient details with the list; the token limit; no note over the list; no line in the questions; a failure told in the words of a local model; no question for a provider; a question after a key is saved.
 
 Not tried: a real model or provider, Windows.
 
 ![The list and where it goes](../screenshots/R6-7/list.png)
 
-Code review: Pending.
+Code review: done by the main agent, 2027-01-01; no open remark.

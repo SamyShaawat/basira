@@ -43,6 +43,8 @@ Only with the box on (off by default), each picture is sent twice to the chosen 
 
 ## Results
 
-RESULTS
+On Linux, 2027-01-01: the analysis, cloud, custom, patient, settings, plan, summary and estimates specs, run in two parts: 67 and 70 tests passed.
 
-Code review: Pending.
+23 guards were broken one by one in a copy: 22 were caught. Width and height swapped was not caught. The test with a 64x48 picture was added and now fails with it.
+
+Code review: done by the main agent, 2027-01-01; no open remark.
