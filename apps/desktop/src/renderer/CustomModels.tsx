@@ -173,7 +173,7 @@ function ModelForm({ old, others, onKeep, onClose }: FormProps) {
     if (provider === 'custom' && !server)
       return refuse(
         'url',
-        `Enter the address of a server on this PC or in your own network by its number, such as ${ENDPOINT_EXAMPLE}.`,
+        `Enter an https address, or an http address of a server on this PC or in your own network by its number, such as ${ENDPOINT_EXAMPLE}.`,
       )
     if (hasCustom(others, provider, id, server))
       return refuse('model', 'This provider already has a custom model with this ID.')

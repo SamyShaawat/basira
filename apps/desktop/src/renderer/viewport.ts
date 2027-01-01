@@ -21,7 +21,7 @@ import {
   pointText,
   type RoiStats,
 } from '../core/measure'
-import { contentScore } from '../core/analysis'
+import { contentScore, type Field, fieldOf } from '../core/analysis'
 import { settings } from './stored'
 
 init()
@@ -138,10 +138,15 @@ function report(target: Types.IStackViewport): void {
   const half = target['useCPURendering'] ? 0.5 : 0
   const spacing = calibration(image.imageId)
   const file = fileOf(image.imageId)
-  const toImage = (at: Types.Point2) => {
-    const [x, y] = data.worldToIndex!(target.canvasToWorld(at))
-    return { x: x! - half, y: y! - half }
-  }
+  // Taken now: the viewport takes the place of the next image before it draws it. Nothing turns
+  // an image, so its rows and columns lie along the canvas.
+  const toWorld = (x: number, y: number) =>
+    data.indexToWorld!([x + half, y + half, 0]) as Types.Point3
+  const [left, top] = target.worldToCanvas(toWorld(0, 0))
+  const [right, bottom] = target.worldToCanvas(toWorld(image.columns, image.rows))
+  const dx = (right - left) / image.columns
+  const dy = (bottom - top) / image.rows
+  const toImage = ([x, y]: Types.Point2) => ({ x: (x - left) / dx, y: (y - top) / dy })
   watcher?.({
     instance: image.imageId.slice(toImageId('').length),
     rows: image.rows,
@@ -150,8 +155,7 @@ function report(target: Types.IStackViewport): void {
     colour: image.numberOfComponents! > 1,
     roi: (a, b) => ellipse(values(image, file), a, b, spacing),
     read: (at) => pointText(values(image, file), toImage(at)),
-    toCanvas: ({ x, y }) =>
-      target.worldToCanvas(data.indexToWorld!([x + half, y + half, 0]) as Types.Point3),
+    toCanvas: ({ x, y }) => [left + x * dx, top + y * dy],
     toImage,
   })
 }
@@ -426,14 +430,15 @@ export function thumbnail(instances: string[]): Promise<string> {
 
 /**
  * One image as the bytes of a PNG: the whole of it, without overlay or drawings, in the window
- * given or else in its own. None where its content score is below the threshold.
+ * given or else in its own; with the real size it shows, where the image is calibrated. Nothing
+ * where its content score is below the threshold.
  */
 export function png(
   instance: string,
   longest: number,
   voi?: Voi,
   threshold?: number,
-): Promise<Uint8Array | undefined> {
+): Promise<{ bytes: Uint8Array; field?: Field } | undefined> {
   return use(instance, dropped, async (image) => {
     if (threshold !== undefined) {
       const small = picture(image, 64, false, voi)
@@ -443,7 +448,8 @@ export function png(
     const canvas = picture(image, longest, false, voi)
     const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'))
     if (!blob) throw new Error('The picture cannot be made')
-    return new Uint8Array(await blob.arrayBuffer())
+    const field = fieldOf(calibration(image.imageId), image.columns, image.rows)
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), ...(field && { field }) }
   })
 }
 

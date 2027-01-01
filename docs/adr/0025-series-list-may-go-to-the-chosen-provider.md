@@ -10,7 +10,7 @@
 
 ## Decision
 
-- "Let AI choose the series" sends the chosen model, on this PC, of a cloud provider or of the user's own server ([ADR 0023](0023-own-server-as-custom-provider.md)), the modality, series description and number of images of each series, with fixed words.
+- "Let AI choose the series" sends the chosen model, on this PC, of a cloud provider or of the user's own server ([ADR 0024](0024-custom-provider-any-address-and-key.md)), the modality, series description and number of images of each series, with fixed words.
 - No patient details go with the list, also when their box is ticked ([ADR 0022](0022-patient-details-when-ticked.md)).
 - The list and its destination are on the screen before it is sent. From the Analyze menu and its key, a list for a provider or the own server is shown first and sent by the next start.
 - No image follows without the user's yes to the plan.

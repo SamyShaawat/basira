@@ -275,20 +275,34 @@ export const PatientSent = () => (
   <p className="burned">The patient's name, ID and birth date are sent too, as chosen in Settings.</p>
 )
 
+/** Why each image goes twice while approximate sizes are on. */
+export const TWICE = 'Each is sent twice, for approximate sizes.'
+
 /** What answers: a model on this PC, by its name, or a provider. */
-export type To = { provider?: RemoteId; model: string }
+export type To = {
+  provider?: RemoteId
+  model: string
+  /** The host of the custom model's server, if it is on the internet. */
+  away?: string
+  /** Approximate sizes are on. */
+  measure: boolean
+}
 
 /** Where the images go, in the questions before an analysis. */
-export function SentTo({ what, provider, model }: To & { what: string }) {
-  const to = provider ? destination(provider) : `${model} on this PC`
+export function SentTo({ what, provider, model, away, measure }: To & { what: string }) {
+  const to = provider ? destination(provider, away) : `${model} on this PC`
+  const own = provider === 'custom'
   return (
     <>
       <p>
-        {what} will be sent to {to}.
+        {what} will be sent to {to}.{measure && ` ${TWICE}`}
       </p>
-      {/* The sentence above already names the user's own endpoint. */}
-      {provider && provider !== 'custom' && (
-        <p className="burned">They leave this PC and go to {to} under your own API key.</p>
+      {/* A server near this PC gets no such claim. The key of a custom one is optional. */}
+      {provider && (!own || away) && (
+        <p className="burned">
+          They leave this PC and go to {to}
+          {!own && ' under your own API key'}.
+        </p>
       )}
     </>
   )

@@ -1,7 +1,6 @@
 // "Let AI choose the series": the model's choice, and the question before an image is sent.
 import { useRef, useState } from 'react'
 import { described, listed, type PlanRequest, planned } from '../core/plan'
-import type { RemoteId } from '../core/providers'
 import type { ModelAnswer, Series } from '../shared/ipc'
 import { BurnedIn, Dialog, PatientSent, SentTo, type To, Warning } from './Dialog'
 import { destination, why } from './useAnalysis'
@@ -80,17 +79,14 @@ export function PlanProgress({ onStop }: { onStop: () => void }) {
 }
 
 /** The list that will be sent, under the choice in the panel. */
-export function PlanList({ series, provider }: { series: Series[]; provider?: RemoteId }) {
+export function PlanList({ series, provider, away }: { series: Series[] } & Pick<To, 'provider' | 'away'>) {
+  const leaves = !!provider && (provider !== 'custom' || !!away)
   return (
     <div className="plan-list">
-      {provider ? (
-        <p className="burned">
-          Only this list is sent to {destination(provider)} first. Descriptions are free text and can
-          hold names, and they leave this PC.
-        </p>
-      ) : (
-        <p className="hint-text">Only this list is sent. Descriptions are free text and can hold names.</p>
-      )}
+      <p className={leaves ? 'burned' : 'hint-text'}>
+        Only this list is sent{provider && ` to ${destination(provider, away)} first`}. Descriptions
+        are free text and can hold names{leaves && ', and they leave this PC'}.
+      </p>
       {/* Focusable so that the keyboard can scroll it. */}
       <ul tabIndex={0} aria-label="List of series">
         {listed(series).map((one, index) => (

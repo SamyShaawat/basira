@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type Scope, scopes } from '../core/analysis'
 import { catalogue } from '../core/local-models'
 import { patientOf } from '../core/patient'
-import type { Models, ProviderId } from '../core/providers'
+import type { Models, RemoteId } from '../core/providers'
 import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
@@ -30,6 +30,7 @@ import { Settings } from './Settings'
 import { keep, settings } from './stored'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
+import { tip, Tooltip } from './Tooltip'
 import { Tour, TOUR_ENDED } from './Tour'
 import { burned, targets, useAnalysis } from './useAnalysis'
 import { useChat } from './useChat'
@@ -119,7 +120,7 @@ export function App() {
   const images = series?.instances.length ?? 0
 
   /** Which providers have a key, and the exact model of each line. Neither asks a provider. */
-  const [keys, setKeys] = useState<ProviderId[]>()
+  const [keys, setKeys] = useState<RemoteId[]>()
   const [models, setModels] = useState<Models>()
   const readModels = () => void window.basira.providerModels(false).then(setModels)
   // Also after Settings, which can save or remove a key. With Ollama no key is looked at.
@@ -140,7 +141,7 @@ export function App() {
     : (!own && keys && !keys.includes(cloud!) ? 'Needs key · ' : '') + chosen.name
   const hasKey = !!cloud && !!keys?.includes(cloud)
   // As the recorded tooltip is built: the provider, the panel's note, what a click does.
-  const modelTip = `${own ? 'Custom' : (chosen?.provider.name ?? 'Ollama')}: ${about(chosen?.provider.name, hasKey, own)} Click to change the model.`
+  const modelTip = `${own ? 'Custom' : (chosen?.provider.name ?? 'Ollama')}: ${about(chosen?.provider.name, hasKey, own, chosen && 'away' in chosen ? chosen.away : undefined)} Click to change the model.`
   const refusal = own
     ? chosen!.value
       ? undefined
@@ -148,6 +149,13 @@ export function App() {
     : chosen && keys && !hasKey
       ? needsKey(chosen.provider.name)
       : undefined
+  /** Where the images go, for the questions before a start. */
+  const to = {
+    provider: chosen?.provider.id,
+    model: modelLabel,
+    away: chosen && 'away' in chosen ? chosen.away : undefined,
+    measure: saved.measure,
+  }
   /** The patient's details, if the user ticked their box: of the study that holds the image. */
   const patientFor = (instance: string) => {
     const of = studies.find((one) => one.series.some((x) => x.instances.includes(instance)))
@@ -414,7 +422,7 @@ export function App() {
     chat.seen()
     writer.seen()
     const threshold = skips(chosen) ? saved.threshold : undefined
-    void analysis.start({ images, ...asks(), ...patientFor(series.instances[0]!), context, delay: saved.delay, threshold })
+    void analysis.start({ images, ...asks(), ...patientFor(series.instances[0]!), context, measure: saved.measure, delay: saved.delay, threshold })
     return true
   }
 
@@ -648,7 +656,7 @@ export function App() {
           open={open}
           setOpen={setOpen}
           className="button open"
-          title="Open a folder, a DICOMDIR, the sample study or a recent study"
+          hint="Open a folder, a DICOMDIR, the sample study or a recent study"
         >
           Open
         </Menu>
@@ -662,7 +670,7 @@ export function App() {
         <button
           type="button"
           className="button model"
-          title={modelTip}
+          {...tip(modelTip)}
           onClick={() => setShowSettings(true)}
         >
           {modelLabel}
@@ -670,7 +678,7 @@ export function App() {
         <button
           type="button"
           className="button tour-button"
-          title="Take the interactive tour (F1)"
+          {...tip('Take the interactive tour (F1)')}
           onClick={startTour}
         >
           Tour
@@ -678,7 +686,7 @@ export function App() {
         <button
           type="button"
           className="button theme"
-          title={`Switch to the ${theme === 'dark' ? 'light' : 'dark'} appearance (Ctrl+Shift+L)`}
+          {...tip(`Switch to the ${theme === 'dark' ? 'light' : 'dark'} appearance (Ctrl+Shift+L)`)}
           onClick={toggleTheme}
         >
           {themeLabel}
@@ -855,8 +863,7 @@ export function App() {
           plan={planner.plan}
           patient={saved.patient}
           images={`${skips('ai') ? 'Up to ' : ''}${plannedImages.length} ${plannedImages.length === 1 ? 'image' : 'images'}`}
-          provider={chosen?.provider.id}
-          model={modelLabel}
+          {...to}
           onClose={planner.close}
           onStart={() => {
             planner.close()
@@ -869,8 +876,7 @@ export function App() {
       {offered && (
         <AnalyzeQuestion
           images={`${skips(scope) ? 'Up to ' : ''}${count} ${count === 1 ? 'image' : 'images'}`}
-          provider={chosen?.provider.id}
-          model={modelLabel}
+          {...to}
           burned={burned(scope, study!, series!)}
           patient={saved.patient}
           onClose={() => setOffer(false)}
@@ -899,6 +905,7 @@ export function App() {
         <span className="count">Observations: {observed}</span>
         <strong>{NOTICE}</strong>
       </footer>
+      <Tooltip />
     </>
   )
 }

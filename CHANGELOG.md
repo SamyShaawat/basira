@@ -7,11 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Security
 
 - The list of series (modality, series description and number of images) can now leave the PC: "Let AI choose the series" sends it to the chosen cloud provider or to your own server. Descriptions are free text and can hold names; the panel shows the list and where it goes before it is sent (ADR 0025).
+- The Custom provider can now be any server on the internet over https, so pictures, the typed context, the chat and summary input can leave this PC to a host the user typed. The panel then says so and names the host. Http stays limited to this PC and private networks (ADR 0024, which replaces ADR 0023).
+- The key of the Custom provider is sent only to the origin it was saved for.
 - New box in Settings, off by default: include the patient's name, ID and birth date in AI requests. While it is ticked they go with each analysis, chat question and summary, also to a cloud provider, and the panel says so.
 - With a cloud provider chosen, the rendered pictures, the typed study context, the chat and, for a summary, the observations and measurements now leave the PC. No names, identifiers, dates, UIDs, paths or file names are sent (ADR 0020, which replaces ADR 0019).
 
 ### Fixed
 
+- While a series was playing, a click with Measure, Angle or ROI could be lost: it neither paused nor set a point. In the same moment the drawings and the values under the pointer were gone, and Clear and Undo did nothing.
 - With a cloud provider selected, which is the default, the Analyze commands, Ctrl+Enter and "Start analysis" looked as if they were not built. They now stay active, as in the original, and without a key say to configure it in Settings.
 - The window shown while the sample studies, a folder or a DICOMDIR are read had words only. It now has a moving bar, as in the original.
 - An analysis that failed because the model on this PC could not be used now has a Local models button beside the reason.
@@ -23,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The tooltips are drawn by the application, as in the original: the same dark box on Windows and Linux (light in the dark theme), also on keyboard focus.
 - The main window says and does the same as the original in more places: "Ctrl+Return" in the Analyze menu, the hints of the series panel and the start page, and Clear, which is active without a drawing too.
 - The README is a short project page; how the application behaves and how to work on it are in the new user and development guides.
 - Plan: no rotate, flip, invert, rectangular region or point probe, as the recorded original has none (owner, 2026-12-29; #55 and #69 closed as not planned).
@@ -47,13 +51,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- The Custom provider: a model on a server of your own, on this PC or in your own network, for test, analysis, chat and summary.
+- The Custom provider takes an https address of any server and, optionally, an API key, with Test key and Remove key as for the other providers.
+- "Enable AI auto-measurements (approximate)" in Settings works: with it on, the model is first asked what is visible and how large, and that answer goes with the usual request. The sizes are the model's own estimates, not measurements, and the observation says so (#338).
+- The Custom provider: a model on a server of your own, for test, analysis, chat and summary.
 - Let AI choose the series: the chosen model reads the list of series and suggests which to analyze, and Basira asks before an image is sent.
 - Let AI choose the series and "Auto-analyze on open" work with every provider: Ollama, OpenAI, Gemini, Claude, OpenRouter and Custom.
 - A print preview of the summary, with the page boxes of the PDF: fit width or page, zoom, portrait and landscape, page buttons and box, single, facing and all pages. Print... opens the system's print window with those pages. Every page carries the notice.
 - Analysis, chat, summary and Test model work with OpenAI, Gemini, Claude and OpenRouter, streamed, with Stop, under your own API key. Without a key a "Provider Configuration" dialog says so (#320).
 - A summary of the observations and your measurements, written by the chosen model: Create summary (Analyze menu, Ctrl+Shift+S) with Stop, a window to edit and preview it, and export as PDF, Word, HTML or plain text with a non-diagnostic notice on every page and, if wanted, the analyzed pictures. A summary that was not exported is asked about before it is lost. The "Summary" options of Settings now take effect.
-- The Analysis settings take effect: "Auto-analyze on open" asks before anything is sent, "Delay between slides" pauses between two images, and "Use content-aware scoring" leaves empty-looking images of a quick sample out. The sample fields are greyed while "Use representative slices" is off. Slides per batch and AI auto-measurements have no effect yet, and the tab says so.
+- The Analysis settings take effect: "Auto-analyze on open" asks before anything is sent, "Delay between slides" pauses between two images, and "Use content-aware scoring" leaves empty-looking images of a quick sample out. The sample fields are greyed while "Use representative slices" is off. Slides per batch has no effect yet, and the tab says so.
 - The bars beside the viewer can be dragged, or moved with Left, Right, Home and End, to set the widths of the series list and the AI panel. A double click puts the default width back. The viewer keeps at least 320 pixels, and the widths last until the application closes.
 - A welcome dialog at start, also under Help > "Welcome and tutorial...": it offers the guided tour and the sample study. It stays away once "Don't show this again" is ticked or the tour has ended.
 - A guided tour of the main screen: nine steps that keep one control bright and explain it, from the Tour button, Help > Interactive tour, F1 or "Take the guided tour" on the start page. With no study open it opens the synthetic samples first. It changes no study and sends nothing.
