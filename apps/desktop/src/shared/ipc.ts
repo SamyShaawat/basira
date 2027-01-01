@@ -209,7 +209,7 @@ export type Bridge = {
   /** Sends the model the notes of an analysis; refused while another answer is written. */
   localSummary(request: SummaryRequest): Promise<ModelAnswer>
   localStopSummary(): Promise<void>
-  /** Sends a model on this PC the list of series to choose from; refused while another answer is written. */
+  /** Sends the model the list of series to choose from; refused while another answer is written. */
   localPlan(request: PlanRequest): Promise<ModelAnswer>
   localStopPlan(): Promise<void>
   /** Asks where to save the summary, and saves it there. */

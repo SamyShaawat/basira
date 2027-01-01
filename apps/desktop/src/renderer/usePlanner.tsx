@@ -1,9 +1,10 @@
 // "Let AI choose the series": the model's choice, and the question before an image is sent.
 import { useRef, useState } from 'react'
 import { described, listed, type PlanRequest, planned } from '../core/plan'
+import type { RemoteId } from '../core/providers'
 import type { ModelAnswer, Series } from '../shared/ipc'
-import { BurnedIn, Dialog, PatientSent, Warning } from './Dialog'
-import { why } from './useAnalysis'
+import { BurnedIn, Dialog, PatientSent, SentTo, type To, Warning } from './Dialog'
+import { destination, why } from './useAnalysis'
 
 export const PLANNING = 'AI planning series selection...'
 const NOTHING = 'so nothing was analyzed.'
@@ -31,7 +32,7 @@ export function usePlanner() {
     current.current = undefined
     setRunning(false)
     if (answer.state !== 'done' || !answer.text.trim())
-      return setError(`${why(answer, asks.model)} Nothing was analyzed.`)
+      return setError(`${why(answer, asks.model, asks.provider)} Nothing was analyzed.`)
     const places = planned(answer.text, list.length)
     if (places === 'unlisted')
       return setError(`The model chose series that are not in this study, ${NOTHING}`)
@@ -79,10 +80,17 @@ export function PlanProgress({ onStop }: { onStop: () => void }) {
 }
 
 /** The list that will be sent, under the choice in the panel. */
-export function PlanList({ series }: { series: Series[] }) {
+export function PlanList({ series, provider }: { series: Series[]; provider?: RemoteId }) {
   return (
     <div className="plan-list">
-      <p className="hint-text">Only this list is sent. Descriptions are free text and can hold names.</p>
+      {provider ? (
+        <p className="burned">
+          Only this list is sent to {destination(provider)} first. Descriptions are free text and can
+          hold names, and they leave this PC.
+        </p>
+      ) : (
+        <p className="hint-text">Only this list is sent. Descriptions are free text and can hold names.</p>
+      )}
       {/* Focusable so that the keyboard can scroll it. */}
       <ul tabIndex={0} aria-label="List of series">
         {listed(series).map((one, index) => (
@@ -113,19 +121,18 @@ export function PlanError({ text, onClose }: { text: string; onClose: () => void
   )
 }
 
-type QuestionProps = {
+type QuestionProps = To & {
   plan: Series[]
   /** The patient's details go along. */
   patient: boolean
   /** The images that go, as words: "6 images". */
   images: string
-  model: string
   onClose: () => void
   onStart: () => void
 }
 
 /** Asked before an image of the chosen series is sent. Cancel is first, so it has the focus. */
-export function PlanQuestion({ plan, patient, images, model, onClose, onStart }: QuestionProps) {
+export function PlanQuestion({ plan, patient, images, onClose, onStart, ...to }: QuestionProps) {
   return (
     <Dialog
       title="AI Planner"
@@ -150,9 +157,7 @@ export function PlanQuestion({ plan, patient, images, model, onClose, onStart }:
             ))}
           </ul>
         </div>
-        <p>
-          {images}, a quick sample of each, will be sent to {model} on this PC.
-        </p>
+        <SentTo what={`${images}, a quick sample of each,`} {...to} />
         {patient && <PatientSent />}
         {plan.some((one) => one.burned) && <BurnedIn />}
       </div>

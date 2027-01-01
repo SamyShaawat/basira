@@ -248,9 +248,9 @@ export function App() {
       setSelected(result.sample ? longest.id : first!.id)
       setOnStart(false)
       setToImage(true)
-      // Only for a model on this PC: nothing is offered to a cloud provider. The study that the tour opens for itself
-      // brings no question, and ends one that is still to come: the user asked for a tour.
-      setOffer(!then && saved.auto && saved.provider === 'ollama')
+      // The study that the tour opens for itself brings no question, and ends one that is still
+      // to come: the user asked for a tour.
+      setOffer(!then && saved.auto)
       then?.()
     }
     if (!result.opened || result.skippedTotal || result.truncated) setNotice(result)
@@ -369,6 +369,8 @@ export function App() {
     (chosen === 'sample' || chosen === 'ai') && saved.sample && saved.score
 
   const count = series ? targets(scope, study!, series, 0, saved).length : 0
+  // Without a key or a model there is no question, also not later: the panel says why.
+  if (offer && refusal) setOffer(false)
   // Asked when the image area has its focus and no other dialog is open.
   const offered =
     offer &&
@@ -383,23 +385,24 @@ export function App() {
 
   /** True if a run started: without a provider's key nothing is sent, and a dialog says so. */
   function analyze(chosen: Scope) {
+    // The panel shows the list of series and where it goes.
+    const listSeen = tab === 'Analyze' && scope === 'ai'
     setScope(chosen)
     if (!canAnalyze) return false
-    if (chosen === 'ai' && saved.provider !== 'ollama') {
-      // The panel says why.
-      setTab('Analyze')
-      return false
-    }
     if (refusal) {
       setRefused(refusal)
       return false
     }
     if (chosen === 'ai' && !planner.plan) {
+      // A list does not leave for a provider before the user has seen it (ADR 0025).
+      if (saved.provider !== 'ollama' && !listSeen) {
+        setTab('Analyze')
+        return false
+      }
       chat.seen()
       writer.seen()
       analysis.seen()
-      const { depth, tokens } = saved
-      void planner.start(study!.series, { model: saved.local, depth, tokens })
+      void planner.start(study!.series, asks())
       return false
     }
     const { index, voi } = screen.current
@@ -513,7 +516,7 @@ export function App() {
         label: scopes[id].menu,
         run: canAnalyze ? () => analyze(id) : undefined,
       })),
-      { label: scopes.ai.menu, run: canAnalyze && saved.provider === 'ollama' ? () => analyze('ai') : undefined },
+      { label: scopes.ai.menu, run: canAnalyze ? () => analyze('ai') : undefined },
       '-',
       { label: 'Stop analysis', keys: 'Ctrl+.', run: running ? analysis.stop : planner.running ? planner.stop : undefined },
       '-',
@@ -852,6 +855,7 @@ export function App() {
           plan={planner.plan}
           patient={saved.patient}
           images={`${skips('ai') ? 'Up to ' : ''}${plannedImages.length} ${plannedImages.length === 1 ? 'image' : 'images'}`}
+          provider={chosen?.provider.id}
           model={modelLabel}
           onClose={planner.close}
           onStart={() => {
@@ -865,6 +869,7 @@ export function App() {
       {offered && (
         <AnalyzeQuestion
           images={`${skips(scope) ? 'Up to ' : ''}${count} ${count === 1 ? 'image' : 'images'}`}
+          provider={chosen?.provider.id}
           model={modelLabel}
           burned={burned(scope, study!, series!)}
           patient={saved.patient}

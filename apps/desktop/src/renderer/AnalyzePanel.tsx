@@ -14,7 +14,7 @@ import { cloudModels, ownModels, useLocalChoices } from './Providers'
 import { SummaryProgress, SummaryTab, type SummaryTabProps } from './SummaryTab'
 import './summary.css'
 import { PlanList, PlanProgress } from './usePlanner'
-import { why, type Run } from './useAnalysis'
+import { destination, why, type Run } from './useAnalysis'
 
 const tabs = ['Analyze', 'Observations', 'Chat', 'Summary'] as const
 export type Tab = (typeof tabs)[number]
@@ -177,8 +177,6 @@ export function AnalyzePanel(props: Props) {
     document.getElementById(`ai-tab-${next}`)!.focus()
   }
 
-  /** The list of series goes to no cloud provider (ADR 0021). */
-  const noPlan = scope === 'ai' && !!cloud
   const images = `${count} ${count === 1 ? 'image' : 'images'}`
 
   return (
@@ -329,7 +327,7 @@ export function AnalyzePanel(props: Props) {
                 ))}
               </select>
               <p className="hint-text">{scopes[scope].hint}</p>
-              {scope === 'ai' && !cloud && <PlanList series={props.studySeries} />}
+              {scope === 'ai' && <PlanList series={props.studySeries} provider={cloud?.provider.id} />}
               {settings.patient && scope !== 'ai' && <PatientSent />}
               {burned && scope !== 'ai' && <BurnedIn />}
               <button type="button" className="context-link" onClick={onContext}>
@@ -338,9 +336,9 @@ export function AnalyzePanel(props: Props) {
               <button
                 type="button"
                 className="start-analysis"
-                aria-disabled={running || !!writing || noPlan}
-                aria-describedby={held || noPlan ? 'ai-sent' : undefined}
-                onClick={() => running || writing || noPlan || props.onStart()}
+                aria-disabled={running || !!writing}
+                aria-describedby={held ? 'ai-sent' : undefined}
+                onClick={() => running || writing || props.onStart()}
               >
                 Start analysis
               </button>
@@ -348,9 +346,7 @@ export function AnalyzePanel(props: Props) {
                 {held
                   ? `${writing} Start analysis and Test model work when it ends.`
                   : scope === 'ai'
-                    ? noPlan
-                      ? 'This choice works only with a model on this PC. Choose Ollama as the provider.'
-                      : 'The list of series is sent to Ollama on this PC first. You approve the plan before any images are sent.'
+                    ? `The list of series is sent to ${destination(cloud?.provider.id)} first. You approve the plan before any images are sent.`
                     : `${upTo ? 'Up to ' : ''}${images} will be sent to ${cloud?.provider.name ?? 'Ollama on this PC'}.`}
               </p>
             </section>

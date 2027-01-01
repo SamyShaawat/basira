@@ -154,13 +154,13 @@ export function summaryRequest(value: unknown): value is SummaryRequest {
   )
 }
 
-/** Whether the page asked a model on this PC to choose from a list of series, and nothing else. */
+/** Whether the page asked a model to choose from a list of series, and nothing else. */
 export function planRequest(value: unknown): value is PlanRequest {
   if (typeof value !== 'object' || value === null) return false
-  const { model, series, depth, tokens, ...rest } = value as Record<string, unknown>
+  const { provider, model, series, depth, tokens, ...rest } = value as Record<string, unknown>
   return (
     !Object.keys(rest).length &&
-    localName(model) &&
+    chosen(provider, model) &&
     Array.isArray(series) &&
     series.length > 0 &&
     series.length <= MAX_SERIES &&
@@ -324,13 +324,13 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
 
     stopSummary: (): void => stop('summary'),
 
-    /** The list of series, with the fixed words: no picture, and never to a provider. */
+    /** The list of series, with the fixed words: no picture, and never the patient's details. */
     plan(request: PlanRequest): Promise<Result> {
-      const { model, depth } = request
+      const { depth } = request
       const messages = planMessages(request)
-      const tokens = most({ model }, depth, request.tokens)
+      const tokens = most(request, depth, request.tokens)
       const room = contextSize(messages, tokens)
-      return talk('plan', { model }, messages, { depth, tokens, room }, () => {})
+      return talk('plan', request, messages, { depth, tokens, room }, () => {})
     },
 
     stopPlan: (): void => stop('plan'),

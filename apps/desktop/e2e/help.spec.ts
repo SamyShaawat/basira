@@ -39,7 +39,7 @@ const WORDS: Record<string, string[]> = {
   Privacy: [
     'your images and questions stay on this PC',
     'under your own API key',
-    'Names, identifiers, dates and file names are not sent',
+    'Other names, identifiers, dates and file names are not sent',
     'part of the picture',
     'kept only until Basira closes',
     'chat questions and answers',

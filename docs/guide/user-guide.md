@@ -102,7 +102,7 @@ Choose the provider Ollama, a model and a depth, then what to analyze:
 | Every image in this series | All of them |
 | Every series in this study | All images of all series, in the order of the list |
 
-"Let AI choose the series" works with Ollama only. The panel shows the list of series that is sent: kind of scan, description and number of images. Descriptions can hold names, so look at it first. The model suggests series, and Basira asks before it sends a quick sample of each.
+"Let AI choose the series" works with every provider. The panel shows the list of series that is sent: kind of scan, description and number of images. Descriptions can hold names, so look at it first: with a cloud provider or your own server they leave for it. No patient details are added to the list. With a cloud provider or Custom, the Analyze menu first shows the list; start again to send it. The model suggests series, and Basira asks before it sends a quick sample of each.
 
 | Depth | Longest side of the picture | Length of the answer | Model thinking |
 |---|---|---|---|
@@ -117,7 +117,7 @@ No answer is longer than Max tokens, and no picture is enlarged.
 - **Picture:** the whole image, without measurements. The series on the screen uses the window on the screen, the others their file's window or the CT default.
 - **Study context:** optional notes of at most 4000 characters, sent with every image. They end with the study.
 - **Start:** Start analysis, the Analyze menu or Ctrl+Enter. In a text field Ctrl+Enter belongs to the field. A running model test is stopped first.
-- **Auto-analyze on open:** off by default. With it on and Ollama chosen, Basira asks "Analyze this study?" after a study is opened, with the number of images and the model. Nothing is sent unless you choose Start analysis. There is no question with a cloud provider, or about the samples that the guided tour opens for itself.
+- **Auto-analyze on open:** off by default. With it on, Basira asks "Analyze this study?" after a study is opened, with the number of images and where they go. Nothing is sent unless you choose Start analysis. There is no question without the provider's API key or a custom model, or about the samples that the guided tour opens for itself.
 - **Delay between slides:** a pause of this length (500 ms by default) between two images. Stop ends it at once. A change applies from the next run.
 - **Run:** progress is shown with Stop (Ctrl+.). The run goes on while you look at the start page or another series. A new run replaces the earlier observations.
 - **Stop and failures:** finished observations stay. The first image that fails ends the run, and the tab says why. When the model could not be used, for example because Ollama does not answer or the model is not installed, the tab also has a Local models button.

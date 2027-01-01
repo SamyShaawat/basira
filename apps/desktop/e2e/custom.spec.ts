@@ -252,3 +252,74 @@ async function add2(page: Page, url: string) {
   await form(page).getByLabel('API endpoint:').fill(url)
   await form(page).getByRole('button', { name: 'Add model' }).click()
 }
+
+const what = (page: Page) => panel(page).getByRole('combobox', { name: '2. Choose what to analyze' })
+const planner = (page: Page) => page.getByRole('dialog', { name: 'AI Planner' })
+const ENDPOINT = 'the endpoint saved with your custom model'
+
+test('lets a model of the own server choose the series, and shows the list first', async ({ app, page, data, own }) => {
+  await write(data, study)
+  await openFolder(app, page, data)
+  await provider(page).selectOption('custom')
+  await what(page).selectOption('ai')
+  await start(page).click()
+  const needs = page.getByRole('dialog', { name: 'Provider Configuration' })
+  await expect(needs).toContainText('Please add a custom model in Settings first.')
+  await needs.getByRole('button', { name: 'OK' }).click()
+  await add(page, own.url)
+  await save(page)
+
+  // From the menu with another choice selected: the list is shown, not sent.
+  await what(page).selectOption('sample')
+  await page.getByRole('menuitem', { name: 'Analyze', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Let AI choose the series...' }).click()
+  await expect(what(page)).toHaveValue('ai')
+  await expect(panel(page).locator('.burned')).toHaveText(
+    `Only this list is sent to ${ENDPOINT} first. Descriptions are free text and can hold names, and they leave this PC.`,
+  )
+  await expect(panel(page).locator('.sent')).toHaveText(
+    `The list of series is sent to ${ENDPOINT} first. You approve the plan before any images are sent.`,
+  )
+  await page.waitForTimeout(500)
+  expect(own.seen).toEqual([])
+
+  own.answer = say('{"series": [1]}')
+  await start(page).click()
+  await expect(planner(page).locator('p')).toHaveText([
+    'The model suggests these series:',
+    `1 image, a quick sample of each, will be sent to ${ENDPOINT}.`,
+  ])
+  expect(own.seen).toHaveLength(1)
+  expect(own.seen[0]!.body).toContain('[CT]')
+  expect(own.seen[0]!.body).not.toMatch(/image_url|ZEBRA|QUOKKA|OCELOT|1\.2\.3/)
+  own.answer = say('Pale.')
+  await planner(page).getByRole('button', { name: 'Start analysis' }).click()
+  await expect(status(page)).toHaveText('Analysis finished')
+  expect(own.seen[1]!.body).toContain('image_url')
+
+  // Stop ends the transfer.
+  own.answer = (response) => response.writeHead(200, { 'content-type': 'text/event-stream' }).flushHeaders()
+  await tab(page, 'Analyze').click()
+  await start(page).click()
+  await expect.poll(() => own.seen.length).toBe(3)
+  await panel(page).getByRole('group', { name: 'Planning progress' }).getByRole('button', { name: 'Stop' }).click()
+  await expect.poll(() => own.cut).toBe(1)
+})
+
+test('asks after an open before anything goes to the own server', async ({ app, page, data, own }) => {
+  await write(data, study)
+  await add(page, own.url)
+  await save(page)
+  await page.evaluate(() => {
+    const now = JSON.parse(localStorage.getItem('settings')!) as object
+    localStorage.setItem('settings', JSON.stringify({ ...now, provider: 'custom', auto: true }))
+  })
+  await page.reload()
+  await openFolder(app, page, data)
+  const offer = page.getByRole('dialog', { name: 'Analyze this study?' })
+  await expect(offer.locator('p')).toHaveText([`1 image of this series will be sent to ${ENDPOINT}.`])
+  expect(own.seen).toEqual([])
+  await offer.getByRole('button', { name: 'Start analysis' }).click()
+  await expect(status(page)).toHaveText('Analysis finished')
+  expect(own.seen).toHaveLength(1)
+})

@@ -302,7 +302,7 @@ function handleModels(
     (request) => models.summarize(request as SummaryRequest),
   )
   handle(ipcMain, channels.localStopSummary, pageOrigin, none, () => models.stopSummary())
-  // The list of series, for a model on this PC only: the rules are main's own.
+  // The list of series: the rules are main's own.
   handle(
     ipcMain,
     channels.localPlan,

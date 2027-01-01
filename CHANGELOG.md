@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Security
 
+- The list of series (modality, series description and number of images) can now leave the PC: "Let AI choose the series" sends it to the chosen cloud provider or to your own server. Descriptions are free text and can hold names; the panel shows the list and where it goes before it is sent (ADR 0025).
 - New box in Settings, off by default: include the patient's name, ID and birth date in AI requests. While it is ticked they go with each analysis, chat question and summary, also to a cloud provider, and the panel says so.
 - With a cloud provider chosen, the rendered pictures, the typed study context, the chat and, for a summary, the observations and measurements now leave the PC. No names, identifiers, dates, UIDs, paths or file names are sent (ADR 0020, which replaces ADR 0019).
 
@@ -47,7 +48,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - The Custom provider: a model on a server of your own, on this PC or in your own network, for test, analysis, chat and summary.
-- Let AI choose the series: a model on this PC reads the list of series and suggests which to analyze, and Basira asks before an image is sent. Not with a cloud provider.
+- Let AI choose the series: the chosen model reads the list of series and suggests which to analyze, and Basira asks before an image is sent.
+- Let AI choose the series and "Auto-analyze on open" work with every provider: Ollama, OpenAI, Gemini, Claude, OpenRouter and Custom.
 - A print preview of the summary, with the page boxes of the PDF: fit width or page, zoom, portrait and landscape, page buttons and box, single, facing and all pages. Print... opens the system's print window with those pages. Every page carries the notice.
 - Analysis, chat, summary and Test model work with OpenAI, Gemini, Claude and OpenRouter, streamed, with Stop, under your own API key. Without a key a "Provider Configuration" dialog says so (#320).
 - A summary of the observations and your measurements, written by the chosen model: Create summary (Analyze menu, Ctrl+Shift+S) with Stop, a window to edit and preview it, and export as PDF, Word, HTML or plain text with a non-diagnostic notice on every page and, if wanted, the analyzed pictures. A summary that was not exported is asked about before it is lost. The "Summary" options of Settings now take effect.

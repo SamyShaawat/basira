@@ -97,8 +97,16 @@ export const burned = (scope: Scope, study: Study, series: Series) =>
 
 const modelName = (model: string) => catalogue.find(({ id }) => id === model)?.name ?? model
 
+const providerName = (provider?: RemoteId) => providers.find(({ id }) => id === provider)?.name
+
+/** Where what is sent goes, as the panel and the questions say it. */
+export const destination = (provider?: RemoteId) =>
+  provider === 'custom'
+    ? 'the endpoint saved with your custom model'
+    : (providerName(provider) ?? 'Ollama on this PC')
+
 export function why(answer: ModelAnswer, model: string, provider?: RemoteId): string {
-  const cloud = provider === 'custom' ? 'Your custom endpoint' : providers.find(({ id }) => id === provider)?.name
+  const cloud = provider === 'custom' ? 'Your custom endpoint' : providerName(provider)
   const name = cloud ?? modelName(model)
   if (answer.state === 'stopped') return 'It was stopped.'
   if (answer.state === 'failed')

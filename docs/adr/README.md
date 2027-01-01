@@ -18,15 +18,16 @@ One file per decision. The current design is in [system-architecture.md](../arch
 | [0012](0012-monorepo-generated-contracts.md) | Monorepo with generated API contracts | accepted | 2026-12-26 |
 | [0013](0013-desktop-renders-model-images.md) | The desktop renders every image sent to a model; local studies can use AI | accepted, amended by [0015](0015-series-list-for-ai-series-choice.md) | 2026-12-26 |
 | [0014](0014-local-ollama-and-optional-cloud-providers.md) | Local Ollama and optional cloud providers behind one provider interface | accepted, amended by [0017](0017-cloud-ai-on-by-default.md), [0019](0019-no-study-data-to-ai-providers.md) and [0020](0020-cloud-providers-receive-study-images.md) | 2026-12-26 |
-| [0015](0015-series-list-for-ai-series-choice.md) | The series list may be sent to the on-site model for the AI series choice | accepted, [0021](0021-series-list-to-a-model-on-this-pc.md) proposes to amend it | 2026-12-26 |
+| [0015](0015-series-list-for-ai-series-choice.md) | The series list may be sent to the on-site model for the AI series choice | accepted, amended by [0025](0025-series-list-may-go-to-the-chosen-provider.md) | 2026-12-26 |
 | [0016](0016-fixed-desktop-proxy.md) | Fixed desktop proxy without automatic discovery | accepted | 2026-12-26 |
 | [0017](0017-cloud-ai-on-by-default.md) | Cloud AI providers are on by default, institute studies included | superseded by [0019](0019-no-study-data-to-ai-providers.md) for study data | 2026-12-26 |
 | [0018](0018-models-update-themselves.md) | AI models keep themselves up to date | accepted | 2026-12-27 |
 | [0019](0019-no-study-data-to-ai-providers.md) | No study data goes to a cloud AI provider | superseded by [0020](0020-cloud-providers-receive-study-images.md) | 2026-12-28 |
-| [0020](0020-cloud-providers-receive-study-images.md) | Cloud providers receive study images, for now | accepted | 2026-12-29 |
-| [0021](0021-series-list-to-a-model-on-this-pc.md) | The series list may go to a model on this PC | proposed | 2026-12-30 |
+| [0020](0020-cloud-providers-receive-study-images.md) | Cloud providers receive study images, for now | accepted, amended by [0025](0025-series-list-may-go-to-the-chosen-provider.md) | 2026-12-29 |
+| [0021](0021-series-list-to-a-model-on-this-pc.md) | The series list may go to a model on this PC | superseded by [0025](0025-series-list-may-go-to-the-chosen-provider.md) | 2026-12-30 |
 | [0022](0022-patient-details-when-ticked.md) | Patient details go into AI requests only when the user ticks the box | proposed | 2026-12-30 |
 | [0023](0023-own-server-as-custom-provider.md) | The Custom provider reaches only this PC and private networks | proposed | 2026-12-30 |
+| [0025](0025-series-list-may-go-to-the-chosen-provider.md) | The series list may go to the chosen provider | accepted | 2027-01-01 |
 
 ## How to add one
 
