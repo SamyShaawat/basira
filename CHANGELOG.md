@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The tooltips are drawn by the application, as in the original: the same dark box on Windows and Linux (light in the dark theme), also on keyboard focus.
 - The main window says and does the same as the original in more places: "Ctrl+Return" in the Analyze menu, the hints of the series panel and the start page, and Clear, which is active without a drawing too.
 - The README is a short project page; how the application behaves and how to work on it are in the new user and development guides.
 - Plan: no rotate, flip, invert, rectangular region or point probe, as the recorded original has none (owner, 2026-12-29; #55 and #69 closed as not planned).
@@ -47,12 +48,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- "Enable AI auto-measurements (approximate)" in Settings works: with it on, the model is first asked what is visible and how large, and that answer goes with the usual request. The sizes are the model's own estimates, not measurements, and the observation says so (#338).
 - The Custom provider: a model on a server of your own, on this PC or in your own network, for test, analysis, chat and summary.
 - Let AI choose the series: a model on this PC reads the list of series and suggests which to analyze, and Basira asks before an image is sent. Not with a cloud provider.
 - A print preview of the summary, with the page boxes of the PDF: fit width or page, zoom, portrait and landscape, page buttons and box, single, facing and all pages. Print... opens the system's print window with those pages. Every page carries the notice.
 - Analysis, chat, summary and Test model work with OpenAI, Gemini, Claude and OpenRouter, streamed, with Stop, under your own API key. Without a key a "Provider Configuration" dialog says so (#320).
 - A summary of the observations and your measurements, written by the chosen model: Create summary (Analyze menu, Ctrl+Shift+S) with Stop, a window to edit and preview it, and export as PDF, Word, HTML or plain text with a non-diagnostic notice on every page and, if wanted, the analyzed pictures. A summary that was not exported is asked about before it is lost. The "Summary" options of Settings now take effect.
-- The Analysis settings take effect: "Auto-analyze on open" asks before anything is sent, "Delay between slides" pauses between two images, and "Use content-aware scoring" leaves empty-looking images of a quick sample out. The sample fields are greyed while "Use representative slices" is off. Slides per batch and AI auto-measurements have no effect yet, and the tab says so.
+- The Analysis settings take effect: "Auto-analyze on open" asks before anything is sent, "Delay between slides" pauses between two images, and "Use content-aware scoring" leaves empty-looking images of a quick sample out. The sample fields are greyed while "Use representative slices" is off. Slides per batch has no effect yet, and the tab says so.
 - The bars beside the viewer can be dragged, or moved with Left, Right, Home and End, to set the widths of the series list and the AI panel. A double click puts the default width back. The viewer keeps at least 320 pixels, and the widths last until the application closes.
 - A welcome dialog at start, also under Help > "Welcome and tutorial...": it offers the guided tour and the sample study. It stays away once "Don't show this again" is ticked or the tour has ended.
 - A guided tour of the main screen: nine steps that keep one control bright and explain it, from the Tour button, Help > Interactive tour, F1 or "Take the guided tour" on the start page. With no study open it opens the synthetic samples first. It changes no study and sends nothing.

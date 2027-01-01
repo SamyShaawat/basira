@@ -348,7 +348,7 @@ export function Settings({ settings, theme, onSave, onClose }: Props) {
               </select>
             </div>
             {number('tokens')}
-            <p className="muted">Slides per batch and AI auto-measurements have no effect yet.</p>
+            <p className="muted">Slides per batch has no effect yet.</p>
           </div>
           <div
             id="panel-Viewer"

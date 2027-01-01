@@ -30,6 +30,7 @@ import { Settings } from './Settings'
 import { keep, settings } from './stored'
 import { Shortcuts } from './Shortcuts'
 import { useTheme } from './theme'
+import { tip, Tooltip } from './Tooltip'
 import { Tour, TOUR_ENDED } from './Tour'
 import { burned, targets, useAnalysis } from './useAnalysis'
 import { useChat } from './useChat'
@@ -411,7 +412,7 @@ export function App() {
     chat.seen()
     writer.seen()
     const threshold = skips(chosen) ? saved.threshold : undefined
-    void analysis.start({ images, ...asks(), ...patientFor(series.instances[0]!), context, delay: saved.delay, threshold })
+    void analysis.start({ images, ...asks(), ...patientFor(series.instances[0]!), context, measure: saved.measure, delay: saved.delay, threshold })
     return true
   }
 
@@ -645,7 +646,7 @@ export function App() {
           open={open}
           setOpen={setOpen}
           className="button open"
-          title="Open a folder, a DICOMDIR, the sample study or a recent study"
+          hint="Open a folder, a DICOMDIR, the sample study or a recent study"
         >
           Open
         </Menu>
@@ -659,7 +660,7 @@ export function App() {
         <button
           type="button"
           className="button model"
-          title={modelTip}
+          {...tip(modelTip)}
           onClick={() => setShowSettings(true)}
         >
           {modelLabel}
@@ -667,7 +668,7 @@ export function App() {
         <button
           type="button"
           className="button tour-button"
-          title="Take the interactive tour (F1)"
+          {...tip('Take the interactive tour (F1)')}
           onClick={startTour}
         >
           Tour
@@ -675,7 +676,7 @@ export function App() {
         <button
           type="button"
           className="button theme"
-          title={`Switch to the ${theme === 'dark' ? 'light' : 'dark'} appearance (Ctrl+Shift+L)`}
+          {...tip(`Switch to the ${theme === 'dark' ? 'light' : 'dark'} appearance (Ctrl+Shift+L)`)}
           onClick={toggleTheme}
         >
           {themeLabel}
@@ -894,6 +895,7 @@ export function App() {
         <span className="count">Observations: {observed}</span>
         <strong>{NOTICE}</strong>
       </footer>
+      <Tooltip />
     </>
   )
 }

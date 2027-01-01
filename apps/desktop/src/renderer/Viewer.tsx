@@ -18,6 +18,7 @@ import type { Settings } from '../core/settings'
 import type { Series } from '../shared/ipc'
 import { type Drawing, Drawings, type Measurement } from './Drawings'
 import { shortcut } from './shortcut'
+import { tip } from './Tooltip'
 import type { View, Voi } from './viewport'
 
 let viewport: Promise<typeof import('./viewport')> | undefined
@@ -574,7 +575,7 @@ export function Viewer(props: Props) {
             type="button"
             className="button"
             aria-pressed={name === tool}
-            title={tips[name]}
+            {...tip(tips[name])}
             // The focus stays where it is, so that the keys go on working.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onTool(name)}
@@ -586,7 +587,7 @@ export function Viewer(props: Props) {
         <select
           className="button preset"
           aria-label="Window preset"
-          title="Contrast preset"
+          {...tip('Contrast preset')}
           disabled={!shown}
           value={chosen?.name ?? 'Image default'}
           onPointerDown={() => (byMouse.current = true)}
@@ -609,7 +610,7 @@ export function Viewer(props: Props) {
         <button
           type="button"
           className="button fit"
-          title="Fit the image to the window and restore its contrast (F)"
+          {...tip('Fit the image to the window and restore its contrast (F)')}
           disabled={!shown}
           onMouseDown={(event) => event.preventDefault()}
           onClick={fit}
@@ -621,7 +622,7 @@ export function Viewer(props: Props) {
           type="button"
           className="button"
           aria-disabled={!shown}
-          title="Remove the drawings on this image"
+          {...tip('Remove the drawings on this image')}
           onMouseDown={(event) => event.preventDefault()}
           onClick={clear}
         >
@@ -656,7 +657,7 @@ export function Viewer(props: Props) {
         <button
           type="button"
           className="button play"
-          title={playing ? 'Pause the movie (Space)' : 'Play the images as a movie (Space)'}
+          {...tip(playing ? 'Pause the movie (Space)' : 'Play the images as a movie (Space)')}
           aria-disabled={images < 2}
           disabled={images < 2}
           onClick={toggle}
@@ -668,7 +669,7 @@ export function Viewer(props: Props) {
           type="button"
           className="button"
           aria-disabled={at === 0}
-          title="Previous image (Up arrow or mouse wheel)"
+          {...tip('Previous image (Up arrow or mouse wheel)')}
           disabled={images < 2}
           onClick={() => move((i) => i - 1)}
         >
@@ -690,7 +691,7 @@ export function Viewer(props: Props) {
           type="button"
           className="button"
           aria-disabled={at === images - 1}
-          title="Next image (Down arrow or mouse wheel)"
+          {...tip('Next image (Down arrow or mouse wheel)')}
           disabled={images < 2}
           onClick={() => move((i) => i + 1)}
         >
