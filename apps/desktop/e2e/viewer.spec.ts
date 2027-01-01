@@ -394,6 +394,9 @@ test('says why an image cannot be shown, and shows the next one', async ({ app, 
     d: series(4, 'Short', { ...plain, values: [1, 2, 3, 4] }),
     e: series(5, 'Gone', plain),
   })
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await noThumbnails(page)
+  const ids = requested(page)
   await openFolder(app, page, data)
   await expectImage(app, page, plainGrey)
   await unlink(join(data, 'e'))
@@ -414,6 +417,162 @@ test('says why an image cannot be shown, and shows the next one', async ({ app, 
     await rows(page).first().click()
     await expectImage(app, page, plainGrey)
   }
+  // An error that comes back is not tried again: each file that fails is asked for once.
+  expect(ids.filter((id) => id !== ids[0])).toHaveLength(4)
+})
+
+type Workers = { swallow: number; swallowed: number }
+
+/**
+ * From now on the next `count` workers that are sent an image hang: neither that one nor a later
+ * one arrives. The page says it has two cores, so that the loader makes only one worker: before
+ * the first study is opened.
+ */
+const swallow = (page: Page, count: number) =>
+  page.evaluate((count) => {
+    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 })
+    const faked = window as unknown as Workers
+    const post = Worker.prototype.postMessage
+    const hung = new WeakSet<Worker>()
+    Object.assign(faked, { swallow: count, swallowed: 0 })
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      if ((args[0] as { type?: string }).type === 'APPLY') {
+        if (faked.swallow > 0 && !hung.has(this)) {
+          faked.swallow--
+          hung.add(this)
+        }
+        if (hung.has(this)) {
+          faked.swallowed++
+          return
+        }
+      }
+      post.apply(this, args as Parameters<typeof post>)
+    }
+  }, count)
+const swallowed = (page: Page) =>
+  page.evaluate(() => (window as unknown as Workers).swallowed)
+const swallowNext = (page: Page, count: number) =>
+  page.evaluate((count) => ((window as unknown as Workers).swallow = count), count)
+
+/** A study of one image each, on a page whose clock the test moves. */
+async function stuck(page: Page, data: string, count: number) {
+  await write(
+    data,
+    Object.fromEntries(
+      Array.from({ length: count }, (_, n) => [`s${n}`, series(n + 1, `Series ${n + 1}`, plain)]),
+    ),
+  )
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await noThumbnails(page)
+  await page.clock.install()
+}
+
+test('asks the worker again for an image it never answered', async ({ app, page, data }) => {
+  await stuck(page, data, 1)
+  const ids = requested(page)
+  await swallow(page, 1)
+  await openFolder(app, page, data)
+  await expect.poll(() => swallowed(page)).toBe(1)
+  // A slow disc must still get through.
+  await page.clock.fastForward(25_000)
+  await expect(loading(page)).toBeVisible()
+  expect(ids).toHaveLength(1)
+  await page.clock.fastForward(5_000)
+  await expectImage(app, page, plainGrey)
+  expect(ids).toHaveLength(2)
+})
+
+test('asks for a file again that never came, and ignores the late answer', async ({
+  app,
+  page,
+  data,
+}) => {
+  await stuck(page, data, 1)
+  await hold(page)
+  await openFolder(app, page, data)
+  await expect.poll(() => asked(page)).toHaveLength(1)
+  await page.clock.fastForward(30_000)
+  await expect.poll(() => asked(page)).toHaveLength(2)
+  await release(page, 1)
+  await expectImage(app, page, plainGrey)
+  const ids = await asked(page)
+  const before = await held(page, [ids[0]!])
+  expect(before).toMatchObject({ bytes: SIZE * SIZE * 2, images: 1, fileBytes: 0 })
+  await release(page, 0)
+  await page.clock.runFor(1_000)
+  await settle(page)
+  expect(await held(page, [ids[0]!])).toEqual(before)
+  await expectImage(app, page, plainGrey)
+})
+
+test('gives up an image after two tries, and shows the others', async ({ app, page, data }) => {
+  // Six tries that never end: more than the five decodes the loader runs at once.
+  await stuck(page, data, 4)
+  await swallow(page, 0)
+  for (let n = 0; n < 3; n++) {
+    await swallowNext(page, 2)
+    if (n) await rows(page).nth(n).click()
+    else await openFolder(app, page, data)
+    for (const tries of [1, 2]) {
+      await expect.poll(() => swallowed(page)).toBe(2 * n + tries)
+      await page.clock.fastForward(30_000)
+    }
+    await expect(alert(page)).toHaveText('This image cannot be shown.')
+    await expect(loading(page)).toHaveCount(0)
+  }
+  await rows(page).nth(3).click()
+  await expectImage(app, page, plainGrey)
+})
+
+test('holds nothing of a file that comes after it was given up', async ({ app, page, data }) => {
+  await stuck(page, data, 1)
+  await hold(page)
+  await openFolder(app, page, data)
+  for (const tries of [1, 2]) {
+    await expect.poll(() => asked(page)).toHaveLength(tries)
+    await page.clock.fastForward(30_000)
+  }
+  await expect(alert(page)).toHaveText('This image cannot be shown.')
+  const ids = await asked(page)
+  await release(page, 0)
+  await release(page, 1)
+  await page.clock.runFor(1_000)
+  await settle(page)
+  expect(await held(page, [ids[0]!])).toMatchObject({ bytes: 0, images: 0, files: 0 })
+})
+
+test('asks at once again for a second image that was under way at a restart', async ({
+  app,
+  page,
+  data,
+}) => {
+  await stuck(page, data, 2)
+  const ids = requested(page)
+  await swallow(page, 1)
+  await openFolder(app, page, data)
+  await expect.poll(() => swallowed(page)).toBe(1)
+  await page.clock.fastForward(20_000)
+  await rows(page).nth(1).click()
+  await expect.poll(() => swallowed(page)).toBe(2)
+  // The first image runs out and the workers go, with the second one's decode in them.
+  await page.clock.fastForward(10_000)
+  // Long before its own 30 seconds are over.
+  await expectImage(app, page, plainGrey)
+  await expect.poll(() => ids.length).toBe(4)
+})
+
+test('asks for nothing again once the study is closed', async ({ app, page, data }) => {
+  await stuck(page, data, 1)
+  const ids = requested(page)
+  await swallow(page, 1)
+  await openFolder(app, page, data)
+  await expect.poll(() => swallowed(page)).toBe(1)
+  await page.keyboard.press('Control+w')
+  await expect(page.getByText('No study open')).toBeVisible()
+  await page.clock.fastForward(30_000)
+  await page.clock.runFor(1_000)
+  await settle(page)
+  expect(ids).toHaveLength(1)
 })
 
 test('drops the images when the study is closed or replaced', async ({ app, page, data }) => {

@@ -2,6 +2,7 @@ import { _electron, expect, test as base, type ElectronApplication, type Page } 
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { record } from './record'
 
 export { expect }
 
@@ -99,11 +100,13 @@ export const test = base.extend<{
     await use(app)
     await app.close()
   },
-  page: async ({ app }, use) => {
+  page: async ({ app }, use, testInfo) => {
     const page = await app.firstWindow()
     // The title is in the head, so it can show before the body exists.
     await page.waitForLoadState('domcontentloaded')
+    const keep = await record(app, page)
     await use(page)
+    if (testInfo.status !== testInfo.expectedStatus) await keep(testInfo)
   },
 })
 
