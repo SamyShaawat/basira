@@ -1,27 +1,23 @@
 // The panel beside the viewer: the choice of the provider and model, a test of it, what to
 // analyze and what was found. A cloud provider gets what is analyzed or asked (ADR 0020), and the
 // panel says so before anything is sent.
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { type Depth, depths, type Scope, scopes } from '../core/analysis'
-import { providers, type Models, type RemoteId } from '../core/providers'
+import type { Models } from '../core/providers'
 import type { Settings } from '../core/settings'
-import type { LocalTest, Series } from '../shared/ipc'
-import { arrowed } from './arrowed'
-import { BurnedIn, PatientSent, TWICE } from './Dialog'
+import { AiTabs, type Tab } from './AiTabs'
 import { Chat, type ChatProps } from './Chat'
+import { useLocalChoices } from './modelChoices'
+import { type Choice, type CloudChoice, ModelSection } from './ModelSection'
 import { AnalysisProgress, Observations } from './Observations'
-import { cloudModels, ownModels, useLocalChoices } from './Providers'
+import { cloudModels, ownModels } from './providerModels'
+import { type ScopeProps, ScopeSection } from './ScopeSection'
 import { SummaryProgress, SummaryTab, type SummaryTabProps } from './SummaryTab'
 import './summary.css'
-import { PlanList, PlanProgress } from './usePlanner'
-import { destination, why, type Run } from './useAnalysis'
+import { PlanProgress } from './usePlanner'
+import type { Run } from './useAnalysis'
+import { useModelTest } from './useModelTest'
 
-const tabs = ['Analyze', 'Observations', 'Chat', 'Summary'] as const
-export type Tab = (typeof tabs)[number]
+export type { Tab }
 const HERE = 'Runs on this PC with Ollama. Images stay on this computer.'
-const ASKING = 'Testing the model...'
-const TESTING = `${ASKING} The first answer can take minutes while Ollama loads the model.`
-const STOPPED = 'The test was stopped.'
 
 /** Where the chosen model runs and what goes there; also the top bar's tooltip. */
 export const about = (cloud?: string, hasKey?: boolean, own?: boolean, away?: string) =>
@@ -35,48 +31,12 @@ export const about = (cloud?: string, hasKey?: boolean, own?: boolean, away?: st
       ? `The images you analyze leave this PC and go to ${cloud} under your own API key.`
       : `Add your ${cloud} API key in Settings before analyzing.`
 
-/** `of` is the cloud provider that was asked: its reasons have no words for another. */
-type Test = ({ state: 'testing'; text: string } | LocalTest) & { of?: RemoteId }
-
-const short = (text: string) => {
-  const letters = Array.from(text.trim())
-  return letters.length > 200 ? `${letters.slice(0, 200).join('')}...` : letters.join('')
-}
-
-/** What the test of a model has to say. */
-function words(test: Test, name: string, provider?: RemoteId): string {
-  if (test.state === 'testing') {
-    const waiting = provider ? ASKING : TESTING
-    return test.text ? `${waiting}\n${test.text}` : waiting
-  }
-  if (test.state === 'stopped') return STOPPED
-  if (test.state === 'failed') return `The test failed: ${why(test, name, provider)}`
-  const reply = short(test.text)
-  return (
-    `The model works (${test.seconds.toFixed(1)} s). ` +
-    (reply ? `It replied: ${reply}` : 'It replied with no text.') +
-    (test.cut ? ' The reply was cut off.' : '')
-  )
-}
-
-type Props = {
+type Props = ScopeProps & {
   settings: Settings
   /** Stored at once. */
-  onChoice: (change: Partial<Pick<Settings, 'provider' | 'local' | 'models' | 'endpoint' | 'depth'>>) => void
+  onChoice: (change: Choice) => void
   tab: Tab
   onTab: (tab: Tab) => void
-  scope: Scope
-  onScope: (scope: Scope) => void
-  /** How many images the choice sends. */
-  count: number
-  /** Images of the choice that look empty are left out. */
-  upTo: boolean
-  /** A picture of the choice may have text drawn into it. */
-  burned: boolean
-  /** Study context was added. */
-  noted: boolean
-  onContext: () => void
-  onStart: () => void
   onStop: () => void
   run: Run | undefined
   onPick: (index: number) => void
@@ -93,122 +53,39 @@ type Props = {
   /** The model is choosing the series. */
   planning: boolean
   onStopPlan: () => void
-  /** The series the model can choose from. */
-  studySeries: Series[]
 }
 
 export function AnalyzePanel(props: Props) {
   const { settings, onChoice, models, onModels, hasKey, onSettings, onLocalModels } = props
-  const { tab, onTab, scope, onScope, count, upTo, burned } = props
-  const { noted, onContext, run, onPick } = props
-  const { provider, local, depth } = settings
+  const { tab, onTab, run, onPick } = props
+  const { provider, local } = settings
   const running = run?.state === 'running' || props.planning
   const answering = props.chat.chat.running
   const summarizing = props.summary.running
-  /** What holds Start analysis and Test model back. */
-  const writing = answering
-    ? 'An answer is being written in Chat.'
-    : summarizing
-      ? 'A summary is being written.'
-      : undefined
+  const writing = writingNow(answering, summarizing)
   const found = run?.observations.length
-  const cloud =
-    provider === 'ollama'
-      ? undefined
-      : provider === 'custom'
-        ? ownModels(settings)
-        : cloudModels(provider, settings.models, settings.custom, models)
+  const cloud = chosenModels(settings, models)
   const localChoices = useLocalChoices(local)
-  const [test, setTest] = useState<Test>()
-  // Counts what makes an awaited answer out of date.
-  const asked = useRef(0)
-  const testing = test?.state === 'testing'
-
-  useEffect(
-    () =>
-      window.basira.onLocalTestText((text) =>
-        setTest((now) => (now?.state === 'testing' ? { ...now, text } : now)),
-      ),
-    [],
-  )
-  // Another provider, model or key, or no study: a test is stopped and its result dropped.
-  useEffect(
-    () => () => {
-      asked.current++
-      setTest(undefined)
-      void window.basira.localStopTest()
-    },
-    [provider, cloud ? cloud.value : local, hasKey],
-  )
-
   /** The host of the custom model's server, if it is on the internet. */
   const away = cloud && 'away' in cloud ? cloud.away : undefined
-  /** The Custom provider has no model yet. */
-  const empty = cloud?.value === ''
   // One answer at a time, over every provider.
   const held = !!writing
+  const test = useModelTest(
+    provider,
+    cloud ? cloud.value : local,
+    cloud?.provider.id,
+    local,
+    hasKey,
+  )
 
-  async function testModel() {
-    if (running || held || empty) return
-    const mine = ++asked.current
-    const of = cloud?.provider.id
-    if (testing) {
-      setTest({ state: 'stopped', of })
-      return void window.basira.localStopTest()
-    }
-    setTest({ state: 'testing', text: '', of })
-    const result = await window.basira
-      .localTest(cloud ? cloud.value : local, of)
-      .catch(() => ({ state: 'failed', reason: 'error' }) as const)
-    if (mine === asked.current) setTest({ ...result, of })
-  }
-
-  /** What the test says, if there was one. */
-  // The old one is still there while the panel is first drawn for another choice.
-  const outcome =
-    test && test.of === cloud?.provider.id ? words(test, local, test.of) : undefined
-  // A cloud provider's note keeps its sentence about what is sent under the result.
-  const note =
-    [outcome, cloud && about(cloud.provider.name, hasKey, cloud.provider.id === 'custom', away)].filter(Boolean).join('\n') || about()
-
-  // These keys move no image.
-  const onTabKey = (event: KeyboardEvent) => {
-    const to = arrowed(event.key, tabs.indexOf(tab), tabs.length)
-    if (to === undefined) return
-    event.preventDefault()
-    const next = tabs[to]!
-    onTab(next)
-    document.getElementById(`ai-tab-${next}`)!.focus()
-  }
-
-  const images = `${count} ${count === 1 ? 'image' : 'images'}`
-  /** What Start analysis sends, and where. */
-  const going =
-    scope === 'ai'
-      ? `The list of series is sent to ${destination(cloud?.provider.id, away)} first. You approve the plan before any images are sent.`
-      : `${upTo ? 'Up to ' : ''}${images} will be sent to ${cloud?.provider.name ?? 'Ollama on this PC'}.`
+  const note = noteOf(test.outcome, cloud, hasKey, away)
 
   return (
     <aside id="ai-side" className="analyze" aria-label="AI">
       {run?.state === 'running' && <AnalysisProgress run={run} onStop={props.onStop} />}
       {props.planning && <PlanProgress onStop={props.onStopPlan} />}
       {summarizing && <SummaryProgress onStop={props.onStopSummary} />}
-      <div role="tablist" aria-label="AI" onKeyDown={onTabKey}>
-        {tabs.map((title) => (
-          <button
-            key={title}
-            id={`ai-tab-${title}`}
-            type="button"
-            role="tab"
-            aria-selected={title === tab}
-            aria-controls={title === tab ? 'ai-panel' : undefined}
-            tabIndex={title === tab ? 0 : -1}
-            onClick={() => onTab(title)}
-          >
-            {title === 'Observations' && found ? `Observations (${found})` : title}
-          </button>
-        ))}
-      </div>
+      <AiTabs tab={tab} onTab={onTab} found={found} />
       <div id="ai-panel" role="tabpanel" aria-labelledby={`ai-tab-${tab}`}>
         {tab === 'Observations' ? (
           <Observations run={run} onPick={onPick} onLocalModels={onLocalModels} />
@@ -218,145 +95,33 @@ export function AnalyzePanel(props: Props) {
           <Chat
             {...props.chat}
             cloud={cloud?.provider.name}
-            blocked={
-              running
-                ? 'An analysis is running. Send works when it ends.'
-                : summarizing
-                  ? 'A summary is being written. Send works when it ends.'
-                  : testing
-                    ? 'The model is being tested. Send works when the test ends.'
-                  : undefined
-            }
+            blocked={blocked(running, summarizing, test.testing)}
           />
         ) : (
           <>
-            <section aria-labelledby="ai-model">
-              <h2 id="ai-model">1. Choose an AI model</h2>
-              <div className="field">
-                <label htmlFor="ai-provider">Provider</label>
-                <select
-                  id="ai-provider"
-                  value={provider}
-                  disabled={running}
-                  onChange={(event) =>
-                    onChoice({ provider: event.target.value as Settings['provider'] })
-                  }
-                >
-                  {providers.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                  <option value="ollama">Ollama</option>
-                  <option value="custom">Custom</option>
-                </select>
-                <label htmlFor="ai-model-id">Model</label>
-                {cloud ? (
-                  <select
-                    key="cloud"
-                    id="ai-model-id"
-                    value={cloud.value}
-                    disabled={running}
-                    // A key saved a moment ago may have brought newer names since.
-                    onFocus={onModels}
-                    onChange={(event) =>
-                      onChoice(
-                        cloud.provider.id === 'custom'
-                          ? { endpoint: event.target.value }
-                          : { models: { ...settings.models, [cloud.provider.id]: event.target.value } },
-                      )
-                    }
-                  >
-                    {cloud.options}
-                  </select>
-                ) : (
-                  <select
-                    key="local"
-                    id="ai-model-id"
-                    value={local}
-                    disabled={running}
-                    onFocus={localChoices.read}
-                    onChange={(event) => onChoice({ local: event.target.value })}
-                  >
-                    {localChoices.options}
-                  </select>
-                )}
-                <label htmlFor="ai-depth">Depth</label>
-                <select
-                  id="ai-depth"
-                  value={depth}
-                  disabled={running}
-                  onChange={(event) => onChoice({ depth: event.target.value as Depth })}
-                >
-                  {Object.entries(depths).map(([id, { name }]) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <p className={cloud && (provider !== 'custom' || away) ? 'note warn' : 'note'}>{note}</p>
-              {/* The start and the end, not each piece of the answer. */}
-              <p className="announce" aria-live="polite">
-                {testing ? (cloud ? ASKING : TESTING) : outcome}
-              </p>
-              <div className="links">
-                <button type="button" onClick={onSettings}>
-                  API keys and models...
-                </button>
-                {/* One button, so that the focus stays while what it does changes. */}
-                <button
-                  type="button"
-                  // The second click of a double click must not stop what the first began.
-                  aria-disabled={running || held || empty}
-                  aria-describedby={held ? 'ai-sent' : undefined}
-                  onClick={(event) => event.detail > 1 || void testModel()}
-                >
-                  {testing ? 'Stop test' : 'Test model'}
-                </button>
-                {!cloud && (
-                  <button type="button" onClick={onLocalModels}>
-                    Local models...
-                  </button>
-                )}
-              </div>
-            </section>
-            <section aria-labelledby="ai-what">
-              <h2 id="ai-what">2. Choose what to analyze</h2>
-              <select
-                aria-labelledby="ai-what"
-                value={scope}
-                disabled={running}
-                onChange={(event) => onScope(event.target.value as Scope)}
-              >
-                {Object.entries(scopes).map(([id, { name }]) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <p className="hint-text">{scopes[scope].hint}</p>
-              {scope === 'ai' && <PlanList series={props.studySeries} provider={cloud?.provider.id} away={away} />}
-              {settings.patient && scope !== 'ai' && <PatientSent />}
-              {burned && scope !== 'ai' && <BurnedIn />}
-              <button type="button" className="context-link" onClick={onContext}>
-                {noted ? 'Study context added · Edit' : 'Add study context (optional)'}
-              </button>
-              <button
-                type="button"
-                className="start-analysis"
-                aria-disabled={running || !!writing}
-                aria-describedby={held ? 'ai-sent' : undefined}
-                onClick={() => running || writing || props.onStart()}
-              >
-                Start analysis
-              </button>
-              <p id="ai-sent" className="sent">
-                {held
-                  ? `${writing} Start analysis and Test model work when it ends.`
-                  : `${going}${settings.measure ? ` ${TWICE}` : ''}`}
-              </p>
-            </section>
+            <ModelSection
+              settings={settings}
+              onChoice={onChoice}
+              cloud={cloud}
+              localChoices={localChoices}
+              test={test}
+              note={note}
+              warn={!!cloud && (provider !== 'custom' || !!away)}
+              running={running}
+              held={held}
+              onModels={onModels}
+              onSettings={onSettings}
+              onLocalModels={onLocalModels}
+            />
+            <ScopeSection
+              {...props}
+              to={cloud?.provider}
+              away={away}
+              patient={settings.patient}
+              measure={settings.measure}
+              running={running}
+              writing={writing}
+            />
             <p className="disclaimer">
               Educational use only. AI output can be wrong and is not a diagnosis.
             </p>
@@ -365,4 +130,36 @@ export function AnalyzePanel(props: Props) {
       </div>
     </aside>
   )
+}
+
+/** The models of the chosen provider; none for Ollama. */
+function chosenModels(settings: Settings, models: Models | undefined): CloudChoice {
+  const { provider } = settings
+  if (provider === 'ollama') return
+  if (provider === 'custom') return ownModels(settings)
+  return cloudModels(provider, settings.models, settings.custom, models)
+}
+
+/** What holds Start analysis and Test model back. */
+function writingNow(answering: boolean, summarizing: boolean) {
+  if (answering) return 'An answer is being written in Chat.'
+  if (summarizing) return 'A summary is being written.'
+}
+
+// A cloud provider's note keeps its sentence about what is sent under the result.
+function noteOf(
+  outcome: string | undefined,
+  cloud: CloudChoice,
+  hasKey: boolean,
+  away: string | undefined,
+) {
+  const sent = cloud && about(cloud.provider.name, hasKey, cloud.provider.id === 'custom', away)
+  return [outcome, sent].filter(Boolean).join('\n') || about()
+}
+
+/** Why Send waits in Chat, if it does. */
+function blocked(running: boolean, summarizing: boolean, testing: boolean) {
+  if (running) return 'An analysis is running. Send works when it ends.'
+  if (summarizing) return 'A summary is being written. Send works when it ends.'
+  if (testing) return 'The model is being tested. Send works when the test ends.'
 }
