@@ -54,7 +54,7 @@ const steps: Step[] = [
     'Choose an AI model',
     'section[aria-labelledby="ai-model"]',
     () =>
-      'Only a model on this PC gets images: choose Ollama. A cloud provider is sent nothing of a study. The note under the menus says where the model runs.',
+      'With Ollama the images stay on this PC. A cloud provider gets the images you analyze, under your own API key. The note under the menus says where the model runs.',
     true,
   ],
   [
@@ -68,7 +68,7 @@ const steps: Step[] = [
     'Review, ask and summarize',
     '[role="tablist"][aria-label="AI"]',
     () =>
-      'Observations appear as each image finishes; choose one to see its image. Chat asks a model on this PC, which sees the image on screen only if you include it; its answers are unverified. Summary combines the observations and your measurements with a model on this PC; you can edit and export it.',
+      'Observations appear as each image finishes; choose one to see its image. Chat asks the chosen model, which sees the image on screen only if you include it; its answers are unverified. Summary combines the observations and your measurements with the same model; you can edit and export it.',
   ],
   [
     'Replay this tour any time',

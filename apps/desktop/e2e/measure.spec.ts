@@ -94,7 +94,6 @@ for (const { name, spacing, mm, pixel } of [
     await clickAt(page, canvas(home, 8, 16))
     // The first point alone: nothing is drawn, counted or read out.
     await expect(lines(page)).toHaveCount(0)
-    await expect(tool(page, 'Clear')).toBeDisabled()
     await expect(announced(page)).toHaveText('')
     // No button is held: the line follows the pointer with its value.
     await moveTo(page, canvas(home, 48, 46))
@@ -102,11 +101,9 @@ for (const { name, spacing, mm, pixel } of [
     expect(Math.abs((await distance(page, 'mm')) - mm)).toBeLessThanOrEqual(pixel)
     await expect(labels(page)).toHaveText(/ mm$/)
     await expect(announced(page)).toHaveText('')
-    await expect(tool(page, 'Clear')).toBeDisabled()
     await page.mouse.down()
     await page.mouse.up()
     await expect(announced(page)).toHaveText(/^Distance: /)
-    await expect(tool(page, 'Clear')).toBeEnabled()
     // Finished: the pointer moves it no more.
     await moveTo(page, canvas(home, 30, 30))
     await expectLine(page, home, POINTS)
@@ -145,7 +142,6 @@ test('takes the second point of a line: not on the first, onto the image, or by 
   // The same point again sets nothing: the first still waits, also after a click elsewhere.
   await clickAt(page, first)
   await clickAt(page, first)
-  await expect(tool(page, 'Clear')).toBeDisabled()
   await expect(announced(page)).toHaveText('')
   await page.locator('.statusbar').click()
   await moveTo(page, canvas(home, 48, 46))
@@ -195,7 +191,6 @@ test('takes a press that moves a little as a click, and one that moves 5 pixels 
   await expect(lines(page)).toHaveCount(0)
   await page.mouse.up()
   await expect(lines(page)).toHaveCount(0)
-  await expect(tool(page, 'Clear')).toBeDisabled()
   // The first point is where the button went down, not where it was let go.
   await clickAt(page, canvas(home, 48, 46))
   await expect(labels(page)).toHaveText(exact!)
@@ -293,7 +288,6 @@ test('drops a line whose drag lost the pointer, and keeps the first of two click
   await moveTo(page, canvas(home, 48, 46))
   await expectLine(page, home, POINTS)
   await page.mouse.up()
-  await expect(tool(page, 'Clear')).toBeDisabled()
 })
 
 test('shows pixels marked uncalibrated without spacing, and nowhere mm', async ({
@@ -437,7 +431,6 @@ test('shows a line only on its own image, and keeps it while the study is open',
   const none = async (line = HINT) => {
     await expect(lines(page)).toHaveCount(0)
     await expect(readout(page)).toHaveText(line)
-    await expect(tool(page, 'Clear')).toBeDisabled()
   }
   await page.keyboard.press('ArrowDown')
   await at(2)
@@ -514,8 +507,12 @@ test('shows a line only on its own image, and keeps it while the study is open',
 test('removes by Clear the lines of the image on the screen only', async ({ app, page, data }) => {
   await open(app, page, data, slices(2))
   const clear = tool(page, 'Clear')
-  await expect(clear).toBeDisabled()
-  await expect(clear).toHaveCSS('color', 'rgb(148, 163, 184)')
+  // With nothing to remove it is active and does nothing.
+  await expect(clear).toBeEnabled()
+  await expect(clear).toHaveCSS('color', 'rgb(23, 32, 51)')
+  await clear.click()
+  await page.keyboard.press('Control+z')
+  await expect(announced(page)).toHaveText('')
   await page.keyboard.press('m')
   const home = await fitted(page)
   await draw(page, canvas(home, 8, 16), canvas(home, 48, 46))
@@ -532,7 +529,7 @@ test('removes by Clear the lines of the image on the screen only', async ({ app,
   await expect(lines(page)).toHaveCount(0)
   await expect(labels(page)).toHaveCount(0)
   await expect(readout(page)).toHaveText(HINT)
-  await expect(clear).toBeDisabled()
+  await expect(clear).toBeEnabled()
   // The tool and the window stay.
   await expect(tool(page, 'Measure')).toHaveAttribute('aria-pressed', 'true')
   await expect(preset(page)).toHaveValue('Lung')
@@ -545,7 +542,7 @@ test('removes by Clear the lines of the image on the screen only', async ({ app,
   await page.keyboard.press('Enter')
   await expect(lines(page)).toHaveCount(0)
   await expect(clear).toBeFocused()
-  await expect(clear).toBeDisabled()
+  await expect(clear).toBeEnabled()
 })
 const preset = (page: Page) => tools(page).getByRole('combobox', { name: 'Window preset' })
 
@@ -565,7 +562,6 @@ test('follows the drag, and adds nothing without a move or from outside the imag
   await expect(lines(page)).toHaveCount(0)
   await page.mouse.up()
   await expect(lines(page)).toHaveCount(0)
-  await expect(tool(page, 'Clear')).toBeDisabled()
   // That was the first point of two clicks: dropped here.
   await page.keyboard.press('Escape')
   await page.keyboard.press('m')
@@ -575,9 +571,8 @@ test('follows the drag, and adds nothing without a move or from outside the imag
   await moveTo(page, canvas(home, 30, 30))
   await expect(lines(page)).toHaveCount(1)
   await expect(readout(page)).toHaveText(/^Distance: \d/)
-  // Nothing is read out while the line moves, and Clear is for finished lines.
+  // Nothing is read out while the line moves.
   await expect(announced(page)).toHaveText('')
-  await expect(tool(page, 'Clear')).toBeDisabled()
   await moveTo(page, start)
   await page.mouse.up()
   await expect(lines(page)).toHaveCount(0)

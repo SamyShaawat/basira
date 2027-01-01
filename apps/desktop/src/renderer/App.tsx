@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type Scope, scopes } from '../core/analysis'
 import { catalogue } from '../core/local-models'
+import { patientOf } from '../core/patient'
 import type { Models, ProviderId } from '../core/providers'
 import type { Settings as Values } from '../core/settings'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
-import { about, AnalyzePanel, cloudRefusal, type Tab } from './AnalyzePanel'
+import { about, AnalyzePanel, type Tab } from './AnalyzePanel'
 import {
   AnalyzeQuestion,
   Message,
@@ -20,7 +21,7 @@ import { Help, type HelpPage } from './Help'
 import { LocalModels } from './LocalModels'
 import { Menu, type Entry, type Open } from './Menu'
 import { NOTICE } from './notice'
-import { cloudModels } from './Providers'
+import { cloudModels, ownModels, needsKey } from './Providers'
 import { menuLetter, shortcut } from './shortcut'
 import { StartPage } from './StartPage'
 import { SummaryWindow } from './SummaryWindow'
@@ -32,6 +33,7 @@ import { useTheme } from './theme'
 import { Tour, TOUR_ENDED } from './Tour'
 import { burned, targets, useAnalysis } from './useAnalysis'
 import { useChat } from './useChat'
+import { PlanError, PLANNING, PlanQuestion, usePlanner } from './usePlanner'
 import { useSummary } from './useSummary'
 import { dropImages, type Measurements, type Tool, Viewer } from './Viewer'
 import type { Voi } from './viewport'
@@ -84,6 +86,7 @@ export function App() {
   const running = run?.state === 'running'
   const chat = useChat()
   const writer = useSummary()
+  const planner = usePlanner()
   // What to analyze and the notes for it are not stored, and go with their study.
   const [scope, setScope] = useState<Scope>('sample')
   const [context, setContext] = useState('')
@@ -120,21 +123,42 @@ export function App() {
   const [models, setModels] = useState<Models>()
   const readModels = () => void window.basira.providerModels(false).then(setModels)
   // Also after Settings, which can save or remove a key. With Ollama no key is looked at.
-  const cloud = saved.provider === 'ollama' ? undefined : saved.provider
+  const cloud =
+    saved.provider === 'ollama' || saved.provider === 'custom' ? undefined : saved.provider
+  const own = saved.provider === 'custom'
   useEffect(() => {
     if (showSettings || !cloud) return
     readModels()
     void window.basira.providerKeys().then(({ keys }) => setKeys(keys))
   }, [showSettings, cloud])
 
-  const chosen = cloud && cloudModels(cloud, saved.models, saved.custom, models)
+  const chosen = own
+    ? ownModels(saved)
+    : cloud && cloudModels(cloud, saved.models, saved.custom, models)
   const modelLabel = !chosen
     ? (catalogue.find(({ id }) => id === saved.local)?.name ?? saved.local)
-    : (keys && !keys.includes(chosen.provider.id) ? 'Needs key · ' : '') + chosen.name
+    : (!own && keys && !keys.includes(cloud!) ? 'Needs key · ' : '') + chosen.name
+  const hasKey = !!cloud && !!keys?.includes(cloud)
   // As the recorded tooltip is built: the provider, the panel's note, what a click does.
-  const modelTip = `${chosen?.provider.name ?? 'Ollama'}: ${about(chosen?.provider.name)} Click to change the model.`
-  const refusal =
-    chosen && cloudRefusal(chosen.provider.name, !keys || keys.includes(chosen.provider.id))
+  const modelTip = `${own ? 'Custom' : (chosen?.provider.name ?? 'Ollama')}: ${about(chosen?.provider.name, hasKey, own)} Click to change the model.`
+  const refusal = own
+    ? chosen!.value
+      ? undefined
+      : 'Please add a custom model in Settings first.'
+    : chosen && keys && !hasKey
+      ? needsKey(chosen.provider.name)
+      : undefined
+  /** The patient's details, if the user ticked their box: of the study that holds the image. */
+  const patientFor = (instance: string) => {
+    const of = studies.find((one) => one.series.some((x) => x.instances.includes(instance)))
+    return saved.patient && of ? { patient: patientOf(of) } : {}
+  }
+  /** What answers: a model on this PC, or a provider and its chosen line. */
+  const asks = () => ({
+    ...(chosen ? { provider: chosen.provider.id, model: chosen.value } : { model: saved.local }),
+    depth: saved.depth,
+    tokens: saved.tokens,
+  })
 
   /** Stored at once: the panel and Local models have no Save. */
   function choose(change: Partial<Values>) {
@@ -224,7 +248,7 @@ export function App() {
       setSelected(result.sample ? longest.id : first!.id)
       setOnStart(false)
       setToImage(true)
-      // Only for a model on this PC (ADR 0019). The study that the tour opens for itself
+      // Only for a model on this PC: nothing is offered to a cloud provider. The study that the tour opens for itself
       // brings no question, and ends one that is still to come: the user asked for a tour.
       setOffer(!then && saved.auto && saved.provider === 'ollama')
       then?.()
@@ -287,6 +311,7 @@ export function App() {
     analysis.reset()
     chat.reset()
     writer.reset()
+    planner.reset()
     setReplacing(false)
     setScope('sample')
     setContext('')
@@ -302,24 +327,23 @@ export function App() {
   }, [selected])
 
   /** From the viewer, one run at a time. */
-  const canAnalyze = !!series && !onStart && !running && !chat.running && !writer.running
+  const canAnalyze = !!series && !onStart && !running && !planner.running && !chat.running && !writer.running
 
-  /** Why the notes of an analysis cannot go to a model now (ADR 0019 for the provider). */
+  /** Why the notes of an analysis cannot go to a model now. */
   const noSummary = !observed
     ? 'Analyze at least one image first.'
-    : cloud
-      ? `Nothing will be sent to ${chosen!.provider.name}. To create a summary, choose Ollama.`
-      : running
-        ? 'An analysis is running. Create summary works when it ends.'
-        : chat.running
-          ? 'An answer is being written in Chat. Create summary works when it ends.'
-          : undefined
+    : running || planner.running
+      ? 'An analysis is running. Create summary works when it ends.'
+      : chat.running
+        ? 'An answer is being written in Chat. Create summary works when it ends.'
+        : undefined
   const canSummarize = !!series && !onStart && !noSummary && !writer.running
 
   /** The question before changes to a summary are replaced is open. */
   const [replacing, setReplacing] = useState(false)
 
   function createSummary() {
+    if (refusal) return setRefused(refusal)
     setTab('Summary')
     const { summary: kept } = writer
     if (kept?.edited && !kept.exported) return setReplacing(true)
@@ -334,12 +358,15 @@ export function App() {
       series: studies.flatMap((one) => one.series),
       measurements,
       settings: saved,
+      ...asks(),
       context,
+      ...patientFor(run!.observations[0]!.instance),
     })
   }
 
   /** "Use content-aware scoring" counts for the quick sample of representative slices only. */
-  const skips = (chosen: Scope) => chosen === 'sample' && saved.sample && saved.score
+  const skips = (chosen: Scope) =>
+    (chosen === 'sample' || chosen === 'ai') && saved.sample && saved.score
 
   const count = series ? targets(scope, study!, series, 0, saved).length : 0
   // Asked when the image area has its focus and no other dialog is open.
@@ -351,37 +378,51 @@ export function App() {
     !refusal &&
     !(notice || showKeys || help || showLocal || refused || showSettings)
 
-  /** True if a run started: with a cloud provider nothing is sent, and a dialog says why. */
+  /** The images of the series that the model has chosen. */
+  const plannedImages = planner.plan ? targets('ai', study!, series!, 0, saved, planner.plan) : []
+
+  /** True if a run started: without a provider's key nothing is sent, and a dialog says so. */
   function analyze(chosen: Scope) {
     setScope(chosen)
     if (!canAnalyze) return false
+    if (chosen === 'ai' && saved.provider !== 'ollama') {
+      // The panel says why.
+      setTab('Analyze')
+      return false
+    }
     if (refusal) {
       setRefused(refusal)
       return false
     }
+    if (chosen === 'ai' && !planner.plan) {
+      chat.seen()
+      writer.seen()
+      analysis.seen()
+      const { depth, tokens } = saved
+      void planner.start(study!.series, { model: saved.local, depth, tokens })
+      return false
+    }
     const { index, voi } = screen.current
     const onScreen = new Set(series.instances)
-    const images = targets(chosen, study!, series, index, saved).map((target) =>
+    const images = targets(chosen, study!, series, index, saved, planner.plan).map((target) =>
       voi && onScreen.has(target.instance) ? { ...target, voi } : target,
     )
     setTab('Observations')
     chat.seen()
     writer.seen()
-    const { local: model, depth, tokens, delay } = saved
     const threshold = skips(chosen) ? saved.threshold : undefined
-    void analysis.start({ images, model, depth, tokens, context, delay, threshold })
+    void analysis.start({ images, ...asks(), ...patientFor(series.instances[0]!), context, delay: saved.delay, threshold })
     return true
   }
 
   /** The typed question, and the image on the screen if its box is ticked. */
   function sendQuestion() {
-    // The Chat tab sends only with Ollama and while nothing else runs.
+    // The Chat tab sends only while nothing else runs.
     if (!series) return
     const { index, voi } = screen.current
-    const { local: model, depth, tokens } = saved
     const image = chat.picture ? { instance: series.instances[index]!, voi } : undefined
     writer.seen()
-    void chat.send({ question: chat.draft.trim(), model, depth, tokens, image })
+    void chat.send({ question: chat.draft.trim(), ...asks(), ...patientFor(series.instances[0]!), image })
   }
 
   /** The text of an observation, and its image in the viewer. */
@@ -472,9 +513,9 @@ export function App() {
         label: scopes[id].menu,
         run: canAnalyze ? () => analyze(id) : undefined,
       })),
-      { label: scopes.ai.menu },
+      { label: scopes.ai.menu, run: canAnalyze && saved.provider === 'ollama' ? () => analyze('ai') : undefined },
       '-',
-      { label: 'Stop analysis', keys: 'Ctrl+.', run: running ? analysis.stop : undefined },
+      { label: 'Stop analysis', keys: 'Ctrl+.', run: running ? analysis.stop : planner.running ? planner.stop : undefined },
       '-',
       {
         label: 'Add study context...',
@@ -555,6 +596,8 @@ export function App() {
           ? 'Ready'
           : chat.running
             ? 'AI responding...'
+            : planner.running
+              ? PLANNING
             : series
               ? run?.told
                 ? running
@@ -674,7 +717,7 @@ export function App() {
             onChoice={choose}
             models={models}
             onModels={readModels}
-            hasKey={!!cloud && !!keys?.includes(cloud)}
+            hasKey={hasKey}
             onSettings={() => setShowSettings(true)}
             onLocalModels={() => setShowLocal(true)}
             tab={tab}
@@ -696,7 +739,7 @@ export function App() {
             }}
             run={run}
             onPick={pick}
-            chat={{ chat, burned: !!series.burned, onSend: sendQuestion }}
+            chat={{ chat, patient: saved.patient, burned: !!series.burned, onSend: sendQuestion }}
             summary={{
               hint: noSummary,
               running: writer.running,
@@ -704,6 +747,13 @@ export function App() {
               error: writer.error,
               onCreate: createSummary,
               onOpen: writer.open,
+              patient: saved.patient,
+            }}
+            planning={planner.running}
+            studySeries={study!.series}
+            onStopPlan={() => {
+              planner.stop()
+              document.getElementById(`ai-tab-${tab}`)!.focus()
             }}
             onStopSummary={() => {
               writer.stop()
@@ -796,11 +846,28 @@ export function App() {
       {replacing && !asked && (
         <ReplaceSummary onCancel={() => setReplacing(false)} onReplace={writeSummary} />
       )}
+      {planner.error && <PlanError text={planner.error} onClose={planner.close} />}
+      {planner.plan && !asked && (
+        <PlanQuestion
+          plan={planner.plan}
+          patient={saved.patient}
+          images={`${skips('ai') ? 'Up to ' : ''}${plannedImages.length} ${plannedImages.length === 1 ? 'image' : 'images'}`}
+          model={modelLabel}
+          onClose={planner.close}
+          onStart={() => {
+            planner.close()
+            analyze('ai')
+            // After the dialog has given the focus back to a button that goes away with its tab.
+            setTimeout(() => document.getElementById('ai-tab-Observations')?.focus())
+          }}
+        />
+      )}
       {offered && (
         <AnalyzeQuestion
           images={`${skips(scope) ? 'Up to ' : ''}${count} ${count === 1 ? 'image' : 'images'}`}
           model={modelLabel}
           burned={burned(scope, study!, series!)}
+          patient={saved.patient}
           onClose={() => setOffer(false)}
           onStart={() => {
             setOffer(false)

@@ -49,20 +49,21 @@
 - Distance, angle and oval region with mean, standard deviation and area.
 - Clear, undo and redo, and a question before measurements, observations or a summary are lost.
 
-**Local AI**
+**AI**
 
 - Download, choose and test a model that runs on this PC with [Ollama](https://ollama.com).
-- A model on this PC describes one image, a quick sample, a series or a study, one image at a time.
+- Or use OpenAI, Gemini, Claude or OpenRouter with your own API key: the pictures and your words then go to that provider.
+- The chosen model describes one image, a quick sample, a series or a study, one image at a time.
 - Optional study context, progress and Stop. Each observation is marked unverified.
 - Optional: a question to analyze after an open, a pause between images, and leaving out empty-looking images of a sample.
-- Chat with a model on this PC about the open study. The image on screen goes along only when you tick the box.
+- Chat with the chosen model about the open study. The image on screen goes along only when you tick the box.
 - Summary of the observations and your measurements, to edit and export as PDF, Word, HTML or text, with a non-diagnostic notice on every page.
-- For education only. Tried only with a fake Ollama so far.
+- For education only. Tried only with a fake Ollama and fake providers so far.
 
 **Settings**
 
 - Light and dark themes, default window, playback speed and a list of the keyboard shortcuts.
-- Cloud provider keys, key test, a list of every model to choose from and your own model IDs. No study data is sent to them.
+- Cloud provider keys, key test, a list of every model to choose from and your own model IDs.
 
 **Help**
 
@@ -73,10 +74,11 @@ The [user guide](docs/guide/user-guide.md) describes how each feature behaves.
 
 ## Privacy
 
-- Opened studies are not saved and do not leave this computer, so no study data goes to a cloud AI provider ([ADR 0019](docs/adr/0019-no-study-data-to-ai-providers.md)).
+- Opened studies are not saved. With a model on this PC, nothing of them leaves this computer.
+- With a cloud provider and your API key, the pictures you analyze or attach, the context you type, your chat and, for a summary, the observations and your measurements go to that provider ([ADR 0020](docs/adr/0020-cloud-providers-receive-study-images.md)). No names, identifiers, dates or file names are sent, unless you tick the box for the patient's name, ID and birth date in Settings ([ADR 0022](docs/adr/0022-patient-details-when-ticked.md)); text drawn into a picture is part of it.
 - For local AI, Basira asks Ollama at `127.0.0.1:11434` only, when you use Local models, a list of local models, Test model, an analysis, a summary or the chat.
-- Rendered pictures, the context you type and your chat questions go to Ollama on this PC only, when you start an analysis or send a question; a summary sends the observations and measurements there. For now nothing of a study goes to a cloud provider.
-- The only requests to a cloud provider are the key test you start and the model list for a stored key. Each holds the key and nothing of a study.
+- Nothing is sent until you start an analysis, create a summary, send a question or press Test model. Test model sends nothing of a study.
+- A stored key is also used for the key test you start and for the model list. Each holds the key and nothing of a study.
 - When you download a model, Ollama fetches it from the internet.
 - Stored API keys are encrypted by the operating system. On Linux without a password manager, they are kept only until the application closes.
 
@@ -102,9 +104,9 @@ The first goal is every screen and feature of a recorded reference application, 
 | R2 Open studies | In progress | Folder, DICOMDIR, samples, drop and recent |
 | R3 Viewer | In progress | Scrolling, playback, contrast, zoom, pan and pointer values |
 | R4 Measurements on the image | In progress | Distance, angle and oval region |
-| R5 Settings | In progress | Providers, custom models, viewer and theme. Custom provider and administrator limits not built |
-| R6 AI analysis | In progress | Local model analysis with Stop; tried only with fake Ollama. AI series choice, auto-measurements not built |
-| R7 Chat and summary | In progress | Chat and summary with a local model, export included; tried only with fake Ollama. Print preview not built |
+| R5 Settings | In progress | Providers, custom models, viewer and theme. Custom provider for near servers only; administrator limits not built |
+| R6 AI analysis | In progress | Analysis with a local or cloud model, with Stop; tried only with fakes. AI series choice with a local model only, auto-measurements not built |
+| R7 Chat and summary | In progress | Chat and summary with a local or cloud model, export, print preview and printing included; tried only with fakes and no real printer |
 | R8 Tour and help | In progress | Guided tour, welcome dialog, What's new and About and terms, whose texts are drafts |
 | M1 Sign-in and study access | In progress | The server checks sign-in and roles; the application cannot sign in yet. Study search and audit not built |
 | M2 2D viewer | Planned | The rest of the institute 2D viewer |
@@ -130,7 +132,7 @@ flowchart LR
     MAIN --> IDX["Indexer: reads local files"]
     MAIN --> OL["Ollama"]
   end
-  MAIN -->|"key test and model list only"| CLOUD["Cloud AI providers"]
+  MAIN -->|"with your key: analysis, chat, key test, model list"| CLOUD["Cloud AI providers"]
   MAIN -.-> ORC["Orchestrator"]
   ORC -.-> SYS["Institute systems"]
   classDef planned stroke-dasharray: 5 5

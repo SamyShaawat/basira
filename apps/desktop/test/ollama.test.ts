@@ -1,6 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import { catalogue, cloudName, localName } from '../src/core/local-models'
-import { MAX_ANSWER, MAX_LINE, ollama, readList } from '../src/main/ollama'
+import { MAX_ANSWER } from '../src/main/assistant'
+import { ollama, readList } from '../src/main/ollama'
+import { MAX_LINE } from '../src/main/stream'
 import type { LocalDownload } from '../src/shared/ipc'
 
 test('offers twelve models of this PC', () => {

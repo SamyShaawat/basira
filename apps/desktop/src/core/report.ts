@@ -81,6 +81,10 @@ export type ExportResult =
   | { state: 'cancelled' }
   | { state: 'failed'; reason: 'permission' | 'space' | 'missing' | 'other' }
 
+/** The pages as the preview shows them. */
+export type PrintRequest = { pages: Block[][]; images: KeyImage[]; landscape: boolean }
+export type PrintResult = 'printed' | 'cancelled' | 'failed'
+
 const only = (value: unknown, keys: string[]): value is Record<string, unknown> =>
   typeof value === 'object' &&
   value !== null &&
@@ -137,3 +141,9 @@ export function exportRequest(value: unknown): value is ExportRequest {
     (format === 'txt' || keyImages(value.images))
   )
 }
+
+export const printRequest = (value: unknown): value is PrintRequest =>
+  only(value, ['pages', 'images', 'landscape']) &&
+  typeof value.landscape === 'boolean' &&
+  keyImages(value.images) &&
+  pageBlocks(value.pages, value.images.length)

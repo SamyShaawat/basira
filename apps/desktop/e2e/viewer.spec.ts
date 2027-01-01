@@ -316,18 +316,16 @@ test('shows the bars of the recorded screen', async ({
   await openFolder(app, page, data)
   await expectImage(app, page, plainGrey)
 
+  await expect(page.getByText('Click a series to show it in the viewer.')).toBeVisible()
   const tools = page.getByRole('group', { name: 'Image tools' })
   await expect(tools.getByRole('button')).toHaveText([
     'Select', 'Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit', 'Clear',
   ])
   await expect(tools.getByRole('button', { pressed: true })).toHaveText('Select')
   await expect(tools.getByRole('combobox')).toHaveValue('Image default')
-  for (const name of ['Select', 'Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit'])
+  for (const name of ['Select', 'Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit', 'Clear'])
     await expect(tools.getByRole('button', { name })).toBeEnabled()
-  // Clear has nothing to remove: it alone is greyed.
-  await expect(tools.getByRole('button', { name: 'Clear' })).toBeDisabled()
-  await expect(tools.getByRole('button', { name: 'Clear' })).toHaveCSS('color', 'rgb(148, 163, 184)')
-  for (const name of ['Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit'])
+  for (const name of ['Pan', 'Measure', 'Angle', 'ROI', 'Contrast', 'Fit', 'Clear'])
     await expect(tools.getByRole('button', { name })).toHaveCSS('color', 'rgb(23, 32, 51)')
   await expect(tools.getByRole('combobox')).toBeEnabled()
   await expect(playback(page).getByRole('button')).toHaveText(['Play', 'Previous', 'Next'])

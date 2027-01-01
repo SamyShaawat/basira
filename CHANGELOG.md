@@ -4,10 +4,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+
+- New box in Settings, off by default: include the patient's name, ID and birth date in AI requests. While it is ticked they go with each analysis, chat question and summary, also to a cloud provider, and the panel says so.
+- With a cloud provider chosen, the rendered pictures, the typed study context, the chat and, for a summary, the observations and measurements now leave the PC. No names, identifiers, dates, UIDs, paths or file names are sent (ADR 0020, which replaces ADR 0019).
+
 ### Fixed
 
+- With a cloud provider selected, which is the default, the Analyze commands, Ctrl+Enter and "Start analysis" looked as if they were not built. They now stay active, as in the original, and without a key say to configure it in Settings.
 - The window shown while the sample studies, a folder or a DICOMDIR are read had words only. It now has a moving bar, as in the original.
-- With a cloud provider selected, which is the default, the Analyze commands, Ctrl+Enter and "Start analysis" looked as if they were not built. They now stay active, as in the original, and say why nothing starts: without a key, to configure it in Settings; with a key, that analysis with that provider is not built yet. Nothing is sent to the provider.
 - An analysis that failed because the model on this PC could not be used now has a Local models button beside the reason.
 - After a click on the image and a key press, an amber focus ring appeared around the image.
 - On GNOME the window could lose its icon after `pnpm dev` had last run from a folder that was since deleted.
@@ -17,12 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The main window says and does the same as the original in more places: "Ctrl+Return" in the Analyze menu, the hints of the series panel and the start page, and Clear, which is active without a drawing too.
 - The README is a short project page; how the application behaves and how to work on it are in the new user and development guides.
 - Plan: no rotate, flip, invert, rectangular region or point probe, as the recorded original has none (owner, 2026-12-29; #55 and #69 closed as not planned).
 - An angle is now taken with the corner first and then one point on each arm, as the recorded tooltip says; before, the corner was the second click.
 - A click with the Measure tool, with up to 3 pixels of movement, now sets the first point of a line, instead of nothing or a tiny line.
 - Settings, Appearance: the note about the other ways to switch the theme uses the recorded words.
-- The privacy sentence of the cloud providers now says that nothing of a study is sent to a provider.
+- The privacy sentence of the cloud providers now says what is sent to the chosen provider.
 - CI runs the desktop end-to-end tests in two shards on each system, so that a job stays within its time limit.
 - Plan: no study data goes to a cloud AI provider; AI uses a model on this PC or, later, the institute's server. The provider settings stay (ADR 0019, which replaces the sending part of ADR 0017).
 - A CT image whose file gives no usable window now takes the default window of Settings (400/40) instead of one from its smallest to its largest value. Other modalities and colour images are unchanged.
@@ -40,10 +46,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- A welcome dialog at start, also under Help > "Welcome and tutorial...": it offers the guided tour and the sample study. It stays away once "Don't show this again" is ticked or the tour has ended.
-- A summary of the observations and your measurements, written by a model on this PC: Create summary (Analyze menu, Ctrl+Shift+S) with Stop, a window to edit and preview it, and export as PDF, Word, HTML or plain text with a non-diagnostic notice on every page and, if wanted, the analyzed pictures. A summary that was not exported is asked about before it is lost. Print preview is not built yet. The "Summary" options of Settings now take effect.
+- The Custom provider: a model on a server of your own, on this PC or in your own network, for test, analysis, chat and summary.
+- Let AI choose the series: a model on this PC reads the list of series and suggests which to analyze, and Basira asks before an image is sent. Not with a cloud provider.
+- A print preview of the summary, with the page boxes of the PDF: fit width or page, zoom, portrait and landscape, page buttons and box, single, facing and all pages. Print... opens the system's print window with those pages. Every page carries the notice.
+- Analysis, chat, summary and Test model work with OpenAI, Gemini, Claude and OpenRouter, streamed, with Stop, under your own API key. Without a key a "Provider Configuration" dialog says so (#320).
+- A summary of the observations and your measurements, written by the chosen model: Create summary (Analyze menu, Ctrl+Shift+S) with Stop, a window to edit and preview it, and export as PDF, Word, HTML or plain text with a non-diagnostic notice on every page and, if wanted, the analyzed pictures. A summary that was not exported is asked about before it is lost. The "Summary" options of Settings now take effect.
 - The Analysis settings take effect: "Auto-analyze on open" asks before anything is sent, "Delay between slides" pauses between two images, and "Use content-aware scoring" leaves empty-looking images of a quick sample out. The sample fields are greyed while "Use representative slices" is off. Slides per batch and AI auto-measurements have no effect yet, and the tab says so.
 - The bars beside the viewer can be dragged, or moved with Left, Right, Home and End, to set the widths of the series list and the AI panel. A double click puts the default width back. The viewer keeps at least 320 pixels, and the widths last until the application closes.
+- A welcome dialog at start, also under Help > "Welcome and tutorial...": it offers the guided tour and the sample study. It stays away once "Don't show this again" is ticked or the tour has ended.
 - A guided tour of the main screen: nine steps that keep one control bright and explain it, from the Tour button, Help > Interactive tour, F1 or "Take the guided tour" on the start page. With no study open it opens the synthetic samples first. It changes no study and sends nothing.
 - Every model of each cloud provider can be chosen, also without a key: single and older versions, in groups beside the choices that follow the newest one.
 - With a key, every model of the provider's list that reads images and writes text is offered, previews marked.

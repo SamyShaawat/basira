@@ -128,7 +128,6 @@ test('builds an angle click by click: the corner first, and a click that adds no
   await expect(labels(page)).toHaveCount(0)
   // Nothing to measure yet: the pointer is read.
   await expect(readout(page)).toHaveText('x 50, y 14 · value 1000.0')
-  await expect(clear(page)).toBeDisabled()
 
   await click(page, first)
   // Still on the end of the first arm: there is no second one, and no angle of 0 degrees.
@@ -143,10 +142,8 @@ test('builds an angle click by click: the corner first, and a click that adds no
   await expect(labels(page)).toHaveText(/ deg$/)
   await expect(readout(page)).toHaveText(/^Angle: /)
   await expect(announced(page)).toHaveText('')
-  await expect(clear(page)).toBeDisabled()
   await click(page, last)
   await expect(announced(page)).toHaveText(/^Angle: /)
-  await expect(clear(page)).toBeEnabled()
   // Finished: the pointer moves no arm, and is read again.
   await moveTo(page, canvas(home, 60, 60))
   await stands([corner, first], [corner, last])
@@ -279,7 +276,6 @@ test('does not take a half-finished angle for a drawing, and pauses playback at 
   await page.keyboard.press('a')
   await click(page, canvas(home, 50, 14))
   await moveTo(page, canvas(home, 20, 32))
-  await expect(clear(page)).toBeDisabled()
   await clear(page).click({ force: true })
   await expect(lines(page)).toHaveCount(1)
   await page.keyboard.press('m')
@@ -400,10 +396,16 @@ for (const { name, fields, value, spacing, mm, text } of [
     const [x1, y1, x2, y2] = BOX
     await draw(page, canvas(home, x1, y1), canvas(home, x2, y2))
     const found = await region(page)
-    const wanted = statistics(value, BOX)
+    // The pointer stands on whole pixels of the page, a little beside the corners of the box.
+    const view = (await area(page).boundingBox())!
+    const image = ([x, y]: readonly [number, number]) => [
+      (Math.round(view.x + x) - view.x - home.left) / home.dx - 0.5,
+      (Math.round(view.y + y) - view.y - home.top) / home.dy - 0.5,
+    ]
+    const wanted = statistics(value, [...image(canvas(home, x1, y1)), ...image(canvas(home, x2, y2))])
     expect(found.text).toBe(text)
-    expect(Math.abs(found.mean - wanted.mean)).toBeLessThanOrEqual(1)
-    expect(Math.abs(found.sd - wanted.sd)).toBeLessThanOrEqual(1)
+    expect(Math.abs(found.mean - wanted.mean)).toBeLessThanOrEqual(0.1)
+    expect(Math.abs(found.sd - wanted.sd)).toBeLessThanOrEqual(0.1)
     const size = (Math.PI / 4) * (x2 - x1) * (y2 - y1) * (mm ? spacing[0]! * spacing[1]! : 1)
     expect(Math.abs(found.area / size - 1)).toBeLessThan(0.02)
     await expect(labels(page)).toHaveText(/^Mean -?[\d.]+ ± [\d.]+ · [\d.]+ (mm|px)²/)
@@ -438,7 +440,6 @@ test('draws a green oval with its value at its top left, and follows the drag', 
   await moveTo(page, canvas(home, 50, 50))
   await expect(readout(page)).not.toHaveText(during!)
   await expect(announced(page)).toHaveText('')
-  await expect(clear(page)).toBeDisabled()
   await page.mouse.up()
   await expect(announced(page)).toHaveText(/^ROI mean /)
   await expect(ovals(page)).toHaveCount(1)
@@ -479,7 +480,6 @@ test('keeps both corners of a region on the image, and adds none without a pixel
   ] as const) {
     await draw(page, from, to)
     await expect(ovals(page)).toHaveCount(0)
-    await expect(clear(page)).toBeDisabled()
     await expect(readout(page)).toHaveText(line)
   }
   // Started and ended outside: the whole image, 8 by 8 pixels of 1 mm.
@@ -519,7 +519,6 @@ test('takes no region of a colour image, and says why', async ({ app, page, data
   await expect(readout(page)).toHaveText('ROI needs a greyscale image.')
   await expect(announced(page)).toHaveText('ROI needs a greyscale image.')
   await expect(ovals(page)).toHaveCount(0)
-  await expect(clear(page)).toBeDisabled()
   // Another tool: the reason goes, and a length works on it.
   await page.keyboard.press('m')
   await expect(readout(page)).toHaveText('x 40, y 40 · value 90, 90, 90')

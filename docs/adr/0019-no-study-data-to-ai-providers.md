@@ -1,7 +1,7 @@
 # 0019. No study data goes to a cloud AI provider
 
 - Date: 2026-12-28
-- Status: accepted
+- Status: superseded by [0020](0020-cloud-providers-receive-study-images.md)
 - Deciders: project owner
 
 ## Context

@@ -58,7 +58,7 @@ The tour shows the main screen in nine steps. Start it with the Tour button, Hel
 - A line without it is marked "at detector" or "uncalibrated".
 - **Angle (A):** click the corner, then one point on each arm.
 - **ROI (R):** an oval with the mean, standard deviation and area of its pixels. CT with rescale values is in HU.
-- Clear removes the measurements of the image on the screen.
+- Clear removes the measurements of the image on the screen. Without one it does nothing.
 - Ctrl+Z undoes and Ctrl+Y redoes a measurement or Clear on that image.
 - Measurements last only while the study is open.
 - Basira asks ("Unsaved work") before closing the study, opening another or exiting would discard them.
@@ -73,21 +73,25 @@ The tour shows the main screen in nine steps. Start it with the Tour button, Hel
 - Ollama fetches a download from the internet. No study data is sent with it.
 - **Test model** sends one short message with nothing of the study. The reply appears as it is written, and you can stop it.
 
-Study data is sent to a model only when you start an [analysis](#analysis), create a [summary](#summary) or send a [chat](#chat) question with its image.
+Study data is sent to a model only when you start an [analysis](#analysis), create a [summary](#summary) or send a [chat](#chat) question.
 
 ## Analyze panel and cloud providers
 
 - The panel beside an open study chooses the provider, model and depth, and what to analyze.
+- Custom uses a server of your own that offers OpenAI's chat completions. Add its model in Settings > Custom models with the provider "Other endpoint" and an address such as `http://127.0.0.1:1234/v1`. Only addresses on this PC or in a private network are accepted, by number. An API key cannot be given.
 - The button in the top bar names the model and opens Settings.
 - Cloud providers are OpenAI, Gemini, Claude and OpenRouter. For each you can set a default model and an API key.
 - The Model list has groups. **Always the newest** follows the newest version of a model that the provider lists for your key; its first entry is the recommended one and the default. **All versions** holds single models that stay as you chose them, also without a key. **Also offered by** holds what else your key's list has: new families, older versions and previews.
-- You can test a key in Settings. For a cloud provider, Test model also only tests the stored key.
-- A cloud provider can be selected, but for now no analysis, chat or summary runs with it.
-- Starting an analysis with one opens "Provider Configuration". Without a stored key it asks you to configure the key in Settings. With a key it says that analysis with that provider is not built yet, and to choose Ollama.
+- You can test a key in Settings. **Test model** sends the chosen model one short question with nothing of the study.
+- With a stored key, analysis, chat and summary work with the provider as with a model on this PC. The pictures and your words leave this computer and go to the provider under your key, which you pay for.
+- Depth sets the size of the picture and, for the listed model lines, how hard the model is asked to think. "Max tokens" of Settings limits each answer.
+- The patient's name, ID and birth date are not sent. Settings > AI providers has a box to include them, off by default. While it is ticked, the panel says so before each analysis, chat question and summary.
+- Without a key nothing is sent: a "Provider Configuration" dialog, or the message in Chat, names the missing key.
+- One answer is written at a time, over all providers. Basira never sends a request a second time by itself.
 
 ## Analysis
 
-A model on this PC describes the images one at a time. This is for education only: the text can be wrong and is not a diagnosis. It has been tried only with a fake Ollama.
+The chosen model describes the images one at a time. This is for education only: the text can be wrong and is not a diagnosis. It has been tried only with a fake Ollama and fake providers.
 
 Choose the provider Ollama, a model and a depth, then what to analyze:
 
@@ -98,7 +102,7 @@ Choose the provider Ollama, a model and a depth, then what to analyze:
 | Every image in this series | All of them |
 | Every series in this study | All images of all series, in the order of the list |
 
-"Let AI choose the series" is listed and cannot be chosen yet.
+"Let AI choose the series" works with Ollama only. The panel shows the list of series that is sent: kind of scan, description and number of images. Descriptions can hold names, so look at it first. The model suggests series, and Basira asks before it sends a quick sample of each.
 
 | Depth | Longest side of the picture | Length of the answer | Model thinking |
 |---|---|---|---|
@@ -123,9 +127,9 @@ No answer is longer than Max tokens, and no picture is enlarged.
 
 ## Summary
 
-A model on this PC combines the observations and your measurements into one short educational summary. It can be wrong and is not a diagnosis. It has been tried only with a fake Ollama.
+The chosen model combines the observations and your measurements into one short educational summary. It can be wrong and is not a diagnosis. It has been tried only with a fake Ollama and fake providers.
 
-- **Create:** the Summary tab, the Analyze menu or Ctrl+Shift+S, once there is an observation and with Ollama as provider. A card shows Stop while it is written. Stop or a failure keeps an earlier summary.
+- **Create:** the Summary tab, the Analyze menu or Ctrl+Shift+S, once there is an observation. A card shows Stop while it is written. Stop or a failure keeps an earlier summary.
 - **Input:** the observations, the measurements and the study context, with slide numbers only. Very long observations are cut to the same length, and the window says so.
 - **Text:** the answer, your measurements and an educational disclaimer, in the summary language of Settings. The note, the headings, the measurements and the disclaimer are in English.
 - **Window:** opens by itself. Edit above, see the preview below, and move the line between them with the pointer or Up and Down. The Observations tab shows each slide's full note. "Open the summary" in the tab opens it again.
@@ -133,7 +137,8 @@ A model on this PC combines the observations and your measurements into one shor
 - **Key images:** with "Include key images in summary", the pictures of up to 32 analyzed images follow the text, at most two on a page. Plain text holds none. A picture may have text drawn into it, such as a name.
 - **Settings:** summary language, Max tokens, "Include measurements in summary" and "Include key images in summary". They count when a summary is created.
 - **Lost with the study:** the summary and your edits. Basira asks before discarding a summary that was not exported since its last change.
-- Print preview and print are not built yet.
+- **Print preview** shows the pages as they are printed, with the notice at the foot of each. It opens on a whole page. The buttons fit the width or the page, zoom, turn the paper, move between pages and show one page, two facing pages or all of them. Type a number in the page box and press Enter to go there. Esc closes it.
+- **Print...** opens the system's print window with these pages. Nothing is printed before you confirm there. A printed summary still counts as not exported.
 
 ## Settings
 
@@ -188,9 +193,9 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 
 ## Chat
 
-The Chat tab asks a model on this PC about what you are viewing. This is for education only: the answers can be wrong and are not a diagnosis. It has been tried only with a fake Ollama.
+The Chat tab asks the chosen model about what you are viewing. This is for education only: the answers can be wrong and are not a diagnosis. It has been tried only with a fake Ollama and fake providers.
 
-- Choose the provider Ollama and a model. Type a question (at most 4000 characters) and press Enter or Send.
+- Choose a provider and a model. Type a question (at most 4000 characters) and press Enter or Send.
 - The model sees no image unless "Include the image on screen" is ticked. The box stays as you set it until the study is closed.
 - The image is the one on the screen when you send, with its window and without drawings. A line under the box says that one image will be sent. It warns when the image may have text drawn into it.
 - Earlier questions and answers go with each question, the oldest left out beyond 40. Earlier images are not sent again.
@@ -220,22 +225,22 @@ The Chat tab asks a model on this PC about what you are viewing. This is for edu
 
 ## What leaves this computer
 
-- Nothing you open is saved, and nothing of it leaves this computer.
+- Nothing you open is saved. With a model on this PC, nothing of it leaves this computer.
 - Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, a list of local models, Test model, an analysis, a summary or the chat.
-- An analysis sends Ollama the rendered pictures, a fixed request for a description and the context you typed. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
-- A summary sends Ollama fixed rules, the observations, your measurements and the study context, with slide numbers only, and no picture.
-- A chat question sends Ollama your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
-- For now no study data goes to a cloud provider.
-- The only requests to a cloud provider are the key test you start and the model list for a provider with a stored key.
+- An analysis sends the model the rendered pictures, a fixed request for a description and the context you typed. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- A summary sends the model fixed rules, the observations, your measurements and the study context, with slide numbers only, and no picture.
+- A chat question sends the model your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- With a cloud provider, those go over the internet to that provider and are handled by its terms. OpenAI, Gemini and OpenRouter are asked not to store them, and OpenRouter to use only hosts that do not collect them.
+- Text drawn into a picture is part of the picture that is sent. Basira warns before the send.
+- Besides your analyses, chats, summaries and tests, a cloud provider gets only the key test you start and the model list request for a stored key.
 - The model list is read when Settings is opened and the list is a day old, or after you save a key.
-- Each request holds the key and nothing of a study.
+- Those two hold the key and nothing of a study.
 
 ## Not built yet
 
 - Signing in with the institute's identity, and finding and opening its studies.
 - Grid layouts, multiplanar reconstruction and saved measurements with a list and export.
 - Letting AI choose the series, and auto-measurements.
-- Print preview and printing of a summary.
 - A custom provider and administrator limits.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.

@@ -1,6 +1,8 @@
 // The summary of the open study. It lives in the App, like the analysis: it goes on while another
 // tab, the start page or another series is shown. It is in memory only and ends with its study.
 import { useRef, useState } from 'react'
+import type { Patient } from '../core/patient'
+import type { RemoteId } from '../core/providers'
 import { observationsText, summaryText, type KeyImage } from '../core/report'
 import type { Settings } from '../core/settings'
 import {
@@ -9,7 +11,7 @@ import {
   slideNames,
   type SummaryRequest,
 } from '../core/summary'
-import type { LocalAnswer, Series } from '../shared/ipc'
+import type { ModelAnswer, Series } from '../shared/ipc'
 import { NOTE } from './Observations'
 import { type Observation, why } from './useAnalysis'
 import type { Measurements } from './Viewer'
@@ -36,11 +38,16 @@ export type Sources = {
   series: Series[]
   measurements: Measurements
   settings: Settings
+  /** A cloud provider; without one the model is on this PC. */
+  provider?: RemoteId
+  model: string
   context: string
+  patient?: Patient
 }
 
 /** What is sent to the model, and what the summary keeps on this PC. */
-function prepare({ observations, series, measurements, settings, context }: Sources) {
+function prepare(sources: Sources) {
+  const { observations, series, measurements, settings, provider, model, context, patient } = sources
   const measured = settings.withMeasurements
     ? Object.entries(measurements).flatMap(([instance, history]) =>
         history.now.map(({ note }) => ({ instance, note: note! })),
@@ -51,8 +58,9 @@ function prepare({ observations, series, measurements, settings, context }: Sour
     .map(({ instance, note }) => ({ ...name(instance), note }))
     .sort((a, b) => a.order - b.order)
   const { texts, shortened } = shorten(observations.map(({ text }) => text.trim()))
-  const { local: model, depth, tokens, language } = settings
+  const { depth, tokens, language } = settings
   const request: SummaryRequest = {
+    ...(provider && { provider }),
     model,
     observations: observations.map(({ instance }, i) => ({
       label: name(instance).label,
@@ -65,6 +73,7 @@ function prepare({ observations, series, measurements, settings, context }: Sour
     depth,
     tokens,
     context,
+    ...(patient && { patient }),
   }
   const pictured = settings.withImages ? observations.filter(({ image }) => image) : []
   return {
@@ -113,11 +122,11 @@ export function useSummary() {
     if (current.current !== mine) return
     const answer = await window.basira
       .localSummary(request)
-      .catch((): LocalAnswer => ({ state: 'failed', reason: 'error' }))
+      .catch((): ModelAnswer => ({ state: 'failed', reason: 'error' }))
     if (current.current !== mine) return
     end()
     if (answer.state !== 'done' || !answer.text.trim())
-      return setError(`The summary was not created. ${why(answer, request.model)}`)
+      return setError(`The summary was not created. ${why(answer, request.model, request.provider)}`)
     const text = summaryText(NOTE, answer.text, lines)
     setSummary({ ...kept, text, exported: false, edited: false })
     setShown(true)

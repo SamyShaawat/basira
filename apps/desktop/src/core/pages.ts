@@ -11,8 +11,14 @@ export type Sizes = {
 }
 
 const IMAGES_A_PAGE = 2
-/** The blocks' heights in CSS pixels, as print.css has them: A4 without the margins and foot. */
-export const SHEET = { room: 940, title: 48, image: 400 }
+/** The blocks' heights in CSS pixels, as print.css has them. */
+export const SHEET = { title: 48, image: 400 }
+const MM = 96 / 25.4
+/** The page boxes of print.css, and the height for blocks on them: without the margins and foot. */
+export const sheets = {
+  portrait: { width: 210 * MM, height: 296.6 * MM, room: 940 },
+  landscape: { width: 297 * MM, height: 209.6 * MM, room: 610 },
+}
 
 const pieces = (text: string, granularity: 'word' | 'grapheme') =>
   Array.from(new Intl.Segmenter(undefined, { granularity }).segment(text), (part) => part.segment)

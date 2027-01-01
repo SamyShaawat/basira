@@ -37,7 +37,7 @@ const STEPS: [string, ((page: Page) => Locator) | undefined, RegExp][] = [
   [
     'Choose an AI model',
     (page) => page.locator('section[aria-labelledby="ai-model"]'),
-    /Only a model on this PC gets images/,
+    /With Ollama the images stay on this PC\. A cloud provider gets the images you analyze/,
   ],
   [
     'Choose what to analyze, then start',
@@ -47,7 +47,7 @@ const STEPS: [string, ((page: Page) => Locator) | undefined, RegExp][] = [
   [
     'Review, ask and summarize',
     (page) => page.getByRole('tablist', { name: 'AI' }),
-    /Chat asks a model on this PC, which sees the image on screen only if you include it; its answers are unverified\. Summary combines the observations and your measurements with a model on this PC; you can edit and export it\./,
+    /Chat asks the chosen model, which sees the image on screen only if you include it; its answers are unverified\. Summary combines the observations and your measurements with the same model; you can edit and export it\./,
   ],
   ['Replay this tour any time', (page) => top(page, 'Tour'), /Press F1 or choose Help > Interactive tour/],
 ]

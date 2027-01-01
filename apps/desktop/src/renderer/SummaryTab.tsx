@@ -1,4 +1,6 @@
 // The Summary tab and the card above the tabs while a summary is written.
+import { PatientSent } from './Dialog'
+
 type ProgressProps = { onStop: () => void }
 
 export function SummaryProgress({ onStop }: ProgressProps) {
@@ -23,9 +25,11 @@ export type SummaryTabProps = {
   error?: string
   onCreate: () => void
   onOpen: () => void
+  /** The patient's details go along. */
+  patient: boolean
 }
 
-export function SummaryTab({ hint, running, exists, error, onCreate, onOpen }: SummaryTabProps) {
+export function SummaryTab({ hint, running, exists, error, onCreate, onOpen, patient }: SummaryTabProps) {
   const off = running || !!hint
   return (
     <div className="summary-tab">
@@ -34,6 +38,7 @@ export function SummaryTab({ hint, running, exists, error, onCreate, onOpen }: S
         The AI combines the observations and your measurements into one summary. You can edit it,
         then export it as PDF, Word, HTML or text.
       </p>
+      {patient && <PatientSent />}
       <button
         type="button"
         className="create-summary"

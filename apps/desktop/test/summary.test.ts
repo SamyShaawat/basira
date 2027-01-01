@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { paginate } from '../src/core/pages'
-import { exportRequest, headings, observationsText, rightToLeft, summaryText } from '../src/core/report'
+import {
+  exportRequest,
+  headings,
+  observationsText,
+  printRequest,
+  rightToLeft,
+  summaryText,
+} from '../src/core/report'
 import {
   contextSize,
   MAX_OBSERVATION_TEXT,
@@ -12,7 +19,8 @@ import {
   type SummaryRequest,
 } from '../src/core/summary'
 import { angleNote, lengthNote, roiNote } from '../src/core/measure'
-import { ollama, summaryRequest } from '../src/main/ollama'
+import { assistant, summaryRequest } from '../src/main/assistant'
+import { ollama } from '../src/main/ollama'
 
 const request: SummaryRequest = {
   model: 'qwen3.5:2b',
@@ -47,6 +55,12 @@ describe('a summary request', () => {
     expect(summaryRequest({ ...request, ...change })).toBe(false)
   })
 
+  it('takes a cloud provider with a model of it, and no other', () => {
+    expect(summaryRequest({ ...request, provider: 'openai', model: 'sol' })).toBe(true)
+    expect(summaryRequest({ ...request, provider: 'other', model: 'sol' })).toBe(false)
+    expect(summaryRequest({ ...request, provider: 'openai', model: 'a b' })).toBe(false)
+  })
+
   it('gives fixed words, the language and the notes, which cannot close their block', () => {
     const [system, user] = summaryMessages({
       ...request,
@@ -70,7 +84,7 @@ describe('a summary request', () => {
       new Promise<Response>((_, reject) =>
         init!.signal!.addEventListener('abort', () => reject(new Error('aborted'))),
       )
-    const local = ollama(hang)
+    const local = assistant({ local: ollama(hang).chat, cloud: async () => ({ state: 'stopped' }) })
     const first = local.summarize(request)
     await expect(local.summarize(request)).rejects.toThrow('refused')
     local.stopSummary()
@@ -221,4 +235,21 @@ describe('an export request', () => {
   ])('is refused with %s', (_, value) => {
     expect(exportRequest(value)).toBe(false)
   })
+})
+
+describe('a print request', () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  const good = { pages: [[{ text: 'a' }, { image: 0 }]], images: [{ label: 'Slide 1', png }], landscape: true }
+
+  it('takes pages, images and an orientation', () => expect(printRequest(good)).toBe(true))
+
+  it.each<[string, unknown]>([
+    ['nothing', undefined],
+    ['a printer', { ...good, deviceName: 'x' }],
+    ['no orientation', { pages: good.pages, images: good.images }],
+    ['another orientation', { ...good, landscape: 'yes' }],
+    ['no pages', { ...good, pages: [] }],
+    ['an image that is not there', { ...good, images: [] }],
+    ['a picture that is no PNG', { ...good, images: [{ label: 'Slide 1', png: new Uint8Array(8) }] }],
+  ])('is refused with %s', (_, value) => expect(printRequest(value)).toBe(false))
 })

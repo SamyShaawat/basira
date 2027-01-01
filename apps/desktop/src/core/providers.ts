@@ -5,6 +5,8 @@
 import { builtIn } from './built-in-models'
 
 export type ProviderId = 'openai' | 'gemini' | 'claude' | 'openrouter'
+/** Who answers when it is not Ollama: 'custom' is a server of the user's own (endpoint.ts). */
+export type RemoteId = ProviderId | 'custom'
 /**
  * `pattern` takes the version from an id of this line. It matches no preview, snapshot or other
  * variant. `name` is what is shown, with % for the version.
@@ -165,6 +167,18 @@ export function otherModels(provider: ProviderId, ids: readonly string[]): Recor
   )
   return Object.fromEntries(entries.slice(0, MAX_MODELS))
 }
+
+/** Whether the page named a provider and a line, family or custom model of it, and no more. */
+export const cloudChoice = (provider: unknown, model: unknown) =>
+  providerIds.includes(provider as ProviderId) &&
+  typeof model === 'string' &&
+  (otherLine.test(model) || MODEL_ID.test(model.replace(/^=/, '')))
+
+/** Whether this is a model of one of our lines, of the built-in version or a later one. */
+export const isOwnLine = (provider: ProviderId, id: string) =>
+  providers
+    .find((one) => one.id === provider)!
+    .models.some((line) => newest(line, [id, line.model]) === id)
 
 /** A key as it is kept and sent: trimmed, 1 to 512 printable ASCII characters. */
 export function keyText(value: unknown): string | undefined {

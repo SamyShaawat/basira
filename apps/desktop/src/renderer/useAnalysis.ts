@@ -3,10 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Depth, depths, sample, type Scope } from '../core/analysis'
 import { catalogue } from '../core/local-models'
+import type { Patient } from '../core/patient'
+import { providers, type RemoteId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import { MAX_KEY_IMAGES } from '../core/summary'
-import type { LocalAnswer, Series, Study } from '../shared/ipc'
+import type { CloudFailure, LocalCheck, ModelAnswer, Series, Study } from '../shared/ipc'
 import { unanswered } from './LocalModels'
+import { unansweredBy, unansweredByOwn } from './Providers'
 import { loadViewport, message } from './Viewer'
 import type { Voi } from './viewport'
 
@@ -27,10 +30,13 @@ export type Observation = Target & {
 /** All that a run works with, held from its start. */
 export type Job = {
   images: Target[]
+  /** A cloud provider; without one the model is on this PC. */
+  provider?: RemoteId
   model: string
   depth: Depth
   tokens: number
   context: string
+  patient?: Patient
   /** The pause between two images, in milliseconds. */
   delay: number
   /** An image whose content score is below it is not sent. */
@@ -57,7 +63,7 @@ export type Run = {
 
 /** The series of the study that holds the selected one, in the order of the panel. */
 function chosenSeries(scope: Scope, study: Study, series: Series): Series[] {
-  return scope === 'study' ? study.series : [series]
+  return scope === 'study' || scope === 'ai' ? study.series : [series]
 }
 
 /** The images of a choice, in the order they are sent. */
@@ -67,18 +73,20 @@ export function targets(
   series: Series,
   index: number,
   settings: Settings,
+  /** The series of a plan, for "Let AI choose the series". */
+  plan = chosenSeries(scope, study, series),
 ): Target[] {
-  return chosenSeries(scope, study, series).flatMap((one) => {
+  return plan.flatMap((one) => {
     const places =
       scope === 'image'
         ? [index]
-        : scope === 'sample'
+        : scope === 'sample' || scope === 'ai'
           ? sample(one.instances.length, settings)
           : one.instances.map((_, i) => i)
     return places.map((i) => ({
       instance: one.instances[i]!,
       slide: i + 1,
-      ...(scope === 'study' && { series: one.description || 'Unnamed series' }),
+      ...((scope === 'study' || scope === 'ai') && { series: one.description || 'Unnamed series' }),
     }))
   })
 }
@@ -89,11 +97,19 @@ export const burned = (scope: Scope, study: Study, series: Series) =>
 
 const modelName = (model: string) => catalogue.find(({ id }) => id === model)?.name ?? model
 
-export function why(answer: LocalAnswer, model: string): string {
-  const name = modelName(model)
-  if (answer.state === 'done') return `${name} answered with no text.`
+export function why(answer: ModelAnswer, model: string, provider?: RemoteId): string {
+  const cloud = provider === 'custom' ? 'Your custom endpoint' : providers.find(({ id }) => id === provider)?.name
+  const name = cloud ?? modelName(model)
   if (answer.state === 'stopped') return 'It was stopped.'
-  return unanswered(answer.reason, name)
+  if (answer.state === 'failed')
+    return cloud
+      ? ((provider === 'custom' && unansweredByOwn[answer.reason as CloudFailure]) ||
+          unansweredBy[answer.reason as CloudFailure](cloud))
+      : unanswered(answer.reason as Exclude<LocalCheck, 'ok'>, name)
+  // A provider's model can spend every token on its thinking.
+  return cloud && answer.cut
+    ? `${name} reached the token limit before it answered. Raise "Max tokens" in Settings.`
+    : `${name} answered with no text.`
 }
 
 export function useAnalysis() {
@@ -112,7 +128,8 @@ export function useAnalysis() {
   const change = (next: (run: Run) => Partial<Run>) =>
     setRun((now) => now && { ...now, ...next(now) })
 
-  async function start({ images, model, depth, tokens, context, delay, threshold }: Job) {
+  async function start(job: Job) {
+    const { images, provider, model, depth, tokens, context, patient, delay, threshold } = job
     if (current.current) return
     const mine = (current.current = {})
     // Skipped images are taken off.
@@ -157,12 +174,13 @@ export function useAnalysis() {
         change(() => ({ waiting: false, since: Date.now() }))
       }
       const answer = await window.basira
-        .localAnalyze({ model, image, depth, tokens, context })
-        .catch((): LocalAnswer => ({ state: 'failed', reason: 'error' }))
+        .localAnalyze({ ...(provider && { provider }), model, image, depth, tokens, context, ...(patient && { patient }) })
+        .catch((): ModelAnswer => ({ state: 'failed', reason: 'error' }))
       if (current.current !== mine) return
       if (answer.state !== 'done' || !answer.text.trim()) {
-        const unusable = answer.state === 'failed' && answer.reason !== 'error'
-        return end('failed', `${stopped} ${why(answer, model)}`, unusable)
+        // Local models helps with a model on this PC only.
+        const unusable = !provider && answer.state === 'failed' && answer.reason !== 'error'
+        return end('failed', `${stopped} ${why(answer, model, provider)}`, unusable)
       }
       const { text, cut } = answer
       change(({ observations }) => {

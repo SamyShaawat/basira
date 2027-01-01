@@ -1,6 +1,8 @@
 // What a chat about the open study is made of: the words around the questions, which earlier turns
 // go along and what the page may ask. Nothing of a study's header is among them.
 import type { Depth } from './analysis'
+import type { Patient } from './patient'
+import type { RemoteId } from './providers'
 
 export const MAX_QUESTION = 4000
 /** The turns of one request, at most: questions and answers, the last a question. */
@@ -36,6 +38,8 @@ export function turns(past: { question: string; text: string }[], question: stri
 
 /** What the page asks of the main process for one answer. */
 export type ChatRequest = {
+  /** As of AnalysisRequest. */
+  provider?: RemoteId
   model: string
   turns: Turn[]
   /** A PNG of the image on the screen, for the last question only. */
@@ -43,4 +47,6 @@ export type ChatRequest = {
   depth: Depth
   /** "Max tokens" of Settings. */
   tokens: number
+  /** Only when the user ticked the box in Settings. */
+  patient?: Patient
 }

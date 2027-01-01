@@ -65,6 +65,7 @@ test('asks Ollama nothing until the Local models window opens', async ({ page, f
     'Claude',
     'OpenRouter',
     'Ollama',
+    'Custom',
   ])
   await provider(page).selectOption('Ollama')
   await expect(settings(page).getByRole('group')).toHaveCount(3)
@@ -73,8 +74,10 @@ test('asks Ollama nothing until the Local models window opens', async ({ page, f
       'Local models...',
   )
   await expect(settings(page).getByRole('group', { name: 'Privacy' })).toHaveText(
-    'PrivacyNothing of a study leaves this computer.',
+    "PrivacyInclude the patient's name, ID and birth date in AI requests" +
+      'Off by default. Nothing of a study leaves this computer.',
   )
+  await expect(settings(page).getByRole('checkbox', { name: /^Include the patient/ })).not.toBeChecked()
   // No key and no address can be entered.
   await expect(settings(page).locator('input:visible:not([type=checkbox])')).toHaveCount(0)
   await expect(model(page).locator('option')).toHaveCount(12)

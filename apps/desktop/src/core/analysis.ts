@@ -1,5 +1,7 @@
 // What an analysis of the open study is made of: the choices, the images of a quick sample and
 // the words that go with each picture. Nothing of a study's header is among them.
+import type { Patient } from './patient'
+import type { RemoteId } from './providers'
 import type { Settings } from './settings'
 
 /**
@@ -36,8 +38,12 @@ export const scopes = {
     menu: 'Analyze every series in this study',
     hint: 'Sends every image of every series in this study, one at a time. It can take long.',
   },
-  // It needs a model on the institute's server (ORC-17), so it cannot be chosen.
-  ai: { name: 'Let AI choose the series', menu: 'Let AI choose the series...', hint: '' },
+  // Only with a model on this PC (ADR 0021).
+  ai: {
+    name: 'Let AI choose the series',
+    menu: 'Let AI choose the series...',
+    hint: 'The model reads the list of series and suggests which to analyze. You approve the plan before images are sent.',
+  },
 } as const
 export type Scope = keyof typeof scopes
 
@@ -110,10 +116,15 @@ export function prompt(context: string) {
 
 /** What the page asks of the main process for one image. */
 export type AnalysisRequest = {
+  /** A cloud provider; without one the model is on this PC. */
+  provider?: RemoteId
+  /** The model's name on this PC, or the chosen line, family or '=' custom model of the provider. */
   model: string
   image: Uint8Array
   depth: Depth
   /** "Max tokens" of Settings. */
   tokens: number
   context: string
+  /** Only when the user ticked the box in Settings. */
+  patient?: Patient
 }

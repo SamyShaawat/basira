@@ -53,7 +53,12 @@ test('every entry point opens the media set, and changes no file', async ({ app,
   const before = await hashes(data)
   await choose(app, join(data, 'DICOMDIR'))
   await ready(page)
-  await expect(page.getByText('Dropping a folder or a DICOMDIR file on this window works too.')).toBeVisible()
+  for (const words of [
+    'Choose a folder of DICOM files. Subfolders are included.',
+    'Use the index file found on CDs, DVDs and USB exports.',
+    'You can also drag a folder or DICOMDIR file onto this window.',
+  ])
+    await expect(page.getByText(words)).toBeVisible()
   const entries: [string, () => Promise<unknown>][] = [
     [
       'File menu',

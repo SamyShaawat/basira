@@ -36,6 +36,8 @@ const instance = (more: Partial<Instance>): Instance => ({
   sopUid: uid(),
   studyDescription: '',
   patient: '',
+  patientId: '',
+  birth: '',
   date: '',
   seriesDescription: '',
   modality: 'CT',
@@ -218,7 +220,8 @@ test('does not follow links or open pipes', async () => {
   )
 })
 
-test('stops at the depth and file limits and lists a bounded number', async () => {
+// It writes many files, which can take a slow machine more than the usual 5 s.
+test('stops at the depth and file limits and lists a bounded number', { timeout: 30_000 }, async () => {
   await file('1/2/3/deep', dicom())
   await file('1/top', dicom())
   expect(await reasons({ maxDepth: 2 })).toEqual(['3 too-deep'])

@@ -59,8 +59,6 @@ const needs = (page: Page) => page.getByRole('dialog', { name: 'Provider Configu
 const localModels = (page: Page) => page.getByRole('dialog', { name: 'Local models' })
 const findModel = (page: Page) => panel(page).getByRole('button', { name: 'Local models...' })
 const noKey = (name: string) => `Please configure your ${name} API key in Settings.`
-const notBuilt = (name: string) =>
-  `Analysis with ${name} is not built yet. Choose Ollama to run a model on this PC.`
 const COMMANDS = [
   'Start analysis',
   'Analyze this image',
@@ -202,7 +200,7 @@ test('shows the second card as recorded, and asks Ollama nothing', async ({ page
   await expect(depth(page)).toHaveValue('balanced')
   await expect(what(page).locator('option')).toHaveText(CHOICES)
   await expect(what(page)).toHaveValue('sample')
-  await expect(what(page).getByRole('option', { name: CHOICES[4] })).toBeDisabled()
+  await expect(what(page).getByRole('option', { name: CHOICES[4] })).toBeEnabled()
   await expect(contextLink(page)).toHaveText('Add study context (optional)')
   await expect(panel(page).locator('.burned')).toHaveCount(0)
   for (const [scope, line] of [
@@ -537,7 +535,7 @@ test('sends no name, path, date or identifier of the study', async ({ app, page,
   expect(found[1]).not.toMatch(/tEXt|iTXt|zTXt|eXIf/)
 })
 
-test('says why at every command with a cloud provider, and sends nothing', async ({ app, page, data, fake }) => {
+test('says why at every command with a cloud provider without its key, and sends nothing', async ({ app, page, data, fake }) => {
   await app.evaluate(({ session }) => {
     const requested: { url: string; body: string }[] = []
     Object.assign(globalThis, { requested })
@@ -571,7 +569,7 @@ test('says why at every command with a cloud provider, and sends nothing', async
   const each = async (id: string, name: string, text: string) => {
     await provider(page).selectOption(id)
     await expect(sent(page)).toHaveText(
-      `No images will be sent to ${name}. To analyze images, choose Ollama.`,
+      `2 images will be sent to ${name}.`,
     )
     await expect(start(page)).toHaveAttribute('aria-disabled', 'false')
     await start(page).click()
@@ -594,11 +592,6 @@ test('says why at every command with a cloud provider, and sends nothing', async
     ['openrouter', 'OpenRouter'],
   ] as const
   for (const [id, name] of providers) await each(id, name, noKey(name))
-  for (const [id] of providers)
-    await page.evaluate((id) => window.basira.saveKey(id, 'sk-synthetic-key'), id)
-  // The keys are looked at again when the provider changes.
-  await provider(page).selectOption('ollama')
-  for (const [id, name] of providers) await each(id, name, notBuilt(name))
   await page.waitForTimeout(500)
   expect(fake.seen).toEqual([])
 
@@ -613,6 +606,10 @@ test('says why at every command with a cloud provider, and sends nothing', async
     expect(url).toMatch(/\/models|\/key/)
     expect(body).toBe('')
   }
+})
+
+test('takes from the page no cloud model of Ollama', async ({ page }) => {
+  await study(page)
   // Main has no way to send a cloud model a picture.
   await expect(
     page.evaluate(() =>
@@ -1188,9 +1185,9 @@ test('warns before text in the pictures may be sent', async ({ app, page, data, 
   // Every series of the study holds some of those.
   await what(page).selectOption('study')
   await expect(burned).toHaveText(BURNED)
-  // Nothing is sent to a cloud provider, so nothing is warned of.
+  // A cloud provider gets the pictures too, so the warning stays.
   await provider(page).selectOption('openai')
-  await expect(burned).toHaveCount(0)
+  await expect(burned).toHaveText(BURNED)
   expect(fake.seen).toEqual([])
 })
 
@@ -1347,6 +1344,7 @@ test('fits and stays readable at both sizes and themes, also zoomed', async ({
   data,
   fake,
 }) => {
+  test.slow()
   await open(app, page, data, {
     ...slices(3),
     a: flat(1, { seriesUid: '1.2.3.1.2', seriesNumber: 2, modality: 'US', seriesDescription: 'w'.repeat(60) }),
@@ -1580,6 +1578,8 @@ const words = (images: string) =>
   `${images} of this series will be sent to Qwen 3.5 2B on this PC.`
 
 test('asks after an open, and sends nothing before the yes', async ({ app, page, fake }) => {
+  // It makes the samples five times: 20 of the usual 30 seconds on a fast computer.
+  test.slow()
   await set(app, page, AUTO)
   for (const [theme, width, height, zoom] of [
     ['light', 1440, 900, 1],

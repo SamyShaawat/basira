@@ -8,6 +8,8 @@ export type Instance = {
   sopUid: string
   studyDescription: string
   patient: string
+  patientId: string
+  birth: string
   date: string
   seriesDescription: string
   modality: string
@@ -77,6 +79,8 @@ export function group(instances: Instance[]): { studies: LocalStudy[]; duplicate
     .map((study) => ({
       description: study[0]!.studyDescription,
       patient: study[0]!.patient,
+      patientId: study[0]!.patientId,
+      birth: study[0]!.birth,
       date: study[0]!.date,
       series: groupBy(study, (i) => i.seriesUid)
         .sort(

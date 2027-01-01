@@ -37,10 +37,10 @@ const WORDS: Record<string, string[]> = {
   Terms: ['not for diagnosis', 'can be wrong', 'You are responsible'],
   Disclaimer: ['Warning', 'not a medical device', 'must not be used for diagnosis'],
   Privacy: [
-    'images stay on this PC',
-    'Only an AI model running on this PC',
-    'A cloud AI provider gets none',
-    'only tested',
+    'your images and questions stay on this PC',
+    'under your own API key',
+    'Names, identifiers, dates and file names are not sent',
+    'part of the picture',
     'kept only until Basira closes',
     'chat questions and answers',
     'no telemetry',
@@ -71,7 +71,7 @@ test("What's new lists what works, with the notice, and Close, Esc and x close i
   expect(lines.join(' ')).toContain('observations are unverified')
   expect(lines.join(' ')).toContain('only when you tick its box. Its answers are unverified')
   expect(lines.join(' ')).toContain('observations, chat questions or a summary are lost')
-  expect(lines.join(' ')).toContain('into a summary with that model, edit it and export it')
+  expect(lines.join(' ')).toContain('into a summary with the model, edit it, print it, and export it')
   expect(lines.join(' ')).toContain('drag the bars beside the image to set the panel widths')
   expect(lines.join(' ')).not.toMatch(/soon|will/i)
   await expect(dialog.getByText(NOTICE)).toBeVisible()

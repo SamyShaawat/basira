@@ -129,7 +129,8 @@ export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex
       >
         <span>{entry.label}</span>
         <span className="keys" aria-hidden="true">
-          {entry.keys ?? (entry.sub ? '▸' : '')}
+          {/* As recorded; the list of shortcuts says Enter, as recorded too. */}
+          {entry.keys?.replace('Enter', 'Return') ?? (entry.sub ? '▸' : '')}
         </span>
       </button>
     )

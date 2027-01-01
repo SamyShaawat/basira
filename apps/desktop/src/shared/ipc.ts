@@ -1,8 +1,9 @@
 // What main, preload and renderer agree on. No Electron or Node here.
 import type { AnalysisRequest } from '../core/analysis'
 import type { ChatRequest } from '../core/chat'
-import type { Models, ProviderId } from '../core/providers'
-import type { ExportRequest, ExportResult } from '../core/report'
+import type { Models, ProviderId, RemoteId } from '../core/providers'
+import type { ExportRequest, ExportResult, PrintRequest, PrintResult } from '../core/report'
+import type { PlanRequest } from '../core/plan'
 import type { SummaryRequest } from '../core/summary'
 
 export const channels = {
@@ -41,7 +42,10 @@ export const channels = {
   localChatText: 'local:chat-text',
   localSummary: 'local:summary',
   localStopSummary: 'local:stop-summary',
+  localPlan: 'local:plan',
+  localStopPlan: 'local:stop-plan',
   exportSummary: 'summary:export',
+  printSummary: 'summary:print',
 } as const
 
 export type ServerStatus =
@@ -68,15 +72,30 @@ export type LocalDownload =
   | { model: string; state: 'failed' }
 
 /** What one answer of a model ends with. `cut`: it was cut off at its limit. */
-export type LocalAnswer =
+export type Answer<Reason> =
   | { state: 'done'; text: string; cut: boolean }
   | { state: 'stopped' }
-  | { state: 'failed'; reason: Exclude<LocalCheck, 'ok'> }
+  | { state: 'failed'; reason: Reason }
+export type LocalAnswer = Answer<Exclude<LocalCheck, 'ok'>>
+/** Why a cloud provider did not answer. `declined`: by its safety rules. */
+export type CloudFailure =
+  | 'no-key'
+  | 'refused'
+  | 'limit'
+  | 'unavailable'
+  | 'too-large'
+  | 'overloaded'
+  | 'declined'
+  | 'offline'
+  | 'error'
+export type CloudAnswer = Answer<CloudFailure>
+/** Of a model on this PC or at a provider. */
+export type ModelAnswer = LocalAnswer | CloudAnswer
 
 /** What a test of a model ends with: an answer, and how long it took. */
 export type LocalTest =
-  | (Extract<LocalAnswer, { state: 'done' }> & { seconds: number })
-  | Exclude<LocalAnswer, { state: 'done' }>
+  | (Extract<ModelAnswer, { state: 'done' }> & { seconds: number })
+  | Exclude<ModelAnswer, { state: 'done' }>
 
 // The page sees ids, never paths.
 export type Series = {
@@ -91,6 +110,9 @@ export type Study = {
   id: string
   description: string
   patient: string
+  /** Shown nowhere; sent only when the box in Settings is ticked. */
+  patientId: string
+  birth: string
   date: string
   series: Series[]
 }
@@ -166,24 +188,32 @@ export type Bridge = {
   onLocalProgress(listener: (download: LocalDownload) => void): () => void
   /** Opens Ollama's download page in the system's browser. */
   localGet(): Promise<void>
-  /** Sends the model one short message with nothing of a study; refused while a test runs. */
-  localTest(name: string): Promise<LocalTest>
+  /**
+   * Sends the model one short message with nothing of a study; refused while an answer is written.
+   * The calls below serve a cloud provider too, where one is named.
+   */
+  localTest(name: string, provider?: RemoteId): Promise<LocalTest>
   localStopTest(): Promise<void>
   /** Calls back with the test's answer so far; returns the unsubscribe function. */
   onLocalTestText(listener: (text: string) => void): () => void
-  /** Sends a model on this PC one picture; refused while another answer is being written. */
-  localAnalyze(request: AnalysisRequest): Promise<LocalAnswer>
+  /** Sends the model one picture; refused while another answer is being written. */
+  localAnalyze(request: AnalysisRequest): Promise<ModelAnswer>
   localStopAnalyze(): Promise<void>
   /** Calls back with how many characters the answer has so far; returns the unsubscribe function. */
   onLocalAnalyzeText(listener: (written: number) => void): () => void
-  /** Sends a model on this PC the questions and answers; refused while another answer is written. */
-  localChat(request: ChatRequest): Promise<LocalAnswer>
+  /** Sends the model the questions and answers; refused while another answer is written. */
+  localChat(request: ChatRequest): Promise<ModelAnswer>
   localStopChat(): Promise<void>
   /** Calls back with the chat's answer so far; returns the unsubscribe function. */
   onLocalChatText(listener: (text: string) => void): () => void
-  /** Sends a model on this PC the notes of an analysis; refused while another answer is written. */
-  localSummary(request: SummaryRequest): Promise<LocalAnswer>
+  /** Sends the model the notes of an analysis; refused while another answer is written. */
+  localSummary(request: SummaryRequest): Promise<ModelAnswer>
   localStopSummary(): Promise<void>
+  /** Sends a model on this PC the list of series to choose from; refused while another answer is written. */
+  localPlan(request: PlanRequest): Promise<ModelAnswer>
+  localStopPlan(): Promise<void>
   /** Asks where to save the summary, and saves it there. */
   exportSummary(request: ExportRequest): Promise<ExportResult>
+  /** Opens the system's print window with these pages. */
+  printSummary(request: PrintRequest): Promise<PrintResult>
 }

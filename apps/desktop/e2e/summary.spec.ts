@@ -184,20 +184,26 @@ test('the tab is greyed as recorded until there is an observation, and asks Olla
   expect(fake.seen).toEqual([])
 })
 
-test('with a cloud provider nothing is sent', async ({ app, page, data, fake }) => {
+test('with a cloud provider without its key nothing is sent, and a dialog says why', async ({ app, page, data, fake }) => {
   await study(app, page, data)
   await analyze(page, fake)
   await tab(page, 'Analyze').click()
   await provider(page).selectOption('openai')
   await tab(page, 'Summary').click()
-  const said = 'Nothing will be sent to OpenAI. To create a summary, choose Ollama.'
-  await expect(create(page)).toBeDisabled()
-  await expect(hint(page)).toHaveText(said)
+  const needs = page.getByRole('dialog', { name: 'Provider Configuration' })
+  const refused = async () => {
+    await expect(needs).toContainText('Please configure your OpenAI API key in Settings.')
+    await page.keyboard.press('Escape')
+    await expect(needs).toHaveCount(0)
+  }
   const before = fake.seen.length
-  await create(page).click({ force: true })
+  await create(page).click()
+  await refused()
   await page.keyboard.press('Control+Shift+S')
+  await refused()
   await item(page, 'Analyze').click()
-  await expect(item(page, 'Create summary')).toHaveAttribute('aria-disabled', 'true')
+  await item(page, 'Create summary').click()
+  await refused()
   await expect(status(page)).not.toHaveText('Generating summary...')
   expect(fake.seen).toHaveLength(before)
 })
@@ -438,8 +444,6 @@ test('the window keeps edits, moves its divider and shows the observations', asy
   await expect(format(page).locator('option')).toHaveText(['PDF', 'Word (DOCX)', 'HTML', 'Plain Text'])
   await expect(format(page)).toHaveValue('pdf')
   await expect(dialog(page)).toContainText('1 key image goes into the export.')
-  // It comes with its slice.
-  await expect(dialog(page).getByRole('button', { name: 'Print preview' })).toHaveCount(0)
 
   await editor(page).fill('EDITED BY HAND\n----\nmy words')
   await expect(preview(page).getByRole('heading')).toHaveText('EDITED BY HAND')

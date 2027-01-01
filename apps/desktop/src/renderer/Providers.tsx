@@ -1,11 +1,12 @@
 // The AI providers tab of the Settings window. Keys live in main: here there is only what is typed.
 import { useRef, useState } from 'react'
 import { builtIn } from '../core/built-in-models'
+import { endpointChoice } from '../core/endpoint'
 import { keyText, modelName, providers, type Models, type ProviderId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import { catalogue } from '../core/local-models'
 import { LocalModels } from './LocalModels'
-import type { KeyList, KeyTest } from '../shared/ipc'
+import type { CloudFailure, KeyList, KeyTest } from '../shared/ipc'
 
 /**
  * The models of the user's own Ollama for a Model list: the catalogue, then what else is installed.
@@ -58,6 +59,56 @@ export const results: Record<KeyTest, (name: string) => string> = {
   offline: (name) => `No answer from ${name}. Check the network connection.`,
   'no-key': () => 'Enter an API key first.',
   workspace: () => 'This key covers a whole organization. Use a key made for one workspace.',
+}
+
+export const needsKey = (name: string) => `Please configure your ${name} API key in Settings.`
+
+/** Why a cloud provider gave no answer, to a test, an analysis or a chat. */
+export const unansweredBy: Record<CloudFailure, (name: string) => string> = {
+  'no-key': needsKey,
+  refused: (name) => `${name} refused your API key. Check it in Settings.`,
+  limit: (name) => `Your ${name} account has no credit left or has reached a limit.`,
+  unavailable: (name) => `${name} does not offer this model to your key. Choose another model.`,
+  'too-large': (name) => `The picture or the request is too large for ${name}.`,
+  overloaded: (name) => `${name} is overloaded. Try again later.`,
+  declined: (name) => `${name} did not answer: its safety rules refused the request.`,
+  offline: results.offline,
+  error: (name) => `${name} could not answer. Try again.`,
+}
+
+/** What the user's own server says in other words than a cloud provider. */
+export const unansweredByOwn: Partial<Record<CloudFailure, string>> = {
+  refused: 'Your custom endpoint wants an API key, which Basira cannot send to it.',
+  limit: 'Your custom endpoint is busy. Try again later.',
+  unavailable:
+    'Your custom endpoint does not have this model or address. Check both in Settings > Custom models.',
+  offline:
+    'No answer from your custom endpoint. Check that it runs, and its address in Settings > Custom models.',
+}
+
+export const NO_MODELS = 'No models configured'
+
+/** The Custom provider's models, in the form of cloudModels as far as the panel needs it. */
+export function ownModels({ custom, endpoint }: Pick<Settings, 'custom' | 'endpoint'>) {
+  const mine = custom.flatMap(({ name, model, url }) =>
+    url ? [{ name: `[Custom] ${name}`, model, value: endpointChoice(model, url) }] : [],
+  )
+  const chosen = mine.find(({ value }) => value === endpoint)
+  return {
+    provider: { id: 'custom' as const, name: 'your custom endpoint' },
+    value: chosen?.value ?? '',
+    modelId: chosen?.model ?? 'No model selected',
+    name: chosen?.name ?? NO_MODELS,
+    options: mine.length ? (
+      mine.map(({ name, value }) => (
+        <option key={value} value={value}>
+          {name}
+        </option>
+      ))
+    ) : (
+      <option value="">{NO_MODELS}</option>
+    ),
+  }
 }
 
 /**
@@ -148,8 +199,8 @@ export function cloudModels(
 export const badKey = 'Use at most 512 characters, without accents or other special letters.'
 
 type Props = {
-  choice: Pick<Settings, 'provider' | 'models' | 'custom' | 'local'>
-  onChoice: (choice: Partial<Pick<Settings, 'provider' | 'models' | 'local'>>) => void
+  choice: Pick<Settings, 'provider' | 'models' | 'custom' | 'local' | 'patient' | 'endpoint'>
+  onChoice: (choice: Partial<Pick<Settings, 'provider' | 'models' | 'local' | 'patient' | 'endpoint'>>) => void
   draft: KeyDraft
   onDraft: (draft: KeyDraft) => void
   /** What main has, once it has answered. */
@@ -161,8 +212,9 @@ type Props = {
 
 export function Providers({ choice, onChoice, draft, onDraft, list, current, error }: Props) {
   const { models, custom, local } = choice
-  // With Ollama nothing of a cloud provider is shown: any of them serves for what is worked out.
-  const id: ProviderId = choice.provider === 'ollama' ? 'openai' : choice.provider
+  // With Ollama or Custom nothing of a cloud provider is shown: any of them serves for what is worked out.
+  const id: ProviderId = 
+    choice.provider === 'ollama' || choice.provider === 'custom' ? 'openai' : choice.provider
   const [choosing, setChoosing] = useState(false)
   const localChoices = useLocalChoices(local)
   const { provider, value, modelId, added, other, follows, gone, recommended, exact, options } =
@@ -216,9 +268,56 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
           </option>
         ))}
         <option value="ollama">Ollama</option>
+        <option value="custom">Custom</option>
       </select>
     </div>
   )
+
+  const patient = (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={choice.patient}
+        onChange={(event) => onChoice({ patient: event.target.checked })}
+      />
+      Include the patient's name, ID and birth date in AI requests
+    </label>
+  )
+
+  const own = ownModels(choice)
+  if (choice.provider === 'custom')
+    return (
+      <>
+        {choose}
+        <fieldset>
+          <legend>Model</legend>
+          <div className="field">
+            <label htmlFor="setting-model">Default model:</label>
+            <select
+              id="setting-model"
+              value={own.value}
+              onChange={(event) => onChoice({ endpoint: event.target.value })}
+            >
+              {own.options}
+            </select>
+            <span>Model ID:</span>
+            <span className="model-id">{own.modelId}</span>
+          </div>
+          <p className="muted">
+            A server on this PC or in your own network. Add its models under Custom models, which
+            &quot;Show advanced settings&quot; shows.
+          </p>
+        </fieldset>
+        <fieldset>
+          <legend>Privacy</legend>
+          {patient}
+          <p className="muted">
+            Off by default. The images you analyze or attach, your study context, your chat and what
+            a summary is made of are sent to the endpoint saved with your custom model.
+          </p>
+        </fieldset>
+      </>
+    )
 
   if (choice.provider === 'ollama')
     return (
@@ -251,7 +350,8 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
         </fieldset>
         <fieldset>
           <legend>Privacy</legend>
-          <p className="muted">Nothing of a study leaves this computer.</p>
+          {patient}
+          <p className="muted">Off by default. Nothing of a study leaves this computer.</p>
         </fieldset>
         {choosing && (
           // Its keys stay here: Escape must not close the Settings window too.
@@ -347,8 +447,11 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
       </fieldset>
       <fieldset>
         <legend>Privacy</legend>
+        {patient}
         <p className="muted">
-          Nothing of a study is sent to a provider.{' '}
+          Off by default. The images you analyze or attach, your study context, your chat and what a summary is made of are
+          sent to{' '}
+          {provider.name} under your own API key.{' '}
           {list?.memory
             ? 'This computer has no protected key store, so a key is kept only until Basira closes.'
             : 'API keys are encrypted by your operating system.'}

@@ -107,7 +107,7 @@ export function SeriesPanel({ studies, selected, onSelect, window }: Props) {
   return (
     <aside id="series-list" className="series" aria-label="Series">
       <h2>Series</h2>
-      <p>Pick a series to view it.</p>
+      <p>Click a series to show it in the viewer.</p>
       <div className="tree" onKeyDown={onKeyDown}>
         {studies.map((study) => (
           <details key={study.id} open>

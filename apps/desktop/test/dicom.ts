@@ -11,6 +11,8 @@ export type Fields = Partial<{
   charset: string
   studyDescription: Value
   patient: Value
+  patientId: Value
+  birth: Value
   date: string
   seriesDescription: Value
   modality: string
@@ -107,6 +109,8 @@ export function dicom(fields: Fields = {}): Buffer {
     e(0x00081030, 'LO', f.studyDescription),
     e(0x0008103e, 'LO', f.seriesDescription),
     e(0x00100010, 'PN', f.patient),
+    ...(f.patientId === undefined ? [] : [e(0x00100020, 'LO', f.patientId)]),
+    ...(f.birth === undefined ? [] : [e(0x00100030, 'DA', f.birth)]),
     e(0x00181164, 'DS', join(f.imagerSpacing)),
     e(0x0020000d, 'UI', f.studyUid),
     e(0x0020000e, 'UI', f.seriesUid),

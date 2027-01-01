@@ -1,8 +1,10 @@
 // The Custom models tab of the Settings window: models the lists of Basira do not hold.
 import { useRef, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { MODEL_ID, providers, type ProviderId } from '../core/providers'
+import { endpoint, endpointChoice, ENDPOINT_EXAMPLE } from '../core/endpoint'
+import { MODEL_ID, providers, type ProviderId, type RemoteId } from '../core/providers'
 import {
+  chosenEndpoint,
   customName,
   defaults,
   hasCustom,
@@ -12,7 +14,7 @@ import {
 } from '../core/settings'
 import { Dialog } from './Dialog'
 
-const providerName = (id: ProviderId) => providers.find((p) => p.id === id)!.name
+const providerName = (id: RemoteId) => providers.find((p) => p.id === id)?.name ?? 'Custom'
 /** The ids of a provider's first two lines, as examples. */
 const examples = (id: ProviderId) =>
   providers
@@ -21,23 +23,30 @@ const examples = (id: ProviderId) =>
     .map((line) => line.model)
 const openRouterHint = `'${examples('openrouter')[1]}'`
 
-type Props = Pick<Settings, 'custom' | 'models'> & {
-  onChange: (change: Pick<Settings, 'custom' | 'models'>) => void
-}
+type Values = Pick<Settings, 'custom' | 'models' | 'endpoint'>
+type Props = Values & { onChange: (change: Values) => void }
 
-export function CustomModels({ custom, models, onChange }: Props) {
+export function CustomModels({ custom, models, endpoint: at, onChange: change }: Props) {
   /** The row in the second window, or 'new'. */
   const [editing, setEditing] = useState<number | 'new'>()
   const tab = useRef<HTMLDivElement>(null)
+  /** With an edit of the chosen one the choice of the Custom provider follows it. */
+  const onChange = (next: Omit<Values, 'endpoint'>, chosen = at) =>
+    change({ ...next, endpoint: chosenEndpoint(next.custom, chosen) })
   const full = custom.length >= MAX_CUSTOM
 
   /** A chosen default follows an edit; without its model, it is the recommended line again. */
   function choices(old: Custom, next?: Custom) {
-    if (models[old.provider] !== `=${old.model}`) return models
+    if (old.provider === 'custom' || models[old.provider] !== `=${old.model}`) return models
     const value =
       next?.provider === old.provider ? `=${next.model}` : defaults.models[old.provider]
     return { ...models, [old.provider]: value }
   }
+
+  const follow = (old: Custom, next: Custom) =>
+    old.url && next.url && endpointChoice(old.model, old.url) === at
+      ? endpointChoice(next.model, next.url)
+      : at
 
   function keep(entry: Custom) {
     if (editing === 'new') onChange({ custom: [...custom, entry], models })
@@ -45,7 +54,7 @@ export function CustomModels({ custom, models, onChange }: Props) {
       onChange({
         custom: custom.map((c, at) => (at === editing ? entry : c)),
         models: choices(custom[editing!]!, entry),
-      })
+      }, follow(custom[editing!]!, entry))
     setEditing(undefined)
   }
 
@@ -132,6 +141,7 @@ export function CustomModels({ custom, models, onChange }: Props) {
   )
 }
 
+type Field = 'name' | 'model' | 'url'
 type FormProps = {
   /** The entry that is edited; none when one is added. */
   old: Custom | undefined
@@ -143,13 +153,14 @@ type FormProps = {
 function ModelForm({ old, others, onKeep, onClose }: FormProps) {
   const [name, setName] = useState(old?.name ?? '')
   const [model, setModel] = useState(old?.model ?? '')
-  const [provider, setProvider] = useState<ProviderId>(old?.provider ?? 'openai')
-  const [wrong, setWrong] = useState<{ field: 'name' | 'model'; text: string }>()
+  const [provider, setProvider] = useState<RemoteId>(old?.provider ?? 'openai')
+  const [url, setUrl] = useState(old?.url ?? '')
+  const [wrong, setWrong] = useState<{ field: Field; text: string }>()
 
   function submit(event: FormEvent) {
     event.preventDefault()
     const [display, id] = [customName(name), model.trim()]
-    const refuse = (field: 'name' | 'model', text: string) => {
+    const refuse = (field: Field, text: string) => {
       setWrong({ field, text })
       document.getElementById(`custom-${field}`)!.focus()
     }
@@ -158,13 +169,19 @@ function ModelForm({ old, others, onKeep, onClose }: FormProps) {
       const text = 'Enter a model ID of 1 to 128 letters, digits and . _ : / - characters.'
       return refuse('model', text)
     }
-    if (hasCustom(others, provider, id))
+    const server = provider === 'custom' ? endpoint(url) : undefined
+    if (provider === 'custom' && !server)
+      return refuse(
+        'url',
+        `Enter the address of a server on this PC or in your own network by its number, such as ${ENDPOINT_EXAMPLE}.`,
+      )
+    if (hasCustom(others, provider, id, server))
       return refuse('model', 'This provider already has a custom model with this ID.')
-    onKeep({ provider, name: display, model: id })
+    onKeep({ provider, name: display, model: id, ...(server && { url: server }) })
   }
 
   const field = (
-    id: 'name' | 'model',
+    id: Field,
     label: string,
     value: string,
     set: (value: string) => void,
@@ -222,7 +239,7 @@ function ModelForm({ old, others, onKeep, onClose }: FormProps) {
             id="custom-provider"
             value={provider}
             onChange={(event) => {
-              setProvider(event.target.value as ProviderId)
+              setProvider(event.target.value as RemoteId)
               setWrong(undefined)
             }}
           >
@@ -231,8 +248,11 @@ function ModelForm({ old, others, onKeep, onClose }: FormProps) {
                 {p.name}
               </option>
             ))}
+            <option value="custom">Other endpoint</option>
           </select>
         </div>
+        {provider === 'custom' &&
+          field('url', 'API endpoint:', url, setUrl, ENDPOINT_EXAMPLE)}
         <fieldset>
           <legend>Model ID examples</legend>
           <ul className="muted">

@@ -42,7 +42,8 @@ const bridge: Bridge = {
     return () => void ipcRenderer.removeListener(channels.localProgress, forward)
   },
   localGet: () => ipcRenderer.invoke(channels.localGet),
-  localTest: (name) => ipcRenderer.invoke(channels.localTest, name),
+  localTest: (name, provider) =>
+    ipcRenderer.invoke(channels.localTest, name, ...(provider === undefined ? [] : [provider])),
   localStopTest: () => ipcRenderer.invoke(channels.localStopTest),
   onLocalTestText: (listener) => {
     const forward = (_event: IpcRendererEvent, text: string) => listener(text)
@@ -65,6 +66,9 @@ const bridge: Bridge = {
   },
   localSummary: (request) => ipcRenderer.invoke(channels.localSummary, request),
   localStopSummary: () => ipcRenderer.invoke(channels.localStopSummary),
+  localPlan: (request) => ipcRenderer.invoke(channels.localPlan, request),
+  localStopPlan: () => ipcRenderer.invoke(channels.localStopPlan),
   exportSummary: (request) => ipcRenderer.invoke(channels.exportSummary, request),
+  printSummary: (request) => ipcRenderer.invoke(channels.printSummary, request),
 }
 contextBridge.exposeInMainWorld('basira', bridge)

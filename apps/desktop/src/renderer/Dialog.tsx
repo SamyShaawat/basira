@@ -109,7 +109,7 @@ function words(notice: Notice): [title: string, text: string] {
   ]
 }
 
-const Warning = () => (
+export const Warning = () => (
   <svg viewBox="0 0 42 42" aria-hidden>
     <path d="M18 5q3-4 6 0l17 30q2 5-3 5H4q-5 0-3-5z" fill="#fdc412" />
     <path d="M21 14v13M21 32v2" stroke="#3b2f00" strokeWidth="4" strokeLinecap="round" />
@@ -268,17 +268,24 @@ export const BurnedIn = () => (
   </p>
 )
 
+/** Said before each request while the box in Settings is ticked. */
+export const PatientSent = () => (
+  <p className="burned">The patient's name, ID and birth date are sent too, as chosen in Settings.</p>
+)
+
 type QuestionProps = {
   /** The images that go, as words: "6 images". */
   images: string
   model: string
   burned: boolean
+  /** The patient's details go along. */
+  patient: boolean
   onClose: () => void
   onStart: () => void
 }
 
 /** Asked after an open with "Auto-analyze on open". Nothing is sent before the yes. */
-export function AnalyzeQuestion({ images, model, burned, onClose, onStart }: QuestionProps) {
+export function AnalyzeQuestion({ images, model, burned, patient, onClose, onStart }: QuestionProps) {
   return (
     <Dialog
       title="Analyze this study?"
@@ -298,6 +305,7 @@ export function AnalyzeQuestion({ images, model, burned, onClose, onStart }: Que
         <p>
           {images} of this series will be sent to {model} on this PC.
         </p>
+        {patient && <PatientSent />}
         {burned && <BurnedIn />}
       </div>
     </Dialog>
