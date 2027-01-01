@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Series, Study } from '../shared/ipc'
 import { tip } from './Tooltip'
-import { loadViewport, message } from './Viewer'
+import { loadViewport, message } from './viewportLoader'
 
 type Props = {
   studies: Study[]
