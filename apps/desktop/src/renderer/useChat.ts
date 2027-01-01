@@ -7,7 +7,7 @@ import type { Patient } from '../core/patient'
 import type { RemoteId } from '../core/providers'
 import type { ModelAnswer } from '../shared/ipc'
 import { why } from './useAnalysis'
-import { loadViewport, message } from './Viewer'
+import { loadViewport, message } from './viewportLoader'
 import type { Voi } from './viewport'
 
 export type Exchange = {

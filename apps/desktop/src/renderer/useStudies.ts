@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { OpenResult, RecentEntry, Study } from '../shared/ipc'
 import type { Notice } from './Dialog'
-import { dropImages } from './Viewer'
+import { dropImages } from './viewportLoader'
 
 /** Opens a study. `then` runs once a study is open, for the tour. */
 export type Load = (
