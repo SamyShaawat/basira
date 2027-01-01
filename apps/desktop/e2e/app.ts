@@ -28,10 +28,25 @@ export const welcome = (page: Page) => page.getByRole('dialog', { name: 'Welcome
 export const offline = '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'
 
 /** The application as it starts, with the welcome dialog if it is due. */
-export async function start(userData: string, env?: Record<string, string>, args: string[] = []) {
+export async function start(
+  userData: string,
+  env?: Record<string, string>,
+  args: string[] = [],
+  /** A script that the main process loads before the application. */
+  preload?: string,
+) {
   const app = await _electron.launch({
     // The owner's keyring is never used: Chromium keeps to its own plain store.
-    args: [appDir, `--user-data-dir=${userData}`, offline, '--password-store=basic', sameScale, ...args],
+    // `-r` is read only before the app's folder; of two equal switches, the last one counts.
+    args: [
+      ...(preload ? ['-r', preload] : []),
+      appDir,
+      `--user-data-dir=${userData}`,
+      offline,
+      '--password-store=basic',
+      sameScale,
+      ...args,
+    ],
     env: appEnv(env),
     // Without this Playwright adds --no-sandbox on Linux.
     chromiumSandbox: true,
@@ -118,6 +133,13 @@ export const test = base.extend<{
   },
 })
 
+/** Width, height and zoom: full, the smallest window, and that one zoomed. */
+export const SIZES = [
+  [1440, 900, 1],
+  [1024, 700, 1],
+  [1024, 700, 1.5],
+] as const
+
 /** The window's content at this size and zoom. */
 export async function resize(
   app: ElectronApplication,
@@ -135,6 +157,8 @@ export async function resize(
     [width, height, zoom],
   )
   await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
+  // The height too, which alone may have changed. Zoomed, it can be a pixel off the quotient.
+  await page.waitForFunction((height) => Math.abs(innerHeight - height) <= 1, height / zoom)
 }
 
 /** The native dialog cannot be driven: main's call to it is answered here. */
@@ -157,8 +181,6 @@ export async function openFolder(app: ElectronApplication, page: Page, path: str
 }
 
 /** Texts of elements that are not greyed and are below 4.5:1 against the nearest painted background. */
-export const status = (page: Page) => page.locator('.statusbar [role=status]')
-
 export function lowContrast(): string[] {
   const rgb = (color: string) => color.match(/[\d.]+/g)!.map(Number)
   const luminance = (color: number[]) => {

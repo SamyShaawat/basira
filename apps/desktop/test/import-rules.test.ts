@@ -1,15 +1,9 @@
-import { ESLint } from 'eslint'
-import { join } from 'node:path'
 import { expect, test } from 'vitest'
-
-const eslint = new ESLint({ cwd: join(import.meta.dirname, '..') })
+import { rulesBroken } from './helpers'
 
 // The files need not exist: the rule looks only at paths.
-async function broken(filePath: string, code: string): Promise<boolean> {
-  const [result] = await eslint.lintText(code, { filePath })
-  expect(result!.fatalErrorCount).toBe(0)
-  return result!.messages.some((message) => message.ruleId === 'local/boundaries')
-}
+const broken = async (filePath: string, code: string) =>
+  (await rulesBroken(filePath, code)).includes('local/boundaries')
 
 test.each([
   ['src/renderer/a.ts', "import '../main/index'"],

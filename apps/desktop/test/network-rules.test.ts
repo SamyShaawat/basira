@@ -1,15 +1,10 @@
-import { ESLint } from 'eslint'
-import { join } from 'node:path'
 import { expect, test } from 'vitest'
+import { rulesBroken } from './helpers'
 
-const eslint = new ESLint({ cwd: join(import.meta.dirname, '..') })
 const rules = ['local/boundaries', 'no-restricted-globals']
 
-async function broken(filePath: string, code: string): Promise<boolean> {
-  const [result] = await eslint.lintText(code, { filePath })
-  expect(result!.fatalErrorCount).toBe(0)
-  return result!.messages.some((message) => rules.includes(message.ruleId!))
-}
+const broken = async (filePath: string, code: string) =>
+  (await rulesBroken(filePath, code)).some((rule) => rules.includes(rule))
 
 const modules = ['http', 'https', 'http2', 'net', 'tls', 'dgram', 'dns', 'undici']
 

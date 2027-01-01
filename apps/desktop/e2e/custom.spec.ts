@@ -6,17 +6,30 @@ import { mkdir, readdir, readFile } from 'node:fs/promises'
 import type { ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { expect, launch, lowContrast, openFolder, write } from './app'
-import { panel, tab } from './chatting'
 import { slices } from './drawing'
-import { type Fake, hosts, KEY, OWN_HOST, seal, test as base, trust } from './fake-provider'
+import { type Fake, hosts, KEY, OWN_HOST, seal, test as base, trust, sse } from './fake-provider'
 import { serve } from './servers'
+import {
+  provider,
+  model,
+  what,
+  start,
+  note,
+  planner,
+  status,
+  settings,
+  badge,
+  panel,
+  tab,
+  apiKey,
+} from './locators'
 
 type Seen = { url: string; headers: Record<string, unknown>; body: string }
 type Own = { url: string; seen: Seen[]; answer: (response: ServerResponse) => void; cut: number }
 
-const line = (event: object) => `data: ${JSON.stringify(event)}\n\n`
 const text = (content: string, finish_reason: string | null = null) =>
-  line({ choices: [{ delta: { content }, finish_reason }] })
+  sse({ choices: [{ delta: { content }, finish_reason }] })
+
 const say = (words: string) => (response: ServerResponse) => {
   response.writeHead(200, { 'content-type': 'text/event-stream' })
   response.end(text(words) + text('', 'stop') + 'data: [DONE]\n\n')
@@ -41,14 +54,7 @@ const test = base.extend<{ own: Own }>({
   },
 })
 
-const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
 const form = (page: Page) => page.getByRole('dialog', { name: /custom model$/ })
-const provider = (page: Page) => panel(page).getByLabel('Provider')
-const model = (page: Page) => panel(page).getByLabel('Model', { exact: true })
-const start = (page: Page) => panel(page).getByRole('button', { name: 'Start analysis' })
-const note = (page: Page) => panel(page).locator('.note').first()
-const status = (page: Page) => page.locator('.statusbar [role=status]')
-const badge = (page: Page) => page.locator('.topbar .model')
 
 async function add(page: Page, url: string, name = 'Mine', id = 'own-model') {
   await page.keyboard.press('Control+,')
@@ -202,7 +208,7 @@ test('says why the server gave no answer, and stops one', async ({ app, page, da
     [code(404), 'Your custom endpoint does not have this model or address.'],
     [code(429), 'Your custom endpoint is busy. Try again later.'],
     [code(500), 'Your custom endpoint could not answer. Try again.'],
-    [stream(line({ error: { message: 'SERVERWORDS' } })), 'Your custom endpoint could not answer.'],
+    [stream(sse({ error: { message: 'SERVERWORDS' } })), 'Your custom endpoint could not answer.'],
     [stream(text('half')), 'Your custom endpoint could not answer.'],
     [stream(text('', 'content_filter')), 'its safety rules refused the request.'],
   ] as const) {
@@ -283,8 +289,6 @@ async function add2(page: Page, url: string) {
   await form(page).getByRole('button', { name: 'Add model' }).click()
 }
 
-const what = (page: Page) => panel(page).getByRole('combobox', { name: '2. Choose what to analyze' })
-const planner = (page: Page) => page.getByRole('dialog', { name: 'AI Planner' })
 const ENDPOINT = 'the endpoint saved with your custom model'
 
 test('lets a model of the own server choose the series, and shows the list first', async ({ app, page, data, own }) => {
@@ -355,7 +359,6 @@ test('asks after an open before anything goes to the own server', async ({ app, 
 })
 
 const PUBLIC = `https://${OWN_HOST}/v1`
-const keyField = (page: Page) => settings(page).getByLabel('API key:')
 const keyButton = (page: Page, name: string) => settings(page).getByRole('button', { name })
 const keyStatus = (page: Page) => settings(page).locator('.key [role=status]')
 
@@ -444,7 +447,7 @@ test('sends the stored key to its own server only, and never shows or logs it', 
   await open(app, page, data)
   await keys(page)
   // Without a model there is no server that a key could be for.
-  await expect(keyField(page)).toBeDisabled()
+  await expect(apiKey(page)).toBeDisabled()
   await expect(keyButton(page, 'Test key')).toBeDisabled()
   await expect(keyButton(page, 'Show')).toBeDisabled()
   await expect(settings(page)).toContainText('Add a custom model first')
@@ -454,24 +457,24 @@ test('sends the stored key to its own server only, and never shows or logs it', 
   await add2(page, own.url)
   await keys(page)
   await choose(page, 'Mine')
-  await expect(keyField(page)).toHaveAttribute('placeholder', 'No key stored for this server')
-  await expect(keyField(page)).toHaveAttribute('type', 'password')
-  await keyField(page).fill(KEY)
+  await expect(apiKey(page)).toHaveAttribute('placeholder', 'No key stored for this server')
+  await expect(apiKey(page)).toHaveAttribute('type', 'password')
+  await apiKey(page).fill(KEY)
   await keyButton(page, 'Test key').click()
   await expect(keyStatus(page)).toHaveText('Your custom endpoint accepted the key.')
   expect(fake.seen.map(({ method, url }) => `${method} ${url}`)).toEqual(['GET /v1/models'])
   expect(fake.seen[0]!.headers.authorization).toBe(`Bearer ${KEY}`)
   // Typed for one server: it does not stay for another.
   await choose(page, 'Second')
-  await expect(keyField(page)).toHaveValue('')
+  await expect(apiKey(page)).toHaveValue('')
   // Nor does Save give it to the server that is chosen now.
   await save(page)
   await keys(page)
   for (const name of ['Second', 'Mine']) {
     await choose(page, name)
-    await expect(keyField(page)).toHaveAttribute('placeholder', 'No key stored for this server')
+    await expect(apiKey(page)).toHaveAttribute('placeholder', 'No key stored for this server')
   }
-  await keyField(page).fill(KEY)
+  await apiKey(page).fill(KEY)
   await save(page)
 
   answers(fake, 'Ready.')
@@ -482,10 +485,10 @@ test('sends the stored key to its own server only, and never shows or logs it', 
 
   // Another server gets no key, and the settings say that none is stored for it.
   await keys(page)
-  await expect(keyField(page)).toHaveValue('')
-  await expect(keyField(page)).toHaveAttribute('placeholder', 'A key is stored. Type to replace it.')
+  await expect(apiKey(page)).toHaveValue('')
+  await expect(apiKey(page)).toHaveAttribute('placeholder', 'A key is stored. Type to replace it.')
   await choose(page, 'Second')
-  await expect(keyField(page)).toHaveAttribute('placeholder', 'No key stored for this server')
+  await expect(apiKey(page)).toHaveAttribute('placeholder', 'No key stored for this server')
   await expect(keyButton(page, 'Remove key')).toHaveCount(0)
   await keyButton(page, 'Test key').click()
   await expect(keyStatus(page)).toHaveText('Enter an API key first.')
@@ -509,17 +512,17 @@ test('sends the stored key to its own server only, and never shows or logs it', 
   const next = await again.firstWindow()
   await keys(next)
   await choose(next, 'Mine')
-  await expect(keyField(next)).toHaveAttribute('placeholder', 'A key is stored. Type to replace it.')
+  await expect(apiKey(next)).toHaveAttribute('placeholder', 'A key is stored. Type to replace it.')
   await keyButton(next, 'Test key').click()
   await expect(keyStatus(next)).toHaveText('Your custom endpoint accepted the key.')
   expect(fake.seen.at(-1)!.headers.authorization).toBe(`Bearer ${KEY}`)
   await keyButton(next, 'Remove key').click()
-  await expect(keyField(next)).toBeFocused()
+  await expect(apiKey(next)).toBeFocused()
   await keyButton(next, 'Test key').click()
   await expect(keyStatus(next)).toHaveText('Enter an API key first.')
   await save(next)
   await keys(next)
-  await expect(keyField(next)).toHaveAttribute('placeholder', 'No key stored for this server')
+  await expect(apiKey(next)).toHaveAttribute('placeholder', 'No key stored for this server')
   const asked = fake.seen.length
   expect(await next.evaluate((url) => window.basira.testKey('custom', undefined, url), `own-model ${PUBLIC}`)).toBe('no-key')
   expect(fake.seen).toHaveLength(asked)
@@ -540,12 +543,12 @@ test('says each outcome of the key test, and follows no redirect with the key', 
   })
   await add(page, own.url)
   await keys(page)
-  await keyField(page).fill(KEY)
+  await apiKey(page).fill(KEY)
   const outcome = async (words: string) => {
     await keyButton(page, 'Test key').click()
     await expect(keyStatus(page)).toHaveText(words)
-    await keyField(page).fill('')
-    await keyField(page).fill(KEY)
+    await apiKey(page).fill('')
+    await apiKey(page).fill(KEY)
   }
   for (const [code, words] of [
     [200, 'Your custom endpoint accepted the key.'],
@@ -569,7 +572,7 @@ test('says each outcome of the key test, and follows no redirect with the key', 
   await save(page)
   await provider(page).selectOption('custom')
   await keys(page)
-  await keyField(page).fill(KEY)
+  await apiKey(page).fill(KEY)
   await save(page)
   await panel(page).getByRole('button', { name: 'Test model' }).click()
   await expect(note(page)).toContainText('No answer from your custom endpoint.')

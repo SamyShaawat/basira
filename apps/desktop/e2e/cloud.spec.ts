@@ -5,7 +5,35 @@ import type { ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
 import { expect, lowContrast, openFolder, prepared, resize, write } from './app'
-import { endpoints, KEY, test, type Fake, type Seen } from './fake-provider'
+import { field, last } from './chatting'
+import { endpoints, KEY, test, type Fake, type Seen, sse } from './fake-provider'
+import {
+  panel,
+  tab,
+  provider,
+  what,
+  start,
+  sent,
+  testModel,
+  progress,
+  cards,
+  detail,
+  failure,
+  note,
+  reason,
+  send,
+  box,
+  create,
+  seriesList,
+  planner,
+  press,
+  status,
+  configuration,
+  offer,
+  openSample,
+  summaryText,
+} from './locators'
+import { BURNED, needsKey, goesTo, PATIENT_TOO } from './texts'
 
 const [OPENAI, GEMINI, CLAUDE, OPENROUTER] = endpoints
 type Id = (typeof endpoints)[number][0]
@@ -35,14 +63,14 @@ const ASKED: Record<Id, { path: string; model: string; key: (seen: Seen) => unkn
 }
 const keyValue = (id: Id) => (id === 'gemini' ? KEY : `Bearer ${KEY}`)
 
-const data = (event: object) => `data: ${JSON.stringify(event)}\n\n`
 const responses = {
-  text: (text: string) => data({ type: 'response.output_text.delta', delta: text }),
-  end: () => data({ type: 'response.completed', response: {} }),
-  declined: () => data({ type: 'response.refusal.delta', delta: 'PROVIDERWORDS' }),
+  text: (text: string) => sse({ type: 'response.output_text.delta', delta: text }),
+  end: () => sse({ type: 'response.completed', response: {} }),
+  declined: () => sse({ type: 'response.refusal.delta', delta: 'PROVIDERWORDS' }),
 }
 const candidate = (text: string, finishReason?: string) =>
-  data({ candidates: [{ content: { parts: [{ text }] }, finishReason }] })
+  sse({ candidates: [{ content: { parts: [{ text }] }, finishReason }] })
+
 /** How each provider streams a piece of text, its end and a refusal of its safety rules. */
 const STREAM: Record<Id, typeof responses> = {
   openai: responses,
@@ -54,9 +82,9 @@ const STREAM: Record<Id, typeof responses> = {
   },
   claude: {
     text: (text) =>
-      data({ type: 'content_block_delta', delta: { type: 'text_delta', text } }),
-    end: () => data({ type: 'message_stop' }),
-    declined: () => data({ type: 'message_delta', delta: { stop_reason: 'refusal' } }),
+      sse({ type: 'content_block_delta', delta: { type: 'text_delta', text } }),
+    end: () => sse({ type: 'message_stop' }),
+    declined: () => sse({ type: 'message_delta', delta: { stop_reason: 'refusal' } }),
   },
 }
 
@@ -86,33 +114,7 @@ function answer(id: Id, request: Request, text: string) {
   request.response.end()
 }
 
-const panel = (page: Page) => page.getByRole('complementary', { name: 'AI' })
-const tab = (page: Page, name: string | RegExp) => panel(page).getByRole('tab', { name })
-const provider = (page: Page) => panel(page).getByLabel('Provider')
-const start = (page: Page) => panel(page).getByRole('button', { name: 'Start analysis' })
-const sent = (page: Page) => panel(page).locator('.sent')
-const note = (page: Page) => panel(page).locator('.note').first()
 const burned = (page: Page) => panel(page).locator('.burned')
-const testModel = (page: Page) => panel(page).locator('.links button').nth(1)
-const progress = (page: Page) => panel(page).getByRole('group', { name: 'Analysis progress' })
-const cards = (page: Page) => panel(page).getByRole('list', { name: 'Observations' }).getByRole('button')
-const detail = (page: Page) => panel(page).getByRole('region', { name: 'Observation details' })
-const failure = (page: Page) => panel(page).getByRole('alert')
-const field = (page: Page) =>
-  panel(page).getByRole('textbox', { name: 'Ask a question about the images...' })
-const send = (page: Page) => panel(page).locator('.send')
-const box = (page: Page) => panel(page).getByRole('checkbox', { name: 'Include the image on screen' })
-const reason = (page: Page) => panel(page).locator('#chat-reason')
-const last = (page: Page) =>
-  panel(page).getByRole('region', { name: 'Conversation' }).getByRole('listitem').last()
-const status = (page: Page) => page.locator('.statusbar [role=status]')
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Provider Configuration' })
-
-const BURNED =
-  'These images may have text drawn into them, such as a name. It is part of the picture that is sent.'
-const goes = (name: string) =>
-  `The images you analyze leave this PC and go to ${name} under your own API key.`
-const needsKey = (name: string) => `Please configure your ${name} API key in Settings.`
 
 /** Values that stand for a patient and a study: none may reach a provider. */
 const MARKERS = ['ZEBRA', 'QUOKKA', '20190301', 'OCELOT', 'AXOLOTL', '1.2.999']
@@ -185,7 +187,7 @@ for (const [id, name, host] of endpoints) {
     await withKeys(page)
     await study(app, page, data)
     await provider(page).selectOption(id)
-    await expect(note(page)).toHaveText(goes(name))
+    await expect(note(page)).toHaveText(goesTo(name))
     await expect(sent(page)).toHaveText(`2 images will be sent to ${name}.`)
     await expect(burned(page)).toHaveText(BURNED)
     expect(requests).toEqual([])
@@ -249,9 +251,9 @@ for (const [id, name, host] of endpoints) {
     await provider(page).selectOption(id)
     await testModel(page).click()
     const request = await nth(requests, 1)
-    await expect(note(page)).toHaveText(`Testing the model...\n${goes(name)}`)
+    await expect(note(page)).toHaveText(`Testing the model...\n${goesTo(name)}`)
     stream(request, STREAM[id].text('Ready'))
-    await expect(note(page)).toHaveText(`Testing the model...\nReady\n${goes(name)}`)
+    await expect(note(page)).toHaveText(`Testing the model...\nReady\n${goesTo(name)}`)
     stream(request, STREAM[id].end())
     request.response.end()
     await expect(note(page)).toContainText(/^The model works \(\d+\.\d s\)\. It replied: Ready/)
@@ -260,10 +262,6 @@ for (const [id, name, host] of endpoints) {
     expect(request.seen.body).not.toContain('iVBORw0KGgo')
   })
 }
-
-const create = (page: Page) => panel(page).getByRole('button', { name: 'Create summary' })
-const editor = (page: Page) =>
-  page.getByRole('dialog', { name: 'Summary', exact: true }).getByRole('textbox', { name: 'Summary text' })
 
 /** One analyzed image, and the Summary tab. */
 async function observed(page: Page, id: Id, requests: Request[]) {
@@ -291,7 +289,7 @@ for (const [id, name, host] of endpoints) {
     stream(request, STREAM[id].text('One square'))
     stream(request, STREAM[id].text(' is seen.') + STREAM[id].end())
     request.response.end()
-    await expect(editor(page)).toHaveValue(/One square is seen\./)
+    await expect(summaryText(page)).toHaveValue(/One square is seen\./)
     expect(request.seen.headers.host).toBe(host)
     expect(request.seen.url).toBe(ASKED[id].path)
     clean(request, id)
@@ -318,7 +316,7 @@ test('a summary can be stopped, and says why the provider did not write it', asy
   await expect(failure(page)).toHaveText(
     'The summary was not created. Your OpenAI account has no credit left or has reached a limit.',
   )
-  await expect(editor(page)).toHaveCount(0)
+  await expect(summaryText(page)).toHaveCount(0)
   expect(await page.content()).not.toContain('PROVIDERWORDS')
 })
 
@@ -405,7 +403,7 @@ for (const [what, fail, said] of FAILURES) {
     await tab(page, 'Analyze').click()
     await testModel(page).click()
     fail(await nth(requests, 4))
-    await expect(note(page)).toHaveText(`The test failed: ${words}\n${goes(OPENAI[1])}`)
+    await expect(note(page)).toHaveText(`The test failed: ${words}\n${goesTo(OPENAI[1])}`)
     await page.waitForTimeout(500)
     expect(requests).toHaveLength(4)
     expect(await page.content()).not.toContain('PROVIDERWORDS')
@@ -429,7 +427,7 @@ test('says that there is no connection', async ({ page, fake }) => {
   await expect(last(page).getByRole('alert')).toHaveText(words)
   await tab(page, 'Analyze').click()
   await testModel(page).click()
-  await expect(note(page)).toHaveText(`The test failed: ${words}\n${goes(OPENAI[1])}`)
+  await expect(note(page)).toHaveText(`The test failed: ${words}\n${goesTo(OPENAI[1])}`)
 })
 
 test('says that a safety rule refused, and drops what was written', async ({ page, fake }) => {
@@ -465,15 +463,15 @@ test('without a key sends nothing: a dialog, and the reason in Chat and the test
     await expect(note(page)).toHaveText(`Add your ${name} API key in Settings before analyzing.`)
     await expect(sent(page)).toHaveText(`6 images will be sent to ${name}.`)
     await start(page).click()
-    await expect(dialog(page)).toContainText(needsKey(name))
-    await expect(dialog(page).getByRole('button', { name: 'OK' })).toBeFocused()
+    await expect(configuration(page)).toContainText(needsKey(name))
+    await expect(configuration(page).getByRole('button', { name: 'OK' })).toBeFocused()
     await page.keyboard.press('Enter')
-    await expect(dialog(page)).toHaveCount(0)
+    await expect(configuration(page)).toHaveCount(0)
     await expect(start(page)).toBeFocused()
     await expect(tab(page, 'Analyze')).toHaveAttribute('aria-selected', 'true')
     // By the keys of the viewer too.
     await page.keyboard.press('Control+Enter')
-    await expect(dialog(page)).toContainText(needsKey(name))
+    await expect(configuration(page)).toContainText(needsKey(name))
     await page.keyboard.press('Escape')
 
     await testModel(page).click()
@@ -529,7 +527,7 @@ test('stays readable and usable, light and dark, small and zoomed', async ({ app
       await start(page).scrollIntoViewIfNeeded()
       await expect(note(page)).toBeVisible()
       await start(page).click()
-      await expect(dialog(page)).toBeInViewport({ ratio: 1 })
+      await expect(configuration(page)).toBeInViewport({ ratio: 1 })
       expect(await page.evaluate(lowContrast)).toEqual([])
       await page.keyboard.press('Escape')
     }
@@ -537,11 +535,6 @@ test('stays readable and usable, light and dark, small and zoomed', async ({ app
   expect(requests).toEqual([])
 })
 
-const what = (page: Page) => panel(page).getByRole('combobox', { name: '2. Choose what to analyze' })
-const list = (page: Page) => panel(page).getByRole('list', { name: 'List of series' })
-const planner = (page: Page) => page.getByRole('dialog', { name: 'AI Planner' })
-const press = (page: Page, name: string) =>
-  planner(page).getByRole('button', { name, exact: true }).click()
 const menu = async (page: Page) => {
   await page.getByRole('menuitem', { name: 'Analyze', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Let AI choose the series...' }).click()
@@ -551,7 +544,6 @@ const first = (name: string) =>
 const listOnly = (name: string) =>
   `Only this list is sent to ${name} first. Descriptions are free text and can hold names, and they leave this PC.`
 const leaves = (name: string) => `They leave this PC and go to ${name} under your own API key.`
-const PATIENT = "The patient's name, ID and birth date are sent too, as chosen in Settings."
 
 /** As study(), but with descriptions that may go, and markers in all else of the header. */
 async function listedStudy(app: ElectronApplication, page: Page, data: string) {
@@ -603,7 +595,7 @@ for (const [id, name, host] of endpoints) {
   }) => {
     const requests = held(fake)
     await chooses(app, page, data, id, { patient: true })
-    await expect(list(page).getByRole('listitem')).toHaveText([
+    await expect(seriesList(page).getByRole('listitem')).toHaveText([
       '[CT] Scout, 1 image',
       '[CT] Axial, 2 images',
     ])
@@ -620,7 +612,7 @@ for (const [id, name, host] of endpoints) {
       'The model suggests these series:',
       `2 images, a quick sample of each, will be sent to ${name}.`,
       leaves(name),
-      PATIENT,
+      PATIENT_TOO,
     ])
     await expect(planner(page).getByRole('button', { name: 'Cancel' })).toBeFocused()
     await press(page, 'Cancel')
@@ -715,7 +707,7 @@ test('without a key sends no list and no image', async ({ app, page, data, fake 
   await what(page).selectOption('ai')
   for (const ask of [() => start(page).click(), () => menu(page)]) {
     await ask()
-    await expect(dialog(page)).toContainText(needsKey('Gemini'))
+    await expect(configuration(page)).toContainText(needsKey('Gemini'))
     await page.keyboard.press('Escape')
   }
   await page.waitForTimeout(500)
@@ -748,9 +740,7 @@ test('takes no list from the page but in the one shape', async ({ page, fake }) 
   expect(requests).toEqual([])
 })
 
-const offer = (page: Page) => page.getByRole('dialog', { name: 'Analyze this study?' })
 const AUTO = { auto: true, delay: 0 }
-const opens = (page: Page) => page.getByRole('button', { name: 'Open the sample study' }).click()
 
 for (const [id, name] of [OPENAI, GEMINI]) {
   test(`asks after an open before anything goes to ${name}`, async ({ page, fake }) => {
@@ -760,9 +750,9 @@ for (const [id, name] of [OPENAI, GEMINI]) {
       { ...AUTO, provider: id, patient: true },
     )
     await withKeys(page)
-    await opens(page)
+    await openSample(page)
     await expect(offer(page).locator('p')).toHaveText(
-      [`6 images of this series will be sent to ${name}.`, leaves(name), PATIENT],
+      [`6 images of this series will be sent to ${name}.`, leaves(name), PATIENT_TOO],
       { timeout: 20_000 },
     )
     await expect(offer(page).getByRole('button', { name: 'Not now' })).toBeFocused()
@@ -772,7 +762,7 @@ for (const [id, name] of [OPENAI, GEMINI]) {
     expect([requests.length, fake.seen.length]).toEqual([0, 0])
 
     await page.keyboard.press('Control+w')
-    await opens(page)
+    await openSample(page)
     await offer(page).getByRole('button', { name: 'Start analysis' }).click({ timeout: 20_000 })
     expect((await nth(requests, 1)).seen.body).toContain('iVBORw0KGgo')
   })
@@ -785,7 +775,7 @@ test('asks nothing after an open without a key, also not after one is saved', as
     { ...AUTO, provider: 'openai' },
   )
   await page.reload()
-  await opens(page)
+  await openSample(page)
   await prepared(page)
   await expect(page.locator('.image')).toBeFocused()
   await expect(offer(page)).toHaveCount(0)

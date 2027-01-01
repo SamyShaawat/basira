@@ -3,13 +3,14 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { expect, launch, lowContrast, openFolder, write } from './app'
-import { last, panel, tab } from './chatting'
+import { last } from './chatting'
 import { slices } from './drawing'
 import { KEY, test as withProvider } from './fake-provider'
 import { bodies, chat, end, type Fake, finish, said, test } from './ollama'
+import { settings, panel, tab } from './locators'
+import { PATIENT_TOO } from './texts'
 
 const LABEL = "Include the patient's name, ID and birth date in AI requests"
-const TOO = "The patient's name, ID and birth date are sent too, as chosen in Settings."
 const BLOCK =
   '\n<patient>\nName: ZEBRA QUOKKA\nID: MARMOT77\nBirth date: 19700102\n</patient>'
 const RULE = ' Between <patient> and </patient> are details of the patient from the file.'
@@ -20,9 +21,8 @@ const header = {
   studyDescription: 'OCELOT',
   annotation: 'NO',
 }
-const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
 const box = (page: Page) => settings(page).getByRole('checkbox', { name: LABEL })
-const too = (page: Page) => panel(page).getByText(TOO)
+const too = (page: Page) => panel(page).getByText(PATIENT_TOO)
 
 async function study(app: ElectronApplication, page: Page, data: string, provider: string) {
   const folder = join(data, 'study')

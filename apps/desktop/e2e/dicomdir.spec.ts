@@ -3,14 +3,9 @@ import { createHash } from 'node:crypto'
 import { mkdir, readdir, readFile, symlink } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { dicom, dicomdir } from '../test/dicom'
-import { appDir, choose, drop, expect, fetchInstance, test, write } from './app'
-import { serve } from './servers'
-
-const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
-const status = (page: Page) => page.getByRole('status')
-const dialog = (page: Page) => page.getByRole('dialog')
-const top = (page: Page) => page.locator('.study')
-const ready = (page: Page) => expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+import { choose, drop, expect, fetchInstance, test, write } from './app'
+import { rows, anyStatus, dialog, studyTitle, ready } from './locators'
+import { callers } from './callers'
 
 const study = { studyDescription: 'Disc study (synthetic)', patient: 'SAMPLE^SYNTHETIC', seriesDescription: 'Axial' }
 const image = (instanceNumber: number) => dicom({ ...study, instanceNumber })
@@ -27,8 +22,8 @@ const disc = (root: string, more: string[] = []) =>
 
 async function opened(page: Page) {
   await expect(rows(page)).toHaveText(['AxialCT · 2 images'])
-  await expect(top(page)).toHaveText('Disc study (synthetic)')
-  await expect(status(page)).toHaveText('Loaded 2 images')
+  await expect(studyTitle(page)).toHaveText('Disc study (synthetic)')
+  await expect(anyStatus(page)).toHaveText('Loaded 2 images')
   // The window numbers appear only once the first image is drawn.
   await expect(page.getByRole('main').locator('.window')).toHaveText(/^W /)
 }
@@ -80,7 +75,7 @@ test('every entry point opens the media set, and changes no file', async ({ app,
   ]
   for (const [name, open] of entries)
     await test.step(name, async () => {
-      await expect(top(page)).toHaveText('No study open')
+      await expect(studyTitle(page)).toHaveText('No study open')
       await open()
       await opened(page)
       await expect(dialog(page)).toHaveCount(0)
@@ -207,44 +202,14 @@ test('refuses the DICOMDIR call from elsewhere or with a payload', async ({ app,
   await mkdir(join(data, 'empty'))
   await choose(app, join(data, 'DICOMDIR'))
   await ready(page)
-  const elsewhere = await serve((_request, response) => response.end('<title>x</title>'))
-  try {
-    const results = await app.evaluate(
-      async ({ BrowserWindow }, { preload, url, path }) => {
-        const attempt = (window: Electron.BrowserWindow, script: string) =>
-          window.webContents.executeJavaScript(
-            `${script}.then(() => 'ran', (error) => error.message)`,
-          )
-        const other = new BrowserWindow({
-          show: false,
-          webPreferences: { preload, partition: 'other' },
-        })
-        await other.loadURL(url)
-        const raw = new BrowserWindow({
-          show: false,
-          webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
-        })
-        await raw.loadURL('app://basira/')
-        const invoke = (args: string) =>
-          attempt(raw, `require('electron').ipcRenderer.invoke('study:open-dicomdir'${args})`)
-        const results = [
-          await attempt(other, 'window.basira.openDicomdir()'),
-          await invoke(`, ${JSON.stringify(path)}`),
-          await invoke(`, { dicomdir: '/x' }`),
-          await invoke(', undefined'),
-        ]
-        other.destroy()
-        raw.destroy()
-        return results
-      },
-      {
-        preload: join(appDir, 'out/preload/index.cjs'),
-        url: elsewhere.url,
-        path: join(data, 'DICOMDIR'),
-      },
-    )
-    expect(results).toEqual(Array(4).fill(expect.stringMatching(/: Error: refused$/)))
-  } finally {
-    elsewhere.close()
-  }
+  const open = (payload: string) => `'study:open-dicomdir'${payload}`
+  const { other, raw } = await callers(app, {
+    other: ['window.basira.openDicomdir()'],
+    raw: [
+      open(`, ${JSON.stringify(join(data, 'DICOMDIR'))}`),
+      open(`, { dicomdir: '/x' }`),
+      open(', undefined'),
+    ],
+  })
+  expect([...other, ...raw]).toEqual(Array(4).fill(expect.stringMatching(/: Error: refused$/)))
 })

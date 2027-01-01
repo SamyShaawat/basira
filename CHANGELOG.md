@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The window could stay empty after a start. A page that fails to load is now loaded again, up to three times (#383).
 - A summary could begin with `<notes>` and end with `</notes>`: small models copy the marks that Basira puts around the text it sends. They are now left out of summaries, observations and chat answers, also while an answer is being written (#385).
 - An image that never arrived left the viewer on "Loading image..." for good. After 30 seconds it is now asked for once more, with new decoding workers; after another 30 seconds the viewer says "This image cannot be shown." and other images can be opened. Why it happened on a CI machine is not known (#381).
 - While a series was playing, a click with Measure, Angle or ROI could be lost: it neither paused nor set a point. In the same moment the drawings and the values under the pointer were gone, and Clear and Undo did nothing.
@@ -37,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A click with the Measure tool, with up to 3 pixels of movement, now sets the first point of a line, instead of nothing or a tiny line.
 - Settings, Appearance: the note about the other ways to switch the theme uses the recorded words.
 - The privacy sentence of the cloud providers now says what is sent to the chosen provider.
+- Tests: helpers that several test files repeated are now in shared files (#306). No test was added, removed or renamed.
 - CI runs the desktop end-to-end tests in two shards on each system, so that a job stays within its time limit.
 - Plan: no study data goes to a cloud AI provider; AI uses a model on this PC or, later, the institute's server. The provider settings stay (ADR 0019, which replaces the sending part of ADR 0017).
 - A CT image whose file gives no usable window now takes the default window of Settings (400/40) instead of one from its smallest to its largest value. Other modalities and colour images are unchanged.
