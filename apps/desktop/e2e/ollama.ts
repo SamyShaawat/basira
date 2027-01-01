@@ -9,10 +9,10 @@ export const ADDRESS = 'http://127.0.0.1:11434'
 export const GB = 1e9
 
 /** Replaces the switch of app.ts: the last one counts. */
-export const hosts = (target: string, keep?: number) =>
+export const hosts = (target: string, ...keep: number[]) =>
   `--host-resolver-rules=MAP 127.0.0.1:11434 ${target}, ` +
-  // A test's own proxy stays reachable.
-  (keep ? `MAP 127.0.0.1:${keep} 127.0.0.1:${keep}, ` : '') +
+  // A test's own proxy and servers stay reachable.
+  keep.map((port) => `MAP 127.0.0.1:${port} 127.0.0.1:${port}, `).join('') +
   'MAP * ~NOTFOUND'
 
 export type Seen = { method: string; url: string; headers: IncomingHttpHeaders; body: string }

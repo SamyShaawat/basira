@@ -1,15 +1,12 @@
 import type { components } from 'contracts'
 import type { ServerStatus } from '../shared/ipc'
-
-type Fetch = (url: string, init: RequestInit) => Promise<Response>
+import { type Fetch, under } from './server-fetch'
 
 export async function serverStatus(server: URL | undefined, fetch: Fetch): Promise<ServerStatus> {
   if (!server) return { state: 'not-configured' }
-  const url = new URL(server)
-  url.pathname = url.pathname.replace(/\/?$/, '/health')
   try {
     // A redirect could name any host.
-    const response = await fetch(url.href, {
+    const response = await fetch(under(server, '/health'), {
       redirect: 'error',
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),

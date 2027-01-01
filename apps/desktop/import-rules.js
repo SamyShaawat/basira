@@ -16,7 +16,9 @@ function violation(file, specifier) {
   const from = parts(file)
   const pure = from[0] === 'core' || from[0] === 'shared'
   if (!specifier.startsWith('.')) {
-    if (networking.has(specifier.replace(/^node:/, '').split('/')[0]))
+    // The sign-in answer of the browser is taken by a listener on 127.0.0.1, which sends nothing.
+    const listener = specifier === 'node:http' && from.join('/') === 'main/callback.ts'
+    if (!listener && networking.has(specifier.replace(/^node:/, '').split('/')[0]))
       return `${specifier} bypasses the network lock: use an Electron session`
     const external =
       specifier.startsWith('node:') ||

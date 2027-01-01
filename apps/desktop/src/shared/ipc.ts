@@ -44,9 +44,32 @@ export const channels = {
   localStopSummary: 'local:stop-summary',
   localPlan: 'local:plan',
   localStopPlan: 'local:stop-plan',
+  signInState: 'sign-in:state',
+  signInChanged: 'sign-in:changed',
+  signIn: 'sign-in:start',
+  cancelSignIn: 'sign-in:cancel',
+  reopenSignIn: 'sign-in:reopen',
+  signOut: 'sign-in:sign-out',
+  workSignedOut: 'sign-in:work-signed-out',
   exportSummary: 'summary:export',
   printSummary: 'summary:print',
 } as const
+
+export const roles = ['clinician', 'administrator', 'auditor'] as const
+export type Role = (typeof roles)[number]
+export type User = { name: string; roles: Role[] }
+/** What the page knows of the sign-in. 'off': no institute server is set up. No token is here. */
+export type SignInState =
+  | { state: 'off' | 'signed-out' | 'locked' }
+  | ({ state: 'signed-in' } & User)
+export type SignInOutcome =
+  | 'signed-in'
+  | 'cancelled'
+  | 'timeout'
+  | 'unreachable'
+  | 'no-browser'
+  | 'refused'
+  | 'no-role'
 
 export type ServerStatus =
   | { state: 'ok'; version: string }
@@ -214,6 +237,17 @@ export type Bridge = {
   /** Sends the model the list of series to choose from; refused while another answer is written. */
   localPlan(request: PlanRequest): Promise<ModelAnswer>
   localStopPlan(): Promise<void>
+  signInState(): Promise<SignInState>
+  /** Calls back when the state changes, or after a removal; returns the unsubscribe function. */
+  onSignInState(listener: (state: SignInState) => void): () => void
+  /** Opens the system's browser and answers when sign-in has ended. */
+  signIn(): Promise<SignInOutcome>
+  cancelSignIn(): Promise<void>
+  /** Opens the same sign-in request in the browser again. */
+  reopenSignIn(): Promise<void>
+  signOut(): Promise<void>
+  /** Leaves the lock, signed out. */
+  workSignedOut(): Promise<void>
   /** Asks where to save the summary, and saves it there. */
   exportSummary(request: ExportRequest): Promise<ExportResult>
   /** Opens the system's print window with these pages. */

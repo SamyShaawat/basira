@@ -2,6 +2,7 @@
 // bright and explains it on a card beside it. It only reads the page; it changes nothing.
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { TourArt } from './TourArt'
+import { useModal } from './useModal'
 
 export const TOUR_ENDED = 'Tour finished. Replay it any time from Help or with F1.'
 
@@ -135,12 +136,7 @@ export function Tour({ sample, onAnalyze, onEnd }: Props) {
   const [title, target, text] = steps[at]!
   const last = at === steps.length - 1
 
-  useLayoutEffect(() => {
-    const element = dialog.current!
-    element.showModal()
-    element.querySelector<HTMLElement>('.primary')!.focus()
-    return () => element.close()
-  }, [])
+  useModal(dialog, '.primary', onEnd)
 
   // Followed at each frame: the control moves with the window, and shows once its tab does.
   useLayoutEffect(() => {

@@ -13,7 +13,7 @@ The first goal is every screen and feature of a recorded reference application, 
 | R6 AI analysis | In progress | Analysis with a local or cloud model, with Stop; AI series choice and auto-analyze with every provider; auto-measurements as marked estimates. Tried only with fakes |
 | R7 Chat and summary | In progress | Chat and summary with a local or cloud model, export, print preview and printing included; tried only with fakes and no real printer |
 | R8 Tour and help | In progress | Guided tour, welcome dialog, What's new and About and terms, whose texts are drafts |
-| M1 Sign-in and study access | In progress | The server checks sign-in and roles; the application cannot sign in yet. Study search and audit not built |
+| M1 Sign-in and study access | In progress | Sign-in, sign-out, the idle lock and roles are built; not run against a real Keycloak with the application. Study search and audit not built |
 | M2 2D viewer | Planned | The rest of the institute 2D viewer |
 | M3 Measurements | Planned | Saved measurements, list and export |
 | M4 Multiplanar reconstruction | Planned | Axial, sagittal and coronal planes |

@@ -7,12 +7,15 @@ import { HelpDialogs } from './HelpDialogs'
 import { MainArea } from './MainArea'
 import { NOTICE } from './notice'
 import { SetupDialogs } from './SetupDialogs'
+import { SignInScreens } from './SignInDialog'
 import { statusText } from './status'
 import { keep, settings } from './stored'
 import { useTheme } from './theme'
 import { Tooltip } from './Tooltip'
 import { Tour } from './Tour'
 import { useDialogs } from './useDialogs'
+import { Locked } from './useModal'
+import { useSignIn } from './useSignIn'
 import { useFileDrop, useImageFocus } from './useStudies'
 import { useStudyWork } from './useStudyWork'
 import { useTour } from './useTour'
@@ -52,9 +55,10 @@ export function App() {
       run,
     }),
   })
+  const signIn = useSignIn(page, unsaved.guard, tour.status)
   useImageFocus(page.toImage, notice, () => page.setToImage(false))
-  // Not under the tour, which changes no study.
-  useFileDrop(page.load, tour.touring)
+  // Not under the tour, which changes no study, and not behind the lock.
+  useFileDrop(page.load, tour.touring || signIn.locked)
 
   // Asked when the image area has its focus and no other dialog is open.
   const offered =
@@ -65,51 +69,70 @@ export function App() {
 
   return (
     <>
-      <Bars {...held} dialogs={dialogs} theme={theme} toggleTheme={toggleTheme} onTour={tour.start} />
-      <MainArea {...held} dialogs={dialogs} settings={saved} onChoice={choose} onTour={tour.start} />
-      {page.reading !== null && (
-        <Progress files={page.reading} onCancel={() => void window.basira.cancelOpen()} />
-      )}
-      {tour.touring && (
-        <Tour sample={page.sample} onAnalyze={() => analyzing.setTab('Analyze')} onEnd={tour.end} />
-      )}
-      {notice && <Message notice={notice} onClose={() => page.setNotice(null)} />}
-      <HelpDialogs
-        dialogs={dialogs}
-        never={saved.toured}
-        onNever={(toured) => choose({ toured })}
-        onTour={tour.start}
-        onSamples={page.openSamples}
-      />
-      <SetupDialogs
-        dialogs={dialogs}
-        settings={saved}
-        theme={theme}
-        onSave={(next, theme) => {
-          store(next)
-          setTheme(theme)
-        }}
-        onUse={(local) => choose({ local })}
-        refused={analyzing.refused}
-        onCloseRefused={() => analyzing.setRefused(undefined)}
-      />
-      <AnalysisDialogs
-        writer={work.writer}
-        planner={work.planner}
-        analyzing={analyzing}
-        to={model.to}
-        settings={saved}
-        study={page.study}
-        series={series}
-        offered={offered}
-        leaving={!!unsaved.question}
-      />
-      {unsaved.question && <Unsaved {...unsaved.question} />}
-      <footer className="statusbar">
-        <span role="status">{tour.status}</span>
-        <span className="count">Observations: {run?.observations.length ?? 0}</span>
-        <strong>{NOTICE}</strong>
-      </footer>
+      <Locked.Provider value={signIn.locked}>
+        <div className="app" inert={signIn.locked}>
+          <Bars
+            {...held}
+            dialogs={dialogs}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            onTour={tour.start}
+            account={signIn}
+          />
+          <MainArea
+            {...held}
+            dialogs={dialogs}
+            settings={saved}
+            onChoice={choose}
+            onTour={tour.start}
+            account={signIn}
+          />
+          {page.reading !== null && (
+            <Progress files={page.reading} onCancel={() => void window.basira.cancelOpen()} />
+          )}
+          {tour.touring && (
+            <Tour sample={page.sample} onAnalyze={() => analyzing.setTab('Analyze')} onEnd={tour.end} />
+          )}
+          {notice && <Message notice={notice} onClose={() => page.setNotice(null)} />}
+          <HelpDialogs
+            dialogs={dialogs}
+            never={saved.toured}
+            onNever={(toured) => choose({ toured })}
+            onTour={tour.start}
+            onSamples={page.openSamples}
+          />
+          <SetupDialogs
+            dialogs={dialogs}
+            settings={saved}
+            theme={theme}
+            onSave={(next, theme) => {
+              store(next)
+              setTheme(theme)
+            }}
+            onUse={(local) => choose({ local })}
+            refused={analyzing.refused}
+            onCloseRefused={() => analyzing.setRefused(undefined)}
+          />
+          <AnalysisDialogs
+            writer={work.writer}
+            planner={work.planner}
+            analyzing={analyzing}
+            to={model.to}
+            settings={saved}
+            study={page.study}
+            series={series}
+            offered={offered}
+            leaving={!!unsaved.question}
+          />
+          {unsaved.question && <Unsaved {...unsaved.question} />}
+          <footer className="statusbar">
+            <span role="status">{signIn.status}</span>
+            <span className="count">Observations: {run?.observations.length ?? 0}</span>
+            <strong>{NOTICE}</strong>
+          </footer>
+        </div>
+      </Locked.Provider>
+      <SignInScreens signIn={signIn} />
       <Tooltip />
     </>
   )

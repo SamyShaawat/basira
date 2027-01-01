@@ -24,11 +24,16 @@ type Props = {
   tabIndex?: number
   /** The tooltip of the button. */
   hint?: string
+  /** What the menu is called, if not its name. */
+  label?: string
+  /** Text above the entries, which is not one of them. */
+  head?: ReactNode
   children: ReactNode
 }
 
 /** A button that opens a menu below it. */
-export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex, hint, children }: Props) {
+export function Menu(props: Props) {
+  const { name, entries, open, setOpen, onSide, className, tabIndex, hint, label, head, children } = props
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const isOpen = open?.name === name
@@ -128,10 +133,11 @@ export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex
           ref={list}
           className={`menu menu-${name}`}
           role="menu"
-          aria-label={name}
+          aria-label={label ?? name}
           // A click on a separator or the padding must not take the focus from the menu.
           onMouseDown={(event) => event.preventDefault()}
         >
+          {head}
           {entries.map((entry, index) => item(entry, index, false))}
           {sub && expanded && expanded !== '-' && expanded.sub && (
             <div

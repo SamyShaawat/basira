@@ -15,6 +15,7 @@ import { providerIpc } from './provider-ipc'
 import { fixedProxy } from './proxy'
 import { serverStatus } from './server-status'
 import { lockSessions } from './sessions'
+import { signInIpc } from './sign-in-ipc'
 import { studyIpc } from './study-ipc'
 import { appWindow, createWindow, reveal } from './window'
 
@@ -78,6 +79,12 @@ if (app.requestSingleInstanceLock()) {
     await sessions.nearDirect()
     modelIpc(handleOurs, sessions.local, provider, own, appWindow)
     handleOurs(channels.serverStatus, none, () => serverStatus(config.orchestrator, sessions.server))
+    const user = signInIpc(handleOurs, {
+      config,
+      fetch: sessions.server,
+      forget: () => study.recent.clear(),
+      appWindow,
+    })
     // Development needs a way out of the window's session.
     if (!devUrl) await sessions.closeWindowSession()
     // Closing the windows takes the normal quit path.
@@ -85,6 +92,8 @@ if (app.requestSingleInstanceLock()) {
       BrowserWindow.getAllWindows().forEach((window) => window.close()),
     )
     createWindow(devUrl)
+    // Every key, click, move, wheel and touch in the window counts against the idle lock.
+    appWindow()!.webContents.on('input-event', () => user.used())
     // electron-vite stops the app with a signal, also to restart it after a change: in
     // development that does not wait for the question about unsaved measurements.
     if (devUrl) for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => app.exit())

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Tab } from './AnalyzePanel'
 import { TOUR_ENDED } from './Tour'
+import { useSaid } from './useSaid'
 import type { Load } from './useStudies'
 
 const panelControls = () => [
@@ -34,8 +35,8 @@ export function useTour({ open, onStart, setOnStart, tab, setTab, busy, load, on
     tab: Tab
   }>(undefined)
   const [afterTour, setAfterTour] = useState(false)
-  /** The status under the tour that has just ended: its message stays until the next one. */
-  const [toured, setToured] = useState<string>()
+  // The message of the tour's end stays until the next status.
+  const [said, say] = useSaid(status)
 
   /** Over the open study, else over the samples, which are opened first. Not during an open. */
   function start() {
@@ -54,7 +55,7 @@ export function useTour({ open, onStart, setOnStart, tab, setTab, busy, load, on
     onSeen()
     setTab(tab)
     if (onStart) setOnStart(true)
-    setToured(status)
+    say(TOUR_ENDED)
     setAfterTour(true)
   }
 
@@ -70,8 +71,5 @@ export function useTour({ open, onStart, setOnStart, tab, setTab, busy, load, on
     to?.focus()
   }, [afterTour])
 
-  // Gone for good with the next status.
-  if (toured !== undefined && toured !== status) setToured(undefined)
-
-  return { touring, start, end, status: toured === status ? TOUR_ENDED : status }
+  return { touring, start, end, status: said }
 }

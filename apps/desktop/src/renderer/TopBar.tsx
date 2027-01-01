@@ -2,6 +2,7 @@
 import type { Study } from '../shared/ipc'
 import { Menu, type Entry, type Open } from './Menu'
 import type { Theme } from './theme'
+import { type Account, UserMenu } from './UserMenu'
 import { tip } from './Tooltip'
 
 type Props = {
@@ -18,9 +19,10 @@ type Props = {
   theme: Theme
   themeLabel: string
   onTheme: () => void
+  account: Account
 }
 
-export function TopBar({ openList, open, setOpen, study, sample, ...buttons }: Props) {
+export function TopBar({ openList, open, setOpen, study, sample, account, ...buttons }: Props) {
   const { modelLabel, modelTip, onModel, onTour, theme, themeLabel, onTheme } = buttons
   return (
     <header className="topbar">
@@ -61,6 +63,7 @@ export function TopBar({ openList, open, setOpen, study, sample, ...buttons }: P
       >
         {themeLabel}
       </button>
+      <UserMenu {...account} open={open} setOpen={setOpen} />
     </header>
   )
 }

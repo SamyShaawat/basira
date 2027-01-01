@@ -18,5 +18,9 @@ export const MAX_HEADER_BYTES = 16 * 1024 * 1024
 export const FILE_TIMEOUT_MS = 10_000
 /** Skipped files listed to the page; the count stays exact. */
 export const MAX_SKIPPED_LISTED = 1000
+/** Minutes without a key or the pointer after which a signed-in user is locked out. */
+export const IDLE_MINUTES = 15
+/** Minutes that sign-in waits for the answer of the browser. */
+export const SIGN_IN_MINUTES = 5
 /** Characters of one text shown from a file or a file name. */
 export const MAX_TEXT = 256

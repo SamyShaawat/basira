@@ -16,7 +16,8 @@ export function appEnv(env: Record<string, string> = {}): Record<string, string>
   const inherited = Object.entries(process.env).filter(
     ([name]) => !/^(https?|all|no)_proxy$/i.test(name) && !name.startsWith('BASIRA_') && name !== 'ELECTRON_RENDERER_URL',
   ) as [string, string][]
-  return { ...Object.fromEntries(inherited), HTTPS_PROXY: '', ...env }
+  // Hidden runs must not reach the real desktop, such as its file windows.
+  return { ...Object.fromEntries(inherited), HTTPS_PROXY: '', DBUS_SESSION_BUS_ADDRESS: 'disabled:', ...env }
 }
 
 // Sizes in the tests are for a display at 100 %, whatever the one of this computer is set to.

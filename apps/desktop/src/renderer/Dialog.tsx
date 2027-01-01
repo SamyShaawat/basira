@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { MAX_CONTEXT } from '../core/analysis'
 import type { RemoteId } from '../core/providers'
 import type { OpenResult, SkipReason } from '../shared/ipc'
 import { destination } from './useAnalysis'
+import { useModal } from './useModal'
 
 export type Notice = Extract<OpenResult, { state: 'failed' | 'done' }>
 
@@ -28,17 +29,15 @@ type Props = {
   actions: ReactNode
   /** What has the focus when it opens. */
   focus?: string
+  /** What the lock does to it while it is open: as a rule, what closing it does. */
+  onLock?: () => void
 }
 
 /** A modal dialog: the rest of the window is inert, and focus returns when it closes. */
-export function Dialog({ title, onClose, children, actions, focus = '.dialog-actions button' }: Props) {
+export function Dialog(props: Props) {
+  const { title, onClose, children, actions, focus = '.dialog-actions button', onLock = onClose } = props
   const dialog = useRef<HTMLDialogElement>(null)
-  useLayoutEffect(() => {
-    const element = dialog.current!
-    element.showModal()
-    element.querySelector<HTMLElement>(focus)?.focus()
-    return () => element.close()
-  }, [])
+  useModal(dialog, focus, onLock)
   return (
     <dialog
       ref={dialog}
@@ -69,6 +68,8 @@ export function Progress({ files, onCancel }: ProgressProps) {
     <Dialog
       title={files === 'samples' ? 'Sample studies' : 'Reading files'}
       onClose={onCancel}
+      // The reading goes on behind the lock, as an analysis does.
+      onLock={() => {}}
       actions={
         <button type="button" className="button" onClick={onCancel}>
           Cancel

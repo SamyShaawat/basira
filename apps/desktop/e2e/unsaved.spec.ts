@@ -5,10 +5,11 @@ import { choose, drop, expect, launch, lowContrast, prepared, test, write } from
 import {
   area,
   canvas,
-  draw,
   fitted,
+  drawnAgain,
   labels,
   lines,
+  measure,
   moveTo,
   open,
   playback,
@@ -23,7 +24,6 @@ import { item, menu, question, answer, windowCount } from './locators'
 const cancel = (page: Page) => answer(page, 'Cancel').click()
 const text = (count: number) =>
   `This study has ${count === 1 ? '1 measurement. It is' : `${count} measurements. They are`} not saved and will be lost.`
-const drawnAgain = (page: Page) => expect(playback(page).locator('.window')).toHaveText(/^W /)
 
 async function openButton(page: Page, entry: string) {
   await page.getByRole('button', { name: 'Open', exact: true }).click()
@@ -38,18 +38,6 @@ async function back(page: Page) {
   const button = page.getByRole('button', { name: 'Return to the open study' })
   if (await button.isVisible()) await button.click()
   await drawnAgain(page)
-}
-
-/** One length at row `y` of the image on the screen. */
-async function measure(page: Page, y = 16) {
-  await drawnAgain(page)
-  await page.keyboard.press('m')
-  await expect(tool(page, 'Measure')).toHaveAttribute('aria-pressed', 'true')
-  await page.evaluate(() => new Promise(requestAnimationFrame))
-  const place = await fitted(page)
-  const before = await labels(page).count()
-  await draw(page, canvas(place, 8, y), canvas(place, 40, y))
-  await expect(labels(page)).toHaveCount(before + 1)
 }
 
 /** What the native file dialog was asked for since the last call. */
