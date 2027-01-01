@@ -13,6 +13,7 @@ import {
 import { defaults, parseSettings, type Settings } from '../src/core/settings'
 import { group, type Instance } from '../src/core/study'
 import { analysisRequest } from '../src/main/assistant'
+import { badPictures, caseName, PNG, pictureOf } from './helpers'
 
 describe('the quick sample', () => {
   const ticked: Settings = { ...defaults, sample: true, percent: 50, min: 8, max: 12 }
@@ -127,21 +128,15 @@ test('reads the depth of the stored settings', () => {
   ])
 })
 
-const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])
 const request = { model: 'a:1b', image: PNG, depth: 'fast', tokens: 256, context: '' }
 
 test('takes a request for one picture at its limits, and nothing else', () => {
-  const largest = new Uint8Array(MAX_PICTURE)
-  largest.set(PNG)
+  const largest = pictureOf(MAX_PICTURE)
   for (const more of [{}, { image: largest }, { tokens: 32768 }, { context: 'x'.repeat(MAX_CONTEXT) }])
     expect(analysisRequest({ ...request, ...more })).toBe(true)
-  const tooLarge = new Uint8Array(MAX_PICTURE + 1)
-  tooLarge.set(PNG)
   for (const more of [
-    { image: tooLarge },
-    { image: PNG.slice(0, 7) },
+    ...badPictures.map((image) => ({ image })),
     { image: Uint8Array.from(PNG, (byte, i) => (i ? byte : 0)) },
-    { image: [...PNG] },
     { image: 'data:image/png' },
     { model: 'a:cloud' },
     { model: 'a b' },
@@ -154,7 +149,7 @@ test('takes a request for one picture at its limits, and nothing else', () => {
     { context: undefined },
     { extra: 'words' },
   ])
-    expect(analysisRequest({ ...request, ...more }), JSON.stringify(more).slice(0, 60)).toBe(false)
+    expect(analysisRequest({ ...request, ...more }), caseName(more)).toBe(false)
   for (const value of [null, undefined, 'a', 7]) expect(analysisRequest(value)).toBe(false)
 })
 

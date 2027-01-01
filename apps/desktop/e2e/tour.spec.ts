@@ -1,32 +1,29 @@
 // The guided tour (APP-05, PT-94): nine steps over the real controls, which it never changes.
-import type { ElectronApplication, Locator, Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { join } from 'node:path'
-import { choose, drop, lowContrast, prepared, status, write } from './app'
-import { ask, box, bubbles, field, last, send, study, tab } from './chatting'
-import { ai, area, discard, labels, list, open, rows, slices, tool, widths } from './drawing'
+import { choose, drop, lowContrast, prepared, write, resize, SIZES } from './app'
+import { ask, bubbles, field, last, study } from './chatting'
+import { ai, area, discard, labels, list, open, slices, tool, widths } from './drawing'
 import { chat, end, expect, finish, said, test } from './ollama'
+import { imageNumber, tour, topButton, status, box, send, tab, rows } from './locators'
 
 const ENDED = 'Tour finished. Replay it any time from Help or with F1.'
 const INTRO =
   'Nothing of a study is sent to an AI model unless you start an analysis, send a question in Chat or create a summary.'
 
-const tour = (page: Page) => page.getByRole('dialog', { name: 'Interactive tour' })
 const card = (page: Page) => page.locator('.tour-card')
 const ring = (page: Page) => page.locator('.tour-ring')
 const button = (page: Page, name: string) => tour(page).getByRole('button', { name, exact: true })
 const next = (page: Page) => button(page, 'Next')
 const count = (page: Page) => tour(page).locator('.tour-count')
-const top = (page: Page, name: string) =>
-  page.locator('.topbar').getByRole('button', { name, exact: true })
 const startButton = (page: Page) => page.getByRole('button', { name: 'Take the guided tour' })
-const imageNumber = (page: Page) => page.getByText(/^Image \d+ of \d+$/)
 const stored = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('settings') ?? '{}') as { toured?: boolean })
 
 /** Title and the control shown at each step, written out so that a change there fails here. */
 const STEPS: [string, ((page: Page) => Locator) | undefined, RegExp][] = [
   ['Welcome to Basira', undefined, /using synthetic sample scans\. Nothing of a study is sent to an AI model/],
-  ['Open your scans', (page) => top(page, 'Open'), /folder of DICOM files, a DICOMDIR/],
+  ['Open your scans', (page) => topButton(page, 'Open'), /folder of DICOM files, a DICOMDIR/],
   ['Pick a series', (page) => page.locator('aside.series'), /a chest CT with a scout and 12 axial/],
   ['Move through the images', area, /press F to fit the image again/],
   [
@@ -49,20 +46,8 @@ const STEPS: [string, ((page: Page) => Locator) | undefined, RegExp][] = [
     (page) => page.getByRole('tablist', { name: 'AI' }),
     /Chat asks the chosen model, which sees the image on screen only if you include it; its answers are unverified\. Summary combines the observations and your measurements with the same model; you can edit and export it\./,
   ],
-  ['Replay this tour any time', (page) => top(page, 'Tour'), /Press F1 or choose Help > Interactive tour/],
+  ['Replay this tour any time', (page) => topButton(page, 'Tour'), /Press F1 or choose Help > Interactive tour/],
 ]
-
-async function resize(app: ElectronApplication, page: Page, width: number, height: number, zoom = 1) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height, zoom]) => {
-      const window = BrowserWindow.getAllWindows()[0]!
-      window.setContentSize(width!, height!)
-      window.webContents.setZoomFactor(zoom!)
-    },
-    [width, height, zoom],
-  )
-  await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
-}
 
 /** The card inside the window with its buttons, and the ring around the control, which is in sight. */
 async function placed(page: Page, step: number) {
@@ -146,8 +131,8 @@ test('opens the samples and walks nine steps, each on its control, then says how
 test('starts from the Tour button, the menu, F1 and the start page, and gives the focus back', async ({
   page,
 }) => {
-  await expect(top(page, 'Tour')).toHaveAttribute('data-tip', 'Take the interactive tour (F1)')
-  await expect(top(page, 'Tour')).toHaveAccessibleDescription('Take the interactive tour (F1)')
+  await expect(topButton(page, 'Tour')).toHaveAttribute('data-tip', 'Take the interactive tour (F1)')
+  await expect(topButton(page, 'Tour')).toHaveAccessibleDescription('Take the interactive tour (F1)')
   // With no study open: F1 opens the samples first.
   await page.keyboard.press('F1')
   await expect(tour(page)).toBeVisible({ timeout: 20_000 })
@@ -157,9 +142,9 @@ test('starts from the Tour button, the menu, F1 and the start page, and gives th
   await expect(status(page)).toHaveText(ENDED)
 
   const help = page.getByRole('menuitem', { name: 'Help', exact: true })
-  const elsewhere = top(page, 'Dark mode')
+  const elsewhere = topButton(page, 'Dark mode')
   const ways: [() => Promise<unknown>, Locator][] = [
-    [() => top(page, 'Tour').click(), top(page, 'Tour')],
+    [() => topButton(page, 'Tour').click(), topButton(page, 'Tour')],
     [
       async () => {
         await help.click()
@@ -356,7 +341,7 @@ test('does not start from a dialog or during an open, and a cancelled open start
   await page.keyboard.press('Control+o')
   await expect.poll(() => app.evaluate(() => 'answer' in globalThis)).toBe(true)
   await page.keyboard.press('F1')
-  await top(page, 'Tour').click()
+  await topButton(page, 'Tour').click()
   await expect(tour(page)).toHaveCount(0)
   await app.evaluate(() => (globalThis as unknown as { answer: () => void }).answer())
   // The answer has come back to the page: now it starts.
@@ -438,11 +423,7 @@ test('stays inside the window at every size and theme, follows a resize and can 
   await page.getByRole('button', { name: 'Open the sample study' }).click()
   await prepared(page)
   const bar = (await page.locator('.menubar').boundingBox())!
-  for (const [width, height, zoom] of [
-    [1440, 900, 1],
-    [1024, 700, 1],
-    [1024, 700, 1.5],
-  ] as const) {
+  for (const [width, height, zoom] of SIZES) {
     await resize(app, page, width, height, zoom)
     for (const theme of ['light', 'dark']) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

@@ -2,16 +2,15 @@ import { expect, test } from 'vitest'
 import { MAX_PICTURE } from '../src/core/analysis'
 import { chatRules, turns } from '../src/core/chat'
 import { chatRequest } from '../src/main/assistant'
+import { badPictures, caseName, PNG, pictureOf } from './helpers'
 
-const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])
 const user = (text = 'q') => ({ role: 'user', text })
 const said = (text = 'a') => ({ role: 'assistant', text })
 const request = { model: 'a:1b', turns: [user()], depth: 'fast', tokens: 256 }
 const pairs = (n: number) => [...Array.from({ length: n }, () => [user(), said()]).flat(), user()]
 
 test('takes a request at its limits, and nothing else', () => {
-  const largest = new Uint8Array(MAX_PICTURE)
-  largest.set(PNG)
+  const largest = pictureOf(MAX_PICTURE)
   for (const more of [
     {},
     { image: PNG },
@@ -22,12 +21,8 @@ test('takes a request at its limits, and nothing else', () => {
     { tokens: 32768 },
   ])
     expect(chatRequest({ ...request, ...more })).toBe(true)
-  const tooLarge = new Uint8Array(MAX_PICTURE + 1)
-  tooLarge.set(PNG)
   for (const more of [
-    { image: tooLarge },
-    { image: PNG.slice(0, 7) },
-    { image: [...PNG] },
+    ...badPictures.map((image) => ({ image })),
     { image: null },
     { model: 'a:cloud' },
     { model: 'a b' },
@@ -52,7 +47,7 @@ test('takes a request at its limits, and nothing else', () => {
     { system: 'words' },
     { context: '' },
   ])
-    expect(chatRequest({ ...request, ...more }), JSON.stringify(more).slice(0, 60)).toBe(false)
+    expect(chatRequest({ ...request, ...more }), caseName(more)).toBe(false)
   for (const value of [null, undefined, 'a', 7]) expect(chatRequest(value)).toBe(false)
 })
 

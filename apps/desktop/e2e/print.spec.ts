@@ -3,17 +3,15 @@
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { expect, lowContrast, resize } from './app'
+import { expect, lowContrast, resize, SIZES } from './app'
 import { open, slices } from './drawing'
 import { chat, end, type Fake, finish, said, test } from './ollama'
+import { panel, summaryWindow, summaryText, windowCount } from './locators'
+import { HEAD } from './texts'
 
-const HEAD = 'NON-DIAGNOSTIC REFERENCE ONLY — NOT FOR CLINICAL USE OR DIAGNOSIS.'
 const GAP = 16
+const opener = (page: Page) => summaryWindow(page).getByRole('button', { name: 'Print preview' })
 
-const panel = (page: Page) => page.getByRole('complementary', { name: 'AI' })
-const summary = (page: Page) => page.getByRole('dialog', { name: 'Summary', exact: true })
-const editor = (page: Page) => summary(page).getByRole('textbox', { name: 'Summary text' })
-const opener = (page: Page) => summary(page).getByRole('button', { name: 'Print preview' })
 const preview = (page: Page) => page.getByRole('dialog', { name: 'Print Preview' })
 const tool = (page: Page, name: string) => preview(page).getByRole('button', { name, exact: true })
 const zoom = (page: Page) => preview(page).getByRole('combobox', { name: 'Zoom' })
@@ -43,7 +41,7 @@ async function show(app: ElectronApplication, page: Page, data: string, fake: Fa
   await panel(page).getByRole('button', { name: 'Create summary' }).click()
   await chat(fake, 2)
   finish(fake, said('One rib.'), end())
-  await editor(page).fill(text)
+  await summaryText(page).fill(text)
   await opener(page).click()
   await expect(preview(page)).toBeVisible()
 }
@@ -95,13 +93,13 @@ test('opens on a whole portrait page, with the text, the picture and the notice 
   // Esc closes the preview only, and the PDF has as many pages.
   await page.keyboard.press('Escape')
   await expect(preview(page)).toHaveCount(0)
-  await expect(summary(page)).toBeVisible()
+  await expect(summaryWindow(page)).toBeVisible()
   await expect(opener(page)).toBeFocused()
   const path = join(data, 'a.pdf')
   await app.evaluate(({ dialog }, filePath) => {
     dialog.showSaveDialog = (() => Promise.resolve({ canceled: false, filePath })) as never
   }, path)
-  await summary(page).getByRole('button', { name: 'Export', exact: true }).click()
+  await summaryWindow(page).getByRole('button', { name: 'Export', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Export Complete' })).toBeVisible()
   expect((await readFile(path)).toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2)
 })
@@ -257,8 +255,6 @@ const answer = (app: ElectronApplication, done: boolean, reason = '', hold = fal
   )
 const printed = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as unknown as { printer: { seen: Printed[] } }).printer.seen)
-const windows = (app: ElectronApplication) =>
-  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)
 
 test('gives the system the pages of the preview, upright and landscape', async ({
   app,
@@ -295,9 +291,9 @@ test('gives the system the pages of the preview, upright and landscape', async (
   }
   await expect(failed(page)).toHaveCount(0)
   // The window that printed is gone, and a print is no saved file.
-  expect(await windows(app)).toBe(1)
+  expect(await windowCount(app)).toBe(1)
   await page.keyboard.press('Escape')
-  await summary(page).getByRole('button', { name: 'Close', exact: true }).click()
+  await summaryWindow(page).getByRole('button', { name: 'Close', exact: true }).click()
   await page.keyboard.press('Control+w')
   await expect(page.getByRole('dialog', { name: 'Unsaved work' })).toContainText('a summary')
 })
@@ -328,7 +324,7 @@ test('asks one print window at a time, takes its Cancel, and says when printing 
   await page.keyboard.press('Escape')
   await expect(failed(page)).toHaveCount(0)
   await expect(preview(page)).toBeVisible()
-  expect(await windows(app)).toBe(1)
+  expect(await windowCount(app)).toBe(1)
 })
 
 test('is readable and in reach in both themes, also in a low window and zoomed', async ({
@@ -339,11 +335,7 @@ test('is readable and in reach in both themes, also in a low window and zoomed',
 }) => {
   await show(app, page, data, fake, lines(1, 130).join('\n'))
   for (const theme of ['light', 'dark'])
-    for (const [width, height, factor] of [
-      [1440, 900, 1],
-      [1024, 700, 1],
-      [1024, 700, 1.5],
-    ] as const) {
+    for (const [width, height, factor] of SIZES) {
       const at = `${theme} ${width} ${factor}`
       await resize(app, page, width, height, factor)
       await page.evaluate((theme) => (document.documentElement.dataset['theme'] = theme), theme)

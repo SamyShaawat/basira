@@ -2,16 +2,25 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { dicom, type Fields } from '../test/dicom'
-import { expect, openFolder, test, write } from './app'
-
-/** The linear VOI function of PS3.3 C.11.2.1.2. */
-const voi = (x: number, center: number, width: number) =>
-  Math.min(255, Math.max(0, ((x - (center - 0.5)) / (width - 1) + 0.5) * 255))
+import { expect, openFolder, test, write, resize } from './app'
+import { rows } from './locators'
+import {
+  SIZE,
+  area,
+  tools,
+  tool,
+  playback,
+  preset,
+  voi,
+  cell,
+  namedSeries,
+  windowText,
+  main,
+  ctrlWheel,
+} from './drawing'
 
 /** The values of the 16 squares of the test image: they cross every preset. */
 const VALUES = [-1200, -900, -600, -300, -100, -20, 0, 20, 40, 60, 100, 200, 300, 500, 900, 1500]
-const cell = (column: number, row: number) => (row * 4 + column + 11) % 16
-const SIZE = 64
 /** The stored value of each pixel is its value plus 2000: the file says -2000 to take it off. */
 const pattern = (values = VALUES, shift = 0) =>
   Array.from({ length: SIZE * SIZE }, (_, i) =>
@@ -27,23 +36,11 @@ const plain: Fields = {
   width: [1000],
 }
 
-const series = (number: number, name: string, fields: Fields) =>
-  dicom({ seriesUid: `1.2.3.1.${number}`, seriesNumber: number, seriesDescription: name, ...fields })
-
 /** Image `n` of a series: shifted squares and a window of its own. */
 const slice = (n: number, more: Fields = {}) =>
   dicom({ ...plain, seriesNumber: 1, instanceNumber: n + 1, values: pattern(VALUES, n), center: [100 + 50 * n], ...more })
 const slices = (count: number) =>
   Object.fromEntries(Array.from({ length: count }, (_, n) => [`s${n}`, slice(n)]))
-
-const main = (page: Page) => page.getByRole('main')
-const windowText = (page: Page) => main(page).locator('.window')
-const tools = (page: Page) => page.getByRole('group', { name: 'Image tools' })
-const tool = (page: Page, name: string) => tools(page).getByRole('button', { name, exact: true })
-const preset = (page: Page) => tools(page).getByRole('combobox', { name: 'Window preset' })
-const area = (page: Page) => page.getByRole('group', { name: 'Image area' })
-const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
-const count = (page: Page) => page.getByRole('group', { name: 'Playback' })
 
 const active = async (page: Page, name: string) => {
   await expect(tools(page).getByRole('button', { pressed: true })).toHaveText([name])
@@ -170,18 +167,6 @@ async function drag(page: Page, dx: number, dy: number, button: 'left' | 'right'
   await page.mouse.up({ button })
 }
 
-async function ctrlWheel(page: Page, deltaY: number) {
-  await page.evaluate(() => {
-    const wheeled = new Promise((done) => addEventListener('wheel', done, { once: true }))
-    Object.assign(window, { wheeled })
-  })
-  await page.keyboard.down('Control')
-  await page.mouse.wheel(0, deltaY)
-  // The call returns before the page has the event: what follows must not overtake it.
-  await page.evaluate(async () => void (await (window as unknown as { wheeled: Promise<Event> }).wheeled))
-  await page.keyboard.up('Control')
-}
-
 const settle = (page: Page) => page.waitForTimeout(300)
 
 const PRESETS = [
@@ -205,7 +190,7 @@ test('applies each CT preset by list and by key, and the file window again', asy
   page,
   data,
 }) => {
-  await open(app, page, data, { a: series(1, 'One', plain) })
+  await open(app, page, data, { a: namedSeries(1, 'One', plain) })
   await expect(preset(page).locator('option')).toHaveText([
     'Image default', 'Soft tissue', 'Lung', 'Bone', 'Brain', 'Liver', 'Auto from image',
   ])
@@ -230,7 +215,7 @@ for (const modality of ['MR', 'DX'])
     page,
     data,
   }) => {
-    await open(app, page, data, { a: series(1, 'One', { ...plain, modality }) })
+    await open(app, page, data, { a: namedSeries(1, 'One', { ...plain, modality }) })
     await expect(preset(page).locator('option')).toHaveText(['Image default', 'Auto from image'])
     for (const key of ['1', '2', '3', '4', '5']) await page.keyboard.press(key)
     await preset(page).focus()
@@ -258,7 +243,7 @@ test('takes the Auto window from the 1st to the 99th percentile of the image', a
   await expect(windowText(page)).toHaveText(`W ${wanted.width} · L ${wanted.level}`)
   // Auto keeps the values of the image where it was chosen.
   await page.keyboard.press('ArrowDown')
-  await expect(count(page)).toContainText('Image 2 of 2')
+  await expect(playback(page)).toContainText('Image 2 of 2')
   await expectWindow(app, page, wanted.width, wanted.level, { shift: 1 })
   // Chosen again, it is computed from the image now shown.
   await preset(page).selectOption('Image default')
@@ -269,7 +254,7 @@ test('takes the Auto window from the 1st to the 99th percentile of the image', a
 })
 
 test('drags the contrast in four directions, and shows Custom', async ({ app, page, data }) => {
-  await open(app, page, data, { a: series(1, 'One', plain) })
+  await open(app, page, data, { a: namedSeries(1, 'One', plain) })
   await tool(page, 'Contrast').click()
   await active(page, 'Contrast')
   // File width 1000: a pixel is 2 units. Right widens, left narrows, up lowers, down raises.
@@ -299,7 +284,7 @@ test('changes nothing by a drag with Select, or with the right button', async ({
   page,
   data,
 }) => {
-  await open(app, page, data, { a: series(1, 'One', plain) })
+  await open(app, page, data, { a: namedSeries(1, 'One', plain) })
   await active(page, 'Select')
   await expect(area(page)).toHaveCSS('cursor', 'default')
   await drag(page, 100, 60)
@@ -336,7 +321,7 @@ test('pans by the distance of the drag, also when it is let go outside', async (
   page,
   data,
 }) => {
-  await open(app, page, data, { a: series(1, 'One', plain) })
+  await open(app, page, data, { a: namedSeries(1, 'One', plain) })
   await tool(page, 'Pan').click()
   await drag(page, 120, -80)
   const home = await fitted(page)
@@ -375,7 +360,7 @@ test('zooms by 1.1 a notch around the pointer, within limits, and leaves the pag
   page,
   data,
 }) => {
-  await open(app, page, data, { a: series(1, 'One', plain), b: series(2, 'Two', plain) })
+  await open(app, page, data, { a: namedSeries(1, 'One', plain), b: namedSeries(2, 'Two', plain) })
   const home = await fitted(page)
   const size = () => page.evaluate(() => [innerWidth, devicePixelRatio, scrollY])
   const before = await size()
@@ -453,7 +438,7 @@ test('keeps the aspect ratio of unequal spacing when zoomed and panned, and Fit 
   page,
   data,
 }) => {
-  await open(app, page, data, { a: series(1, 'Tall', { ...plain, spacing: [2, 1] }) })
+  await open(app, page, data, { a: namedSeries(1, 'Tall', { ...plain, spacing: [2, 1] }) })
   const home = await fitted(page, 0.5)
   await expectWindow(app, page, 1000, 100, { place: home })
   await tool(page, 'Pan').click()
@@ -476,7 +461,7 @@ test('keeps window, pan and zoom while scrolling and playing, and resets for ano
   page,
   data,
 }) => {
-  await open(app, page, data, { ...slices(3), other: series(2, 'Other', plain) })
+  await open(app, page, data, { ...slices(3), other: namedSeries(2, 'Other', plain) })
   await expectWindow(app, page, 1000, 100)
   await tool(page, 'Pan').click()
   await drag(page, 60, 40)
@@ -499,7 +484,7 @@ test('keeps window, pan and zoom while scrolling and playing, and resets for ano
   await preset(page).selectOption('Soft tissue')
   await expectWindow(app, page, 400, 40, { place, shift: 1 })
   await page.keyboard.press('End')
-  await expect(count(page)).toContainText('Image 3 of 3')
+  await expect(playback(page)).toContainText('Image 3 of 3')
   await expectWindow(app, page, 400, 40, { place, shift: 2 })
   await preset(page).selectOption('Image default')
   await expectWindow(app, page, 1000, 200, { place, shift: 2 })
@@ -523,16 +508,16 @@ test('keeps window, pan and zoom while scrolling and playing, and resets for ano
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Pause', exact: true }).click()
   await page.keyboard.press('Home')
-  await expect(count(page)).toContainText('Image 1 of 3')
+  await expect(playback(page)).toContainText('Image 1 of 3')
   await expectWindow(app, page, 1500, -600, { place })
 
   await rows(page).nth(1).click()
-  await expect(count(page)).toContainText('of 1')
+  await expect(playback(page)).toContainText('of 1')
   await active(page, 'Pan')
   await expect(preset(page)).toHaveValue('Image default')
   await expectWindow(app, page, 1000, 100)
   await rows(page).first().click()
-  await expect(count(page)).toContainText('of 3')
+  await expect(playback(page)).toContainText('of 3')
   await expectWindow(app, page, 1000, 100)
 })
 
@@ -541,7 +526,7 @@ test('resets on return from the start page and for another study, and keeps the 
   page,
   data,
 }) => {
-  await open(app, page, join(data, 'study'), { a: series(1, 'One', plain) })
+  await open(app, page, join(data, 'study'), { a: namedSeries(1, 'One', plain) })
   const change = async () => {
     await tool(page, 'Pan').click()
     await drag(page, 100, 50)
@@ -559,7 +544,7 @@ test('resets on return from the start page and for another study, and keeps the 
   await page.getByRole('button', { name: 'Return to the open study' }).click()
   await reset()
   await change()
-  await write(join(data, 'second'), { b: series(1, 'Other', plain) })
+  await write(join(data, 'second'), { b: namedSeries(1, 'Other', plain) })
   await openFolder(app, page, join(data, 'second'))
   await expect(rows(page)).toContainText(['Other'])
   await reset()
@@ -575,7 +560,7 @@ test('takes the tool keys from the image, the list, the slider, the preset list 
   page,
   data,
 }) => {
-  await open(app, page, data, { ...slices(3), other: series(2, 'Other', plain) })
+  await open(app, page, data, { ...slices(3), other: namedSeries(2, 'Other', plain) })
   const places = [
     () => area(page).focus(),
     () => rows(page).first().focus(),
@@ -615,7 +600,7 @@ test('leaves the tool keys to a menu, a dialog, a text field and held modifiers'
   page,
   data,
 }) => {
-  await open(app, page, data, { a: series(1, 'One', plain) })
+  await open(app, page, data, { a: namedSeries(1, 'One', plain) })
   await tool(page, 'Pan').click()
   await preset(page).selectOption('Bone')
   const press = async () => {
@@ -671,7 +656,7 @@ test('keeps the keys after the tool bar is used by mouse', async ({ app, page, d
   await preset(page).selectOption('Lung')
   await expect(area(page)).toBeFocused()
   await page.keyboard.press('ArrowDown')
-  await expect(count(page)).toContainText('Image 2 of 3')
+  await expect(playback(page)).toContainText('Image 2 of 3')
   await expect(preset(page)).toHaveValue('Lung')
   // By keyboard the list keeps the focus, and its arrows.
   await preset(page).focus()
@@ -706,7 +691,7 @@ test('keeps window and zoom past an image that cannot be shown', async ({ app, p
   await open(app, page, data, {
     ...slices(3),
     s1: slice(1, unreadable),
-    other: series(2, 'Broken', { ...plain, ...unreadable }),
+    other: namedSeries(2, 'Broken', { ...plain, ...unreadable }),
   })
   await preset(page).selectOption('Lung')
   const home = await fitted(page)
@@ -740,16 +725,8 @@ test('keeps a fitted image fitted and a zoomed one in place when the window is r
   page,
   data,
 }) => {
-  await open(app, page, data, { a: series(1, 'One', plain) })
-  const resize = async (width: number, height: number) => {
-    await app.evaluate(
-      ({ BrowserWindow }, [width, height]) =>
-        BrowserWindow.getAllWindows()[0]!.setContentSize(width!, height!),
-      [width, height],
-    )
-    await page.waitForFunction((width) => innerWidth === width, width)
-  }
-  await resize(1440, 900)
+  await open(app, page, data, { a: namedSeries(1, 'One', plain) })
+  await resize(app, page, 1440, 900)
   await expectWindow(app, page, 1000, 100)
   const home = await fitted(page)
   const box = (await area(page).boundingBox())!
@@ -761,7 +738,7 @@ test('keeps a fitted image fitted and a zoomed one in place when the window is r
   const before = zoomed(home, 1.21, middle[0] - box.x, middle[1] - box.y)
   before.x += 50
   await expectWindow(app, page, 1000, 100, { place: before })
-  await resize(1024, 700)
+  await resize(app, page, 1024, 700)
   // The same point of the image in the middle, at the same zoom of the new fit.
   const after = await fitted(page)
   const scale = after.width / home.width
@@ -776,7 +753,7 @@ test('keeps a fitted image fitted and a zoomed one in place when the window is r
 })
 
 test('counts the point where the button is let go', async ({ app, page, data }) => {
-  await open(app, page, data, { a: series(1, 'One', plain) })
+  await open(app, page, data, { a: namedSeries(1, 'One', plain) })
   await tool(page, 'Contrast').click()
   const [x, y] = (await point(page, 300, 300)).map(Math.round) as [number, number]
   // Under load the last move may not arrive by itself: released 100 to the right of it.

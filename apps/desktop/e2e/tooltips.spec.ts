@@ -1,10 +1,8 @@
 // The tooltips: drawn by us, and the buttons' descriptions. Also the note about the theme in Settings.
 import type { Locator, Page } from '@playwright/test'
-import { expect, lowContrast, resize, test } from './app'
+import { expect, lowContrast, resize, test, SIZES } from './app'
 import { area, open, playback, slices, tool, tools } from './drawing'
-
-const top = (page: Page, name: string) =>
-  page.locator('.topbar').getByRole('button', { name, exact: true })
+import { topButton } from './locators'
 
 /** The text is the tooltip and the description; the name stays what it was. */
 async function tip(control: Locator, name: string, text: string) {
@@ -22,11 +20,11 @@ test('says on each control what it does and by which key, in both themes and whi
   data,
 }) => {
   // Also before a study is open.
-  await tip(top(page, 'Open'), 'Open', OPEN)
-  await tip(top(page, 'Dark mode'), 'Dark mode', appearance('dark'))
+  await tip(topButton(page, 'Open'), 'Open', OPEN)
+  await tip(topButton(page, 'Dark mode'), 'Dark mode', appearance('dark'))
 
   await open(app, page, data, slices(2))
-  await tip(top(page, 'Open'), 'Open', OPEN)
+  await tip(topButton(page, 'Open'), 'Open', OPEN)
   for (const [name, text] of [
     ['Select', 'Inspect positions and pixel values (Esc)'],
     ['Pan', 'Drag to move the image. The middle mouse button also pans (P)'],
@@ -49,12 +47,12 @@ test('says on each control what it does and by which key, in both themes and whi
   await page.keyboard.press(' ')
   await tip(button('Play'), 'Play', 'Play the images as a movie (Space)')
 
-  await tip(top(page, 'Tour'), 'Tour', 'Take the interactive tour (F1)')
+  await tip(topButton(page, 'Tour'), 'Tour', 'Take the interactive tour (F1)')
 
   await page.keyboard.press('Control+Shift+L')
-  await tip(top(page, 'Light mode'), 'Light mode', appearance('light'))
-  await top(page, 'Light mode').click()
-  await tip(top(page, 'Dark mode'), 'Dark mode', appearance('dark'))
+  await tip(topButton(page, 'Light mode'), 'Light mode', appearance('light'))
+  await topButton(page, 'Light mode').click()
+  await tip(topButton(page, 'Dark mode'), 'Dark mode', appearance('dark'))
   // None is left to the system, which draws them differently on each.
   await expect(page.locator('[title]')).toHaveCount(0)
 })
@@ -91,7 +89,7 @@ test('comes when the pointer has rested half a second, and stays while it is on 
   page,
 }) => {
   await frozen(page)
-  const tour = top(page, 'Tour')
+  const tour = topButton(page, 'Tour')
   await point(page, tour)
   await page.clock.runFor(499)
   await expect(shown(page)).toHaveCount(0)
@@ -121,14 +119,14 @@ test('comes when the pointer has rested half a second, and stays while it is on 
 
 test('comes at once on keyboard focus, and not after a click', async ({ page }) => {
   await frozen(page)
-  await top(page, 'Dark mode').click()
-  await expect(top(page, 'Light mode')).toBeFocused()
-  await point(page, top(page, 'Light mode'), 5)
+  await topButton(page, 'Dark mode').click()
+  await expect(topButton(page, 'Light mode')).toBeFocused()
+  await point(page, topButton(page, 'Light mode'), 5)
   await page.clock.runFor(1000)
   await expect(shown(page)).toHaveCount(0)
 
   await page.keyboard.press('Shift+Tab')
-  await expect(top(page, 'Tour')).toBeFocused()
+  await expect(topButton(page, 'Tour')).toBeFocused()
   await expect(shown(page)).toHaveText(TOUR)
   // A modifier alone leaves it.
   await page.keyboard.press('Shift')
@@ -142,7 +140,7 @@ test('comes at once on keyboard focus, and not after a click', async ({ page }) 
 test('goes away on each way out, and not by what is elsewhere', async ({ app, page, data }) => {
   await open(app, page, data, slices(2))
   await frozen(page)
-  const tour = top(page, 'Tour')
+  const tour = topButton(page, 'Tour')
   const gone = async (how: string, act: () => Promise<unknown>) => {
     await hover(page, tour)
     await act()
@@ -226,8 +224,8 @@ test('does not come during a drag, nor over the guided tour', async ({ app, page
   }
 
   // The tour starts, without a press or a key, while the tooltip is awaited.
-  await point(page, top(page, 'Tour'))
-  await top(page, 'Tour').evaluate((button: HTMLButtonElement) => button.click())
+  await point(page, topButton(page, 'Tour'))
+  await topButton(page, 'Tour').evaluate((button: HTMLButtonElement) => button.click())
   await page.clock.runFor(1000)
   await expect(page.getByRole('dialog', { name: 'Interactive tour' })).toBeVisible()
   await expect(shown(page)).toHaveCount(0)
@@ -272,11 +270,7 @@ test('lies inside the window and reads well, in both themes, small and zoomed', 
 }) => {
   await open(app, page, data, slices(2))
   for (const theme of ['light', 'dark'])
-    for (const [width, height, zoom] of [
-      [1440, 900, 1],
-      [1024, 700, 1],
-      [1024, 700, 1.5],
-    ] as const) {
+    for (const [width, height, zoom] of SIZES) {
       await resize(app, page, width, height, zoom)
       // The page hears of a new size with its next frames, and that closes a tooltip.
       await page.evaluate(

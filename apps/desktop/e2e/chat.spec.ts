@@ -4,22 +4,28 @@ import type { Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
-import { expect, lowContrast, openFolder, prepared, resize, status, write } from './app'
+import { expect, lowContrast, openFolder, prepared, resize, write, SIZES } from './app'
+import { ask, ASKING, bubbles, field, last, list, study } from './chatting'
+import { type Body, bodies, chat, end, type Fake, finish, said, test } from './ollama'
 import {
-  ask,
-  ASKING,
+  depth,
+  start,
+  testModel,
+  reason,
+  imageNumber,
+  item,
+  menu,
+  question,
+  answer,
+  rows,
+  status,
   box,
-  bubbles,
-  field,
-  last,
-  list,
   panel,
   provider,
   send,
-  study,
   tab,
-} from './chatting'
-import { type Body, bodies, chat, end, type Fake, finish, said, test } from './ollama'
+} from './locators'
+import { NOTE } from './texts'
 
 // Written out, so that a changed word fails here.
 const RULES =
@@ -31,7 +37,6 @@ const UNSEEN = ' No image comes with this question: you cannot see one, so say t
 const GREETING =
   "Hello! I'm your AI imaging assistant for educational use. Ask questions about the images " +
   "you're viewing."
-const NOTE = 'Informational note only (unverified):'
 const ONE = '1 image will be sent to Ollama on this PC.'
 const BURNED =
   'This image may have text drawn into it, such as a name. It is part of the picture that is sent.'
@@ -40,23 +45,9 @@ const TESTING = 'The model is being tested. Send works when the test ends.'
 const ANSWERING =
   'An answer is being written in Chat. Start analysis and Test model work when it ends.'
 
-const depth = (page: Page) => panel(page).getByLabel('Depth')
 const clear = (page: Page) => panel(page).getByRole('button', { name: 'Clear' })
-const reason = (page: Page) => panel(page).locator('#chat-reason')
 const burned = (page: Page) => panel(page).locator('.chat .burned')
 const alert = (page: Page) => list(page).getByRole('alert')
-const start = (page: Page) => panel(page).getByRole('button', { name: 'Start analysis' })
-const testModel = (page: Page) => panel(page).locator('.links button').nth(1)
-const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true })
-const question = (page: Page) => page.getByRole('dialog', { name: 'Unsaved work' })
-const answer = (page: Page, name: string) => question(page).getByRole('button', { name, exact: true })
-const imageNumber = (page: Page) => page.getByText(/^Image \d+ of \d+$/)
-const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
-
-async function menu(page: Page, name: string, entry: string) {
-  await item(page, name).click()
-  await item(page, entry).click()
-}
 
 /** Sends a question and answers it, the `number`th chat of the fake. */
 async function exchange(page: Page, fake: Fake, number: number, text: string, reply: string) {
@@ -804,11 +795,7 @@ test('stays readable and in reach in both themes, also when zoomed', async ({ ap
   await expect(alert(page)).toBeVisible()
   for (const theme of ['light', 'dark']) {
     await page.evaluate((theme) => (document.documentElement.dataset['theme'] = theme), theme)
-    for (const [width, height, zoom] of [
-      [1440, 900, 1],
-      [1024, 700, 1],
-      [1024, 700, 1.5],
-    ] as const) {
+    for (const [width, height, zoom] of SIZES) {
       await resize(app, page, width, height, zoom)
       // Reached by scrolling the panel where it is low, and never wider than it.
       for (const control of [clear(page), box(page), field(page), send(page)]) {

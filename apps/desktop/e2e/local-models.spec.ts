@@ -1,26 +1,33 @@
 // The Ollama provider and the Local models window, against the fake of ollama.ts.
 import type { Page } from '@playwright/test'
-import { join } from 'node:path'
-import { appDir, expect, launch, lowContrast } from './app'
+import { expect, launch, lowContrast, resize, SIZES } from './app'
 import { ADDRESS, type Fake, GB, hosts, installed, requests, type Seen, test } from './ollama'
 import { serve } from './servers'
+import {
+  settings,
+  localModels,
+  saveSettings,
+  showSettings,
+  settingsProvider,
+  defaultModel,
+  modelId,
+} from './locators'
+import { ANSWERED, callers } from './callers'
 
-const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
-const local = (page: Page) => page.getByRole('dialog', { name: 'Local models' })
 const opener = (page: Page) => settings(page).getByRole('button', { name: 'Local models...' })
-const provider = (page: Page) => settings(page).getByLabel('Provider:')
-const model = (page: Page) => settings(page).getByLabel('Default model:')
-const modelId = (page: Page) => settings(page).locator('.model-id')
-const status = (page: Page) => local(page).getByRole('status')
-const said = (page: Page) => local(page).locator('[aria-live]')
-const alert = (page: Page) => local(page).getByRole('alert')
-const cards = (page: Page) => local(page).getByRole('list', { name: 'Models' }).locator('li')
+const status = (page: Page) => localModels(page).getByRole('status')
+const said = (page: Page) => localModels(page).locator('[aria-live]')
+const alert = (page: Page) => localModels(page).getByRole('alert')
+const cards = (page: Page) => localModels(page).getByRole('list', { name: 'Models' }).locator('li')
+
 const card = (page: Page, name: string) =>
   cards(page).filter({ has: page.getByText(new RegExp(`^${name.replace('.', '\\.')} · `)) })
 const act = (page: Page, name: string) => card(page, name).getByRole('button')
-const others = (page: Page) => local(page).getByRole('listbox', { name: 'Other installed models' })
+const others = (page: Page) => localModels(page).getByRole('listbox', { name: 'Other installed models' })
+
 const button = (page: Page, name: string) =>
-  local(page).getByRole('button', { name, exact: true })
+  localModels(page).getByRole('button', { name, exact: true })
+
 const running = (count: number) => `Ollama is running at ${ADDRESS}. ${count} model(s) installed.`
 const OFFLINE =
   `Ollama is not running at ${ADDRESS}. Install it from ollama.com/download, start it, ` +
@@ -29,22 +36,11 @@ const FAILED =
   'The download did not finish. Check the internet connection and the free disk space, then ' +
   'click Download again: it continues where it stopped.'
 
-async function show(page: Page) {
-  await expect(page.getByRole('menubar')).toBeVisible()
-  await page.keyboard.press('Control+Comma')
-  await expect(settings(page)).toBeVisible()
-}
-
 async function open(page: Page) {
-  await show(page)
-  await provider(page).selectOption('Ollama')
+  await showSettings(page)
+  await settingsProvider(page).selectOption('Ollama')
   await opener(page).click()
-  await expect(local(page)).toBeVisible()
-}
-
-const save = async (page: Page) => {
-  await settings(page).getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(localModels(page)).toBeVisible()
 }
 
 const download = (page: Page) => page.evaluate(() => window.basira.localState())
@@ -58,8 +54,8 @@ async function start(page: Page, fake: Fake, name: string) {
 }
 
 test('asks Ollama nothing until the Local models window opens', async ({ page, fake }) => {
-  await show(page)
-  await expect(provider(page).locator('option')).toHaveText([
+  await showSettings(page)
+  await expect(settingsProvider(page).locator('option')).toHaveText([
     'OpenAI',
     'Gemini',
     'Claude',
@@ -67,7 +63,7 @@ test('asks Ollama nothing until the Local models window opens', async ({ page, f
     'Ollama',
     'Custom',
   ])
-  await provider(page).selectOption('Ollama')
+  await settingsProvider(page).selectOption('Ollama')
   await expect(settings(page).getByRole('group')).toHaveCount(3)
   await expect(settings(page).getByRole('group', { name: 'Ollama', exact: true })).toHaveText(
     'OllamaRuns on this PC with Ollama. Images stay on this computer. No API key is needed.' +
@@ -80,15 +76,15 @@ test('asks Ollama nothing until the Local models window opens', async ({ page, f
   await expect(settings(page).getByRole('checkbox', { name: /^Include the patient/ })).not.toBeChecked()
   // No key and no address can be entered.
   await expect(settings(page).locator('input:visible:not([type=checkbox])')).toHaveCount(0)
-  await expect(model(page).locator('option')).toHaveCount(12)
-  await expect(model(page).locator('option:checked')).toHaveText('Qwen 3.5 2B (2.7 GB)')
+  await expect(defaultModel(page).locator('option')).toHaveCount(12)
+  await expect(defaultModel(page).locator('option:checked')).toHaveText('Qwen 3.5 2B (2.7 GB)')
   await expect(modelId(page)).toHaveText('qwen3.5:2b')
   await expect(settings(page)).not.toContainText('newest version')
-  await model(page).selectOption('gemma4:12b')
+  await defaultModel(page).selectOption('gemma4:12b')
   await expect(modelId(page)).toHaveText('gemma4:12b')
-  await save(page)
-  await show(page)
-  await expect(provider(page)).toHaveValue('ollama')
+  await saveSettings(page)
+  await showSettings(page)
+  await expect(settingsProvider(page)).toHaveValue('ollama')
   await expect(modelId(page)).toHaveText('gemma4:12b')
   expect([fake.seen.length, fake.connections]).toEqual([0, 0])
 
@@ -108,11 +104,11 @@ test('asks Ollama nothing until the Local models window opens', async ({ page, f
 test('shows the window as recorded', async ({ page, fake }) => {
   fake.tags = [installed('qwen3.5:2b'), installed('llava:7b', 4.7 * GB)]
   await open(page)
-  await expect(local(page).getByRole('heading', { level: 3 })).toHaveText([
+  await expect(localModels(page).getByRole('heading', { level: 3 })).toHaveText([
     'Run a model on this PC with Ollama',
     'Other installed models',
   ])
-  await expect(local(page)).toContainText(
+  await expect(localModels(page)).toContainText(
     'Local models keep images on this computer and need no API key. Each download is a one-time ' +
       'step. Smaller models are quicker but describe less detail. Ollama downloads models from ' +
       'the internet; nothing of a study is sent.',
@@ -145,7 +141,7 @@ test('shows the window as recorded', async ({ page, fake }) => {
   await expect(others(page).locator('option')).toHaveText(['llava:7b · 4.7 GB'])
   // None is chosen until the user chooses.
   await expect(others(page)).toHaveJSProperty('selectedIndex', -1)
-  await expect(local(page).locator('.dialog-actions button')).toHaveText([
+  await expect(localModels(page).locator('.dialog-actions button')).toHaveText([
     'Refresh',
     'Use selected',
     'Close',
@@ -165,7 +161,7 @@ test('works by the keyboard and gives the focus back', async ({ page, fake }) =>
   await expect(button(page, 'Refresh')).toBeFocused()
   // Escape closes the top window only.
   await page.keyboard.press('Escape')
-  await expect(local(page)).toHaveCount(0)
+  await expect(localModels(page)).toHaveCount(0)
   await expect(settings(page)).toBeVisible()
   await expect(opener(page)).toBeFocused()
   await page.keyboard.press('Enter')
@@ -174,10 +170,10 @@ test('works by the keyboard and gives the focus back', async ({ page, fake }) =>
   await page.keyboard.press('ArrowDown')
   await expect(button(page, 'Use selected')).toHaveAttribute('aria-disabled', 'false')
   await button(page, 'Use selected').press('Enter')
-  await expect(local(page)).toHaveCount(0)
+  await expect(localModels(page)).toHaveCount(0)
   await expect(opener(page)).toBeFocused()
   await expect(modelId(page)).toHaveText('llava:7b')
-  await expect(model(page)).toHaveValue('llava:7b')
+  await expect(defaultModel(page)).toHaveValue('llava:7b')
   await opener(page).press('Enter')
   await button(page, 'Close').click()
   await expect(opener(page)).toBeFocused()
@@ -215,7 +211,7 @@ test('says what it finds at the address', async ({ app, page, fake }) => {
   ] as [number, string][]) {
     fake.tags = answer
     await refresh(other, true)
-    await expect(local(page)).not.toContainText('words of Ollama')
+    await expect(localModels(page)).not.toContainText('words of Ollama')
   }
   fake.tags = []
   await refresh(running(0), false)
@@ -269,7 +265,7 @@ test('leaves out the models that run in the cloud', async ({ page, fake }) => {
     `${running(1)} 4 model(s) that run in Ollama's cloud are left out.`,
   )
   await expect(others(page).locator('option')).toHaveText(['near:1b · 2.7 GB'])
-  await expect(local(page)).not.toContainText('far-')
+  await expect(localModels(page)).not.toContainText('far-')
   await expect(act(page, 'Qwen 3.5 4B')).toHaveText('Download')
 })
 
@@ -299,7 +295,7 @@ test('checks a model before it takes it', async ({ page, fake }) => {
     await button(page, 'Use selected').click()
     await expect(alert(page)).toHaveText(words)
   }
-  await expect(local(page)).not.toContainText('words of Ollama')
+  await expect(localModels(page)).not.toContainText('words of Ollama')
   fake.off = true
   await act(page, 'Qwen 3.5 2B').click()
   await expect(alert(page)).toHaveText('Ollama does not answer. Start it, then try again.')
@@ -315,7 +311,7 @@ test('checks a model before it takes it', async ({ page, fake }) => {
   fake.release()
   // Asked after it, so answered after it: by then the late answer has arrived.
   await page.evaluate(() => window.basira.localCheck('gone:1b'))
-  await expect(local(page)).toHaveCount(0)
+  await expect(localModels(page)).toHaveCount(0)
   await expect(modelId(page)).toHaveText('qwen3.5:2b')
 
   // The one before the last: the last is the test's own.
@@ -337,29 +333,29 @@ test('keeps the chosen model with Save, and drops it with Cancel', async ({ user
   await run(async (page) => {
     await open(page)
     await act(page, 'LFM3-VL 2B').click()
-    await expect(local(page)).toHaveCount(0)
+    await expect(localModels(page)).toHaveCount(0)
     await expect(modelId(page)).toHaveText('lfm3-vl:2b')
     await settings(page).getByRole('button', { name: 'Cancel' }).click()
-    await show(page)
-    await expect(provider(page)).toHaveValue('openai')
-    await provider(page).selectOption('Ollama')
+    await showSettings(page)
+    await expect(settingsProvider(page)).toHaveValue('openai')
+    await settingsProvider(page).selectOption('Ollama')
     await expect(modelId(page)).toHaveText('qwen3.5:2b')
     await opener(page).click()
     await others(page).selectOption('llava:7b')
     await button(page, 'Use selected').click()
-    await save(page)
+    await saveSettings(page)
   })
   await run(async (page) => {
-    await show(page)
-    await expect(provider(page)).toHaveValue('ollama')
-    await expect(model(page).locator('option:checked')).toHaveText('llava:7b')
+    await showSettings(page)
+    await expect(settingsProvider(page)).toHaveValue('ollama')
+    await expect(defaultModel(page).locator('option:checked')).toHaveText('llava:7b')
     // A stored name of a cloud model is not taken.
     await page.evaluate(() =>
       localStorage.setItem('settings', '{"provider":"ollama","local":"far:1b-cloud"}'),
     )
   })
   await run(async (page) => {
-    await show(page)
+    await showSettings(page)
     await expect(modelId(page)).toHaveText('qwen3.5:2b')
   })
 })
@@ -443,7 +439,7 @@ test('downloads one at a time, and Cancel stops it', async ({ page, fake }) => {
   await expect(act(page, 'Qwen 3.5 2B')).toBeFocused()
   await expect(said(page)).toHaveText('Qwen 3.5 2B: download cancelled.')
   await expect(card(page, 'Qwen 3.5 2B').getByRole('progressbar')).toHaveCount(0)
-  await expect(local(page)).not.toContainText(FAILED)
+  await expect(localModels(page)).not.toContainText(FAILED)
   expect(await download(page)).toBeNull()
   expect(requests(fake, '/api/tags')).toHaveLength(1)
 
@@ -495,7 +491,7 @@ test('says when a download fails', async ({ page, fake }) => {
   fake.pullStatus = 500
   await act(page, 'LFM3-VL 2B').click()
   await expect(card(page, 'LFM3-VL 2B')).toContainText(FAILED)
-  await expect(local(page)).not.toContainText('words of Ollama')
+  await expect(localModels(page)).not.toContainText('words of Ollama')
 })
 
 test('sends nothing of it through the proxy', async ({ userData, fake }) => {
@@ -558,62 +554,36 @@ test('reaches Ollama from main only, and nothing else from there', async ({ app,
 
 test('refuses other callers and other arguments', async ({ app, page, fake }) => {
   await expect(page).toHaveTitle('Basira')
-  const results = await app.evaluate(
-    async ({ BrowserWindow }, { preload, url }) => {
-      const attempt = (window: Electron.BrowserWindow, script: string) =>
-        window.webContents.executeJavaScript(
-          `${script}.then(() => 'answered', (error) => error.message.split(': ').pop())`,
-        ) as Promise<string>
-      const other = new BrowserWindow({
-        show: false,
-        webPreferences: { preload, partition: 'other' },
-      })
-      await other.loadURL(url)
-      const raw = new BrowserWindow({
-        show: false,
-        webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
-      })
-      await raw.loadURL('app://basira/')
-      const invoke = (args: string) =>
-        attempt(raw, `require('electron').ipcRenderer.invoke(${args})`)
-      const results = {
-        other: await Promise.all(
-          [
-            'localList()',
-            "localCheck('a')",
-            "localDownload('qwen3.5:2b')",
-            'localCancel()',
-            'localState()',
-            'localGet()',
-          ].map((call) => attempt(other, `window.basira.${call}`)),
-        ),
-        refused: await Promise.all(
-          [
-            "'local:list', 'http://other.test'",
-            "'local:check'",
-            "'local:check', 7",
-            "'local:check', 'a b'",
-            "'local:check', 'far:1b-cloud'",
-            "'local:check', 'far:cloud'",
-            `'local:check', '${'a'.repeat(129)}'`,
-            "'local:check', 'a', 'b'",
-            "'local:download'",
-            "'local:download', 'llava:7b'",
-            "'local:download', 'qwen3.5:2b', 'x'",
-            "'local:cancel', 1",
-            "'local:state', 1",
-            "'local:get', 'https://other.test'",
-          ].map(invoke),
-        ),
-      }
-      other.destroy()
-      raw.destroy()
-      return results
-    },
-    { preload: join(appDir, 'out', 'preload', 'index.cjs'), url: `${ADDRESS}/` },
-  )
+  const results = await callers(app, {
+    url: `${ADDRESS}/`,
+    then: ANSWERED,
+    other: [
+      'localList()',
+      "localCheck('a')",
+      "localDownload('qwen3.5:2b')",
+      'localCancel()',
+      'localState()',
+      'localGet()',
+    ].map((call) => `window.basira.${call}`),
+    raw: [
+      "'local:list', 'http://other.test'",
+      "'local:check'",
+      "'local:check', 7",
+      "'local:check', 'a b'",
+      "'local:check', 'far:1b-cloud'",
+      "'local:check', 'far:cloud'",
+      `'local:check', '${'a'.repeat(129)}'`,
+      "'local:check', 'a', 'b'",
+      "'local:download'",
+      "'local:download', 'llava:7b'",
+      "'local:download', 'qwen3.5:2b', 'x'",
+      "'local:cancel', 1",
+      "'local:state', 1",
+      "'local:get', 'https://other.test'",
+    ],
+  })
   expect(results.other).toEqual(Array(6).fill('refused'))
-  expect(results.refused).toEqual(Array(14).fill('refused'))
+  expect(results.raw).toEqual(Array(14).fill('refused'))
   // Only the other origin's own page was fetched.
   expect(fake.seen.filter((seen) => seen.url.startsWith('/api/'))).toEqual([])
 })
@@ -626,20 +596,8 @@ test('stays readable and fits in both themes, also when zoomed', async ({ app, p
   const requested: string[] = []
   page.on('request', (request) => requested.push(request.url()))
   for (const theme of ['light', 'dark']) {
-    for (const [width, height, zoom] of [
-      [1440, 900, 1],
-      [1024, 700, 1],
-      [1024, 700, 1.5],
-    ] as const) {
-      await app.evaluate(
-        ({ BrowserWindow }, [width, height, zoom]) => {
-          const window = BrowserWindow.getAllWindows()[0]!
-          window.setContentSize(width!, height!)
-          window.webContents.setZoomFactor(zoom!)
-        },
-        [width, height, zoom],
-      )
-      await expect.poll(() => page.evaluate(() => innerWidth)).toBe(Math.round(width / zoom))
+    for (const [width, height, zoom] of SIZES) {
+      await resize(app, page, width, height, zoom)
       await page.evaluate((theme) => (document.documentElement.dataset['theme'] = theme), theme)
       await open(page)
       await others(page).selectOption(long)
@@ -662,7 +620,7 @@ test('stays readable and fits in both themes, also when zoomed', async ({ app, p
       )
       expect(fits, at).toEqual([true, true])
       // Nothing of it is cut off at the bottom.
-      const cut = await local(page).evaluate((dialog) => {
+      const cut = await localModels(page).evaluate((dialog) => {
         const close = dialog.querySelector('.dialog-actions button:last-child')!
         return [
           dialog.scrollHeight - dialog.clientHeight,

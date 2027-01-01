@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm, symlink, truncate, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, symlink, truncate } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deflateRawSync } from 'node:zlib'
@@ -8,6 +8,7 @@ import { match, reference } from '../src/core/media'
 import { indexPaths, readDirectory, type IndexResult } from '../src/indexer/read'
 import { studySession, type Helper } from '../src/main/open'
 import { dicom, dicomdir, EXPLICIT } from './dicom'
+import { writeIn } from './helpers'
 
 // Every path the reading process opens.
 const opened = vi.hoisted(() => [] as string[])
@@ -33,12 +34,8 @@ beforeEach(async () => {
 })
 afterEach(() => rm(dir, { recursive: true, force: true }))
 
-async function file(name: string, data: Buffer | string): Promise<string> {
-  const path = join(dir, name)
-  await mkdir(join(path, '..'), { recursive: true })
-  await writeFile(path, data)
-  return path
-}
+const file = (name: string, data: Buffer | string) => writeIn(dir, name, data)
+
 const image = (name: string) => file(`media/${name}`, dicom())
 const set = (records: Parameters<typeof dicomdir>[0], options?: { undefinedLength?: boolean }) =>
   file('media/DICOMDIR', dicomdir(records, options))

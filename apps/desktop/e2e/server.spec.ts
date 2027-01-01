@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { appDir, appEnv, expect, launch, offline, test as base } from './app'
 import { serve } from './servers'
+import { callers } from './callers'
 
 const health: RequestListener = (_request, response) =>
   response.end(JSON.stringify({ status: 'ok', version: '1.2.3' }))
@@ -112,51 +113,19 @@ test('SP-02: refuses another origin, a payload and an unknown channel', async ({
   orchestrator,
 }) => {
   await expect(page).toHaveTitle('Basira')
-  const elsewhere = await serve((_request, response) => response.end('<title>x</title>'))
-  try {
-    const results = await app.evaluate(
-      async ({ BrowserWindow }, { preload, url }) => {
-        const attempt = async (window: Electron.BrowserWindow, script: string) =>
-          window.webContents.executeJavaScript(
-            `${script}.then((value) => value.state, (error) => error.message)`,
-          )
-        // Another origin with the same preload, outside the locked session.
-        const other = new BrowserWindow({
-          show: false,
-          webPreferences: { preload, partition: 'other' },
-        })
-        await other.loadURL(url)
-        // Our origin, but able to send anything.
-        const raw = new BrowserWindow({
-          show: false,
-          webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
-        })
-        await raw.loadURL('app://basira/')
-        const invoke = (...args: string[]) =>
-          attempt(raw, `require('electron').ipcRenderer.invoke(${args.map((a) => `'${a}'`)})`)
-        const results = [
-          await attempt(other, 'window.basira.serverStatus()'),
-          await invoke('server:status', 'payload'),
-          await invoke('server:other'),
-          await invoke('server:status'),
-        ]
-        other.destroy()
-        raw.destroy()
-        return results
-      },
-      { preload: join(appDir, 'out', 'preload', 'index.cjs'), url: elsewhere.url },
-    )
-    const refused = expect.stringMatching(/: Error: refused$/)
-    expect(results).toEqual([
-      refused,
-      refused,
-      expect.stringContaining('No handler registered'),
-      'ok',
-    ])
-    expect(orchestrator.seen.requests).toBe(1)
-  } finally {
-    elsewhere.close()
-  }
+  const { other, raw } = await callers(app, {
+    then: '(value) => value.state, (error) => error.message',
+    other: ['window.basira.serverStatus()'],
+    raw: ["'server:status', 'payload'", "'server:other'", "'server:status'"],
+  })
+  const refused = expect.stringMatching(/: Error: refused$/)
+  expect([...other, ...raw]).toEqual([
+    refused,
+    refused,
+    expect.stringContaining('No handler registered'),
+    'ok',
+  ])
+  expect(orchestrator.seen.requests).toBe(1)
 })
 
 test('ignores an automatic proxy script at startup', async ({ userData, env }) => {
