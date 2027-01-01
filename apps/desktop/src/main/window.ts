@@ -47,13 +47,5 @@ export function createWindow(devUrl: string | undefined): void {
   })
   window.on('unresponsive', () => closing && window.destroy())
 
-  // For app://basira/ Electron builds a Request, and Node then loads its fetch code. That load can
-  // throw (#383): the page fails and the window stays empty. Another try loads the code anew.
-  const load = () => void window.loadURL(devUrl ?? `${appOrigin}/`)
-  let retries = 3
-  window.webContents.on('did-fail-load', (_event, code, _description, _url, isMainFrame) => {
-    // -3, ERR_ABORTED: another load took its place.
-    if (isMainFrame && code !== -3 && retries-- > 0) load()
-  })
-  load()
+  void window.loadURL(devUrl ?? `${appOrigin}/`)
 }
