@@ -1891,10 +1891,10 @@ dialog.tour.dim {
 /* Dark on the light theme, as recorded, and the other way round on the dark one. */
 .tooltip {
   position: fixed;
-  inset: auto;
+  /* Over an open menu, which has the same. */
+  z-index: 1;
   width: max-content;
   max-width: min(320px, calc(100vw - 16px));
-  margin: 0;
   padding: 10px 14px;
   overflow: hidden;
   overflow-wrap: anywhere;

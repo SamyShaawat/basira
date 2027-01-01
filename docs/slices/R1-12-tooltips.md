@@ -25,7 +25,7 @@ No IPC, preload, API, database, MCP, CSP, settings or dependency change.
 - A changed text, as of Play and Pause, is followed.
 - A greyed control shows it too, as before.
 - None comes during a drag, and none over a modal dialog for a control behind it, so none during the guided tour.
-- It lies under the control, above it where there is no room, inside the window, at most 320px wide. It is a popover, so it lies above an open dialog. There is no animation.
+- It lies under the control, above it where there is no room, inside the window, at most 320px wide. It is drawn inside the dialog of its control, so it lies above that dialog, and above an open menu. There is no animation.
 
 ## Differences from the recording
 
@@ -34,7 +34,7 @@ No IPC, preload, API, database, MCP, CSP, settings or dependency change.
 
 ## Test plan
 
-`e2e/tooltips.spec.ts`: names and descriptions as before and no `title` left; the delay and its restart; the box hovered and kept; keyboard focus, and none after a click; each way out; the text followed and Esc; greyed buttons; a drag and the tour; inside the window, under and above, with contrast in both themes at 1440x900, 1024x700 and 150 %. `e2e/print.spec.ts`: over the print preview, hovered, and Esc closing the preview.
+`e2e/tooltips.spec.ts`: names and descriptions as before and no `title` left; the delay and its restart; the box hovered and kept; keyboard focus, and none after a click; each way out; the text followed and Esc; greyed buttons; a drag and the tour; over the menu its control has open; inside the window, under and above, with contrast in both themes at 1440x900, 1024x700 and 150 %. `e2e/print.spec.ts`: over the print preview, hovered, and Esc closing the preview.
 
 Adapted, because the attribute is now `data-tip`: one test each of `viewer.spec.ts` (thumbnail errors), `model-test.spec.ts` (the top bar's model button) and `tour.spec.ts` (the Tour button).
 

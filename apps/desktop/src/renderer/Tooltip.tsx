@@ -114,8 +114,6 @@ export function Tooltip() {
   useLayoutEffect(() => {
     const element = box.current
     if (!element || !shown) return
-    // The top layer: over an open dialog too.
-    if (!element.matches(':popover-open')) element.showPopover()
     const at = shown.anchor.getBoundingClientRect()
     const { offsetWidth: width, offsetHeight: height } = element
     const left = Math.min(at.left + (at.width - width) / 2, innerWidth - width - EDGE)
@@ -126,7 +124,7 @@ export function Tooltip() {
   if (!shown) return null
   // Inside the element's dialog, as the rest of the window is inert while that is open.
   return createPortal(
-    <div ref={box} className="tooltip" role="tooltip" aria-hidden popover="manual">
+    <div ref={box} className="tooltip" role="tooltip" aria-hidden>
       {shown.text}
     </div>,
     shown.anchor.closest('dialog') ?? document.body,

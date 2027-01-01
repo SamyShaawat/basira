@@ -233,6 +233,21 @@ test('does not come during a drag, nor over the guided tour', async ({ app, page
   await expect(shown(page)).toHaveCount(0)
 })
 
+test('lies over the menu that its element has open', async ({ page }) => {
+  await frozen(page)
+  const title = page.locator('.topbar .open')
+  await title.click()
+  await hover(page, title)
+  const box = (await shown(page).boundingBox())!
+  const menu = (await page.getByRole('menu').boundingBox())!
+  expect(menu.y).toBeLessThan(box.y + box.height / 2)
+  const onTop = await shown(page).evaluate((tip) => {
+    const { x, y, width, height } = tip.getBoundingClientRect()
+    return document.elementFromPoint(x + width / 2, y + height / 2) === tip
+  })
+  expect(onTop).toBe(true)
+})
+
 /** The box is whole in the window, and under its element or above it. */
 async function beside(page: Page, control: Locator, side: 'under' | 'above', at: string) {
   const [box, own, width, height] = [
@@ -263,6 +278,10 @@ test('lies inside the window and reads well, in both themes, small and zoomed', 
       [1024, 700, 1.5],
     ] as const) {
       await resize(app, page, width, height, zoom)
+      // The page hears of a new size with its next frames, and that closes a tooltip.
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      )
       await page.evaluate((theme) => (document.documentElement.dataset['theme'] = theme), theme)
       const at = `${theme} ${width} ${zoom}`
       // The first and the last of the top bar are at its edges.
