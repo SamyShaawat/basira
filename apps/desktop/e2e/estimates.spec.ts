@@ -81,8 +81,9 @@ test('off, sends one request; on, two with the same picture, the first answer fe
 }) => {
   test.slow()
   fake.show['qwen3.5:2b'] = { capabilities: ['completion', 'vision', 'thinking'] }
-  // Rows 2 mm apart and columns 1.5 mm: 64 of each are 96 x 128 mm.
-  await open(page, app, data, { spacing: [2, 1.5], patient: 'ZEBRA^QUOKKA' })
+  // 64 rows 2 mm apart and 48 columns 1.5 mm apart are 72 x 128 mm.
+  const uneven = { rows: 64, columns: 48, values: Array<number>(64 * 48).fill(1000) }
+  await open(page, app, data, { ...uneven, spacing: [2, 1.5], patient: 'ZEBRA^QUOKKA' })
   await panel(page).getByLabel('Depth').selectOption('deep')
   await expect(sent(page)).toHaveText('1 image will be sent to Ollama on this PC.')
   await start(page).click()
@@ -136,7 +137,7 @@ test('off, sends one request; on, two with the same picture, the first answer fe
   const picture = plain[0]!.messages[1]!.images
   expect(first!.messages).toEqual([
     { role: 'system', content: SIZES },
-    { role: 'user', content: 'List the visible findings. The picture shows about 96 x 128 mm.', images: picture },
+    { role: 'user', content: 'List the visible findings. The picture shows about 72 x 128 mm.', images: picture },
   ])
   expect(first!.options.num_predict).toBe(256)
   expect(first!.think).toBe(false)
