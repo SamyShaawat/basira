@@ -21,6 +21,15 @@ The same comparison stood behind the drawings, the pointer line, Clear, Undo and
 
 ## Results
 
-RESULTS
+Linux, 2027-01-01.
 
-Code review: Pending.
+- The seven viewer specs: 131 passed.
+- The new test and the half-finished line, 10 times each: 30 passed.
+- "Shows a line only on its own image", 16 times: 16 passed.
+- Unit tests: 399 passed, 1 skipped.
+- With the old code the new test fails in both variants.
+- The first version of the fix let the number run ahead of the drawings. An existing test caught it, and it was corrected.
+- `viewer.spec.ts` now waits for the picture before it reads the number after a move by hand.
+- Windows was not tried here.
+
+Code review: done by the main agent, 2027-01-01; no open remark.
