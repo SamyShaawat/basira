@@ -59,6 +59,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Documents for the website: a list of every feature with how each was checked, by video chapter, and the sources of each page with the places where Basira keeps things.
 - Sign-in with the institute's identity through the system browser, sign-out, and a lock after 15 minutes without input. It shows only where `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` are both set. Local studies and samples need no sign-in, and the lock keeps them. Tokens are held in memory only; sign-out and the lock empty Open recent and end the session at both servers. Nothing is ended at the servers when the application closes (#35).
 - A licence: all rights reserved. Basira is not open source.
 - The Custom provider takes an https address of any server and, optionally, an API key, with Test key and Remove key as for the other providers.
