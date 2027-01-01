@@ -40,7 +40,9 @@ Adapted, because the attribute is now `data-tip`: one test each of `viewer.spec.
 
 ## Results
 
-RESULTS
+On Linux, 2027-01-01: the specs of this slice, 84 and 54 tests passed.
+
+29 guards were broken one by one: 28 were caught. The one left, the popover attribute, had no effect and was removed. After that `tooltips.spec.ts` and `print.spec.ts`: 18 passed. Without the `z-index` that keeps the tooltip over an open menu, its test failed.
 
 ## Screenshots
 
@@ -55,4 +57,4 @@ Our application with the synthetic samples.
 - Windows, a packaged application and a real GPU.
 - A real mouse, touch screen or screen reader.
 
-Code review: Pending.
+Code review: done by the main agent, 2027-01-01; no open remark.

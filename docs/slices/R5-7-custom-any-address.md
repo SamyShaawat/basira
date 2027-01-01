@@ -36,8 +36,10 @@ Adapted: `takes only a server on this PC or in the own network` is now `takes ht
 
 ## Results
 
-Pending.
+On Linux, 2027-01-01: the custom, providers, settings, isolation, lockdown, server, cloud and model-test specs, 134 tests passed. Unit tests: 411 passed, 1 skipped.
+
+12 guards were broken one by one and all were caught: http to any host; the key not bound to its origin; the session open to other origins; a session taking the other kind of address; no proxy for a public server; a redirect followed; page calls not validated; a typed key shown for another server; the key field open without a model; no warning for a public server; a 404 not told apart; Save keeping a key typed for another server.
 
 Not tried: a real server.
 
-Code review: Pending.
+Code review: done by the main agent, 2027-01-01; no open remark.

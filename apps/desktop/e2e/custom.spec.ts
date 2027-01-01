@@ -424,7 +424,7 @@ test('asks a server on the internet over https, and says that images leave this 
     `Your questions will be sent to your custom endpoint at ${OWN_HOST}.`,
   )
   await keys(page)
-  await expect(settings(page)).toContainText(`are sent to ${OWN_HOST} on the internet.`)
+  await expect(settings(page)).toContainText(`the list of series are sent to ${OWN_HOST} on the internet.`)
   expect(own.seen).toEqual([])
 })
 

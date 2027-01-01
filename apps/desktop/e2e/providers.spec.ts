@@ -95,7 +95,7 @@ test('shows the providers first, as recorded, and works by the keyboard', async 
   await expect(privacy(page).getByRole('checkbox')).not.toBeChecked()
   await expect(privacy(page)).toHaveText(
     "PrivacyInclude the patient's name, ID and birth date in AI requests" +
-      'Off by default. The images you analyze or attach, your study context, your chat and what a summary is made of are ' +
+      'Off by default. The images you analyze or attach, your study context, your chat, what a summary is made of and, if the AI chooses the series, the list of series are ' +
       'sent to OpenAI under your own API key. ' +
       'API keys are encrypted by your operating system.',
   )
