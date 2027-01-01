@@ -973,6 +973,10 @@ test('stops at a move by hand, a dialog, another series, the start page and a cl
   /** Not playing, and still on the same image a while later. */
   const stopped = async () => {
     await expect(button(page, 'Play')).toBeVisible()
+    // The number is that of the picture: the image moved to is drawn in the next frame.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    )
     const position = await slider(page).inputValue()
     await settle(page)
     await expect(slider(page)).toHaveValue(position)

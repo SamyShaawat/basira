@@ -265,8 +265,9 @@ test('does not take a half-finished line for a drawing, and pauses playback at i
 })
 
 /**
- * From now on no frame is drawn and the playback goes on only by `step`: the next number can be
- * on the page while the picture before it is still on the screen. `draw` draws again.
+ * From now on no frame is drawn and the playback goes on only by `step`: the next image can be
+ * read and wait for its frame while the picture before it is still on the screen. `waiting` is
+ * the number of frames that wait, and `draw` draws again.
  */
 async function holdFrames(page: Page) {
   await page.evaluate(() => {
@@ -280,18 +281,19 @@ async function holdFrames(page: Page) {
     }) as typeof setInterval
     Object.assign(window, {
       step: () => tick(),
+      waiting: () => frames.length,
       draw: () => {
         Object.assign(window, { requestAnimationFrame: frame, setInterval: every })
         frames.splice(0).forEach(frame)
       },
     })
   })
-  const call = (name: 'step' | 'draw') =>
-    page.evaluate((name) => (window as unknown as Record<string, () => void>)[name]!(), name)
-  return { step: () => call('step'), draw: () => call('draw') }
+  const call = (name: 'step' | 'waiting' | 'draw') =>
+    page.evaluate((name) => (window as unknown as Record<string, () => unknown>)[name]!(), name)
+  return { step: () => call('step'), waiting: () => call('waiting'), draw: () => call('draw') }
 }
 
-// The number goes on a frame before the picture does: what is on the screen counts.
+// The playback goes on a frame before the picture does: what is on the screen counts.
 for (const mixed of [false, true])
   test(`acts on the picture on the screen while the playback has gone further${mixed ? ', also with another pixel size' : ''}`, async ({
     app,
@@ -312,9 +314,11 @@ for (const mixed of [false, true])
     await page.keyboard.press(' ')
     await expect(play).toHaveText('Pause')
     await frames.step()
-    await expect(playback(page)).toContainText('Image 2 of 3')
+    // The second image is read and waits for its frame.
+    await expect.poll(frames.waiting).toBeGreaterThan(0)
 
-    // The first image is still there, and so are its drawing and its values.
+    // The first image is still there, and so are its number, its drawing and its values.
+    await expect(playback(page)).toContainText('Image 1 of 3')
     await expectLine(page, home, [8, 40, 40, 40])
     await moveTo(page, canvas(home, 8, 16))
     await expect(readout(page)).toHaveText(/^x 8, y 16 · value /)
