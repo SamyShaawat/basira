@@ -104,9 +104,12 @@ You need Git, Node 24 or newer and pnpm 10.28.2.
 ```bash
 git clone https://github.com/SamyShaawat/basira.git
 cd basira
-pnpm install   # also downloads Electron
-pnpm dev
+npm install -g nx@24.2.1   # once
+pnpm install               # also downloads Electron
+nx serve basira
 ```
+
+Without the global install, `npx nx serve basira` works too.
 
 Then choose **Open the sample study**. If Electron does not start on Ubuntu, see [Ubuntu](docs/guide/development.md#ubuntu). There are no installers yet.
 

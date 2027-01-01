@@ -30,7 +30,7 @@ nx serve basira  # run, applying code changes
 pnpm dev         # the same
 ```
 
-`nx serve basira` needs `npm install -g nx` once. `npx nx serve basira` and `pnpm dev` work without it.
+`nx serve basira` needs `npm install -g nx@24.2.1` once. `npx nx serve basira` and `pnpm dev` work without it.
 
 Code changes show without a restart:
 
