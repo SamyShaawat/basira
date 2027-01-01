@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+
 def read(path):
     return Path(path).read_text(encoding="utf-8")
 

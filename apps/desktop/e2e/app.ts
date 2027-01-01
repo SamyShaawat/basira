@@ -31,7 +31,17 @@ export const offline = '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1
 export async function start(userData: string, env?: Record<string, string>, args: string[] = []) {
   const app = await _electron.launch({
     // The owner's keyring is never used: Chromium keeps to its own plain store.
-    args: [appDir, `--user-data-dir=${userData}`, offline, '--password-store=basic', sameScale, ...args],
+    // `-r` is read only before the app's folder; of two equal switches, the last one counts.
+    args: [
+      '-r',
+      join(import.meta.dirname, 'performance.cjs'),
+      appDir,
+      `--user-data-dir=${userData}`,
+      offline,
+      '--password-store=basic',
+      sameScale,
+      ...args,
+    ],
     env: appEnv(env),
     // Without this Playwright adds --no-sandbox on Linux.
     chromiumSandbox: true,

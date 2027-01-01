@@ -139,6 +139,7 @@ In `services/orchestrator`. Settings and how to run it are in [its README](../..
 ```bash
 uv sync --locked
 uv run ruff check
+uv run ruff check ../../tools ../../deploy  # Python outside the server, rules in ruff.toml
 uv run ruff format --check
 uv run mypy
 uv run pytest

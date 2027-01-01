@@ -1,0 +1,8 @@
+# Python outside the server: tools/ and deploy/. The server has its own rules in services/orchestrator/pyproject.toml.
+line-length = 120
+target-version = "py312"
+# These scripts import their neighbours by name.
+src = ["tools/phantom", "deploy/test-stack"]
+
+[lint]
+select = ["B", "E", "F", "I", "RUF", "SIM", "UP", "W"]

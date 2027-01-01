@@ -129,6 +129,9 @@ jobs:
           version: "0.10.12"
       - run: uv sync --locked
       - run: uv run ruff check
+      # Python outside the server, with the rules of ruff.toml in the project root.
+      - run: uv run ruff check ../../tools ../../deploy
+        if: runner.os == 'Linux'
       - run: uv run ruff format --check
       - run: uv run mypy
       - run: uv run pytest
