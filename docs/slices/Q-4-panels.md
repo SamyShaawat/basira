@@ -32,7 +32,7 @@ Issue #309, epic #305. A refactoring: the application behaves as before.
 
 The observations already had their own component, `Observations.tsx`.
 
-`Providers.tsx`, `LocalModels.tsx`, `AnalyzePanel.tsx` and `Menu.tsx` export what other files imported from them.
+The words and the models have no React around them, so the hooks that need them import `localModelText.ts` and `providerModels.ts` directly.
 
 The repeated blocks of `Providers.tsx` are now `ModelGroup`, `PrivacyGroup` and `sentTo`. The two lists of providers are now one.
 

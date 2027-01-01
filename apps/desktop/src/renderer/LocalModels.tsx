@@ -7,8 +7,6 @@ import { amount } from './localModelText'
 import { ModelCard } from './ModelCard'
 import { useOllama } from './useOllama'
 
-export { unanswered } from './localModelText'
-
 /** What the window says about Ollama itself. */
 function status(list: LocalList | undefined, installed: number) {
   if (!list) return 'Checking Ollama...'

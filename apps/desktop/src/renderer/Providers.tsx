@@ -9,8 +9,6 @@ import { ModelGroup, PrivacyGroup, sentTo } from './ProviderFields'
 import { KeyFields, useProviderKey } from './ProviderKey'
 import { cloudModels, type KeyDraft, ownModels } from './providerModels'
 
-export { cloudModels, needsKey, ownModels, unansweredBy, unansweredByOwn } from './providerModels'
-
 type Props = {
   choice: Pick<Settings, 'provider' | 'models' | 'custom' | 'local' | 'patient' | 'endpoint'>
   onChoice: (choice: Partial<Pick<Settings, 'provider' | 'models' | 'local' | 'patient' | 'endpoint'>>) => void
