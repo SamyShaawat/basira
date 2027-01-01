@@ -55,6 +55,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A licence: all rights reserved. Basira is not open source.
 - The Custom provider takes an https address of any server and, optionally, an API key, with Test key and Remove key as for the other providers.
 - "Enable AI auto-measurements (approximate)" in Settings works: with it on, the model is first asked what is visible and how large, and that answer goes with the usual request. The sizes are the model's own estimates, not measurements, and the observation says so (#338).
 - The Custom provider: a model on a server of your own, for test, analysis, chat and summary.
