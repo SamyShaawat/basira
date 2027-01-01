@@ -26,7 +26,7 @@
 
 Basira is for students and others who learn to read medical images. You open a study, look through it and measure it. A model on your PC, or a cloud model under your own key, can describe what it sees, answer questions and draft a summary. Its text is marked unverified and is not a diagnosis.
 
-It has not been tried with a real AI provider or with real patient data. The tests use fake providers and synthetic studies.
+It has been tried by hand with one real model on a PC (LFM3-VL 2B in Ollama) and synthetic images; how good the descriptions are was not judged. It has not been tried with a real cloud provider or with real patient data. The tests use fake providers and synthetic studies.
 
 ## Features
 

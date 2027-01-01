@@ -3,7 +3,7 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { expect, launch, lowContrast, openFolder, write } from './app'
-import { panel, tab } from './chatting'
+import { last, panel, tab } from './chatting'
 import { slices } from './drawing'
 import { KEY, test as withProvider } from './fake-provider'
 import { bodies, chat, end, type Fake, finish, said, test } from './ollama'
@@ -95,6 +95,38 @@ test('sends none of the three unless the box is ticked, and all three when it is
   await tick(page, false)
   await tab(page, 'Analyze').click()
   await expect(too(page)).toHaveCount(0)
+})
+
+test('shows no tag of the request in a chat answer, also while it is written', async ({ app, page, data, fake }) => {
+  await study(app, page, data, 'ollama')
+  await tick(page, true)
+  await tab(page, 'Chat').click()
+  await panel(page).getByRole('textbox').fill('What is it?')
+  await panel(page).getByRole('textbox').press('Enter')
+  await chat(fake, 1)
+  const answer = last(page).locator('p')
+  // Everything that the list ever showed.
+  await panel(page).evaluate((list) => {
+    const seen: string[] = []
+    Object.assign(window, { seen })
+    new MutationObserver(() => seen.push(list.textContent)).observe(list, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    })
+  })
+  fake.say(said('<pat'))
+  // Longer than the page waits between two pieces.
+  await page.waitForTimeout(500)
+  fake.say(said('ient>\nBone'))
+  await expect(answer).toHaveText('Bone')
+  fake.say(said(', 3 < 4.\n</pati'))
+  await expect(answer).toHaveText('Bone, 3 < 4.')
+  finish(fake, said('ent>'), end())
+  await expect(answer).toHaveText(['Informational note only (unverified):', 'Bone, 3 < 4.'])
+  const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen)
+  expect(seen.length).toBeGreaterThan(1)
+  expect(seen.join()).not.toMatch(/<\/?p/)
 })
 
 test('keeps the box after a restart, and Cancel changes nothing', async ({ app, page, userData, env }) => {

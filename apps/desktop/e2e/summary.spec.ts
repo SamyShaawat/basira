@@ -393,6 +393,29 @@ test('shows the card while it writes, holds the other answers, and Stop keeps th
   await expect(editor(page)).toHaveValue(/Kept\./)
 })
 
+test('leaves out the tags of the request that a model repeats around its answer', async ({
+  app,
+  page,
+  data,
+  fake,
+}) => {
+  await study(app, page, data)
+  await analyze(page, fake)
+  await summarize(page, fake, '<notes>\nOne rib, see <notes> here.\n</notes>\n')
+  await expect(editor(page)).toHaveValue(/One rib, see <notes> here\./)
+  await expect(editor(page)).not.toHaveValue(/<\/notes>|<notes>\s*One/)
+  await expect(preview(page)).toContainText('One rib, see <notes> here.')
+  await expect(preview(page)).not.toContainText('</notes>')
+  await close(page).click()
+  // Nothing but tags is no answer. The summary before it was not exported.
+  await create(page).click()
+  await chat(fake, 3)
+  finish(fake, said('<notes>\n</notes>'), end())
+  await expect(failure(page)).toHaveText(
+    'The summary was not created. Qwen 3.5 2B answered with no text.',
+  )
+})
+
 test('says why when it fails or answers nothing, and keeps the earlier one', async ({
   app,
   page,
