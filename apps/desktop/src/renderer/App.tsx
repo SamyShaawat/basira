@@ -412,7 +412,7 @@ export function App() {
     chat.seen()
     writer.seen()
     const threshold = skips(chosen) ? saved.threshold : undefined
-    void analysis.start({ images, ...asks(), ...patientFor(series.instances[0]!), context, delay: saved.delay, threshold })
+    void analysis.start({ images, ...asks(), ...patientFor(series.instances[0]!), context, measure: saved.measure, delay: saved.delay, threshold })
     return true
   }
 

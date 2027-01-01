@@ -351,7 +351,7 @@ export function AnalyzePanel(props: Props) {
                     ? noPlan
                       ? 'This choice works only with a model on this PC. Choose Ollama as the provider.'
                       : 'The list of series is sent to Ollama on this PC first. You approve the plan before any images are sent.'
-                    : `${upTo ? 'Up to ' : ''}${images} will be sent to ${cloud?.provider.name ?? 'Ollama on this PC'}.`}
+                    : `${upTo ? 'Up to ' : ''}${images} will be sent to ${cloud?.provider.name ?? 'Ollama on this PC'}.${settings.measure ? ' Each is sent twice, for approximate sizes.' : ''}`}
               </p>
             </section>
             <p className="disclaimer">
