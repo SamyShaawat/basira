@@ -5,7 +5,7 @@ import { catalogue } from '../core/local-models'
 import type { Models, RemoteId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import { about } from './AnalyzePanel'
-import { cloudModels, needsKey, ownModels } from './Providers'
+import { cloudModels, needsKey, ownModels } from './providerModels'
 
 /** As the recorded tooltip is built: the provider, the panel's note, what a click does. */
 const tipOf = (own: boolean, provider: string | undefined, hasKey: boolean, away?: string) =>
