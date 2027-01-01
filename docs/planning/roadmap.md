@@ -9,8 +9,8 @@ The first goal is every screen and feature of a recorded reference application, 
 | R2 Open studies | In progress | Folder, DICOMDIR, samples, drop and recent |
 | R3 Viewer | In progress | Scrolling, playback, contrast, zoom, pan and pointer values |
 | R4 Measurements on the image | In progress | Distance, angle and oval region |
-| R5 Settings | In progress | Providers, custom models, custom provider for near servers, patient details box, viewer and theme. Administrator limits not built |
-| R6 AI analysis | In progress | Analysis with a local or cloud model, with Stop; AI series choice with a model on this PC; auto-measurements as marked estimates. Tried only with fakes |
+| R5 Settings | In progress | Providers, custom models, custom provider for a server of your own, with an optional key, patient details box, viewer and theme. Administrator limits not built |
+| R6 AI analysis | In progress | Analysis with a local or cloud model, with Stop; AI series choice and auto-analyze with every provider; auto-measurements as marked estimates. Tried only with fakes |
 | R7 Chat and summary | In progress | Chat and summary with a local or cloud model, export, print preview and printing included; tried only with fakes and no real printer |
 | R8 Tour and help | In progress | Guided tour, welcome dialog, What's new and About and terms, whose texts are drafts |
 | M1 Sign-in and study access | In progress | The server checks sign-in and roles; the application cannot sign in yet. Study search and audit not built |

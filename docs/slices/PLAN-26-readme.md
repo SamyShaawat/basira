@@ -25,7 +25,7 @@ Out: application code and dependencies.
 
 The pictures use the synthetic sample studies and the fake Ollama; the model's answers are canned text. The settings picture uses the stand-in for the system's key store of the tests.
 
-The README names AI auto-measurements, which another change of the same day builds.
+The README describes the application after #338, #341 and #342, so this is merged after them.
 
 ## Test plan and results
 

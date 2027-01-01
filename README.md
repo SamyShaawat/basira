@@ -3,7 +3,7 @@
 
 <h1 align="center">Basira</h1>
 
-<p align="center">A desktop viewer for CT, MR and X-ray studies that can ask an AI model to describe them, for learning.</p>
+<p align="center">A desktop viewer for CT, MR and X-ray studies that can ask an AI model to describe them, for learning. Basira is Arabic for "insight".</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/platforms-Windows%20%7C%20Linux-blue" alt="Platforms: Windows and Linux"> <img src="https://img.shields.io/badge/Electron-45-47848f" alt="Electron 45"> <img src="https://img.shields.io/badge/TypeScript-6.0-3178c6" alt="TypeScript 6.0">
@@ -49,7 +49,7 @@ It has not been tried with a real AI provider or with real patient data. The tes
 **AI analysis**
 
 - One image, a quick sample, a series or a whole study, with progress and Stop.
-- With Ollama, let the model choose the series; you approve its plan first.
+- Let the model choose the series; you approve its plan first.
 - Depth levels, optional study context, a pause between images, and leaving out empty-looking images.
 - An optional question to analyze when a study opens.
 - Optional AI auto-measurements: approximate sizes asked of the model, marked as estimates.
@@ -87,14 +87,15 @@ The AI answers in these pictures are canned text from a test model. The [user gu
 | Google Gemini | To Google | Yes |
 | Anthropic Claude | To Anthropic | Yes |
 | OpenRouter | To OpenRouter and a model host it picks, asked not to collect data | Yes |
-| Custom server | To your server on this PC or in your private network | No, and none can be given |
+| Custom server | To your server: any https address, or http on this PC or in your private network | Optional |
 
 - A provider gets the pictures you analyze or attach, the context you type, your chat and, for a summary, the observations and measurements.
+- When the AI chooses the series, the chosen provider also gets the list of series: modality, description and number of images. Descriptions are free text and can hold names.
 - Identifiers, dates, file names and paths are not sent. The patient's name, ID and birth date go only while you tick their box in Settings. Text drawn into a picture is part of the picture.
 - Nothing of a study is sent until you start an analysis, ask in Chat or create a summary.
 - API keys are encrypted by the operating system. On Linux without a password manager they last only until the application closes.
 
-Details: ADR [0020](docs/adr/0020-cloud-providers-receive-study-images.md), [0021](docs/adr/0021-series-list-to-a-model-on-this-pc.md), [0022](docs/adr/0022-patient-details-when-ticked.md) and [0023](docs/adr/0023-own-server-as-custom-provider.md).
+Details are in the [decision records](docs/adr/README.md).
 
 ## Quick start
 

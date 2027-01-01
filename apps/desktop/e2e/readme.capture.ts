@@ -212,7 +212,8 @@ test('pictures', async ({ app, page, fake }) => {
   finish(fake, said(SUMMARY), end())
   await summary(page).getByRole('button', { name: 'Print preview' }).click()
   const preview = page.getByRole('dialog', { name: 'Print Preview' })
-  await preview.getByRole('button', { name: 'Show overview of all pages' }).click()
+  // One step in from the whole page: the text can be read and the first picture is still in view.
+  await preview.getByRole('button', { name: 'Zoom in' }).click()
   await expect
     .poll(() => preview.locator('img').first().evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0)
