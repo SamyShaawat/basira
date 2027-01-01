@@ -146,7 +146,7 @@ test('opens the samples and walks nine steps, each on its control, then says how
 test('starts from the Tour button, the menu, F1 and the start page, and gives the focus back', async ({
   page,
 }) => {
-  await expect(top(page, 'Tour')).toHaveAttribute('title', 'Take the interactive tour (F1)')
+  await expect(top(page, 'Tour')).toHaveAttribute('data-tip', 'Take the interactive tour (F1)')
   await expect(top(page, 'Tour')).toHaveAccessibleDescription('Take the interactive tour (F1)')
   // With no study open: F1 opens the samples first.
   await page.keyboard.press('F1')

@@ -50,7 +50,7 @@ The tour shows the main screen in nine steps. Start it with the Tour button, Hel
 - **Pan:** drag to move the image. The middle mouse button does this with any tool.
 - **Zoom:** Ctrl and the wheel, around the pointer.
 - **Fit:** puts window, zoom and position back.
-- The buttons of the top bar, tool bar and playback bar have tooltips.
+- The buttons of the top bar, tool bar and playback bar have tooltips, shown when the pointer rests on one or the keyboard reaches it. A key or Esc hides it.
 
 ## Measuring
 
