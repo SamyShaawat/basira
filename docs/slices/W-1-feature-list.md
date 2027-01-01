@@ -37,7 +37,7 @@ Issue #353.
 
 ## Differences found between the application and the user guide
 
-None was fixed here.
+None was fixed here; the five are corrected by #398, and the application's own list still does not name Ctrl+Shift+Z.
 
 1. The keys table has no Ctrl+Shift+Z, which also redoes. The application's "Keyboard shortcuts" list does not name it either.
 2. "What leaves this computer" says that an analysis and a chat send no patient name, ID or date. With the box in Settings ticked they send the name, ID and birth date. "Analyze panel and cloud providers" says so; the later section does not.

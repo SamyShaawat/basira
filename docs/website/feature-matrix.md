@@ -323,6 +323,20 @@ Running Basira from the source code is a page for developers ("Building from sou
 | SET-14 | Settings are kept after a restart | Settings | working | Save, restart | None | The same values | File and storage locations | settings | `settings.spec.ts` "keeps the settings over a restart, and reads damaged storage as defaults" |
 | SET-15 | Light and dark theme | "Appearance" ("Color theme", "Application theme:"), View menu, Ctrl+Shift+L, top bar | working | Switch | None | The whole window changes; kept after restart | Themes | settings | `shell.spec.ts` "changes the theme and keeps it after a restart" |
 
+Settings described in other chapters, also shown in this video:
+
+- "Provider:": CLOUD-01
+- "Default model:": CLOUD-16; for Ollama, LOCAL-08
+- "API key": CLOUD-08; "Show" and "Hide": CLOUD-09; "Test key": CLOUD-10; "Remove key": CLOUD-13
+- Keys: messages and storage: CLOUD-11, CLOUD-12, CLOUD-14, CLOUD-15
+- "Local models...": LOCAL-02
+- Custom models: CLOUD-17 to CLOUD-22
+- "Enable AI auto-measurements (approximate)": ANA-18
+- "Use content-aware scoring (skip air/background slices)" and "Content score threshold:": ANA-19
+- "Delay between slides (ms):": ANA-20
+- "Include measurements in summary" and "Include key images in summary": SUM-13
+- "Reset to defaults" brings the welcome window back: FIRST-07
+
 ## sign-in
 
 **Institute sign-in (only with an institute server).** Recorded: no. Time: none yet.
