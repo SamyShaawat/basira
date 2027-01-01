@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- Print preview: Home or End was lost when it was pressed just as the smooth scroll of PageDown or PageUp arrived. Measured with real key presses, End was lost 15 of 15 times at that moment. The preview now scrolls to the top or the end itself.
+- Settings: when a key could only be kept in memory and the stored keys could not be read again, Save and Cancel did nothing from then on. The window now says that the key is kept until Basira closes.
+- Local models: when the browser could not be opened, the link to Ollama's download page did nothing. The window now says so and shows the address.
 - A summary could begin with `<notes>` and end with `</notes>`: small models copy the marks that Basira puts around the text it sends. They are now left out of summaries, observations and chat answers, also while an answer is being written (#385).
 - An image that never arrived left the viewer on "Loading image..." for good. After 30 seconds it is now asked for once more, with new decoding workers; after another 30 seconds the viewer says "This image cannot be shown." and other images can be opened. Why it happened on a CI machine is not known (#381).
 - While a series was playing, a click with Measure, Angle or ROI could be lost: it neither paused nor set a point. In the same moment the drawings and the values under the pointer were gone, and Clear and Undo did nothing.
@@ -56,7 +59,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Sign-in with the institute's identity through the system browser, sign-out, and a lock after 15 minutes without input. It shows only where `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` are both set. Local studies and samples need no sign-in, and the lock keeps them. Tokens are held in memory only; sign-out and the lock empty Open recent and end the session at both servers. Nothing is ended at the servers when the application closes (#35).
-
+- A licence: all rights reserved. Basira is not open source.
 - The Custom provider takes an https address of any server and, optionally, an API key, with Test key and Remove key as for the other providers.
 - "Enable AI auto-measurements (approximate)" in Settings works: with it on, the model is first asked what is visible and how large, and that answer goes with the usual request. The sizes are the model's own estimates, not measurements, and the observation says so (#338).
 - The Custom provider: a model on a server of your own, for test, analysis, chat and summary.

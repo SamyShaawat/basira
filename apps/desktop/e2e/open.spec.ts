@@ -1,6 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { mkdir, rm, symlink, unlink } from 'node:fs/promises'
+import { mkdir, rm, symlink, truncate, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { dicom } from '../test/dicom'
 import {
@@ -426,4 +426,65 @@ test('opening and reading files connects nowhere', async ({ userData, data }) =>
     await app.close()
   }
   expect(await connections(file)).toEqual([])
+})
+
+test('names why each file was skipped', async ({ app, page, data }) => {
+  test.skip(process.platform === 'win32', 'pipes and links are made as on Linux')
+  const good = dicom({ sopUid: '1.9' })
+  await write(data, {
+    'a-good': good,
+    'b-again': good,
+    'c.dcm': 'plain text',
+    'e-no-pixels': dicom({ pixels: false }),
+    'g-no-uid': dicom({ studyUid: undefined }),
+    'h-cut': good.subarray(0, good.length - 4),
+    'j-deflated': dicom({ syntax: '1.2.840.10008.1.2.1.99' }),
+    'k-large': good,
+    [`${'deeper/'.repeat(17)}file`]: good,
+  })
+  await truncate(join(data, 'k-large'), 2 * 1024 ** 3 + 1)
+  await symlink(join(data, 'a-good'), join(data, 'm-link'))
+  execFileSync('mkfifo', [join(data, 'n-pipe')])
+  await openFolder(app, page, data)
+  const rowOf = (name: string) => dialog(page).getByRole('listitem').filter({ hasText: name })
+  for (const [name, reason] of [
+    ['b-again', 'The same image as another file'],
+    ['c.dcm', 'Not a DICOM file'],
+    ['e-no-pixels', 'Holds no image'],
+    ['g-no-uid', 'Has no study, series or image identifier'],
+    ['h-cut', 'Cannot be read, or is damaged'],
+    ['j-deflated', 'Deflated files are not supported'],
+    ['k-large', 'Larger than the file size limit'],
+    ['deeper', 'Folder nested deeper than the limit'],
+    ['m-link', 'A symbolic link, which is not followed'],
+    ['n-pipe', 'Not an ordinary file'],
+  ])
+    await expect(rowOf(name!)).toHaveText(`${name}${reason}`)
+})
+
+test('says that the rest were not examined at the file limit', async ({ app, page, data }) => {
+  test.setTimeout(120_000) // 20,001 files take long to write and read on a slow disk.
+  // One more empty file than an open reads.
+  for (let from = 0; from <= 20_000; from += 1000)
+    await Promise.all(
+      Array.from({ length: Math.min(1000, 20_001 - from) }, (_, i) => writeFile(join(data, `f${from + i}`), '')),
+    )
+  await openFolder(app, page, data)
+  await expect(dialog(page)).toContainText(
+    'Skipped 20000 files. The file limit was reached, so the rest were not examined.',
+    { timeout: 60_000 },
+  )
+})
+
+test('draws a ring on a study heading that the keyboard reaches', async ({ app, page, data }) => {
+  await chest(data)
+  await openFolder(app, page, data)
+  await expect(rows(page)).toHaveCount(2)
+  const heading = page.locator('summary')
+  await rows(page).first().focus()
+  await expect(heading).toHaveCSS('outline-style', 'none')
+  await page.keyboard.press('Shift+Tab')
+  await expect(heading).toBeFocused()
+  await expect(heading).toHaveCSS('outline-style', 'solid')
+  await expect(heading).toHaveCSS('outline-width', '2px')
 })

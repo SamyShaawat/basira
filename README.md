@@ -151,4 +151,4 @@ The viewer and the AI features above work today with synthetic data. There are n
 
 - [Documentation index](docs/README.md), [user guide](docs/guide/user-guide.md), [development guide](docs/guide/development.md) and [changelog](CHANGELOG.md).
 - [CONTRIBUTING.md](CONTRIBUTING.md) for changes, [SECURITY.md](SECURITY.md) to report a security or data problem.
-- No licence has been granted; all rights reserved.
+- [LICENSE](LICENSE): all rights reserved. Basira is not open source; nobody may use, copy or change it without written permission. Third-party parts keep their own licences.

@@ -636,6 +636,6 @@ Architecture decisions are recorded in [docs/adr](../adr/README.md). Decisions w
 10. Is there one master patient identifier, or a patient mapping service, across the source systems?
 11. May observations from a general vision model be shown to clinicians before a clinical evaluation?
 12. Owner: what is the product name? Answered 2026-12-26: Basira.
-13. Owner: which licence applies and who owns the code?
+13. Owner: which licence applies and who owns the code? Answered 2027-01-01: all rights reserved, owned by the copyright holder named in LICENSE; not open source.
 
 Defaults until answered: DICOMweb and FHIR, OpenID Connect, Docker on Linux, Windows 11 and Ubuntu desktops; observations are shown with synthetic data only.

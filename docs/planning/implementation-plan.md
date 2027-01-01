@@ -514,7 +514,7 @@ Open questions (the same list as in the requirements and the architecture):
 | 10 | Is there one master patient identifier, or a patient mapping service, across the source systems? | M7 |
 | 11 | May observations from a general vision model be shown to clinicians before a clinical evaluation? | any real data is shown to clinicians (M10) |
 | 12 | Owner: what is the product name? Answered 2026-12-26: Basira | M10: answered |
-| 13 | Owner: which licence applies and who owns the code? | the first release (M5) |
+| 13 | Owner: which licence applies and who owns the code? Answered 2027-01-01: all rights reserved, owned by the copyright holder named in LICENSE; not open source. | the first release (M5): answered |
 
 Defaults until answered: DICOMweb and FHIR, OpenID Connect, Docker on Linux, Windows 11 and Ubuntu desktops; observations are shown with synthetic data only.
 

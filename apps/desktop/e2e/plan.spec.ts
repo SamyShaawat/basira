@@ -178,6 +178,14 @@ test('stops from the card and from the menu, and drops the answer', async ({ app
   await expect(planner(page)).toHaveCount(0)
 })
 
+test('stops the plan when its page is loaded again', async ({ app, page, data, fake }) => {
+  await study(app, page, data)
+  await start(page).click()
+  await chat(fake, 1)
+  await page.reload()
+  await expect.poll(() => fake.chatsCut).toBe(1)
+})
+
 test('starts from the menu, is readable in both themes and warns of drawn text', async ({ app, page, data, fake }) => {
   await open(app, page, data, slices(1, { annotation: 'YES', seriesDescription: 'Drawn' }))
   await panel(page).getByLabel('Provider').selectOption('ollama')

@@ -1,5 +1,5 @@
 // The pages of the print preview, scrolled. Each is the same boxes that main's document has.
-import type { RefObject } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
 import { sheets } from '../core/pages'
 import { cellOf, columnsOf, GAP, type Mode, rowsOf } from '../core/preview'
 import { type Block, NOTICE_BODY, NOTICE_HEAD, TITLE } from '../core/report'
@@ -33,6 +33,7 @@ const Sheet = ({ blocks, number, urls, labels }: SheetProps) => (
 type Props = {
   box: RefObject<HTMLDivElement | null>
   onScroll: () => void
+  onKeyDown: (event: KeyboardEvent) => void
   pages: Block[][]
   mode: Mode
   landscape: boolean
@@ -45,7 +46,7 @@ type Props = {
 }
 
 export function PrintPages(props: Props) {
-  const { box, onScroll, pages, mode, landscape, zoom, top, viewHeight, urls, labels } = props
+  const { box, onScroll, onKeyDown, pages, mode, landscape, zoom, top, viewHeight, urls, labels } = props
   const count = pages.length
   const sheet = sheets[landscape ? 'landscape' : 'portrait']
   const [width, height] = [sheet.width * zoom, sheet.height * zoom]
@@ -59,7 +60,15 @@ export function PrintPages(props: Props) {
 
   // Focusable so that the keyboard can scroll it.
   return (
-    <div className="print-view" ref={box} role="region" aria-label="Pages" tabIndex={0} onScroll={onScroll}>
+    <div
+      className="print-view"
+      ref={box}
+      role="region"
+      aria-label="Pages"
+      tabIndex={0}
+      onScroll={onScroll}
+      onKeyDown={onKeyDown}
+    >
       <div
         className="print-pages"
         style={{ width: columnsOf(mode, count) * (width + GAP) + GAP, height: rowsOf(mode, count) * (height + GAP) + GAP }}

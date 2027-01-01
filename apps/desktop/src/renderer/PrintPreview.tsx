@@ -37,7 +37,7 @@ export function PrintPreview({ summary, onClose }: { summary: Summary; onClose: 
   const count = pages.length
   const sheet = sheets[landscape ? 'landscape' : 'portrait']
   const zoom = zoomOf(scale, mode, count, sheet, view)
-  const { page, top, onScroll, go } = usePaging(box, mode, count, sheet.height * zoom + GAP)
+  const { page, top, onScroll, onKeyDown, go } = usePaging(box, mode, count, sheet.height * zoom + GAP)
 
   function show(next: Mode) {
     // The overview starts with all pages in view, and leaving it with a whole page.
@@ -85,6 +85,7 @@ export function PrintPreview({ summary, onClose }: { summary: Summary; onClose: 
           <PrintPages
             box={box}
             onScroll={onScroll}
+            onKeyDown={onKeyDown}
             pages={pages}
             mode={mode}
             landscape={landscape}

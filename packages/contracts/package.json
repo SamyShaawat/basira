@@ -1,6 +1,7 @@
 {
   "name": "contracts",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "exports": {
     ".": {
