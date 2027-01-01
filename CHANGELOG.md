@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- The window shown while the sample studies, a folder or a DICOMDIR are read had words only. It now has a moving bar, as in the original.
 - With a cloud provider selected, which is the default, the Analyze commands, Ctrl+Enter and "Start analysis" looked as if they were not built. They now stay active, as in the original, and without a key say to configure it in Settings.
 - An analysis that failed because the model on this PC could not be used now has a Local models button beside the reason.
 - After a click on the image and a key press, an amber focus ring appeared around the image.
@@ -44,6 +45,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Analysis, chat, summary and Test model work with OpenAI, Gemini, Claude and OpenRouter, streamed, with Stop, under your own API key. Without a key a "Provider Configuration" dialog says so (#320).
+- A welcome dialog at start, also under Help > "Welcome and tutorial...": it offers the guided tour and the sample study. It stays away once "Don't show this again" is ticked or the tour has ended.
 - A summary of the observations and your measurements, written by the chosen model: Create summary (Analyze menu, Ctrl+Shift+S) with Stop, a window to edit and preview it, and export as PDF, Word, HTML or plain text with a non-diagnostic notice on every page and, if wanted, the analyzed pictures. A summary that was not exported is asked about before it is lost. Print preview is not built yet. The "Summary" options of Settings now take effect.
 - The Analysis settings take effect: "Auto-analyze on open" asks before anything is sent, "Delay between slides" pauses between two images, and "Use content-aware scoring" leaves empty-looking images of a quick sample out. The sample fields are greyed while "Use representative slices" is off. Slides per batch and AI auto-measurements have no effect yet, and the tab says so.
 - The bars beside the viewer can be dragged, or moved with Left, Right, Home and End, to set the widths of the series list and the AI panel. A double click puts the default width back. The viewer keeps at least 320 pixels, and the widths last until the application closes.

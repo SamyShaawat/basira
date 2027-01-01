@@ -823,6 +823,16 @@ dialog {
   height: 42px;
 }
 
+.dialog-body.loading {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dialog-body progress {
+  width: 100%;
+  accent-color: var(--focus);
+}
+
 .dialog-text {
   flex: 1;
   min-width: 0;
