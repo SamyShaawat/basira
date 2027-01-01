@@ -10,7 +10,7 @@ import { MAX_KEY_IMAGES } from '../core/summary'
 import type { CloudFailure, LocalCheck, ModelAnswer, Series, Study } from '../shared/ipc'
 import { unanswered } from './LocalModels'
 import { unansweredBy, unansweredByOwn } from './Providers'
-import { loadViewport, message } from './Viewer'
+import { loadViewport, message } from './viewportLoader'
 import type { Voi } from './viewport'
 
 /** One image of a run. `slide` is its number in its series. */
