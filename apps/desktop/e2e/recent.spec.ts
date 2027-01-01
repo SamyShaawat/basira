@@ -2,15 +2,12 @@ import type { ElectronApplication, Page } from '@playwright/test'
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { dicom, dicomdir } from '../test/dicom'
-import { appDir, choose, drop, expect, launch, lowContrast, test, write, prepared } from './app'
-import { serve } from './servers'
+import { choose, drop, expect, launch, lowContrast, test, write, prepared, resize } from './app'
+import { item, dialog, studyTitle, ready } from './locators'
+import { area } from './drawing'
+import { callers } from './callers'
 
-const top = (page: Page) => page.locator('.study')
-const dialog = (page: Page) => page.getByRole('dialog')
-const item = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true })
 const submenu = (page: Page) => page.getByRole('menu', { name: 'Open recent' })
-const ready = (page: Page) => expect(item(page, 'File')).toBeVisible()
-const imageArea = (page: Page) => page.getByRole('group', { name: 'Image area' })
 
 /** A folder of one image, its study named after `name`. */
 const folder = async (path: string, name = basename(path)) => {
@@ -34,7 +31,7 @@ async function open(app: ElectronApplication, page: Page, path: string | null, k
 /** Opens and waits until the study shows. */
 async function opened(app: ElectronApplication, page: Page, path: string, keys?: string) {
   await open(app, page, path, keys)
-  await expect(top(page)).toHaveText(basename(keys ? join(path, '..') : path))
+  await expect(studyTitle(page)).toHaveText(basename(keys ? join(path, '..') : path))
 }
 const openDisc = 'Control+Shift+O'
 
@@ -84,9 +81,9 @@ test('lists folders and discs newest first by name, and opens one again', async 
 
   // By mouse, from File: it moves to the top and is not listed twice.
   await (await recent(page)).getByRole('menuitem', { name: 'alpha' }).click()
-  await expect(top(page)).toHaveText('alpha')
+  await expect(studyTitle(page)).toHaveText('alpha')
   await expect(page.getByRole('menu')).toHaveCount(0)
-  await expect(imageArea(page)).toBeFocused()
+  await expect(area(page)).toBeFocused()
   await expectList(page, ['alpha', 'beta', 'CD1'])
 
   // By keyboard, from the Open button: a disc.
@@ -98,8 +95,8 @@ test('lists folders and discs newest first by name, and opens one again', async 
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
-  await expect(top(page)).toHaveText('CD1')
-  await expect(imageArea(page)).toBeFocused()
+  await expect(studyTitle(page)).toHaveText('CD1')
+  await expect(area(page)).toBeFocused()
   await expectList(page, ['CD1', 'alpha', 'beta'])
 
   // Closing the study keeps the list.
@@ -118,19 +115,19 @@ test('adds a dropped folder or DICOMDIR, and two folders of one name', async ({
   await ready(page)
 
   await drop(page, [one])
-  await expect(top(page)).toHaveText('first')
+  await expect(studyTitle(page)).toHaveText('first')
   await drop(page, [cd])
-  await expect(top(page)).toHaveText('CD2')
+  await expect(studyTitle(page)).toHaveText('CD2')
   // Closed first, so that the wait below is for this open.
   await page.keyboard.press('Control+w')
   await opened(app, page, cd, openDisc)
   await drop(page, [two])
-  await expect(top(page)).toHaveText('second')
+  await expect(studyTitle(page)).toHaveText('second')
   await expectList(page, ['scan', 'CD2', 'scan'])
 
   // Each of the two opens its own folder.
   await (await recent(page)).getByRole('menuitem', { name: 'scan' }).nth(1).click()
-  await expect(top(page)).toHaveText('first')
+  await expect(studyTitle(page)).toHaveText('first')
 })
 
 test('keeps the last 8', async ({ app, page, data }) => {
@@ -161,9 +158,9 @@ test('lists nothing that was not opened, and no samples or files', async ({ app,
   await page.getByRole('button', { name: 'Open the sample study' }).click()
   await prepared(page)
   await drop(page, [one])
-  await expect(top(page)).toHaveText('one')
+  await expect(studyTitle(page)).toHaveText('one')
   await drop(page, [two, one])
-  await expect(top(page)).toHaveText('two')
+  await expect(studyTitle(page)).toHaveText('two')
   await expectGreyed(page)
 })
 
@@ -189,19 +186,19 @@ test('a missing folder or disc, or a failed drop, keeps the open study', async (
     await (await recent(page)).getByRole('menuitem', { name }).click()
     await expect(page.getByRole('dialog', { name: 'Error' })).toContainText(text)
     await dialog(page).getByRole('button', { name: 'OK' }).click()
-    await expect(top(page)).toHaveText('kept')
+    await expect(studyTitle(page)).toHaveText('kept')
     await expectList(page, ['kept', 'CD3', 'gone'])
   }
 
   await drop(page, [join(data, 'empty')])
   await expect(page.getByRole('dialog', { name: 'No DICOM Files' })).toBeVisible()
   await dialog(page).getByRole('button', { name: 'OK' }).click()
-  await expect(top(page)).toHaveText('kept')
+  await expect(studyTitle(page)).toHaveText('kept')
 
   // The disc is put back.
   await disc(join(data, 'CD3'))
   await (await recent(page)).getByRole('menuitem', { name: 'CD3' }).click()
-  await expect(top(page)).toHaveText('CD3')
+  await expect(studyTitle(page)).toHaveText('CD3')
 })
 
 test('Clear list empties the list, and so does a restart', async ({ userData, data }) => {
@@ -353,14 +350,11 @@ test('the submenu stays in the smallest window, readable in both themes', async 
 }) => {
   const long = 'Synthetic study with a very long folder name '.repeat(3).trim()
   await open(app, page, await folder(join(data, long), 'long'))
-  await expect(top(page)).toHaveText('long')
+  await expect(studyTitle(page)).toHaveText('long')
   for (let at = 1; at <= 8; at++) await opened(app, page, await folder(join(data, `f${at}`)))
   await open(app, page, join(data, long))
-  await expect(top(page)).toHaveText('long')
-  await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700),
-  )
-  await page.waitForFunction(() => innerWidth === 1024 && innerHeight === 700)
+  await expect(studyTitle(page)).toHaveText('long')
+  await resize(app, page, 1024, 700)
 
   for (const theme of ['light', 'dark']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
@@ -382,53 +376,23 @@ test('the submenu stays in the smallest window, readable in both themes', async 
 
 test('refuses an unknown id, a path and calls from elsewhere', async ({ app, page, data }) => {
   await opened(app, page, await folder(join(data, 'alpha')))
-  const elsewhere = await serve((_request, response) => response.end('<title>x</title>'))
-  try {
-    const results = await app.evaluate(
-      async ({ BrowserWindow }, { preload, url, path }) => {
-        const attempt = (window: Electron.BrowserWindow, script: string) =>
-          window.webContents.executeJavaScript(
-            `${script}.then(() => 'ran', (error) => error.message)`,
-          )
-        const other = new BrowserWindow({
-          show: false,
-          webPreferences: { preload, partition: 'other' },
-        })
-        await other.loadURL(url)
-        const raw = new BrowserWindow({
-          show: false,
-          webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
-        })
-        await raw.loadURL('app://basira/')
-        const invoke = (channel: string, args: string) =>
-          attempt(raw, `require('electron').ipcRenderer.invoke('${channel}'${args})`)
-        const id = await raw.webContents.executeJavaScript(
-          `require('electron').ipcRenderer.invoke('study:recent').then(([entry]) => entry.id)`,
-        )
-        const results = [
-          await attempt(other, 'window.basira.recent()'),
-          await attempt(other, `window.basira.openRecent('${id}')`),
-          await attempt(other, 'window.basira.clearRecent()'),
-          await invoke('study:recent', ', 1'),
-          await invoke('study:clear-recent', ', 1'),
-          await invoke('study:open-recent', ''),
-          await invoke('study:open-recent', `, 'unknown'`),
-          await invoke('study:open-recent', `, ${JSON.stringify(path)}`),
-          await invoke('study:open-recent', `, ['${id}']`),
-          await invoke('study:open-recent', `, '${id}', 1`),
-        ]
-        other.destroy()
-        raw.destroy()
-        return results
-      },
-      {
-        preload: join(appDir, 'out/preload/index.cjs'),
-        url: elsewhere.url,
-        path: join(data, 'alpha'),
-      },
-    )
-    expect(results).toEqual(Array(10).fill(expect.stringMatching(/: Error: refused$/)))
-  } finally {
-    elsewhere.close()
-  }
+  const id = await page.evaluate(async () => (await window.basira.recent())[0]!.id)
+  const invoke = (channel: string, args: string) => `'${channel}'${args}`
+  const { other, raw } = await callers(app, {
+    other: [
+      'window.basira.recent()',
+      `window.basira.openRecent('${id}')`,
+      'window.basira.clearRecent()',
+    ],
+    raw: [
+      invoke('study:recent', ', 1'),
+      invoke('study:clear-recent', ', 1'),
+      invoke('study:open-recent', ''),
+      invoke('study:open-recent', `, 'unknown'`),
+      invoke('study:open-recent', `, ${JSON.stringify(join(data, 'alpha'))}`),
+      invoke('study:open-recent', `, ['${id}']`),
+      invoke('study:open-recent', `, '${id}', 1`),
+    ],
+  })
+  expect([...other, ...raw]).toEqual(Array(10).fill(expect.stringMatching(/: Error: refused$/)))
 })

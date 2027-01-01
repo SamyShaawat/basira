@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { NODULE, sampleStudies, type SampleFile } from '../src/core/samples'
 import { index, type IndexRequest, type IndexResult } from '../src/indexer/read'
-import { studySession, type Helper } from '../src/main/open'
+import { studySession } from '../src/main/open'
 import type { OpenResult } from '../src/shared/ipc'
+import { fakeHelper } from './helpers'
 
 interface Parsed { name: string; text: (tag: string) => string; numbers: (tag: string) => number[]; u16: (tag: string) => number; pixels: Uint8Array }
 
@@ -153,22 +154,16 @@ describe('sample studies (APP-04)', () => {
 
 /** A reading process that runs what the real one runs, when the test says so. */
 function reader() {
-  const listeners: Record<string, (message?: unknown) => void> = {}
   let request: IndexRequest
-  const helper: Helper = {
-    postMessage: (message) => void (request = message as IndexRequest),
-    on: (event: string, listener: (message: never) => void) =>
-      void (listeners[event] = listener as (message?: unknown) => void),
-    kill: vi.fn(() => true),
-  }
+  const { helper, send, exit } = fakeHelper((message) => void (request = message as IndexRequest))
   return {
     helper,
     // The copy is what crossing the process boundary does.
     finish: async () => {
       const result: IndexResult = await index(request, () => {})
-      listeners['message']!({ result: structuredClone(result) })
+      send({ result: structuredClone(result) })
     },
-    exit: () => listeners['exit']!(),
+    exit,
   }
 }
 

@@ -1,7 +1,7 @@
 // The Measure tool and Clear. Places and lengths are computed here and read back.
 import type { Page } from '@playwright/test'
 import { dicom } from '../test/dicom'
-import { expect, launch, openFolder, test } from './app'
+import { expect, launch, openFolder, test, resize } from './app'
 import {
   announced,
   area,
@@ -23,13 +23,14 @@ import {
   plain,
   playback,
   readout,
-  rows,
   series,
   slices,
   tool,
-  tools,
   zoomed,
+  preset,
+  centre,
 } from './drawing'
+import { rows } from './locators'
 
 /** 40 columns and 30 rows apart. */
 const POINTS = [8, 16, 48, 46]
@@ -73,7 +74,7 @@ for (const { name, spacing, mm, pixel } of [
     await tool(page, 'Pan').click()
     await draw(page, [box.width / 2, box.height / 2], [box.width / 2 + 20, box.height / 2 - 10])
     await tool(page, 'Measure').click()
-    const around = [Math.round(box.x + box.width / 2) - box.x, Math.round(box.y + box.height / 2) - box.y]
+    const around = centre(box)
     const moved = zoomed(home, 1.21, around[0]!, around[1]!)
     const placed = { ...moved, left: moved.left + 20, top: moved.top - 10 }
     await draw(page, canvas(placed, 8, 16), canvas(placed, 48, 46))
@@ -116,7 +117,7 @@ for (const { name, spacing, mm, pixel } of [
     const box = (await area(page).boundingBox())!
     await moveTo(page, [box.width / 2, box.height / 2])
     await ctrlWheel(page, -240)
-    const around = [Math.round(box.x + box.width / 2) - box.x, Math.round(box.y + box.height / 2) - box.y]
+    const around = centre(box)
     const near = zoomed(home, 1.21, around[0]!, around[1]!)
     await clickAt(page, canvas(near, 48, 46))
     await expect(announced(page)).toHaveText(/^Distance: /)
@@ -419,7 +420,7 @@ test('keeps each line on its image points through zoom, pan, resize and Fit', as
   const box = (await area(page).boundingBox())!
   await moveTo(page, [box.width / 2, box.height / 2])
   await ctrlWheel(page, -240)
-  const around = [Math.round(box.x + box.width / 2) - box.x, Math.round(box.y + box.height / 2) - box.y]
+  const around = centre(box)
   let place = zoomed(home, 1.21, around[0]!, around[1]!)
   await expectLine(page, place, POINTS, 1.5, first)
   // Zoom does not grow the line or its text.
@@ -434,8 +435,7 @@ test('keeps each line on its image points through zoom, pan, resize and Fit', as
   await page.keyboard.press('f')
   await expectLine(page, home, POINTS, 1.5, first)
 
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1024, 700))
-  await page.waitForFunction(() => innerWidth === 1024)
+  await resize(app, page, 1024, 700)
   await expectLine(page, await fitted(page, spacing), POINTS, 1.5, first)
   await inside()
   await expect(labels(page).first()).toHaveText(value!)
@@ -617,7 +617,6 @@ test('removes by Clear the lines of the image on the screen only', async ({ app,
   await expect(clear).toBeFocused()
   await expect(clear).toBeEnabled()
 })
-const preset = (page: Page) => tools(page).getByRole('combobox', { name: 'Window preset' })
 
 test('follows the drag, and adds nothing without a move or from outside the image', async ({
   app,

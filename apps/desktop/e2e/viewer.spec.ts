@@ -16,11 +16,11 @@ import {
   test,
   write,
   prepared,
+  resize,
 } from './app'
+import { rows } from './locators'
+import { SIZE, area, playback, voi, cell, namedSeries, windowText, main } from './drawing'
 
-const SIZE = 64
-/** Which of the 16 squares of the pattern stands where: no flip or turn leaves it alike. */
-const cell = (column: number, row: number) => (row * 4 + column + 11) % 16
 /** The grey wanted in each square. */
 const grey = (k: number) => 30 + k * 12
 
@@ -29,10 +29,6 @@ const pattern = (stored: (grey: number) => number) =>
   Array.from({ length: SIZE * SIZE }, (_, i) =>
     stored(grey(cell(Math.floor((i % SIZE) / 16), Math.floor(i / SIZE / 16)))),
   )
-
-/** The linear VOI function of PS3.3 C.11.2.1.2. */
-const voi = (x: number, center: number, width: number) =>
-  Math.min(255, Math.max(0, ((x - (center - 0.5)) / (width - 1) + 0.5) * 255))
 
 // Window 1000/511: a grey y comes from the value 744.5 + 2y.
 const plain: Fields = {
@@ -43,17 +39,9 @@ const plain: Fields = {
   width: [511],
 }
 const plainGrey = (k: number) => voi(Math.ceil(744.5 + 2 * grey(k)), 1000, 511)
+const alert = (page: Page) => main(page).getByRole('alert')
+const loading = (page: Page) => main(page).getByText('Loading image...')
 
-/** A series of one image, listed in the order of `number`. */
-const series = (number: number, name: string, fields: Fields) =>
-  dicom({ seriesUid: `1.2.3.1.${number}`, seriesNumber: number, seriesDescription: name, ...fields })
-
-const rows = (page: Page) => page.getByRole('complementary', { name: 'Series' }).locator('.row')
-const viewer = (page: Page) => page.getByRole('main')
-const windowText = (page: Page) => viewer(page).locator('.window')
-const alert = (page: Page) => viewer(page).getByRole('alert')
-const loading = (page: Page) => viewer(page).getByText('Loading image...')
-const playback = (page: Page) => page.getByRole('group', { name: 'Playback' })
 const slider = (page: Page) => playback(page).getByRole('slider', { name: 'Image' })
 const button = (page: Page, name: string) => playback(page).getByRole('button', { name })
 
@@ -235,8 +223,8 @@ test('shows the pattern unsigned, signed with rescale, inverted and without a wi
   expect(Math.max(...values)).toBeLessThan(0)
   await write(data, {
     // Of two windows the first is the initial one.
-    a: series(1, 'Unsigned', { ...plain, center: [1000, 40], width: [511, 400] }),
-    b: series(2, 'Signed', {
+    a: namedSeries(1, 'Unsigned', { ...plain, center: [1000, 40], width: [511, 400] }),
+    b: namedSeries(2, 'Signed', {
       ...plain,
       signed: true,
       values,
@@ -245,9 +233,9 @@ test('shows the pattern unsigned, signed with rescale, inverted and without a wi
       center: [-200],
       width: [1021],
     }),
-    c: series(3, 'Inverted', { ...plain, photometric: 'MONOCHROME1' }),
+    c: namedSeries(3, 'Inverted', { ...plain, photometric: 'MONOCHROME1' }),
     // Not CT: a CT without a window takes the default of the settings (settings.spec).
-    d: series(4, 'No window', { ...plain, modality: 'MR', center: undefined, width: undefined }),
+    d: namedSeries(4, 'No window', { ...plain, modality: 'MR', center: undefined, width: undefined }),
   })
   await openFolder(app, page, data)
 
@@ -275,8 +263,8 @@ test('keeps the aspect ratio of the pixel spacing, and fits again after a resize
   data,
 }) => {
   await write(data, {
-    a: series(1, 'Tall', { ...plain, spacing: [2, 1] }),
-    b: series(2, 'Wide', { ...plain, spacing: [0.5, 1.5] }),
+    a: namedSeries(1, 'Tall', { ...plain, spacing: [2, 1] }),
+    b: namedSeries(2, 'Wide', { ...plain, spacing: [0.5, 1.5] }),
   })
   await openFolder(app, page, data)
   await expectImage(app, page, plainGrey, 0.5)
@@ -285,12 +273,7 @@ test('keeps the aspect ratio of the pixel spacing, and fits again after a resize
 
   const heights: number[] = []
   for (const [width, height] of [[1024, 700], [1440, 900]] as const) {
-    await app.evaluate(
-      ({ BrowserWindow }, [width, height]) =>
-        BrowserWindow.getAllWindows()[0]!.setContentSize(width!, height!),
-      [width, height],
-    )
-    await page.waitForFunction((width) => innerWidth === width, width)
+    await resize(app, page, width, height)
     await expectImage(app, page, plainGrey, 3)
     heights.push(measure(await shot(app, page), plainGrey).box.width)
   }
@@ -339,16 +322,16 @@ test('shows the bars of the recorded screen', async ({
 test('never shows a series that a later one has overtaken', async ({ app, page, data }) => {
   const other: Fields = { ...plain, photometric: 'MONOCHROME1', center: [1000.5] }
   await write(data, {
-    a: series(1, 'First', plain),
-    b: series(2, 'Second', other),
-    c: series(3, 'Third', { ...plain, center: [999] }),
+    a: namedSeries(1, 'First', plain),
+    b: namedSeries(2, 'Second', other),
+    c: namedSeries(3, 'Third', { ...plain, center: [999] }),
   })
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
   await hold(page)
   await openFolder(app, page, data)
   await expect(loading(page)).toBeVisible()
   await expect(windowText(page)).toHaveText('')
-  await expect(viewer(page)).toContainText('Image 1 of 1')
+  await expect(main(page)).toContainText('Image 1 of 1')
 
   await expect.poll(() => asked(page)).toHaveLength(1)
   await rows(page).nth(1).click()
@@ -388,11 +371,11 @@ test('never shows a series that a later one has overtaken', async ({ app, page, 
 test('says why an image cannot be shown, and shows the next one', async ({ app, page, data }) => {
   const junk = new Uint8Array(64).fill(7)
   await write(data, {
-    a: series(1, 'Good', plain),
-    b: series(2, 'Unsupported', { ...plain, syntax: '1.2.840.10008.1.2.4.100', frame: junk }),
-    c: series(3, 'Damaged', { ...plain, syntax: '1.2.840.10008.1.2.4.80', frame: junk }),
-    d: series(4, 'Short', { ...plain, values: [1, 2, 3, 4] }),
-    e: series(5, 'Gone', plain),
+    a: namedSeries(1, 'Good', plain),
+    b: namedSeries(2, 'Unsupported', { ...plain, syntax: '1.2.840.10008.1.2.4.100', frame: junk }),
+    c: namedSeries(3, 'Damaged', { ...plain, syntax: '1.2.840.10008.1.2.4.80', frame: junk }),
+    d: namedSeries(4, 'Short', { ...plain, values: [1, 2, 3, 4] }),
+    e: namedSeries(5, 'Gone', plain),
   })
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
   await noThumbnails(page)
@@ -459,7 +442,7 @@ async function stuck(page: Page, data: string, count: number) {
   await write(
     data,
     Object.fromEntries(
-      Array.from({ length: count }, (_, n) => [`s${n}`, series(n + 1, `Series ${n + 1}`, plain)]),
+      Array.from({ length: count }, (_, n) => [`s${n}`, namedSeries(n + 1, `Series ${n + 1}`, plain)]),
     ),
   )
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
@@ -576,9 +559,9 @@ test('asks for nothing again once the study is closed', async ({ app, page, data
 })
 
 test('drops the images when the study is closed or replaced', async ({ app, page, data }) => {
-  const files = { a: series(1, 'One', plain), b: series(2, 'Two', plain) }
+  const files = { a: namedSeries(1, 'One', plain), b: namedSeries(2, 'Two', plain) }
   await write(join(data, 'first'), files)
-  await write(join(data, 'second'), { c: series(1, 'Other', plain) })
+  await write(join(data, 'second'), { c: namedSeries(1, 'Other', plain) })
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
   const ids = requested(page)
   const viewBoth = async () => {
@@ -637,18 +620,13 @@ for (const theme of ['light', 'dark'])
     page,
     data,
   }) => {
-    await write(data, { a: series(1, 'Good', plain), b: series(2, 'Short', { ...plain, values: [1] }) })
+    await write(data, { a: namedSeries(1, 'Good', plain), b: namedSeries(2, 'Short', { ...plain, values: [1] }) })
     await openFolder(app, page, data)
     await expectImage(app, page, plainGrey)
     if (theme === 'dark') await page.keyboard.press('Control+Shift+L')
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
     for (const [width, height] of [[1440, 900], [1024, 700]] as const) {
-      await app.evaluate(
-        ({ BrowserWindow }, [width, height]) =>
-          BrowserWindow.getAllWindows()[0]!.setContentSize(width!, height!),
-        [width, height],
-      )
-      await page.waitForFunction((width) => innerWidth === width, width)
+      await resize(app, page, width, height)
       expect(await page.evaluate(lowContrast), `${width}`).toEqual([])
       const boxes = await page
         .locator('.viewer .bar > *, .viewer .image, .series, .statusbar')
@@ -671,7 +649,7 @@ for (const theme of ['light', 'dark'])
   })
 
 test('shows images under the policy, and connects nowhere', async ({ userData, data }) => {
-  await write(data, { a: series(1, 'Good', plain) })
+  await write(data, { a: namedSeries(1, 'Good', plain) })
   const file = join(userData, 'net-log.json')
   const app = await launch(userData, {}, [`--log-net-log=${file}`])
   try {
@@ -745,7 +723,7 @@ test('shows every series of the sample study, the axial chest first', async ({ a
   await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true')
   await expect(rows(page).nth(1)).toContainText('Axial chest')
   await expect(windowText(page)).toHaveText('W 1700 · L -200')
-  await expect(viewer(page)).toContainText('Image 1 of 12')
+  await expect(main(page)).toContainText('Image 1 of 12')
   await expect(async () => {
     const taken = await shot(app, page)
     const first = sampled('ct-1-2-01.dcm', taken)
@@ -1119,8 +1097,8 @@ test('stops at a move by hand, a dialog, another series, the start page and a cl
 }) => {
   await write(join(data, 'study'), {
     ...slices(5),
-    other: series(2, 'Other', plain),
-    more: series(2, 'Other', plain),
+    other: namedSeries(2, 'Other', plain),
+    more: namedSeries(2, 'Other', plain),
   })
   await write(join(data, 'junk'), { junk: 'not DICOM' })
   await openFolder(app, page, join(data, 'study'))
@@ -1235,7 +1213,7 @@ test('goes past an image that cannot be shown, and stops playing at it', async (
 })
 
 test('leaves the keys to a menu, a text field and the series list', async ({ app, page, data }) => {
-  await write(data, { ...slices(5), other: series(2, 'Other', plain) })
+  await write(data, { ...slices(5), other: namedSeries(2, 'Other', plain) })
   await openFolder(app, page, data)
   await expectSlice(app, page, 0, 5)
   await page.keyboard.press('ArrowDown')
@@ -1393,8 +1371,6 @@ test('holds no more than the cache allows, and nothing after a close', async ({
     .toEqual({ bytes: 0, limit: 4.5 * bytes, images: 0, files: 0, fileBytes: 0 })
 })
 
-const imageArea = (page: Page) => page.getByRole('group', { name: 'Image area' })
-
 test('gives the image the keys when the sample study is opened from a menu', async ({
   app,
   page,
@@ -1417,8 +1393,8 @@ test('gives the image the keys when the sample study is opened from a menu', asy
     await prepared(page)
     // The second time the status above was there already; this is what shows that open finished.
     await expect(playback(page)).toContainText('Image 1 of 12', { timeout: 20_000 })
-    await expect(imageArea(page)).toBeFocused()
-    await expect(imageArea(page)).toHaveCSS('outline-style', 'none')
+    await expect(area(page)).toBeFocused()
+    await expect(area(page)).toHaveCSS('outline-style', 'none')
     await page.keyboard.press('ArrowDown')
     await expect(playback(page)).toContainText('Image 2 of 12')
     await expect(page.getByRole('menu')).toHaveCount(0)
@@ -1437,7 +1413,7 @@ test('gives the image the keys after any open, and after its dialog', async ({
   await write(join(data, 'clean'), slices(3))
   await write(join(data, 'skipped'), { ...slices(3), junk: 'not DICOM' })
   const down = async () => {
-    await expect(imageArea(page)).toBeFocused()
+    await expect(area(page)).toBeFocused()
     await page.keyboard.press('ArrowDown')
     await expectSlice(app, page, 1, 3)
     await expect(page.getByRole('menu')).toHaveCount(0)
@@ -1476,7 +1452,7 @@ test('gives the image the keys after any open, and after its dialog', async ({
 })
 
 test('leaves the focus in the series list when a series is picked', async ({ app, page, data }) => {
-  await write(data, { ...slices(3), other: series(2, 'Other', plain) })
+  await write(data, { ...slices(3), other: namedSeries(2, 'Other', plain) })
   await openFolder(app, page, data)
   await expectSlice(app, page, 0, 3)
   await rows(page).nth(1).click()
@@ -1544,8 +1520,8 @@ test('shows a thumbnail of the middle image, windowed, inverted and in proportio
       ]),
     )
   await write(data, {
-    a: series(1, 'Unsigned with a description far too long for the list', plain),
-    b: series(2, 'Signed', {
+    a: namedSeries(1, 'Unsigned with a description far too long for the list', plain),
+    b: namedSeries(2, 'Signed', {
       ...plain,
       signed: true,
       values: pattern(stored),
@@ -1554,10 +1530,10 @@ test('shows a thumbnail of the middle image, windowed, inverted and in proportio
       center: [-200],
       width: [1021],
     }),
-    c: series(3, 'Inverted', { ...plain, photometric: 'MONOCHROME1' }),
-    d: series(4, 'Tall', { ...plain, spacing: [2, 1] }),
-    e: series(5, 'Wide', { ...plain, spacing: [1, 2] }),
-    f: series(6, 'No window', { ...plain, modality: 'MR', center: undefined, width: undefined }),
+    c: namedSeries(3, 'Inverted', { ...plain, photometric: 'MONOCHROME1' }),
+    d: namedSeries(4, 'Tall', { ...plain, spacing: [2, 1] }),
+    e: namedSeries(5, 'Wide', { ...plain, spacing: [1, 2] }),
+    f: namedSeries(6, 'No window', { ...plain, modality: 'MR', center: undefined, width: undefined }),
     ...many(7, 5),
     ...many(8, 4),
   })
@@ -1641,11 +1617,11 @@ test('says why a thumbnail cannot be drawn, and draws the next one', async ({
 }) => {
   const junk = new Uint8Array(64).fill(7)
   await write(data, {
-    a: series(1, 'Good', plain),
-    b: series(2, 'Unsupported', { ...plain, syntax: '1.2.840.10008.1.2.4.100', frame: junk }),
-    c: series(3, 'Damaged', { ...plain, syntax: '1.2.840.10008.1.2.4.80', frame: junk }),
-    d: series(4, 'Short', { ...plain, values: [1, 2, 3, 4] }),
-    e: series(5, 'Last', plain),
+    a: namedSeries(1, 'Good', plain),
+    b: namedSeries(2, 'Unsupported', { ...plain, syntax: '1.2.840.10008.1.2.4.100', frame: junk }),
+    c: namedSeries(3, 'Damaged', { ...plain, syntax: '1.2.840.10008.1.2.4.80', frame: junk }),
+    d: namedSeries(4, 'Short', { ...plain, values: [1, 2, 3, 4] }),
+    e: namedSeries(5, 'Last', plain),
   })
   await openFolder(app, page, data)
   await expectThumbnail(page, 4, plainGrey)
@@ -1668,8 +1644,8 @@ test('says why a thumbnail cannot be drawn, and draws the next one', async ({
 /** Three series: the first of three images, whose middle one is not the one the viewer opens. */
 const three = () => ({
   ...slices(3),
-  b: series(2, 'Two', plain),
-  c: series(3, 'Three', plain),
+  b: namedSeries(2, 'Two', plain),
+  c: namedSeries(3, 'Three', plain),
 })
 
 test('reads for the viewer before any thumbnail, and one thumbnail at a time', async ({
@@ -1713,7 +1689,7 @@ test('reads for the viewer before any thumbnail, and one thumbnail at a time', a
 test('reads a thumbnail only when its row comes into view', async ({ app, page, data }) => {
   await write(
     data,
-    Object.fromEntries(Array.from({ length: 40 }, (_, n) => [`${n}`, series(n + 1, `S${n}`, plain)])),
+    Object.fromEntries(Array.from({ length: 40 }, (_, n) => [`${n}`, namedSeries(n + 1, `S${n}`, plain)])),
   )
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
   const ids = requested(page)
@@ -1761,7 +1737,7 @@ test('keeps only the small thumbnails, and drops them with their study', async (
 }) => {
   await write(join(data, 'first'), three())
   await write(join(data, 'second'), {
-    c: series(1, 'Other', { ...plain, photometric: 'MONOCHROME1' }),
+    c: namedSeries(1, 'Other', { ...plain, photometric: 'MONOCHROME1' }),
   })
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
   const ids = requested(page)
@@ -1804,7 +1780,7 @@ test('keeps only the small thumbnails, and drops them with their study', async (
 })
 
 test("draws a thumbnail with its file's window while a preset is on", async ({ app, page, data }) => {
-  await write(data, { a: series(1, 'One', plain), b: series(2, 'Two', plain) })
+  await write(data, { a: namedSeries(1, 'One', plain), b: namedSeries(2, 'Two', plain) })
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
   await hold(page)
   await openFolder(app, page, data)

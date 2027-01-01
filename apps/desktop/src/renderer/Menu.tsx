@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { MenuItem } from './MenuItem'
+import { buttons, onMenuKey } from './menuKeys'
 import { tip } from './Tooltip'
 
 /**
@@ -8,20 +10,6 @@ import { tip } from './Tooltip'
 export type Entry =
   | '-'
   | { label: string; id?: string; keys?: string; run?: () => void; sub?: Entry[] }
-
-/** The direct entries of a menu, not those of its submenu. */
-const buttons = (menu: HTMLElement | null) => [
-  ...(menu?.querySelectorAll<HTMLButtonElement>(':scope > button') ?? []),
-]
-
-/** Arrows, Home and End within one menu; false for any other key. */
-function walk(key: string, all: HTMLButtonElement[]) {
-  const at = all.indexOf(document.activeElement as HTMLButtonElement)
-  const to = { ArrowDown: at + 1, ArrowUp: at < 0 ? -1 : at - 1, Home: 0, End: -1 }[key]
-  if (to === undefined) return false
-  all[(to + all.length) % all.length]?.focus()
-  return true
-}
 
 export type Open = { name: string; focus?: 'first' | 'last' } | null
 
@@ -74,73 +62,50 @@ export function Menu({ name, entries, open, setOpen, onSide, className, tabIndex
     trigger.current?.focus()
   }
 
-  function onKeyDown(event: KeyboardEvent) {
-    const inSub = !!submenu.current?.contains(document.activeElement)
-    if (sub && (event.key === 'Escape' || (inSub && event.key === 'ArrowLeft'))) closeSub()
-    else if (event.key === 'Escape' && isOpen) close()
-    else if (event.key === 'Tab') return setOpen(null)
-    // Nothing is further right, and the menu bar does not move from a submenu.
-    else if (inSub) {
-      if (event.key !== 'ArrowRight' && !walk(event.key, buttons(submenu.current))) return
-    } else if (onSide && event.key === 'ArrowLeft') onSide(-1)
-    else if (onSide && event.key === 'ArrowRight') onSide(1)
-    else if (isOpen) {
-      if (!walk(event.key, buttons(list.current))) return
-      setSub(null)
-    } else if (event.key === 'ArrowDown') setOpen({ name, focus: 'first' })
-    else if (event.key === 'ArrowUp') setOpen({ name, focus: 'last' })
-    else return
-    event.preventDefault()
+  // ponytail: no delay, so a slanted path to the submenu that crosses another entry closes it.
+  function onPointer(entry: Exclude<Entry, '-'>, button: HTMLElement) {
+    if (sub?.label === entry.label) return
+    if (entry.sub?.length) openSub(entry, button, false)
+    // The focused entry would go away with the submenu.
+    else if (submenu.current?.contains(document.activeElement)) closeSub()
+    else setSub(null)
   }
 
-  function item(entry: Entry, index: number, nested: boolean) {
-    if (entry === '-') return <div key={index} role="separator" />
-    const opens = !!entry.sub?.length
-    const expanded = sub?.label === entry.label
-    return (
-      <button
-        key={entry.id ?? entry.label}
-        type="button"
-        role="menuitem"
-        tabIndex={-1}
-        aria-disabled={!entry.run && !opens}
-        aria-haspopup={entry.sub ? 'menu' : undefined}
-        aria-expanded={entry.sub ? expanded : undefined}
-        aria-keyshortcuts={entry.keys?.replace('Ctrl', 'Control')}
-        // ponytail: no delay, so a slanted path to the submenu that crosses another entry closes it.
-        onPointerEnter={(event) => {
-          if (nested || expanded) return
-          if (opens) openSub(entry, event.currentTarget, false)
-          // The focused entry would go away with the submenu.
-          else if (submenu.current?.contains(document.activeElement)) closeSub()
-          else setSub(null)
-        }}
-        onKeyDown={(event) => {
-          if (!opens || event.key !== 'ArrowRight') return
-          event.preventDefault()
-          event.stopPropagation()
-          openSub(entry, event.currentTarget, true)
-        }}
-        onClick={(event) => {
-          // Enter and Space have no detail: then the first entry takes the focus.
-          if (opens) return openSub(entry, event.currentTarget, !event.detail)
-          if (!entry.run) return
-          close()
-          entry.run()
-        }}
-      >
-        <span>{entry.label}</span>
-        <span className="keys" aria-hidden="true">
-          {/* As recorded; the list of shortcuts says Enter, as recorded too. */}
-          {entry.keys?.replace('Enter', 'Return') ?? (entry.sub ? '▸' : '')}
-        </span>
-      </button>
-    )
-  }
+  const item = (entry: Entry, index: number, nested: boolean) => (
+    <MenuItem
+      key={entry === '-' ? index : (entry.id ?? entry.label)}
+      entry={entry}
+      expanded={entry !== '-' && sub?.label === entry.label}
+      // Over an entry of the submenu nothing changes.
+      onPointer={nested ? () => {} : onPointer}
+      onOpenSub={openSub}
+      onRun={(run) => {
+        close()
+        run()
+      }}
+    />
+  )
   const expanded = entries.find((e) => e !== '-' && e.label === sub?.label)
 
   return (
-    <div className="menu-anchor" role="none" onKeyDown={onKeyDown}>
+    <div
+      className="menu-anchor"
+      role="none"
+      onKeyDown={(event) =>
+        onMenuKey(event, {
+          name,
+          isOpen,
+          hasSub: !!sub,
+          list: list.current,
+          submenu: submenu.current,
+          setOpen,
+          onSide,
+          close,
+          closeSub,
+          dropSub: () => setSub(null),
+        })
+      }
+    >
       <button
         ref={trigger}
         type="button"

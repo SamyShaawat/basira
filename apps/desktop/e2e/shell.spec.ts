@@ -1,8 +1,8 @@
-import type { ElectronApplication, Page } from '@playwright/test'
-import { join } from 'node:path'
-import { NOTICE, appDir, expect, launch, lowContrast, test, prepared } from './app'
+import type { Page } from '@playwright/test'
+import { NOTICE, expect, launch, lowContrast, test, prepared, resize } from './app'
 import { aside, HINT } from './drawing'
-import { serve } from './servers'
+import { item as title, html } from './locators'
+import { callers } from './callers'
 
 /** Label, shortcut and state of each entry of the open menu, '-' for a separator. */
 function entries(page: Page, name: string) {
@@ -56,21 +56,6 @@ const menus = {
     '-',
     'About and terms||on',
   ],
-}
-
-const title = (page: Page, name: string) => page.getByRole('menuitem', { name, exact: true })
-const html = (page: Page) => page.locator('html')
-
-async function resize(app: ElectronApplication, page: Page, width: number, height: number) {
-  await app.evaluate(
-    ({ BrowserWindow }, [width, height]) =>
-      BrowserWindow.getAllWindows()[0]!.setContentSize(width!, height!),
-    [width, height],
-  )
-  await page.waitForFunction(
-    ([width, height]) => innerWidth === width && innerHeight === height,
-    [width, height],
-  )
 }
 
 test('every menu lists its entries, and only what works is enabled', async ({ page }) => {
@@ -348,43 +333,14 @@ test('Ctrl+Q closes the app', async ({ app, page }) => {
 
 test('exit refuses another origin and a payload', async ({ app, page }) => {
   await expect(title(page, 'File')).toBeVisible()
-  const elsewhere = await serve((_request, response) => response.end('<title>x</title>'))
-  try {
-    const results = await app.evaluate(
-      async ({ BrowserWindow }, { preload, url }) => {
-        const attempt = (window: Electron.BrowserWindow, script: string) =>
-          window.webContents.executeJavaScript(
-            `${script}.then(() => 'ran', (error) => error.message)`,
-          )
-        // Another origin with the same preload, outside the locked session.
-        const other = new BrowserWindow({
-          show: false,
-          webPreferences: { preload, partition: 'other' },
-        })
-        await other.loadURL(url)
-        // Our origin, but able to send anything.
-        const raw = new BrowserWindow({
-          show: false,
-          webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false },
-        })
-        await raw.loadURL('app://basira/')
-        const results = [
-          await attempt(other, 'window.basira.exit()'),
-          await attempt(raw, `require('electron').ipcRenderer.invoke('app:exit', 'payload')`),
-        ]
-        other.destroy()
-        raw.destroy()
-        return results
-      },
-      { preload: join(appDir, 'out', 'preload', 'index.cjs'), url: elsewhere.url },
-    )
-    const refused = expect.stringMatching(/: Error: refused$/)
-    expect(results).toEqual([refused, refused])
-    expect(app.windows().filter((window) => !window.isClosed()).length).toBeGreaterThan(0)
-    await expect(title(page, 'File')).toBeVisible()
-  } finally {
-    elsewhere.close()
-  }
+  const { other, raw } = await callers(app, {
+    other: ['window.basira.exit()'],
+    raw: ["'app:exit', 'payload'"],
+  })
+  const refused = expect.stringMatching(/: Error: refused$/)
+  expect([...other, ...raw]).toEqual([refused, refused])
+  expect(app.windows().filter((window) => !window.isClosed()).length).toBeGreaterThan(0)
+  await expect(title(page, 'File')).toBeVisible()
 })
 
 test('keeps the notice in view and nothing cut off at both sizes and themes', async ({

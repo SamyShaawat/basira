@@ -16,7 +16,6 @@ import {
   type Place,
   playback,
   plain,
-  rows,
   series,
   slices,
   tool,
@@ -24,6 +23,7 @@ import {
   zoomed,
 } from './drawing'
 import { test as withOllama } from './ollama'
+import { rows } from './locators'
 
 // The window is never narrower than 1024: narrower pages are a zoomed window.
 

@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, symlink, truncate, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, symlink, truncate } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,8 +7,9 @@ import * as limits from '../src/core/limits'
 import { group, publish, type Instance } from '../src/core/study'
 import { clean, decode } from '../src/core/text'
 import { indexPaths, readInstance } from '../src/indexer/read'
-import { studySession, type Helper } from '../src/main/open'
+import { studySession } from '../src/main/open'
 import { dicom, IMPLICIT, uid } from './dicom'
+import { fakeHelper, writeIn } from './helpers'
 
 let dir: string
 beforeEach(async () => {
@@ -19,12 +20,8 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-async function file(name: string, data: Buffer | string): Promise<string> {
-  const path = join(dir, name)
-  await mkdir(join(path, '..'), { recursive: true })
-  await writeFile(path, data)
-  return path
-}
+const file = (name: string, data: Buffer | string) => writeIn(dir, name, data)
+
 const index = (options = {}) => indexPaths([dir], () => {}, options)
 const reasons = async (options = {}) =>
   (await index(options)).skipped.map(({ name, reason }) => `${name} ${reason}`)
@@ -249,17 +246,6 @@ test('counts the files and reports a root that cannot be read', async () => {
   expect((await index()).unreadable).toBe(false)
 })
 
-/** A helper process that does what the test says. */
-function fake() {
-  const listeners: Record<string, (message?: unknown) => void> = {}
-  const helper: Helper = {
-    postMessage: () => {},
-    on: (event: string, listener: (message: never) => void) =>
-      void (listeners[event] = listener as (message?: unknown) => void),
-    kill: vi.fn(() => true),
-  }
-  return { helper, send: (m: unknown) => listeners['message']!(m), exit: () => listeners['exit']!() }
-}
 const found = (path: string) => ({
   result: {
     studies: path ? group([instance({ path })]).studies : [],
@@ -271,9 +257,9 @@ const found = (path: string) => ({
 })
 
 test('keeps the open study unless an open succeeds, and ends the helper', async () => {
-  let last = fake()
-  const session = studySession(() => (last = fake()).helper)
-  const run = async (act: (f: ReturnType<typeof fake>) => void) => {
+  let last = fakeHelper()
+  const session = studySession(() => (last = fakeHelper()).helper)
+  const run = async (act: (f: ReturnType<typeof fakeHelper>) => void) => {
     const result = session.open(['/x'], () => {})
     act(last)
     return result
@@ -298,8 +284,8 @@ test('keeps the open study unless an open succeeds, and ends the helper', async 
 
 test('stops a helper that goes silent, not one that keeps reporting', async () => {
   vi.useFakeTimers()
-  let last = fake()
-  const session = studySession(() => (last = fake()).helper)
+  let last = fakeHelper()
+  const session = studySession(() => (last = fakeHelper()).helper)
   const counts: number[] = []
   const result = session.open(['/x'], (n) => counts.push(n))
   // A second open while one runs is refused.
@@ -316,8 +302,8 @@ test('stops a helper that goes silent, not one that keeps reporting', async () =
 })
 
 test('a late exit of a cancelled helper leaves the next open alone', async () => {
-  const made: ReturnType<typeof fake>[] = []
-  const session = studySession(() => made[made.push(fake()) - 1]!.helper)
+  const made: ReturnType<typeof fakeHelper>[] = []
+  const session = studySession(() => made[made.push(fakeHelper()) - 1]!.helper)
   const first = session.open(['/x'], () => {})
   session.cancel()
   expect(await first).toEqual({ state: 'cancelled' })
