@@ -1,14 +1,17 @@
-// "Let AI choose the series": the list of series a model on this PC is given, and what it answers.
+// "Let AI choose the series": the list of series the chosen model is given, and what it answers.
 import { type Depth, fenced } from './analysis'
+import type { RemoteId } from './providers'
 
 export const MAX_SERIES = 500
 export const MAX_DESCRIPTION = 200
 const MAX_MODALITY = 16
 
 export type PlanSeries = { modality: string; description: string; images: number }
-/** What the page asks of the main process. It names no provider: the list stays on this PC. */
+/** What the page asks of the main process (ADR 0025). */
 export type PlanRequest = {
-  /** The model's name on this PC. */
+  /** A cloud provider; without one the model is on this PC. */
+  provider?: RemoteId
+  /** The model's name on this PC, or the chosen line, family or '=' custom model of the provider. */
   model: string
   series: PlanSeries[]
   depth: Depth

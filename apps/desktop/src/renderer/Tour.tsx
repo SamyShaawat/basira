@@ -54,7 +54,7 @@ const steps: Step[] = [
     'Choose an AI model',
     'section[aria-labelledby="ai-model"]',
     () =>
-      'With Ollama the images stay on this PC. A cloud provider gets the images you analyze, under your own API key. The note under the menus says where the model runs.',
+      'With Ollama the images stay on this PC. A cloud provider gets the images you analyze, and the list of series if the AI is to choose, under your own API key. The note under the menus says where the model runs.',
     true,
   ],
   [

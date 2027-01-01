@@ -1,6 +1,7 @@
-// The Custom provider: a server of the user's own that speaks OpenAI's chat completions. Only on
-// this PC or in the own network (ADR 0023), so the address is a number: a name can lead anywhere.
-import { MODEL_ID } from './providers'
+// The Custom provider: a server that speaks OpenAI's chat completions, at any https address
+// (ADR 0024). Over http only on this PC or in the own network, by its number, so that nothing
+// crosses the internet in clear.
+import { keyText, MODEL_ID } from './providers'
 
 const MAX_ADDRESS = 300
 export const ENDPOINT_EXAMPLE = 'http://127.0.0.1:1234/v1'
@@ -15,15 +16,18 @@ function near(host: string): boolean {
   return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
 }
 
-/** Whether a request may go there. */
+/** Whether the server is on this PC or in the own network: it is then asked without the proxy. */
 export const nearby = ({ protocol, hostname }: URL) =>
   /^https?:$/.test(protocol) && near(hostname)
+
+/** Whether a request may go there. */
+export const reachable = (url: URL) => url.protocol === 'https:' || nearby(url)
 
 /** The address as it is kept, or undefined if it is not such a server. */
 export function endpoint(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length > MAX_ADDRESS || !URL.canParse(value.trim())) return
   const url = new URL(value.trim())
-  if (!nearby(url) || url.username || url.password || url.search || url.hash) return
+  if (!reachable(url) || url.username || url.password || url.search || url.hash) return
   return (url.origin + url.pathname).replace(/\/+$/, '')
 }
 
@@ -36,4 +40,19 @@ export function readChoice(value: unknown): { model: string; url: string } | und
   return !rest.length && MODEL_ID.test(model!) && url && endpoint(url) === url
     ? { model: model!, url }
     : undefined
+}
+
+/** The server of a choice, if it is one. */
+export function serverOf(choice: unknown): URL | undefined {
+  const url = readChoice(choice)?.url
+  return url === undefined ? undefined : new URL(url)
+}
+
+/** The key as it is sealed: the one server that may get it, then the key. */
+export const boundKey = (url: string, key: string) => `${new URL(url).origin} ${key}`
+
+/** The key for this server, if the sealed one is bound to it. */
+export function keyFor(sealed: string | undefined, url: string): string | undefined {
+  const bound = `${new URL(url).origin} `
+  return sealed?.startsWith(bound) ? keyText(sealed.slice(bound.length)) : undefined
 }

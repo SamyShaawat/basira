@@ -18,6 +18,7 @@ import type { Settings } from '../core/settings'
 import type { Series } from '../shared/ipc'
 import { type Drawing, Drawings, type Measurement } from './Drawings'
 import { shortcut } from './shortcut'
+import { tip } from './Tooltip'
 import type { View, Voi } from './viewport'
 
 let viewport: Promise<typeof import('./viewport')> | undefined
@@ -138,9 +139,12 @@ export function Viewer(props: Props) {
   const voi = chosen ?? drawn?.window
   const images = series.instances.length
   const [view, setView] = useState<View>()
-  // Drawings show only with their own image, which is the one on the screen.
-  const onScreen =
-    shown && view?.instance === series.instances[drawn.index] ? view : undefined
+  // Drawings show only with their own image, which is the one on the screen. That is the one
+  // last drawn: `drawn` is a frame ahead of it, from the read of the next image to its draw.
+  const onScreen = shown && view && series.instances.includes(view.instance) ? view : undefined
+  // The number, the slider, the buttons and `onScreenImage` go by the picture on the screen too.
+  const pictured = onScreen && series.instances.indexOf(onScreen.instance)
+  const current = pictured ?? drawn?.index ?? 0
   /** The measurement that is being drawn: the ref for the events, the state for the picture. */
   const pending = useRef<Measurement & { instance: string }>(undefined)
   const [draft, setDraft] = useState(pending.current)
@@ -186,7 +190,7 @@ export function Viewer(props: Props) {
     onWent()
   }, [goto, series])
 
-  useLayoutEffect(() => onScreenImage(drawn?.index ?? index, chosen))
+  useLayoutEffect(() => onScreenImage(pictured ?? drawn?.index ?? index, chosen))
 
   // Before the image is asked for: it is drawn with this window.
   useEffect(() => withViewport((loaded) => loaded.setWindow(chosen)), [chosen])
@@ -368,12 +372,12 @@ export function Viewer(props: Props) {
     const click = kind === 'angle' || !!(kind && pending.current)
     if (kind) {
       // An image that is on its way would take the drawing's place: none is started.
-      if (!onScreen || (!playing && drawn.index !== index)) return
+      if (!onScreen || (!playing && onScreen.instance !== series.instances[index])) return
       const point = onScreen.toImage(at)
       // A length and an angle start on the image; the box of a region is moved onto it.
       if (kind !== 'roi' && !pending.current && !same(point, within(point, onScreen))) return
       // Pauses, and stays on the image that was pressed.
-      if (playing) move(() => drawn.index)
+      if (playing) move(() => current)
       setFinished('')
       setRefused('')
       if (kind === 'roi' && onScreen.colour) {
@@ -561,8 +565,6 @@ export function Viewer(props: Props) {
   // The mouse was used on the preset list: its choice gives the keys back to the image.
   const byMouse = useRef(false)
 
-  // The number, the slider, the buttons and the window are those of the image on the screen.
-  const at = drawn?.index ?? 0
   const text = shown && `W ${+voi!.width.toFixed(2)} · L ${+voi!.center.toFixed(2)}`
   return (
     <main className="viewer">
@@ -573,7 +575,7 @@ export function Viewer(props: Props) {
             type="button"
             className="button"
             aria-pressed={name === tool}
-            title={tips[name]}
+            {...tip(tips[name])}
             // The focus stays where it is, so that the keys go on working.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onTool(name)}
@@ -585,7 +587,7 @@ export function Viewer(props: Props) {
         <select
           className="button preset"
           aria-label="Window preset"
-          title="Contrast preset"
+          {...tip('Contrast preset')}
           disabled={!shown}
           value={chosen?.name ?? 'Image default'}
           onPointerDown={() => (byMouse.current = true)}
@@ -608,7 +610,7 @@ export function Viewer(props: Props) {
         <button
           type="button"
           className="button fit"
-          title="Fit the image to the window and restore its contrast (F)"
+          {...tip('Fit the image to the window and restore its contrast (F)')}
           disabled={!shown}
           onMouseDown={(event) => event.preventDefault()}
           onClick={fit}
@@ -620,7 +622,7 @@ export function Viewer(props: Props) {
           type="button"
           className="button"
           aria-disabled={!shown}
-          title="Remove the drawings on this image"
+          {...tip('Remove the drawings on this image')}
           onMouseDown={(event) => event.preventDefault()}
           onClick={clear}
         >
@@ -655,7 +657,7 @@ export function Viewer(props: Props) {
         <button
           type="button"
           className="button play"
-          title={playing ? 'Pause the movie (Space)' : 'Play the images as a movie (Space)'}
+          {...tip(playing ? 'Pause the movie (Space)' : 'Play the images as a movie (Space)')}
           aria-disabled={images < 2}
           disabled={images < 2}
           onClick={toggle}
@@ -666,8 +668,8 @@ export function Viewer(props: Props) {
         <button
           type="button"
           className="button"
-          aria-disabled={at === 0}
-          title="Previous image (Up arrow or mouse wheel)"
+          aria-disabled={current === 0}
+          {...tip('Previous image (Up arrow or mouse wheel)')}
           disabled={images < 2}
           onClick={() => move((i) => i - 1)}
         >
@@ -678,7 +680,7 @@ export function Viewer(props: Props) {
           aria-label="Image"
           min={1}
           max={images}
-          value={at + 1}
+          value={current + 1}
           disabled={images < 2}
           onChange={(event) => {
             const value = Number(event.target.value)
@@ -688,8 +690,8 @@ export function Viewer(props: Props) {
         <button
           type="button"
           className="button"
-          aria-disabled={at === images - 1}
-          title="Next image (Down arrow or mouse wheel)"
+          aria-disabled={current === images - 1}
+          {...tip('Next image (Down arrow or mouse wheel)')}
           disabled={images < 2}
           onClick={() => move((i) => i + 1)}
         >
@@ -697,7 +699,7 @@ export function Viewer(props: Props) {
         </button>
         <span className="window">{text}</span>
         <span>
-          Image {at + 1} of {images}
+          Image {current + 1} of {images}
         </span>
       </div>
       {/* The pointer's position and value, or a measurement. Not read out: it changes with each move. */}

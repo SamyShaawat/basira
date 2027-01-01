@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { MAX_CONTEXT } from '../core/analysis'
+import type { RemoteId } from '../core/providers'
 import type { OpenResult, SkipReason } from '../shared/ipc'
+import { destination } from './useAnalysis'
 
 export type Notice = Extract<OpenResult, { state: 'failed' | 'done' }>
 
@@ -273,10 +275,42 @@ export const PatientSent = () => (
   <p className="burned">The patient's name, ID and birth date are sent too, as chosen in Settings.</p>
 )
 
-type QuestionProps = {
+/** Why each image goes twice while approximate sizes are on. */
+export const TWICE = 'Each is sent twice, for approximate sizes.'
+
+/** What answers: a model on this PC, by its name, or a provider. */
+export type To = {
+  provider?: RemoteId
+  model: string
+  /** The host of the custom model's server, if it is on the internet. */
+  away?: string
+  /** Approximate sizes are on. */
+  measure: boolean
+}
+
+/** Where the images go, in the questions before an analysis. */
+export function SentTo({ what, provider, model, away, measure }: To & { what: string }) {
+  const to = provider ? destination(provider, away) : `${model} on this PC`
+  const own = provider === 'custom'
+  return (
+    <>
+      <p>
+        {what} will be sent to {to}.{measure && ` ${TWICE}`}
+      </p>
+      {/* A server near this PC gets no such claim. The key of a custom one is optional. */}
+      {provider && (!own || away) && (
+        <p className="burned">
+          They leave this PC and go to {to}
+          {!own && ' under your own API key'}.
+        </p>
+      )}
+    </>
+  )
+}
+
+type QuestionProps = To & {
   /** The images that go, as words: "6 images". */
   images: string
-  model: string
   burned: boolean
   /** The patient's details go along. */
   patient: boolean
@@ -285,7 +319,7 @@ type QuestionProps = {
 }
 
 /** Asked after an open with "Auto-analyze on open". Nothing is sent before the yes. */
-export function AnalyzeQuestion({ images, model, burned, patient, onClose, onStart }: QuestionProps) {
+export function AnalyzeQuestion({ images, burned, patient, onClose, onStart, ...to }: QuestionProps) {
   return (
     <Dialog
       title="Analyze this study?"
@@ -302,9 +336,7 @@ export function AnalyzeQuestion({ images, model, burned, patient, onClose, onSta
       }
     >
       <div className="context">
-        <p>
-          {images} of this series will be sent to {model} on this PC.
-        </p>
+        <SentTo what={`${images} of this series`} {...to} />
         {patient && <PatientSent />}
         {burned && <BurnedIn />}
       </div>

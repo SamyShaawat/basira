@@ -25,11 +25,18 @@ const bridge: Bridge = {
     ipcRenderer.on(channels.progress, forward)
     return () => void ipcRenderer.removeListener(channels.progress, forward)
   },
-  providerKeys: () => ipcRenderer.invoke(channels.providerKeys),
-  saveKey: (provider, key) => ipcRenderer.invoke(channels.saveKey, provider, key),
+  providerKeys: (choice) =>
+    ipcRenderer.invoke(channels.providerKeys, ...(choice === undefined ? [] : [choice])),
+  saveKey: (provider, key, choice) =>
+    ipcRenderer.invoke(channels.saveKey, provider, key, ...(choice === undefined ? [] : [choice])),
   removeKey: (provider) => ipcRenderer.invoke(channels.removeKey, provider),
-  testKey: (provider, key) =>
-    ipcRenderer.invoke(channels.testKey, provider, ...(key === undefined ? [] : [key])),
+  testKey: (provider, key, choice) =>
+    ipcRenderer.invoke(
+      channels.testKey,
+      provider,
+      // Only 'custom' has a choice, and may have no typed key.
+      ...(choice !== undefined ? [key, choice] : key === undefined ? [] : [key]),
+    ),
   providerModels: (refresh) => ipcRenderer.invoke(channels.providerModels, refresh),
   localList: () => ipcRenderer.invoke(channels.localList),
   localCheck: (name) => ipcRenderer.invoke(channels.localCheck, name),

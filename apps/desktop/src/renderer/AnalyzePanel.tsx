@@ -7,14 +7,14 @@ import { providers, type Models, type RemoteId } from '../core/providers'
 import type { Settings } from '../core/settings'
 import type { LocalTest, Series } from '../shared/ipc'
 import { arrowed } from './arrowed'
-import { BurnedIn, PatientSent } from './Dialog'
+import { BurnedIn, PatientSent, TWICE } from './Dialog'
 import { Chat, type ChatProps } from './Chat'
 import { AnalysisProgress, Observations } from './Observations'
 import { cloudModels, ownModels, useLocalChoices } from './Providers'
 import { SummaryProgress, SummaryTab, type SummaryTabProps } from './SummaryTab'
 import './summary.css'
 import { PlanList, PlanProgress } from './usePlanner'
-import { why, type Run } from './useAnalysis'
+import { destination, why, type Run } from './useAnalysis'
 
 const tabs = ['Analyze', 'Observations', 'Chat', 'Summary'] as const
 export type Tab = (typeof tabs)[number]
@@ -24,8 +24,10 @@ const TESTING = `${ASKING} The first answer can take minutes while Ollama loads 
 const STOPPED = 'The test was stopped.'
 
 /** Where the chosen model runs and what goes there; also the top bar's tooltip. */
-export const about = (cloud?: string, hasKey?: boolean, own?: boolean) =>
-  own
+export const about = (cloud?: string, hasKey?: boolean, own?: boolean, away?: string) =>
+  away
+    ? `Images leave this PC and go to ${away}.`
+  : own
     ? 'Images are sent to the endpoint saved with your custom model.'
   : !cloud
     ? HERE
@@ -139,6 +141,8 @@ export function AnalyzePanel(props: Props) {
     [provider, cloud ? cloud.value : local, hasKey],
   )
 
+  /** The host of the custom model's server, if it is on the internet. */
+  const away = cloud && 'away' in cloud ? cloud.away : undefined
   /** The Custom provider has no model yet. */
   const empty = cloud?.value === ''
   // One answer at a time, over every provider.
@@ -165,7 +169,7 @@ export function AnalyzePanel(props: Props) {
     test && test.of === cloud?.provider.id ? words(test, local, test.of) : undefined
   // A cloud provider's note keeps its sentence about what is sent under the result.
   const note =
-    [outcome, cloud && about(cloud.provider.name, hasKey, cloud.provider.id === 'custom')].filter(Boolean).join('\n') || about()
+    [outcome, cloud && about(cloud.provider.name, hasKey, cloud.provider.id === 'custom', away)].filter(Boolean).join('\n') || about()
 
   // These keys move no image.
   const onTabKey = (event: KeyboardEvent) => {
@@ -177,9 +181,12 @@ export function AnalyzePanel(props: Props) {
     document.getElementById(`ai-tab-${next}`)!.focus()
   }
 
-  /** The list of series goes to no cloud provider (ADR 0021). */
-  const noPlan = scope === 'ai' && !!cloud
   const images = `${count} ${count === 1 ? 'image' : 'images'}`
+  /** What Start analysis sends, and where. */
+  const going =
+    scope === 'ai'
+      ? `The list of series is sent to ${destination(cloud?.provider.id, away)} first. You approve the plan before any images are sent.`
+      : `${upTo ? 'Up to ' : ''}${images} will be sent to ${cloud?.provider.name ?? 'Ollama on this PC'}.`
 
   return (
     <aside id="ai-side" className="analyze" aria-label="AI">
@@ -288,7 +295,7 @@ export function AnalyzePanel(props: Props) {
                   ))}
                 </select>
               </div>
-              <p className={cloud && provider !== 'custom' ? 'note warn' : 'note'}>{note}</p>
+              <p className={cloud && (provider !== 'custom' || away) ? 'note warn' : 'note'}>{note}</p>
               {/* The start and the end, not each piece of the answer. */}
               <p className="announce" aria-live="polite">
                 {testing ? (cloud ? ASKING : TESTING) : outcome}
@@ -329,7 +336,7 @@ export function AnalyzePanel(props: Props) {
                 ))}
               </select>
               <p className="hint-text">{scopes[scope].hint}</p>
-              {scope === 'ai' && !cloud && <PlanList series={props.studySeries} />}
+              {scope === 'ai' && <PlanList series={props.studySeries} provider={cloud?.provider.id} away={away} />}
               {settings.patient && scope !== 'ai' && <PatientSent />}
               {burned && scope !== 'ai' && <BurnedIn />}
               <button type="button" className="context-link" onClick={onContext}>
@@ -338,20 +345,16 @@ export function AnalyzePanel(props: Props) {
               <button
                 type="button"
                 className="start-analysis"
-                aria-disabled={running || !!writing || noPlan}
-                aria-describedby={held || noPlan ? 'ai-sent' : undefined}
-                onClick={() => running || writing || noPlan || props.onStart()}
+                aria-disabled={running || !!writing}
+                aria-describedby={held ? 'ai-sent' : undefined}
+                onClick={() => running || writing || props.onStart()}
               >
                 Start analysis
               </button>
               <p id="ai-sent" className="sent">
                 {held
                   ? `${writing} Start analysis and Test model work when it ends.`
-                  : scope === 'ai'
-                    ? noPlan
-                      ? 'This choice works only with a model on this PC. Choose Ollama as the provider.'
-                      : 'The list of series is sent to Ollama on this PC first. You approve the plan before any images are sent.'
-                    : `${upTo ? 'Up to ' : ''}${images} will be sent to ${cloud?.provider.name ?? 'Ollama on this PC'}.`}
+                  : `${going}${settings.measure ? ` ${TWICE}` : ''}`}
               </p>
             </section>
             <p className="disclaimer">

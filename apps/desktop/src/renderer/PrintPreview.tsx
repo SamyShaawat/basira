@@ -53,8 +53,9 @@ const Tool = ({ icon, name, on, off = false, onClick }: ToolProps) => (
   <button
     type="button"
     className="button"
-    title={name}
     aria-label={name}
+    // The name says it: no description beside it.
+    data-tip={name}
     aria-pressed={on}
     // Not `disabled`: a button that greys itself keeps the focus.
     aria-disabled={off}

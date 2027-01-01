@@ -973,6 +973,10 @@ test('stops at a move by hand, a dialog, another series, the start page and a cl
   /** Not playing, and still on the same image a while later. */
   const stopped = async () => {
     await expect(button(page, 'Play')).toBeVisible()
+    // The number is that of the picture: the image moved to is drawn in the next frame.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    )
     const position = await slider(page).inputValue()
     await settle(page)
     await expect(slider(page)).toHaveValue(position)
@@ -1493,13 +1497,13 @@ test('says why a thumbnail cannot be drawn, and draws the next one', async ({
     [2, cannot],
     [3, cannot],
   ] as const) {
-    await expect(rows(page).nth(row)).toHaveAttribute('title', text)
+    await expect(rows(page).nth(row)).toHaveAttribute('data-tip', text)
     await expect(rows(page).nth(row)).toHaveAccessibleDescription(text)
     await expect(rows(page).nth(row).locator('.thumb.broken')).toBeVisible()
     // The mark adds nothing to the name of the row.
     await expect(rows(page).nth(row)).toHaveAccessibleName(/^(Unsupported|Damaged|Short) ?CT/)
   }
-  await expect(rows(page).first()).not.toHaveAttribute('title', /./)
+  await expect(rows(page).first()).not.toHaveAttribute('data-tip', /./)
 })
 
 /** Three series: the first of three images, whose middle one is not the one the viewer opens. */

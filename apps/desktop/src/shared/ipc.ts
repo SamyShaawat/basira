@@ -1,7 +1,7 @@
 // What main, preload and renderer agree on. No Electron or Node here.
 import type { AnalysisRequest } from '../core/analysis'
 import type { ChatRequest } from '../core/chat'
-import type { Models, ProviderId, RemoteId } from '../core/providers'
+import type { Models, RemoteId } from '../core/providers'
 import type { ExportRequest, ExportResult, PrintRequest, PrintResult } from '../core/report'
 import type { PlanRequest } from '../core/plan'
 import type { SummaryRequest } from '../core/summary'
@@ -55,9 +55,9 @@ export type ServerStatus =
 
 /** 'memory': the key could not be sealed, so it is kept until the application closes. */
 export type KeySave = 'stored' | 'memory' | 'failed'
-export type KeyTest = 'works' | 'refused' | 'limit' | 'error' | 'offline' | 'no-key' | 'workspace'
+export type KeyTest = 'works' | 'refused' | 'limit' | 'error' | 'offline' | 'no-key' | 'workspace' | 'no-list'
 /** Which providers have a key, never the keys. */
-export type KeyList = { keys: ProviderId[]; memory: boolean }
+export type KeyList = { keys: RemoteId[]; memory: boolean }
 
 /** The models of the user's Ollama. `cloud` counts those left out because they run elsewhere. */
 export type LocalList =
@@ -168,11 +168,13 @@ export type Bridge = {
   clearRecent(): Promise<void>
   /** Calls back with the number of files read; returns the unsubscribe function. */
   onProgress(listener: (files: number) => void): () => void
-  providerKeys(): Promise<KeyList>
-  saveKey(provider: ProviderId, key: string): Promise<KeySave>
-  removeKey(provider: ProviderId): Promise<boolean>
+  /** With a choice of the Custom provider, 'custom' is listed if the stored key is for its server. */
+  providerKeys(choice?: string): Promise<KeyList>
+  /** The key of 'custom' is bound to the server of `choice` (endpoint.ts). */
+  saveKey(provider: RemoteId, key: string, choice?: string): Promise<KeySave>
+  removeKey(provider: RemoteId): Promise<boolean>
   /** Tests the given key, or without one the stored key. */
-  testKey(provider: ProviderId, key?: string): Promise<KeyTest>
+  testKey(provider: RemoteId, key?: string, choice?: string): Promise<KeyTest>
   /**
    * The exact model id of each line, as last known. With `refresh`, lists older than a day are
    * fetched first, for the providers with a stored key.
@@ -209,7 +211,7 @@ export type Bridge = {
   /** Sends the model the notes of an analysis; refused while another answer is written. */
   localSummary(request: SummaryRequest): Promise<ModelAnswer>
   localStopSummary(): Promise<void>
-  /** Sends a model on this PC the list of series to choose from; refused while another answer is written. */
+  /** Sends the model the list of series to choose from; refused while another answer is written. */
   localPlan(request: PlanRequest): Promise<ModelAnswer>
   localStopPlan(): Promise<void>
   /** Asks where to save the summary, and saves it there. */

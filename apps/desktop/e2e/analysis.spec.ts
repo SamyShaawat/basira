@@ -1668,7 +1668,7 @@ test('asks after every way of opening, with the count and the note of the study'
   expect(fake.seen).toEqual([])
 })
 
-test('does not ask after a failed or cancelled open, or for a cloud provider', async ({
+test('does not ask after a failed or cancelled open, or without the key of a cloud provider', async ({
   app,
   page,
   data,
@@ -1679,7 +1679,7 @@ test('does not ask after a failed or cancelled open, or for a cloud provider', a
   await prepared(page)
   await expect(page.locator('.image')).toBeFocused()
   await expect(offer(page)).toHaveCount(0)
-  // Choosing Ollama afterwards asks nothing either.
+  // The question does not come later either.
   await provider(page).selectOption('ollama')
   await expect(offer(page)).toHaveCount(0)
 
@@ -1819,7 +1819,7 @@ async function openWhileCloudIsChosen(app: ElectronApplication, page: Page, data
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 
-test('does not ask once a cloud provider was chosen while the study was read', async ({
+test('does not ask once a provider without a key was chosen while the study was read', async ({
   app,
   page,
   data,

@@ -1,7 +1,7 @@
 # 0021. The series list may go to a model on this PC
 
 - Date: 2026-12-30
-- Status: proposed
+- Status: superseded by [0025](0025-series-list-may-go-to-the-chosen-provider.md)
 - Deciders: project owner
 
 ## Context

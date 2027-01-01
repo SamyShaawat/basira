@@ -1,8 +1,15 @@
 // The AI providers tab of the Settings window. Keys live in main: here there is only what is typed.
 import { useRef, useState } from 'react'
 import { builtIn } from '../core/built-in-models'
-import { endpointChoice } from '../core/endpoint'
-import { keyText, modelName, providers, type Models, type ProviderId } from '../core/providers'
+import { endpointChoice, nearby, serverOf } from '../core/endpoint'
+import {
+  keyText,
+  modelName,
+  providers,
+  type Models,
+  type ProviderId,
+  type RemoteId,
+} from '../core/providers'
 import type { Settings } from '../core/settings'
 import { catalogue } from '../core/local-models'
 import { LocalModels } from './LocalModels'
@@ -47,8 +54,10 @@ export function useLocalChoices(chosen: string) {
 
 /** What Save has to do with the keys. */
 export type KeyDraft = {
-  typed: Partial<Record<ProviderId, string>>
-  removed: Partial<Record<ProviderId, boolean>>
+  typed: Partial<Record<RemoteId, string>>
+  removed: Partial<Record<RemoteId, boolean>>
+  /** The origin of the server that the entries of 'custom' were made for: for no other. */
+  server?: string
 }
 
 export const results: Record<KeyTest, (name: string) => string> = {
@@ -59,6 +68,7 @@ export const results: Record<KeyTest, (name: string) => string> = {
   offline: (name) => `No answer from ${name}. Check the network connection.`,
   'no-key': () => 'Enter an API key first.',
   workspace: () => 'This key covers a whole organization. Use a key made for one workspace.',
+  'no-list': (name) => `${name} cannot check the key. Use Test model instead.`,
 }
 
 export const needsKey = (name: string) => `Please configure your ${name} API key in Settings.`
@@ -78,7 +88,8 @@ export const unansweredBy: Record<CloudFailure, (name: string) => string> = {
 
 /** What the user's own server says in other words than a cloud provider. */
 export const unansweredByOwn: Partial<Record<CloudFailure, string>> = {
-  refused: 'Your custom endpoint wants an API key, which Basira cannot send to it.',
+  refused:
+    'Your custom endpoint refused your API key or wants one. Enter it in Settings > AI providers, with Custom chosen.',
   limit: 'Your custom endpoint is busy. Try again later.',
   unavailable:
     'Your custom endpoint does not have this model or address. Check both in Settings > Custom models.',
@@ -94,8 +105,12 @@ export function ownModels({ custom, endpoint }: Pick<Settings, 'custom' | 'endpo
     url ? [{ name: `[Custom] ${name}`, model, value: endpointChoice(model, url) }] : [],
   )
   const chosen = mine.find(({ value }) => value === endpoint)
+  const server = serverOf(chosen?.value)
+  /** The host of a server on the internet: what is sent there leaves this PC. */
+  const away = server && !nearby(server) ? server.host : undefined
   return {
-    provider: { id: 'custom' as const, name: 'your custom endpoint' },
+    provider: { id: 'custom' as const, name: `your custom endpoint${away ? ` at ${away}` : ''}` },
+    away,
     value: chosen?.value ?? '',
     modelId: chosen?.model ?? 'No model selected',
     name: chosen?.name ?? NO_MODELS,
@@ -219,8 +234,22 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
   const localChoices = useLocalChoices(local)
   const { provider, value, modelId, added, other, follows, gone, recommended, exact, options } =
     cloudModels(id, models, custom, current)
-  const typed = draft.typed[id] ?? ''
-  const stored = !draft.removed[id] && !!list?.keys.includes(id)
+  const own = ownModels(choice)
+  /** Whose key the field holds. */
+  const keyId: RemoteId = choice.provider === 'custom' ? 'custom' : id
+  const server = keyId === 'custom' ? serverOf(own.value)?.origin : undefined
+  // What was typed or removed for another server does not count for this one.
+  const same = keyId !== 'custom' || draft.server === server
+  const entries: KeyDraft = same
+    ? draft
+    : {
+        typed: { ...draft.typed, custom: '' },
+        removed: { ...draft.removed, custom: false },
+        server,
+      }
+  const typed = entries.typed[keyId] ?? ''
+  const stored = !entries.removed[keyId] && !!list?.keys.includes(keyId)
+  const noServer = keyId === 'custom' && !server
   const [shown, setShown] = useState(false)
   const [status, setStatus] = useState('')
   const [testing, setTesting] = useState(false)
@@ -231,23 +260,31 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
     setStatus('')
   }
 
+  /** The words for an outcome of the key test. */
+  const said = (result: KeyTest) =>
+    keyId !== 'custom'
+      ? results[result](provider.name)
+      : result === 'offline'
+        ? unansweredByOwn.offline!
+        : results[result]('Your custom endpoint')
+
   async function test() {
     if (testing) return
     const key = typed.trim() ? keyText(typed) : undefined
     if (typed.trim() && !key) return setStatus(badKey)
     // A key that is to be removed is not tested.
-    if (!key && draft.removed[id]) return setStatus(results['no-key'](provider.name))
+    if (!key && entries.removed[keyId]) return setStatus(said('no-key'))
     const mine = ++asked.current
     setTesting(true)
     setStatus('Testing the key...')
     let result: KeyTest
     try {
-      result = await window.basira.testKey(id, key)
+      result = await window.basira.testKey(keyId, key, server && own.value)
     } catch {
       result = 'error'
     }
     setTesting(false)
-    if (mine === asked.current) setStatus(results[result](provider.name))
+    if (mine === asked.current) setStatus(said(result))
   }
 
   const choose = (
@@ -284,11 +321,89 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
     </label>
   )
 
-  const own = ownModels(choice)
+  const keyKept = list?.memory
+    ? 'This computer has no protected key store, so a key is kept only until Basira closes.'
+    : 'API keys are encrypted by your operating system.'
+
+  const keyFields = (
+    <fieldset>
+      <legend>API key{keyId === 'custom' && ' (optional)'}</legend>
+      <div className="key">
+        <label htmlFor="setting-key">API key:</label>
+        <input
+          id="setting-key"
+          type={shown ? 'text' : 'password'}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={
+            stored
+              ? 'A key is stored. Type to replace it.'
+              : keyId === 'custom'
+                ? 'No key stored for this server'
+                : 'Enter your API key'
+          }
+          value={typed}
+          disabled={noServer}
+          onChange={(event) => {
+            forget()
+            onDraft({ ...entries, typed: { ...entries.typed, [keyId]: event.target.value } })
+          }}
+        />
+        <button
+          type="button"
+          className="button"
+          disabled={noServer}
+          onClick={() => setShown(!shown)}
+        >
+          {shown ? 'Hide' : 'Show'}
+        </button>
+        <div>
+          <button
+            type="button"
+            className="button"
+            disabled={noServer}
+            aria-disabled={testing}
+            onClick={test}
+          >
+            Test key
+          </button>
+          {stored && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                forget()
+                onDraft({
+                  ...entries,
+                  typed: { ...entries.typed, [keyId]: '' },
+                  removed: { ...entries.removed, [keyId]: true },
+                })
+                // The button goes away: the focus must not go with it.
+                document.getElementById('setting-key')!.focus()
+              }}
+            >
+              Remove key
+            </button>
+          )}
+        </div>
+        <p role="status">{status}</p>
+        {error && <p role="alert">{error}</p>}
+      </div>
+      {keyId === 'custom' && (
+        <p className="muted">
+          {server
+            ? `A key saved here is sent to ${server} and to no other server.`
+            : 'Add a custom model first: the key is stored for its server only.'}
+        </p>
+      )}
+    </fieldset>
+  )
+
   if (choice.provider === 'custom')
     return (
       <>
         {choose}
+        {keyFields}
         <fieldset>
           <legend>Model</legend>
           <div className="field">
@@ -296,7 +411,12 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
             <select
               id="setting-model"
               value={own.value}
-              onChange={(event) => onChoice({ endpoint: event.target.value })}
+              onChange={(event) => {
+                // A test of another server's key says nothing here.
+                forget()
+                setShown(false)
+                onChoice({ endpoint: event.target.value })
+              }}
             >
               {own.options}
             </select>
@@ -304,16 +424,20 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
             <span className="model-id">{own.modelId}</span>
           </div>
           <p className="muted">
-            A server on this PC or in your own network. Add its models under Custom models, which
-            &quot;Show advanced settings&quot; shows.
+            A server at any https address, or over http one on this PC or in your own network. Add
+            its models under Custom models, which &quot;Show advanced settings&quot; shows.
           </p>
         </fieldset>
         <fieldset>
           <legend>Privacy</legend>
           {patient}
           <p className="muted">
-            Off by default. The images you analyze or attach, your study context, your chat and what
-            a summary is made of are sent to the endpoint saved with your custom model.
+            Off by default. The images you analyze or attach, your study context, your chat, what a
+            summary is made of and, if the AI chooses the series, the list of series are sent to{' '}
+            {own.away
+              ? `${own.away} on the internet. They leave this PC.`
+              : 'the endpoint saved with your custom model.'}{' '}
+            {keyKept}
           </p>
         </fieldset>
       </>
@@ -371,51 +495,7 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
   return (
     <>
       {choose}
-      <fieldset>
-        <legend>API key</legend>
-        <div className="key">
-          <label htmlFor="setting-key">API key:</label>
-          <input
-            id="setting-key"
-            type={shown ? 'text' : 'password'}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={stored ? 'A key is stored. Type to replace it.' : 'Enter your API key'}
-            value={typed}
-            onChange={(event) => {
-              forget()
-              onDraft({ ...draft, typed: { ...draft.typed, [id]: event.target.value } })
-            }}
-          />
-          <button type="button" className="button" onClick={() => setShown(!shown)}>
-            {shown ? 'Hide' : 'Show'}
-          </button>
-          <div>
-            <button type="button" className="button" aria-disabled={testing} onClick={test}>
-              Test key
-            </button>
-            {stored && (
-              <button
-                type="button"
-                className="button"
-                onClick={() => {
-                  forget()
-                  onDraft({
-                    typed: { ...draft.typed, [id]: '' },
-                    removed: { ...draft.removed, [id]: true },
-                  })
-                  // The button goes away: the focus must not go with it.
-                  document.getElementById('setting-key')!.focus()
-                }}
-              >
-                Remove key
-              </button>
-            )}
-          </div>
-          <p role="status">{status}</p>
-          {error && <p role="alert">{error}</p>}
-        </div>
-      </fieldset>
+      {keyFields}
       <fieldset>
         <legend>Model</legend>
         <div className="field">
@@ -449,12 +529,10 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
         <legend>Privacy</legend>
         {patient}
         <p className="muted">
-          Off by default. The images you analyze or attach, your study context, your chat and what a summary is made of are
-          sent to{' '}
+          Off by default. The images you analyze or attach, your study context, your chat, what a
+          summary is made of and, if the AI chooses the series, the list of series are sent to{' '}
           {provider.name} under your own API key.{' '}
-          {list?.memory
-            ? 'This computer has no protected key store, so a key is kept only until Basira closes.'
-            : 'API keys are encrypted by your operating system.'}
+          {keyKept}
         </p>
       </fieldset>
     </>

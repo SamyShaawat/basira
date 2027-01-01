@@ -89,19 +89,25 @@ async function fakeProvider(folder: string) {
 }
 export type Fake = Awaited<ReturnType<typeof fakeProvider>>
 
+/** A name on the internet for a server of the Custom provider, answered by the same fake. */
+export const OWN_HOST = 'llm.example.test'
+
 /** Replaces the switch of app.ts: the last one counts. */
 export const hosts = (port: number) =>
   '--host-resolver-rules=' +
-  endpoints.map(([, , host]) => `MAP ${host} 127.0.0.1:${port}`).join(', ') +
+  [...endpoints.map(([, , host]) => host), OWN_HOST]
+    .map((host) => `MAP ${host} 127.0.0.1:${port}`)
+    .join(', ') +
   ', MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'
 
-/** Accepts the fake's certificate on the providers' session. */
+/** Accepts the fake's certificate on the sessions that reach a name. */
 export async function trust(app: ElectronApplication) {
   // Sessions exist only from 'ready', which the first window is after.
   await app.firstWindow()
-  await app.evaluate(({ session }) =>
-    session.fromPartition('providers').setCertificateVerifyProc((_request, done) => done(0)),
-  )
+  await app.evaluate(({ session }) => {
+    for (const partition of ['providers', 'custom-public'])
+      session.fromPartition(partition).setCertificateVerifyProc((_request, done) => done(0))
+  })
 }
 
 /**

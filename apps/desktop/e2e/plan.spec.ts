@@ -1,5 +1,6 @@
 // "Let AI choose the series" with a model on this PC, against the fake of ollama.ts: what is sent,
-// the question before any image, and the answers that lead to nothing.
+// the question before any image, and the answers that lead to nothing. The cloud providers are in
+// cloud.spec.ts and the own server in custom.spec.ts.
 import type { ElectronApplication, Page } from '@playwright/test'
 import { expect, lowContrast } from './app'
 import { open, slices } from './drawing'
@@ -183,37 +184,6 @@ test('stops from the card and from the menu, and drops the answer', async ({ app
   await page.keyboard.press('Control+w')
   await expect.poll(() => fake.chatsCut).toBe(3)
   await expect(planner(page)).toHaveCount(0)
-})
-
-test('sends no list to a cloud provider', async ({ app, page, data, fake }) => {
-  await study(app, page, data)
-  await panel(page).getByLabel('Provider').selectOption('openai')
-  await expect(list(page)).toHaveCount(0)
-  await expect(panel(page).locator('.sent')).toHaveText(
-    'This choice works only with a model on this PC. Choose Ollama as the provider.',
-  )
-  await expect(start(page)).toHaveAttribute('aria-disabled', 'true')
-  await start(page).click({ force: true })
-  await panel(page).getByRole('tab', { name: 'Chat' }).click()
-  await page.keyboard.press('Control+Enter')
-  await expect(panel(page).getByRole('tab', { name: 'Analyze' })).toHaveAttribute('aria-selected', 'true')
-  await item(page, 'Analyze').click()
-  await expect(item(page, 'Let AI choose the series...')).toHaveAttribute('aria-disabled', 'true')
-  await page.keyboard.press('Escape')
-  await expect(card(page)).toHaveCount(0)
-  const refused = await page.evaluate(() =>
-    window.basira
-      .localPlan({
-        provider: 'openai',
-        model: 'sol',
-        series: [{ modality: 'CT', description: 'x', images: 1 }],
-        depth: 'fast',
-        tokens: 100,
-      } as never)
-      .then(() => 'sent', () => 'refused'),
-  )
-  expect(refused).toBe('refused')
-  expect(fake.chats).toHaveLength(0)
 })
 
 test('starts from the menu, is readable in both themes and warns of drawn text', async ({ app, page, data, fake }) => {

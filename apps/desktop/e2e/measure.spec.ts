@@ -1,5 +1,6 @@
 // The Measure tool and Clear. Places and lengths are computed here and read back.
 import type { Page } from '@playwright/test'
+import { dicom } from '../test/dicom'
 import { expect, launch, openFolder, test } from './app'
 import {
   announced,
@@ -19,6 +20,7 @@ import {
   lines,
   moveTo,
   open,
+  plain,
   playback,
   readout,
   rows,
@@ -261,6 +263,77 @@ test('does not take a half-finished line for a drawing, and pauses playback at i
   await moveTo(page, canvas(home, 48, 46))
   await expect(lines(page)).toHaveCount(1)
 })
+
+/**
+ * From now on no frame is drawn and the playback goes on only by `step`: the next image can be
+ * read and wait for its frame while the picture before it is still on the screen. `waiting` is
+ * the number of frames that wait, and `draw` draws again.
+ */
+async function holdFrames(page: Page) {
+  await page.evaluate(() => {
+    const frames: FrameRequestCallback[] = []
+    const { requestAnimationFrame: frame, setInterval: every } = window
+    let tick = () => {}
+    window.requestAnimationFrame = (callback) => frames.push(callback)
+    window.setInterval = ((callback: () => void) => {
+      tick = callback
+      return 0
+    }) as typeof setInterval
+    Object.assign(window, {
+      step: () => tick(),
+      waiting: () => frames.length,
+      draw: () => {
+        Object.assign(window, { requestAnimationFrame: frame, setInterval: every })
+        frames.splice(0).forEach(frame)
+      },
+    })
+  })
+  const call = (name: 'step' | 'waiting' | 'draw') =>
+    page.evaluate((name) => (window as unknown as Record<string, () => unknown>)[name]!(), name)
+  return { step: () => call('step'), waiting: () => call('waiting'), draw: () => call('draw') }
+}
+
+// The playback goes on a frame before the picture does: what is on the screen counts.
+for (const mixed of [false, true])
+  test(`acts on the picture on the screen while the playback has gone further${mixed ? ', also with another pixel size' : ''}`, async ({
+    app,
+    page,
+    data,
+  }) => {
+    const files = slices(3)
+    // The same picture in the same place, with pixels twice as far apart.
+    if (mixed)
+      files.s1 = dicom({ ...plain, seriesNumber: 1, instanceNumber: 2, spacing: [3, 3] })
+    await open(app, page, data, files)
+    const home = await fitted(page)
+    await page.keyboard.press('m')
+    await draw(page, canvas(home, 8, 40), canvas(home, 40, 40))
+    await expect(lines(page)).toHaveCount(1)
+    const frames = await holdFrames(page)
+    const play = playback(page).locator('.play')
+    await page.keyboard.press(' ')
+    await expect(play).toHaveText('Pause')
+    await frames.step()
+    // The second image is read and waits for its frame.
+    await expect.poll(frames.waiting).toBeGreaterThan(0)
+
+    // The first image is still there, and so are its number, its drawing and its values.
+    await expect(playback(page)).toContainText('Image 1 of 3')
+    await expectLine(page, home, [8, 40, 40, 40])
+    await moveTo(page, canvas(home, 8, 16))
+    await expect(readout(page)).toHaveText(/^x 8, y 16 · value /)
+    await clickAt(page, canvas(home, 8, 16))
+    await expect(play).toHaveText('Play')
+    await expect(playback(page)).toContainText('Image 1 of 3')
+    await frames.draw()
+    await clickAt(page, canvas(home, 48, 16))
+    await expect(lines(page)).toHaveCount(2)
+    await expectLine(page, home, [8, 16, 48, 16], 1.5, lines(page).nth(1))
+    expect(Math.abs((await distance(page, 'mm')) - 60)).toBeLessThanOrEqual(1.5)
+    await page.keyboard.press('ArrowDown')
+    await expect(playback(page)).toContainText('Image 2 of 3')
+    await expect(lines(page)).toHaveCount(0)
+  })
 
 test('drops a line whose drag lost the pointer, and keeps the first of two clicks', async ({
   app,
