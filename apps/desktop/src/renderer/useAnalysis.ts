@@ -24,6 +24,8 @@ export type Target = {
 export type Observation = Target & {
   text: string
   cut: boolean
+  /** The text holds sizes that the model itself estimated. */
+  estimated?: boolean
   /** The picture that was sent, kept for the export: of the first ones only. */
   image?: Uint8Array
 }
@@ -37,6 +39,8 @@ export type Job = {
   tokens: number
   context: string
   patient?: Patient
+  /** Ask for approximate sizes: each picture is sent twice. */
+  measure: boolean
   /** The pause between two images, in milliseconds. */
   delay: number
   /** An image whose content score is below it is not sent. */
@@ -129,7 +133,8 @@ export function useAnalysis() {
     setRun((now) => now && { ...now, ...next(now) })
 
   async function start(job: Job) {
-    const { images, provider, model, depth, tokens, context, patient, delay, threshold } = job
+    const { images, provider, model, depth, tokens, context, patient, measure, delay, threshold } =
+      job
     if (current.current) return
     const mine = (current.current = {})
     // Skipped images are taken off.
@@ -152,19 +157,20 @@ export function useAnalysis() {
     for (const target of images) {
       if (current.current !== mine) return
       change(() => ({ written: 0, since: Date.now() }))
-      let image: Uint8Array | undefined
+      let pictured: Awaited<ReturnType<typeof loaded.png>>
       try {
-        image = await loaded.png(target.instance, depths[depth].side, target.voi, threshold)
+        pictured = await loaded.png(target.instance, depths[depth].side, target.voi, threshold)
       } catch (error) {
         if (current.current !== mine) return
         return end('failed', `${stopped} ${message(error)}`)
       }
       if (current.current !== mine) return
-      if (!image) {
+      if (!pictured) {
         total--
         change(() => ({ total }))
         continue
       }
+      const { bytes: image, field } = pictured
       // Only between two images that are sent.
       if (sent++ && delay) {
         change(() => ({ waiting: true }))
@@ -174,7 +180,16 @@ export function useAnalysis() {
         change(() => ({ waiting: false, since: Date.now() }))
       }
       const answer = await window.basira
-        .localAnalyze({ ...(provider && { provider }), model, image, depth, tokens, context, ...(patient && { patient }) })
+        .localAnalyze({
+          ...(provider && { provider }),
+          model,
+          image,
+          depth,
+          tokens,
+          context,
+          ...(patient && { patient }),
+          ...(measure && { measure, ...(field && { field }) }),
+        })
         .catch((): ModelAnswer => ({ state: 'failed', reason: 'error' }))
       if (current.current !== mine) return
       if (answer.state !== 'done' || !answer.text.trim()) {
@@ -185,7 +200,7 @@ export function useAnalysis() {
       const { text, cut } = answer
       change(({ observations }) => {
         const kept = observations.length < MAX_KEY_IMAGES && { image }
-        return { observations: [...observations, { ...target, text, cut, ...kept }] }
+        return { observations: [...observations, { ...target, text, cut, estimated: measure, ...kept }] }
       })
     }
     if (sent) return end('done')

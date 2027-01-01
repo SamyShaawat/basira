@@ -5,6 +5,7 @@ import type { Observation, Run } from './useAnalysis'
 
 export const NOTE = 'Informational note only (unverified):'
 export const CUT = 'The answer was cut off.'
+const ESTIMATED = "Sizes are the model's own estimates, not measurements. They can be wrong."
 
 export function AnalysisProgress({ run, onStop }: { run: Run; onStop: () => void }) {
   const [now, setNow] = useState(Date.now)
@@ -89,6 +90,7 @@ export function Observations({ run, onPick, onLocalModels }: Props) {
           <>
             <p>{NOTE}</p>
             <p>{picked.text.trim()}</p>
+            {picked.estimated && <p className="muted">{ESTIMATED}</p>}
             {picked.cut && <em>{CUT}</em>}
           </>
         ) : (

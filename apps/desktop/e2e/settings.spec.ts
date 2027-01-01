@@ -568,7 +568,7 @@ test('greys the sample fields without representative slices, and keeps their val
 }) => {
   await showTab(page, 'Analysis')
   await expect(analysis(page).locator('.muted')).toHaveText(
-    'Slides per batch and AI auto-measurements have no effect yet.',
+    'Slides per batch has no effect yet.',
   )
   const greyed = [
     box(page, 'score'),

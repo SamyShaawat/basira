@@ -332,7 +332,7 @@ test('asks a server on the internet over https, and says that images leave this 
   const away = `Images leave this PC and go to ${OWN_HOST}.`
   await expect(note(page)).toHaveText(away)
   await expect(panel(page).locator('p.note')).toHaveClass('note warn')
-  await expect(badge(page)).toHaveAttribute('title', new RegExp(`Custom: ${away}`))
+  await expect(badge(page)).toHaveAttribute('data-tip', new RegExp(`Custom: ${away}`))
   await expect(panel(page).locator('.sent')).toHaveText(
     `1 image will be sent to your custom endpoint at ${OWN_HOST}.`,
   )

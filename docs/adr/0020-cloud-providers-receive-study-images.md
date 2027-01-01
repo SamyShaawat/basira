@@ -14,6 +14,7 @@ With OpenAI, Gemini, Claude or OpenRouter chosen and the user's own API key stor
 
 - the rendered pictures that are analyzed, and the one picture ticked in Chat;
 - the fixed prompt;
+- with approximate auto-measurements on (off by default), each picture twice, the provider's own first answer and, for a calibrated image, the size in millimetres that the picture shows (#338);
 - the study context the user typed, and the chat questions and answers;
 - for a summary, the observations and measurements, named by slide number only, and no picture.
 

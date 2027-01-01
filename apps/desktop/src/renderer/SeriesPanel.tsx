@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Series, Study } from '../shared/ipc'
+import { tip } from './Tooltip'
 import { loadViewport, message } from './Viewer'
 
 type Props = {
@@ -84,7 +85,7 @@ function Row({
       type="button"
       className="row"
       aria-current={current}
-      title={thumb.error}
+      {...tip(thumb.error)}
       onClick={onSelect}
     >
       {thumb.source ? (
