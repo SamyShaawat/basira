@@ -104,6 +104,30 @@ export const picture = (image: unknown): image is Uint8Array =>
 export const fenced = (text: string, tag: string) =>
   text.replace(new RegExp(`<(\\s*/?\\s*${tag})`, 'gi'), '($1').trim()
 
+const BLOCKS = ['notes', 'findings', 'patient', 'series']
+/** The blocks that a request closes: an answer may repeat their tags. */
+export const blocksOf = (content: string) =>
+  BLOCKS.filter((tag) => content.includes(`\n</${tag}>`))
+
+/**
+ * An answer without a tag of these blocks at its start and at its end, which small models copy from
+ * the request. One in the middle stays. While the answer is `writing`, a tag that has only begun at
+ * its end is left out too.
+ */
+export function unfenced(text: string, blocks: string[], writing = false): string {
+  const tags = blocks.flatMap((tag) => [`<${tag}>`, `</${tag}>`])
+  const bare = text.trim()
+  const lower = bare.toLowerCase()
+  const first = tags.find((tag) => lower.startsWith(tag))?.length ?? 0
+  const open = lower.lastIndexOf('<')
+  const rest = lower.slice(open)
+  const last =
+    open >= first && tags.some((tag) => (writing ? tag.startsWith(rest) : tag === rest))
+      ? open
+      : bare.length
+  return first || last < bare.length ? bare.slice(first, last).trim() : text
+}
+
 /** The words sent with one picture. Without notes nothing about them is said. */
 export function prompt(context: string) {
   const notes = fenced(context, 'notes')

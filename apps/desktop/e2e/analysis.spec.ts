@@ -777,6 +777,19 @@ test('adds study context as recorded, and sends it as data', async ({ app, page,
   await expect(box).toHaveValue('')
 })
 
+test('leaves out the tags of the study context that a model repeats', async ({ app, page, data, fake }) => {
+  await open(app, page, data, slices(1))
+  await contextLink(page).click()
+  await notes(page).getByRole('textbox').fill('Cough for a week.')
+  await notes(page).getByRole('button', { name: 'Save' }).click()
+  await start(page).click()
+  await chat(fake, 1)
+  finish(fake, said('<Notes>\nA rib.\n</Notes>'), end())
+  await expect(status(page)).toHaveText('Analysis finished')
+  await expect(panel(page)).toContainText('A rib.')
+  await expect(panel(page)).not.toContainText(/<\/?notes>/i)
+})
+
 test('keeps what is finished at Stop and drops the rest, in each phase', async ({
   app,
   page,

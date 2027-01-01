@@ -3,12 +3,14 @@
 // the user typed are constants of core; the page never sends one (ADR 0020).
 import {
   type AnalysisRequest,
+  blocksOf,
   type Depth,
   depths,
   MAX_CONTEXT,
   picture,
   prompt,
   sizePrompt,
+  unfenced,
   validField,
   withFindings,
 } from '../core/analysis'
@@ -242,13 +244,14 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
     { tokens, depth, room }: Limits,
     tell: (text: string) => void,
   ): Promise<Result> {
+    const blocks = blocksOf(messages.at(-1)!.content)
     let latest: string | undefined
     let timer: NodeJS.Timeout | undefined
     const flush = () => {
       clearTimeout(timer)
       timer = undefined
       // Nothing of a stopped answer reaches the page: it may be showing the next one.
-      if (latest !== undefined && talking === mine) tell(latest)
+      if (latest !== undefined && talking === mine) tell(unfenced(latest, blocks, true))
       latest = undefined
     }
     const options = {
@@ -263,7 +266,7 @@ export function assistant({ local, cloud }: Models, listeners: Partial<Listeners
       ? cloud(provider, model, messages, { ...options, depth })
       : local(model, messages, { ...options, think: !!depth && depths[depth].think, room }))
     flush()
-    return answer
+    return answer.state === 'done' ? { ...answer, text: unfenced(answer.text, blocks) } : answer
   }
 
   /** A job of one request. */

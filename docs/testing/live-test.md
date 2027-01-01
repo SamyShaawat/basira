@@ -1,14 +1,15 @@
 # Live test
 
-The application is opened on a real screen and used with the real mouse and keyboard, not by test code inside the page. A small script moved the system's pointer and pressed the system's keys; each result was judged from pictures of the window. Synthetic data only. A stand-in server on the same PC gave canned answers in place of Ollama and of a custom server, so nothing here says how good a real model's answers are.
+The application is opened on a real screen and used with the real mouse and keyboard, not by test code inside the page. A small script moved the system's pointer and pressed the system's keys; each result was judged from pictures of the window. Synthetic data only. In the first three rounds a stand-in server on the same PC gave canned answers in place of Ollama and of a custom server. The last round used a real model. Nothing here says how good its answers are.
 
 | Round | Date | Version | System |
 |---|---|---|---|
 | Linux 1 ([#344](https://github.com/SamyShaawat/basira/issues/344)) | 2027-01-01 | baa5d35 | Ubuntu, through XWayland |
 | Linux 2 ([#344](https://github.com/SamyShaawat/basira/issues/344)) | 2027-01-01 | a9eab1a, short check at 0104315 | Ubuntu, XWayland and Wayland |
 | Windows ([#345](https://github.com/SamyShaawat/basira/issues/345)) | 2027-01-01 | 1fcdf24 | Windows 11, 1920 x 1080 at 125 % |
+| Windows, real model ([#344](https://github.com/SamyShaawat/basira/issues/344)) | 2027-01-01 | 484c467 | The same PC, graphics card with 4 GB |
 
-**Result: no fault found in the application on either system.** The details of the Linux rounds are in the comments of #344.
+**Result: no fault found in the first three rounds; one with the real model, [#385](https://github.com/SamyShaawat/basira/issues/385), fixed since.** The details of the Linux rounds are in the comments of #344.
 
 ## Windows, by feature
 
@@ -46,7 +47,7 @@ The rows follow the [parity table](parity-table.md).
 | Progress, Stop, observations | Stopped once, finished once | The finished part stays |
 | Chat | With the image; one answer stopped | Works |
 | Summary, editor | Created; a line typed into the text | The line appears in the preview at once |
-| Export | PDF, Word, HTML and text through the system's window | All four files checked; the PDF has 4 pages with the 6 images and the notice on each page. The Word file was not opened in Word |
+| Export | PDF, Word, HTML and text through the system's window | All four files checked; the PDF has 4 pages with the 6 images and the notice on each page. The Word file opens in Word 16 without a repair message: 4 pages, 6 pictures, the notice on each page, no page numbers |
 | Print preview | Opened, then the system's print window | Cancelled there; nothing printed on paper |
 | Provider settings and keys | A made-up key for the stand-in | Accepted; stored encrypted, not found as readable text in the files that could be read |
 | Custom models | http to an internet address; an address on this PC | The first is refused with a reason, the second works |
@@ -63,6 +64,21 @@ The rows follow the [parity table](parity-table.md).
 ![Print preview](../screenshots/T-2/print-preview.png)
 ![Dark theme, and the question before work is lost](../screenshots/T-2/dark.png)
 
+## With a real model, on Windows
+
+LFM3-VL 2B (1.5 GB) in Ollama, with the synthetic sample studies.
+
+| What was done | Result |
+|---|---|
+| Test model | Works; 9.6 s, loading included |
+| Quick sample of a CT series, 6 images | Finished within 30 s |
+| Chat with the image on the screen | Works |
+| Stop in the chat | The part that was written stays, marked "Stopped." |
+| Let AI choose the series | Suggested the axial CT and left out the scout |
+| Summary | Created, but between a stray `<notes>` and `</notes>` (#385). With the same words sent straight to the model: 20 of 20 answers. After the fix, tried once in the application: gone |
+
+Whether the descriptions are right was not judged. Other models were not tried.
+
 ## Two open questions looked for on Windows
 
 - **An image that stays on "Loading image..." ([#381](https://github.com/SamyShaawat/basira/issues/381)):** not seen. Right after a start in development mode the first image took a few seconds, then came.
@@ -76,4 +92,4 @@ The rows follow the [parity table](parity-table.md).
 
 ## Not done on either system
 
-A real model, the real cloud providers and their keys, printing on paper, a second screen, a screen reader.
+The real cloud providers and their keys, printing on paper, a second screen, a screen reader. A real model was tried on Windows only.
