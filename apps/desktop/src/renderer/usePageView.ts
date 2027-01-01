@@ -1,6 +1,6 @@
 // What the print preview has in view: the size of the view, how far it is scrolled, and the current
 // page.
-import { useLayoutEffect, useState, type RefObject } from 'react'
+import { useLayoutEffect, useState, type KeyboardEvent, type RefObject } from 'react'
 import { cellOf, columnsOf, firstOf, GAP, type Mode, rowsOf } from '../core/preview'
 
 type Box = RefObject<HTMLDivElement | null>
@@ -53,5 +53,12 @@ export function usePaging(box: Box, mode: Mode, count: number, step: number) {
     box.current!.scrollTop = cellOf(next, mode, count).row * step
   }
 
-  return { page, top, onScroll, go }
+  // Home and End by hand: Chromium loses them in the last frames of a smooth scroll, as of PageDown.
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'Home' && event.key !== 'End') return
+    event.preventDefault()
+    box.current!.scrollTop = event.key === 'Home' ? 0 : box.current!.scrollHeight
+  }
+
+  return { page, top, onScroll, onKeyDown, go }
 }

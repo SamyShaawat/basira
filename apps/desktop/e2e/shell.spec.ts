@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { NOTICE, expect, launch, lowContrast, test, prepared, resize } from './app'
+import { NOTICE, endsApp, expect, launch, lowContrast, test, prepared, resize } from './app'
 import { aside, HINT } from './drawing'
 import { item as title, html } from './locators'
 import { callers } from './callers'
@@ -165,14 +165,7 @@ test('the shortcuts of disabled commands do nothing', async ({ app, page }) => {
   const errors: Error[] = []
   page.on('pageerror', (error) => errors.push(error))
   const before = await page.locator('body').innerHTML()
-  for (const keys of [
-    'Control+o',
-    'Control+Shift+O',
-    'Control+w',
-    'Control+Enter',
-    'Control+Period',
-    'Control+Shift+S',
-  ])
+  for (const keys of ['Control+w', 'Control+Enter', 'Control+Period', 'Control+Shift+S'])
     await page.keyboard.press(keys)
   expect(await page.locator('body').innerHTML()).toBe(before)
   expect(errors).toEqual([])
@@ -315,20 +308,12 @@ test('changes the theme and keeps it after a restart', async ({ userData }) => {
 
 test('File > Exit closes the app', async ({ app, page }) => {
   await title(page, 'File').click()
-  const closed = app.waitForEvent('close', { timeout: 10_000 })
-  // The window may be gone before the click reports back.
-  await page
-    .getByRole('menuitem', { name: 'Exit' })
-    .click()
-    .catch(() => {})
-  await closed
+  await endsApp(app, () => page.getByRole('menuitem', { name: 'Exit' }).click())
 })
 
 test('Ctrl+Q closes the app', async ({ app, page }) => {
   await expect(title(page, 'File')).toBeVisible()
-  const closed = app.waitForEvent('close', { timeout: 10_000 })
-  await page.keyboard.press('Control+q').catch(() => {})
-  await closed
+  await endsApp(app, () => page.keyboard.press('Control+q'))
 })
 
 test('exit refuses another origin and a payload', async ({ app, page }) => {

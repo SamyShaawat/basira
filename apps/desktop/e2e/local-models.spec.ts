@@ -237,6 +237,19 @@ test('says what it finds at the address', async ({ app, page, fake }) => {
     .toEqual(['https://ollama.com/download'])
 })
 
+test('says so when the browser cannot be opened', async ({ app, page, fake }) => {
+  fake.off = true
+  await open(page)
+  await expect(status(page)).toHaveText(OFFLINE)
+  await app.evaluate(({ shell }) => {
+    shell.openExternal = () => Promise.reject(new Error('words of the system'))
+  })
+  await button(page, 'ollama.com/download').click()
+  await expect(localModels(page).getByRole('alert')).toHaveText(
+    'Your browser could not be opened. Go to https://ollama.com/download there.',
+  )
+})
+
 test('says that Ollama is not running when nothing answers', async ({ userData }) => {
   const app = await launch(userData, undefined, [hosts('~NOTFOUND')])
   try {

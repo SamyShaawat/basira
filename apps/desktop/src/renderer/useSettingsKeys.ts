@@ -56,7 +56,8 @@ export function useSettingsKeys(endpoint: string, show: (id: RemoteId) => void) 
     if (unsealed && !list?.memory) {
       setKeys({ typed: {}, removed: {} })
       refresh()
-      await readKeys()
+      // The window stays for the user to know, also when the keys cannot be read again.
+      await readKeys().catch(() => setKeyError('The key is kept only until Basira closes.'))
       show(unsealed)
       return false
     }

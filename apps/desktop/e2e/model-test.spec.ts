@@ -320,6 +320,18 @@ test('a closed window ends the transfer', async ({ app, page, fake }) => {
   await expect.poll(() => fake.chatsCut).toBe(1)
 })
 
+test('a window that goes ends the transfer, also while the application stays', async ({ app, page, fake }) => {
+  await sampleStudy(page)
+  await begin(page, fake)
+  // Without this the last window takes the application along, and that ends the transfer too.
+  await app.evaluate(({ app, BrowserWindow }) => {
+    app.on('will-quit', (event) => event.preventDefault())
+    BrowserWindow.getAllWindows()[0]!.close()
+  })
+  await expect.poll(() => fake.chatsCut).toBe(1)
+  await app.evaluate(({ app }) => void app.removeAllListeners('will-quit'))
+})
+
 test('keeps one choice for the panel, the top bar and Settings', async ({ userData, fake }) => {
   fake.tags = [installed('lfm3-vl:2b')]
   const run = async (steps: (app: ElectronApplication, page: Page) => Promise<void>) => {

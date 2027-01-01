@@ -1,6 +1,6 @@
 # Live test
 
-The application is opened on a real screen and used with the real mouse and keyboard, not by test code inside the page. A small script moved the system's pointer and pressed the system's keys; each result was judged from pictures of the window. Synthetic data only. In the first three rounds a stand-in server on the same PC gave canned answers in place of Ollama and of a custom server. The last round used a real model. Nothing here says how good its answers are.
+The application is opened on a real screen and used with the real mouse and keyboard, not by test code inside the page. A small script moved the system's pointer and pressed the system's keys; each result was judged from pictures of the window. Synthetic data only. In the first three rounds and in the later Linux rounds a stand-in server on the same PC gave canned answers in place of Ollama and of a custom server. The Windows round with a real model used one. Nothing here says how good its answers are.
 
 | Round | Date | Version | System |
 |---|---|---|---|
@@ -8,8 +8,14 @@ The application is opened on a real screen and used with the real mouse and keyb
 | Linux 2 ([#344](https://github.com/SamyShaawat/basira/issues/344)) | 2027-01-01 | a9eab1a, short check at 0104315 | Ubuntu, XWayland and Wayland |
 | Windows ([#345](https://github.com/SamyShaawat/basira/issues/345)) | 2027-01-01 | 1fcdf24 | Windows 11, 1920 x 1080 at 125 % |
 | Windows, real model ([#344](https://github.com/SamyShaawat/basira/issues/344)) | 2027-01-01 | 484c467 | The same PC, graphics card with 4 GB |
+| Linux 3 ([#344](https://github.com/SamyShaawat/basira/issues/344)) | 2027-01-01 | 4b3a640 | Ubuntu, XWayland, short check on Wayland |
+| Linux 4 ([#344](https://github.com/SamyShaawat/basira/issues/344)) | 2027-01-01 | 4941b6e | Ubuntu, XWayland |
 
-**Result: no fault found in the first three rounds; one with the real model, [#385](https://github.com/SamyShaawat/basira/issues/385), fixed since.** The details of the Linux rounds are in the comments of #344.
+**Result: no fault found in the rounds with the stand-in; one with the real model, [#385](https://github.com/SamyShaawat/basira/issues/385), fixed since.** The details of the Linux rounds are in the comments of #344.
+
+Linux 3 was done after the code was split into smaller parts. Seen with the real mouse: start page, sample studies, scrolling, play and pause, length, angle, oval region, undo and redo, pan, zoom, Fit, Clear, both themes, Ollama stand-in with a quick sample (6 requests, 6 observations), chat with the image, summary, print preview (4 pages), Settings and Local models opened, the warning before unsaved work is lost (right numbers, twice), the folder window of the system, quitting, theme and model kept after a restart. Round 4 covers what was not repeated here (export, DICOMDIR, dropping a folder, downloads, print window). No fault found in the application.
+
+Linux 4 was done to cover what round 3 had left out, with the real mouse, synthetic files and a stand-in for Ollama. Seen: a DICOMDIR opened through the system's file window, with the file that it lists but that is missing named; analysis (2 images, 2 observations; patient and study name in none of the requests) and summary; PDF (2 A4 pages, notice on each) and Word export through the system's save window; the system's print window opened and cancelled, no print job and no message; a model download with progress, then "Installed"; a folder dropped from the file manager, after the question about 2 unsaved observations, with the skipped text file named; quitting with Ctrl+Q. Not done: printing on paper, a real model. No fault found in the application.
 
 ## Windows, by feature
 

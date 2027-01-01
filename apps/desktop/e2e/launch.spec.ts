@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { NOTICE, appDir, appEnv, expect, test } from './app'
+import { NOTICE, appDir, appEnv, endsApp, expect, test } from './app'
 
 test('opens a locked-down window with the title and notice', async ({ app, page, userData }) => {
   expect(await app.evaluate(({ app }) => app.getPath('userData'))).toBe(userData)
@@ -61,7 +61,5 @@ test('a second launch exits and brings the first window back', async ({ app, pag
 
 test('closing the last window quits the app', async ({ app, page }) => {
   await expect(page).toHaveTitle('Basira')
-  const closed = app.waitForEvent('close', { timeout: 10_000 })
-  await page.close()
-  await closed
+  await endsApp(app, () => page.close())
 })
