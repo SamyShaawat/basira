@@ -141,6 +141,9 @@ export function Viewer(props: Props) {
   // Drawings show only with their own image, which is the one on the screen. That is the one
   // last drawn: `drawn` is a frame ahead of it, from the read of the next image to its draw.
   const onScreen = shown && view && series.instances.includes(view.instance) ? view : undefined
+  // The number, the slider, the buttons and `onScreenImage` go by the picture on the screen too.
+  const pictured = onScreen && series.instances.indexOf(onScreen.instance)
+  const current = pictured ?? drawn?.index ?? 0
   /** The measurement that is being drawn: the ref for the events, the state for the picture. */
   const pending = useRef<Measurement & { instance: string }>(undefined)
   const [draft, setDraft] = useState(pending.current)
@@ -186,7 +189,7 @@ export function Viewer(props: Props) {
     onWent()
   }, [goto, series])
 
-  useLayoutEffect(() => onScreenImage(drawn?.index ?? index, chosen))
+  useLayoutEffect(() => onScreenImage(pictured ?? drawn?.index ?? index, chosen))
 
   // Before the image is asked for: it is drawn with this window.
   useEffect(() => withViewport((loaded) => loaded.setWindow(chosen)), [chosen])
@@ -373,8 +376,7 @@ export function Viewer(props: Props) {
       // A length and an angle start on the image; the box of a region is moved onto it.
       if (kind !== 'roi' && !pending.current && !same(point, within(point, onScreen))) return
       // Pauses, and stays on the image that was pressed.
-      const on = series.instances.indexOf(onScreen.instance)
-      if (playing) move(() => on)
+      if (playing) move(() => current)
       setFinished('')
       setRefused('')
       if (kind === 'roi' && onScreen.colour) {
@@ -562,8 +564,6 @@ export function Viewer(props: Props) {
   // The mouse was used on the preset list: its choice gives the keys back to the image.
   const byMouse = useRef(false)
 
-  // The number, the slider, the buttons and the window are those of the image on the screen.
-  const at = drawn?.index ?? 0
   const text = shown && `W ${+voi!.width.toFixed(2)} · L ${+voi!.center.toFixed(2)}`
   return (
     <main className="viewer">
@@ -667,7 +667,7 @@ export function Viewer(props: Props) {
         <button
           type="button"
           className="button"
-          aria-disabled={at === 0}
+          aria-disabled={current === 0}
           title="Previous image (Up arrow or mouse wheel)"
           disabled={images < 2}
           onClick={() => move((i) => i - 1)}
@@ -679,7 +679,7 @@ export function Viewer(props: Props) {
           aria-label="Image"
           min={1}
           max={images}
-          value={at + 1}
+          value={current + 1}
           disabled={images < 2}
           onChange={(event) => {
             const value = Number(event.target.value)
@@ -689,7 +689,7 @@ export function Viewer(props: Props) {
         <button
           type="button"
           className="button"
-          aria-disabled={at === images - 1}
+          aria-disabled={current === images - 1}
           title="Next image (Down arrow or mouse wheel)"
           disabled={images < 2}
           onClick={() => move((i) => i + 1)}
@@ -698,7 +698,7 @@ export function Viewer(props: Props) {
         </button>
         <span className="window">{text}</span>
         <span>
-          Image {at + 1} of {images}
+          Image {current + 1} of {images}
         </span>
       </div>
       {/* The pointer's position and value, or a measurement. Not read out: it changes with each move. */}
