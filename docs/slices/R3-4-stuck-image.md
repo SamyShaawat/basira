@@ -32,6 +32,8 @@ What the code shows:
 
 The `page` fixture writes `page.log` into the test's results, which CI keeps: console and page errors, workers and their errors, every request with its time, those that never finished, what the main process wrote, and how many decodes were sent and answered. `sent` above `answered` points at the worker; equal numbers point at the drawing; 0 points at the read.
 
+When the start itself fails, `page.log` holds the page's address, state, first 1500 characters, the requests since the start, the state of each window, the console and page errors and what the main process wrote. Forced once by renaming the page's script: the log named the request that failed. A start without menus was seen once on a local run (the built-in wait of 15 seconds ran out, and 285 further starts did not repeat it); that one left no record. With the record in place, 3 of 61 tests of a later local run failed the same way, and each log showed a `TypeError` about `markResourceTiming` from Node's fetch code in the main process, then the load of `app://basira/` failing with `ERR_UNEXPECTED`: an empty window. Why that error is thrown is not known, nor whether it is what happened the first time or in CI. It is not fixed here.
+
 ## Test plan
 
 `e2e/viewer.spec.ts`, with Playwright's clock: a worker that never answers; a request that never ends, and its late answer; no answer at all, three images in turn, then a fourth; a late answer after that; a second image under way at a restart; a closed study. The test of damaged files also counts that none is asked for twice. A hung worker is faked at `postMessage`.

@@ -1,5 +1,5 @@
-// What happened in a page, for the results of a failed test: a picture that never came is
-// explained here. All test data is synthetic.
+// What happened in a page, for the results of a failed test: a picture that never came, or a
+// start without menus, is explained here. All test data is synthetic.
 import type { ElectronApplication, Page, Request, TestInfo } from '@playwright/test'
 import { writeFile } from 'node:fs/promises'
 
@@ -25,14 +25,74 @@ function watchWorkers() {
   }
 }
 
+/** Lines with the time since now. */
+function notes() {
+  const from = Date.now()
+  const lines: string[] = []
+  const note = (line: string) => lines.push(`${Date.now() - from} ms ${line}`)
+  return { lines, note }
+}
+
+async function write(testInfo: TestInfo, lines: string[]) {
+  // A file: an attachment without one is not among the results that CI keeps.
+  const path = testInfo.outputPath('page.log')
+  await writeFile(path, lines.join('\n'))
+  await testInfo.attach('page', { path, contentType: 'text/plain' })
+}
+
+const starts = new WeakMap<ElectronApplication, (testInfo: TestInfo) => Promise<void>>()
+
+/** What a page that may be stuck still tells, or why not. */
+const answer = (asked: Promise<unknown>) =>
+  Promise.race([asked, new Promise((done) => setTimeout(done, 3_000, 'no answer'))]).then(
+    (told) => JSON.stringify(told),
+    (error: unknown) => String(error),
+  )
+
+/** Listens from the start of the application on, for `keepStart`. */
+export function recordStart(app: ElectronApplication): void {
+  const { lines, note } = notes()
+  app.process().stderr?.on('data', (data) => note(`main: ${data}`))
+  app.context().on('console', (message) => note(`${message.type()}: ${message.text()}`))
+  app.context().on('weberror', (failed) => note(`error: ${failed.error().stack}`))
+  app.context().on('request', (request) => note(`asked: ${request.url()}`))
+  app.context().on('requestfinished', (request) => note(`finished: ${request.url()}`))
+  app.context().on('requestfailed', (request) => note(`failed: ${request.url()}`))
+  starts.set(app, async (testInfo) => {
+    const page = app.windows()[0]
+    const [shown, windows] = await Promise.all([
+      answer(
+        page?.evaluate(() => ({
+          url: location.href,
+          state: document.readyState,
+          html: document.documentElement.outerHTML.slice(0, 1500),
+        })) ?? Promise.resolve('no window'),
+      ),
+      answer(
+        app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows().map((window) => ({
+            url: window.webContents.getURL(),
+            loading: window.webContents.isLoading(),
+            crashed: window.webContents.isCrashed(),
+            visible: window.isVisible(),
+          })),
+        ),
+      ),
+    ])
+    await write(testInfo, [...lines, `page: ${shown}`, `windows: ${windows}`])
+  })
+}
+
+/** Writes what is known of a start that failed into the test's results. */
+export const keepStart = (app: ElectronApplication, testInfo: TestInfo) =>
+  starts.get(app)!(testInfo)
+
 /**
  * Records from now on, which is before the first study. Returns what writes the record into the
  * test's results.
  */
 export async function record(app: ElectronApplication, page: Page) {
-  const from = Date.now()
-  const lines: string[] = []
-  const note = (line: string) => lines.push(`${Date.now() - from} ms ${line}`)
+  const { lines, note } = notes()
   const unfinished = new Set<Request>()
   const over = (request: Request, how: string) => {
     unfinished.delete(request)
@@ -55,9 +115,6 @@ export async function record(app: ElectronApplication, page: Page) {
       .evaluate(() => (window as unknown as Counted).decodes)
       .catch(() => 'the page is gone')
     const never = [...unfinished].map((request) => `never finished: ${request.url()}`)
-    // A file: an attachment without one is not among the results that CI keeps.
-    const path = testInfo.outputPath('page.log')
-    await writeFile(path, [...lines, ...never, `decodes: ${JSON.stringify(decodes)}`].join('\n'))
-    await testInfo.attach('page', { path, contentType: 'text/plain' })
+    await write(testInfo, [...lines, ...never, `decodes: ${JSON.stringify(decodes)}`])
   }
 }
