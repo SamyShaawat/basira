@@ -458,6 +458,52 @@ for (const route of ['token', 'me'] as const)
     await expect(topSignIn(page)).toBeVisible()
   })
 
+test('gives the user button the focus although the answer comes while the dialog is still open', async ({
+  app,
+  page,
+}) => {
+  // React yields once it has drawn the user button, and its next task, which acts on that drawing,
+  // comes late.
+  await page.addInitScript(() => {
+    let skew = 0
+    let late = false
+    const now = performance.now.bind(performance)
+    performance.now = () => now() + skew
+    window.MessageChannel = class extends MessageChannel {
+      constructor() {
+        super()
+        const send = this.port2.postMessage.bind(this.port2)
+        this.port2.postMessage = (message: unknown) => {
+          if (late) setTimeout(() => send(message), 500)
+          else send(message)
+          late = false
+        }
+      }
+    }
+    for (const method of ['appendChild', 'insertBefore'] as const) {
+      const real = Node.prototype[method] as (this: Node, ...args: Node[]) => Node
+      Node.prototype[method] = function (this: Node, ...args: Node[]) {
+        if (args[0] instanceof Element && args[0].querySelector('.user')) {
+          skew += 100
+          late = true
+        }
+        return real.apply(this, args)
+      } as never
+    }
+  })
+  await page.reload()
+  // Main's answer leaves in between: after the drawing and before that task.
+  await app.evaluate(({ BrowserWindow }) => {
+    const contents = BrowserWindow.getAllWindows()[0]!.webContents
+    const send = contents.send.bind(contents)
+    contents.send = (channel: string, ...args: unknown[]) => {
+      send(channel, ...args)
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250)
+    }
+  })
+  await signIn(app, page)
+})
+
 test('keeps only the newer of two attempts', async ({ app, page, idp }) => {
   const outcomes = page.evaluate(async () => {
     const first = window.basira.signIn()
