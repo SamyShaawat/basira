@@ -15,7 +15,7 @@
     "contracts:generate": "pnpm --filter contracts generate",
     "contracts:check": "pnpm --filter contracts check",
     "licenses:check": "uv run --directory services/orchestrator --isolated --locked --no-dev python ../../tools/ci/check_licenses.py",
-    "services:check": "uv run --directory services/orchestrator --locked ruff check && uv run --directory services/orchestrator --locked ruff format --check && uv run --directory services/orchestrator --locked mypy && uv run --directory services/orchestrator --locked pytest",
+    "services:check": "uv run --directory services/orchestrator --locked ruff check && uv run --directory services/orchestrator --locked ruff check ../../tools ../../deploy && uv run --directory services/orchestrator --locked ruff format --check && uv run --directory services/orchestrator --locked mypy && uv run --directory services/orchestrator --locked pytest",
     "gate": "pnpm lint && pnpm typecheck && pnpm test && pnpm e2e && pnpm contracts:check && pnpm licenses:check && pnpm services:check"
   },
   "devDependencies": {

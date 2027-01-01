@@ -17,6 +17,8 @@
   --pill: #f8fafc;
   --danger: #b42318;
   --focus: #2563eb;
+  /* Filled controls, the same blue in both themes. */
+  --accent: #2563eb;
   /* The recorded amber of a note. */
   --warn: #9a4a08;
   --warn-page: #fff9ec;
@@ -76,9 +78,20 @@ button {
   text-align: left;
 }
 
-button:focus-visible {
+button:focus-visible,
+.resizer:focus-visible,
+.tree summary:focus-visible,
+.detail:focus-visible,
+.conversation:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
+}
+
+/* A field's ring lies on its border. The recorded blue ring on the field that has the focus. */
+.custom-form input:focus-visible,
+.context textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
 }
 
 .menubar,
@@ -344,8 +357,8 @@ button:focus-visible {
 
 .primary {
   min-width: 151px;
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: var(--accent);
+  background: var(--accent);
   text-align: center;
 }
 
@@ -477,11 +490,6 @@ button:focus-visible {
   inset: 0 -2px;
 }
 
-.resizer:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
 .series + .resizer {
   margin: 0 1px 0 -7px;
 }
@@ -530,11 +538,6 @@ button:focus-visible {
 
 .tree details:not([open]) summary::before {
   transform: rotate(-90deg);
-}
-
-.tree summary:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
 }
 
 .tree summary span,
@@ -629,8 +632,8 @@ span.thumb {
   opacity: 1;
 }
 
-.fit {
-  margin-left: auto !important;
+.bar .fit {
+  margin-left: auto;
 }
 
 .play {
@@ -875,8 +878,8 @@ dialog {
 
 .dialog-actions .primary {
   min-width: 60px;
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: var(--accent);
+  background: var(--accent);
   color: #fff;
 }
 
@@ -1131,7 +1134,7 @@ dialog:has(.settings) {
 /* The primary button outside a dialog's own row of buttons. */
 .custom-add .primary {
   color: #fff;
-  background: #2563eb;
+  background: var(--accent);
 }
 
 .custom-add .primary[aria-disabled='true'] {
@@ -1156,12 +1159,6 @@ dialog:has(.settings) {
   list-style: none;
   font-size: 12px;
   overflow-wrap: anywhere;
-}
-
-/* The recorded blue ring on the field that has the focus. */
-.custom-form input:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -1px;
 }
 
 .button.local-open {
@@ -1311,10 +1308,6 @@ dialog:has(> .local) > :not(.local) {
   padding: 8px 9px;
 }
 
-.analyze [role='tab'][aria-disabled='true'] {
-  color: var(--off);
-}
-
 .analyze [role='tabpanel'] {
   flex: 1;
   min-height: 0;
@@ -1397,7 +1390,7 @@ dialog:has(> .local) > :not(.local) {
   min-height: 40px;
   margin-top: 12px;
   border-radius: 8px;
-  background: #2563eb;
+  background: var(--accent);
   color: #fff;
   font-weight: 500;
   text-align: center;
@@ -1439,7 +1432,8 @@ dialog:has(> .local) > :not(.local) {
 }
 
 /* The list takes the room that is left; in a low window the whole panel scrolls. */
-.observations {
+.observations,
+.chat {
   display: flex;
   flex-direction: column;
   min-height: 100%;
@@ -1456,7 +1450,8 @@ dialog:has(> .local) > :not(.local) {
   gap: 0 8px;
 }
 
-.observations .head h2 {
+.observations .head h2,
+.chat .head h2 {
   margin: 0;
 }
 
@@ -1519,11 +1514,6 @@ dialog:has(> .local) > :not(.local) {
   user-select: text;
 }
 
-.detail:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
 .detail p + p {
   margin-top: 8px;
 }
@@ -1546,11 +1536,6 @@ dialog:has(> .local) > :not(.local) {
   font: inherit;
   resize: none;
   user-select: text;
-}
-
-.context textarea:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -1px;
 }
 
 .note.warn {
@@ -1583,24 +1568,11 @@ dialog:has(> .local) > :not(.local) {
   color: var(--muted);
 }
 
-/* The list takes the room that is left; in a low window the whole panel scrolls. */
-.chat {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 100%;
-  gap: 8px;
-}
-
 .chat .head {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: space-between;
-}
-
-.chat .head h2 {
-  margin: 0;
 }
 
 .chat .head .button {
@@ -1611,11 +1583,6 @@ dialog:has(> .local) > :not(.local) {
   flex: 1 1 0;
   min-height: 120px;
   overflow: auto;
-}
-
-.conversation:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
 }
 
 .conversation ul {
@@ -1657,8 +1624,8 @@ dialog:has(> .local) > :not(.local) {
 
 .bubble.you {
   align-self: flex-end;
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: var(--accent);
+  background: var(--accent);
   color: #fff;
 }
 
@@ -1698,7 +1665,7 @@ dialog:has(> .local) > :not(.local) {
   flex: none;
   padding: 0 14px;
   border-radius: 20px;
-  background: #2563eb;
+  background: var(--accent);
   color: #fff;
   font-weight: 500;
 }
@@ -1849,8 +1816,8 @@ dialog.tour.dim {
 }
 
 .tour-dots .on {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .tour-actions {
