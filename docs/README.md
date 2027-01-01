@@ -18,5 +18,6 @@ The documents below describe the desktop application and the servers in an insti
 | [planning/roadmap.md](planning/roadmap.md) | Each step and its state |
 | [testing/parity-test-plan.md](testing/parity-test-plan.md) | Test, safety and parity plan |
 | [testing/parity-table.md](testing/parity-table.md) | Status of each recorded feature of the original |
+| [testing/live-test.md](testing/live-test.md) | What was used by hand on Linux and Windows, and what was not |
 | [process/workflow.md](process/workflow.md) | Delivery workflow and gates |
 | [reference/ohif/](reference/ohif/README.md) | Screenshots of the benchmark viewer and how they were captured |
