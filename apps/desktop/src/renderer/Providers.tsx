@@ -432,8 +432,8 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
           <legend>Privacy</legend>
           {patient}
           <p className="muted">
-            Off by default. The images you analyze or attach, your study context, your chat and what
-            a summary is made of are sent to{' '}
+            Off by default. The images you analyze or attach, your study context, your chat, what a
+            summary is made of and, if the AI chooses the series, the list of series are sent to{' '}
             {own.away
               ? `${own.away} on the internet. They leave this PC.`
               : 'the endpoint saved with your custom model.'}{' '}
@@ -529,8 +529,8 @@ export function Providers({ choice, onChoice, draft, onDraft, list, current, err
         <legend>Privacy</legend>
         {patient}
         <p className="muted">
-          Off by default. The images you analyze or attach, your study context, your chat and what a summary is made of are
-          sent to{' '}
+          Off by default. The images you analyze or attach, your study context, your chat, what a
+          summary is made of and, if the AI chooses the series, the list of series are sent to{' '}
           {provider.name} under your own API key.{' '}
           {keyKept}
         </p>
