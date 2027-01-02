@@ -13,8 +13,8 @@ The site shows what Basira is and offers it. It is for students and people witho
 
 - **Home:** headline and download button beside the application window, whose slices the visitor can move through; then demo, the way from opening a study to a summary, where AI sends the images, requirements and first steps, questions, and links.
 - **Demo:** the chapter list on the left, like the Series panel, and one page for each chapter.
-- **Download:** one button for the visitor's system, then each system with its file, size and needs, and the terms the owner approved. With a release it says that the Windows installer is not signed and how to check the file.
-- **Documentation:** Starlight, with the same tokens, fonts and theme choice.
+- **Download:** one button for the visitor's system, then each system with its file, size, checksum, needs and installation guide, and the terms the owner approved. With a release it names the date, says that the Windows installer is not signed and how to check the file.
+- **Documentation:** Starlight, with the same tokens, fonts and theme choice. The pages are grouped in the sidebar, each says under its title that Basira is not for diagnosis, and their text comes from the repository's own files (see [page sources](page-sources.md)).
 - **Footer, every page:** "Powered by" and the logo of Smart Scientific Solutions (3S), linked to their LinkedIn page, as the owner asked. This company's name is allowed; the rule on institute names stays.
 
 The release and the chapters are data (`website/src/data/`). Without a release or a video the pages say so, and there is no dead link or idle control.
@@ -29,5 +29,4 @@ Labels in capitals above headings, a coloured word in a headline, rows of equal 
 - On a narrow screen the hero shows the image area alone: the whole window would be unreadable.
 - The application in the hero is in its dark theme on both themes of the site.
 - The dark theme's buttons have dark text: white on that blue is under 4.5:1.
-- Roadmap, changelog, security and licence link to the files on GitHub. They would stop working for visitors if the repository becomes private; they need pages of their own before that.
-- The documentation holds four short pages taken from the user guide. The full documentation is later work.
+- Roadmap, changelog, releases, security and licence are pages of the site, so that it keeps working if the repository becomes private. Only the downloads and the GitHub link lead there.

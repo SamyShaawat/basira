@@ -313,6 +313,25 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 | Cloud model lists | On this computer |
 | Downloaded local models | By Ollama |
 
+### Where the files are
+
+The user data folder is `%APPDATA%\Basira` on Windows and `~/.config/Basira` on Linux (`$XDG_CONFIG_HOME/Basira` if that is set). "Chosen by" says who decides the place. What was not looked at is marked as not known.
+
+| What | Chosen by | Windows | Linux |
+|---|---|---|---|
+| Settings and theme | Basira | In `%APPDATA%\Basira`, folder `Local Storage` | In `~/.config/Basira`, folder `Local Storage` |
+| API keys, sealed by the system | Basira | `%APPDATA%\Basira\provider-keys.json` | `~/.config/Basira/provider-keys.json`; without a protected key store, memory only |
+| Model lists of the providers | Basira | `%APPDATA%\Basira\provider-models.json` | `~/.config/Basira/provider-models.json` |
+| Recent studies, sign-in, sample studies | Basira | Memory only | Memory only |
+| Logs | Basira writes none | Not known (what Electron itself may write) | Not known |
+| Temporary files | Basira: an export is first written beside the chosen file | The folder you chose | The folder you chose |
+| Caches | Electron | In `%APPDATA%\Basira`; exact folders not known | In `~/.config/Basira`; exact folders not known |
+| Downloaded local models | Ollama | Not known | Not known |
+| Exported summaries and documents | You, in the save window; the suggested name is `imaging_summary` | Where you save them | Where you save them |
+| DICOM studies | You; they are read where they are, not copied or changed | Where they are | Where they are |
+| Program files | You, in the Windows wizard; the system on Linux | The chosen folder; by default in `%LOCALAPPDATA%\Programs` | `/opt/Basira` |
+| Downloaded installer | You or your browser | Usually Downloads | Usually Downloads |
+
 ## What leaves this computer
 
 - Nothing you open is saved. With a model on this PC, nothing of it leaves this computer.
@@ -343,4 +362,4 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
 
-The [implementation plan](../planning/implementation-plan.md) has the details.
+The [roadmap](../planning/roadmap.md) has the order.

@@ -7,9 +7,3 @@ export const TERMS =
   'Free to install and use for education and reference. No copying, changing or passing on. Not for diagnosis.'
 
 export const REPOSITORY = 'https://github.com/SamyShaawat/basira'
-
-/** A file of the repository, on the branch that holds the current state. */
-export const inRepository = (path: string) => `${REPOSITORY}/blob/dev/${path}`
-
-export const ROADMAP = inRepository('docs/planning/roadmap.md')
-export const CHANGELOG = inRepository('CHANGELOG.md')
