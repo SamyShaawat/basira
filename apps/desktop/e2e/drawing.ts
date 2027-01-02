@@ -209,3 +209,18 @@ export const widths = (page: Page) =>
       Math.round(document.querySelector(name)!.getBoundingClientRect().width),
     ),
   )
+
+/** The image on the screen is drawn. */
+export const drawnAgain = (page: Page) => expect(playback(page).locator('.window')).toHaveText(/^W /)
+
+/** One length at row `y` of the image on the screen. */
+export async function measure(page: Page, y = 16) {
+  await drawnAgain(page)
+  await page.keyboard.press('m')
+  await expect(tool(page, 'Measure')).toHaveAttribute('aria-pressed', 'true')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  const place = await fitted(page)
+  const before = await labels(page).count()
+  await draw(page, canvas(place, 8, y), canvas(place, 40, y))
+  await expect(labels(page)).toHaveCount(before + 1)
+}

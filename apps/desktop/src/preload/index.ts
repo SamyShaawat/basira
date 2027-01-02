@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
-import { channels, type Bridge, type LocalDownload } from '../shared/ipc'
+import { channels, type Bridge, type LocalDownload, type SignInState } from '../shared/ipc'
 
 // One function per channel. The page never gets ipcRenderer itself.
 const bridge: Bridge = {
@@ -75,6 +75,17 @@ const bridge: Bridge = {
   localStopSummary: () => ipcRenderer.invoke(channels.localStopSummary),
   localPlan: (request) => ipcRenderer.invoke(channels.localPlan, request),
   localStopPlan: () => ipcRenderer.invoke(channels.localStopPlan),
+  signInState: () => ipcRenderer.invoke(channels.signInState),
+  onSignInState: (listener) => {
+    const forward = (_event: IpcRendererEvent, state: SignInState) => listener(state)
+    ipcRenderer.on(channels.signInChanged, forward)
+    return () => void ipcRenderer.removeListener(channels.signInChanged, forward)
+  },
+  signIn: () => ipcRenderer.invoke(channels.signIn),
+  cancelSignIn: () => ipcRenderer.invoke(channels.cancelSignIn),
+  reopenSignIn: () => ipcRenderer.invoke(channels.reopenSignIn),
+  signOut: () => ipcRenderer.invoke(channels.signOut),
+  workSignedOut: () => ipcRenderer.invoke(channels.workSignedOut),
   exportSummary: (request) => ipcRenderer.invoke(channels.exportSummary, request),
   printSummary: (request) => ipcRenderer.invoke(channels.printSummary, request),
 }

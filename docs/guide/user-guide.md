@@ -15,6 +15,17 @@ This guide describes what works today. To start the application, see [Quick star
 - The studies and series are listed. Each series has a thumbnail of its middle image.
 - Close study (Ctrl+W) closes it. The start page offers a way back while a study is open.
 
+## Signing in
+
+Only where your institute has set up its servers: the start page then has an "Institute studies" card, and the top bar a "Sign in" button. Folders, DICOMDIR and the samples open without signing in. Study search is not built yet.
+
+- "Sign in" opens your system's browser. You type your password there, never in Basira, and it is asked at each sign-in.
+- The dialog waits up to five minutes. "Open the browser again" opens the same page, and "Cancel" stops waiting.
+- Signed in, the top bar shows your name. Its menu shows your role and "Sign out".
+- **Sign out** asks first if work would be lost. It then closes the open study, empties Open recent and ends the session at the institute's servers.
+- **Lock.** After 15 minutes without a key or the pointer in Basira, the window is locked and you are signed out. Nothing of a study shows. An open local study, its measurements, observations, chat and summary are kept. "Sign in again" or "Work on without signing in" brings them back.
+- Behind the lock an analysis, a summary or the reading of files goes on. An open window of Basira is closed, as by its Cancel or × button, so text typed into Settings or Study context and not saved is gone.
+
 ## Guided tour
 
 The tour shows the main screen in nine steps. Start it with the Tour button, Help > Interactive tour, F1, or "Take the guided tour" on the start page. With no study open it opens the sample studies first; with a study open it runs over that study.
@@ -219,7 +230,8 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 | Observations and study context | In memory while the study is open |
 | Chat | In memory while the study is open |
 | Summary and its edits | In memory while the study is open; an export is a file where you save it |
-| Open recent | In memory until the application closes |
+| Open recent | In memory until the application closes, sign-out or the lock |
+| Sign-in (tokens, name and role) | In memory until sign-out, the lock or the application closes |
 | Settings and theme | On this computer |
 | API keys | On this computer, encrypted by the operating system |
 | API keys on Linux without a password manager | Only until the application closes |
@@ -229,6 +241,7 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 ## What leaves this computer
 
 - Nothing you open is saved. With a model on this PC, nothing of it leaves this computer.
+- Sign-in sends nothing until you press "Sign in". It then talks to your identity provider and your institute's server only, and sends nothing of a study.
 - Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, a list of local models, Test model, an analysis, a summary or the chat.
 - An analysis sends the model the rendered pictures, a fixed request for a description and the context you typed. With approximate sizes on, it sends each picture twice, with the model's first answer and, for a calibrated image, the size in millimetres that the picture shows. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
 - A summary sends the model fixed rules, the observations, your measurements and the study context, with slide numbers only, and no picture.
@@ -241,7 +254,7 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 
 ## Not built yet
 
-- Signing in with the institute's identity, and finding and opening its studies.
+- Finding and opening the institute's studies.
 - Grid layouts, multiplanar reconstruction and saved measurements with a list and export.
 - Administrator limits.
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.

@@ -59,7 +59,9 @@ The desktop reads two optional variables. Each is an `https` address, or `http` 
 | Variable | Server |
 |---|---|
 | `BASIRA_ORCHESTRATOR_URL` | The orchestrator |
-| `BASIRA_IDENTITY_PROVIDER_URL` | The identity provider (allowed, not used yet) |
+| `BASIRA_IDENTITY_PROVIDER_URL` | The identity provider's issuer, for Keycloak `https://<host>/realms/<realm>` |
+
+Sign-in is shown only when both are set. The identity provider needs a public client `basira-desktop` with the authorization code flow, PKCE S256 and the redirect address `http://127.0.0.1/*`.
 
 ## Proxy
 

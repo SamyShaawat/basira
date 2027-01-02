@@ -117,11 +117,11 @@ No benchmark applies. Each row passes or fails against its expected result.
 | PT-42 | AUTH-03 | Sign out; separately let the idle time pass; then reuse the old token | Screen shows no patient data, cache deleted and key discarded, sign-in required, old session refused |
 | PT-43 | AUTH-04 | Deny a study and a report to one user at the test source; make the permission check fail | Not visible in search, viewer or assistant; unknown permission means refused |
 
-Covered so far ([M1-1a](../slices/M1-1a-sign-in-server.md), server only):
+Covered so far ([M1-1a](../slices/M1-1a-sign-in-server.md), server; [M1-1b](../slices/M1-1b-sign-in-desktop.md), desktop):
 
-- PT-40: the test stack probe runs the code flow with PKCE over HTTP, with a wrong password, verifier, challenge and redirect address. It runs in CI. The application's sign-in is not built.
+- PT-40: the application's sign-in runs against a fake identity provider and institute server on this computer, with cancel, every failure and no patient data. The test stack probe runs the code flow with PKCE over HTTP on Keycloak, with a wrong password, verifier, challenge and redirect address. The application has not been run against a real Keycloak.
 - PT-41: `GET /me`, `POST /session/end` and sample routes for each role. A test fails for a new route that names no role.
-- PT-42: a token of an ended session is refused. The desktop's sign-out and idle lock are not built.
+- PT-42: sign-out and the idle lock remove what is on the PC and call the three ends of the session, tested against the fakes. The orchestrator refuses a token of an ended session (its own tests). The probe ends a session on Keycloak the way the application does, and the refresh token is then refused. There is no image cache yet.
 
 ### Source connectors
 

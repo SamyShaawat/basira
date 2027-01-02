@@ -6,6 +6,7 @@ import type { Widths } from './Divider'
 import { StartPage } from './StartPage'
 import type { useDialogs } from './useDialogs'
 import type { useStudyWork } from './useStudyWork'
+import type { Account } from './UserMenu'
 import { Workspace } from './Workspace'
 
 type Props = ReturnType<typeof useStudyWork> & {
@@ -13,10 +14,11 @@ type Props = ReturnType<typeof useStudyWork> & {
   settings: Settings
   onChoice: (change: Partial<Settings>) => void
   onTour: () => void
+  account: Account
 }
 
 export function MainArea(props: Props) {
-  const { work, model, page, analyzing, dialogs, settings, onChoice, onTour } = props
+  const { work, model, page, analyzing, dialogs, settings, onChoice, onTour, account } = props
   const { study, series } = page
   // Of the side panels, for this session.
   const [widths, setWidths] = useState<Widths>({})
@@ -28,6 +30,7 @@ export function MainArea(props: Props) {
         onOpenSamples={page.openSamples}
         onShortcuts={() => dialogs.setShowKeys(true)}
         onTour={onTour}
+        account={account}
         onReturn={
           series &&
           (() => {

@@ -46,6 +46,10 @@ It has been tried by hand with one real model on a PC (LFM3-VL 2B in Ollama) and
 - Distance, angle and oval region with mean, standard deviation and area.
 - Clear, undo and redo, and a question before unsaved work is lost.
 
+**Institute sign-in** (where the institute has set up its servers)
+
+- Sign in through the system browser, sign out, and a lock after 15 minutes away that keeps your local study. Finding the institute's studies is not built yet.
+
 **AI analysis**
 
 - One image, a quick sample, a series or a whole study, with progress and Stop.

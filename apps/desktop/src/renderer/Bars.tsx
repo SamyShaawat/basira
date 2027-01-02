@@ -1,22 +1,28 @@
 // The menu bar and the top bar, and the menu that is open in either.
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import type { Open } from './Menu'
 import { MenuBar } from './MenuBar'
 import { buildMenus } from './menus'
 import type { Theme } from './theme'
 import { TopBar } from './TopBar'
 import type { useDialogs } from './useDialogs'
+import { Locked } from './useModal'
 import type { useStudyWork } from './useStudyWork'
+import type { Account } from './UserMenu'
 
 type Props = ReturnType<typeof useStudyWork> & {
   dialogs: ReturnType<typeof useDialogs>
   theme: Theme
   toggleTheme: () => void
   onTour: () => void
+  account: Account
 }
 
-export function Bars({ work, model, page, analyzing, dialogs, theme, toggleTheme, onTour }: Props) {
+export function Bars(props: Props) {
+  const { work, model, page, analyzing, dialogs, theme, toggleTheme, onTour, account } = props
   const [open, setOpen] = useState<Open>(null)
+  // Open menus close at the lock.
+  if (useContext(Locked) && open) setOpen(null)
   const { analysis, planner } = work
   const { series, onStart } = page
   const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode'
@@ -60,6 +66,7 @@ export function Bars({ work, model, page, analyzing, dialogs, theme, toggleTheme
         theme={theme}
         themeLabel={themeLabel}
         onTheme={toggleTheme}
+        account={account}
       />
     </>
   )

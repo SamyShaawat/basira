@@ -20,6 +20,13 @@ test.each([
   expect(await broken('src/main/a.ts', code)).toBe(true)
 })
 
+test('only the listener of sign-in may open one, and only with node:http', async () => {
+  const listener = 'src/main/callback.ts'
+  expect(await broken(listener, "import 'node:http'")).toBe(false)
+  for (const name of ['http', 'node:https', 'node:net'])
+    expect(await broken(listener, `import '${name}'`)).toBe(true)
+})
+
 test.each([
   "import 'node:fs'",
   'export const get = (session: { fetch(url: string): void }) => session.fetch(String())',

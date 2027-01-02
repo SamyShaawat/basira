@@ -32,12 +32,14 @@ class Browser:
     def __init__(self):
         self.cookies = {}
 
-    def open(self, url, form=None):
+    def open(self, url, form=None, bearer=None):
         parts = urlsplit(url)
         assert parts.netloc == HOST, url
         conn = HTTPConnection(HOST, timeout=30)
         try:
             headers = {"Cookie": "; ".join(f"{k}={v}" for k, v in self.cookies.items())}
+            if bearer:
+                headers["Authorization"] = f"Bearer {bearer}"
             if form is not None:
                 headers["Content-Type"] = "application/x-www-form-urlencoded"
                 form = urlencode(form)
@@ -109,6 +111,38 @@ def exchange(code, verifier):
     )
 
 
+def post(endpoint, **form):
+    status, _, body = Browser().open(
+        f"{ISSUER}/protocol/openid-connect/{endpoint}", {"client_id": CLIENT, **form}
+    )
+    return status, body
+
+
+def user_info(access_token):
+    url = f"{ISSUER}/protocol/openid-connect/userinfo"
+    return Browser().open(url, bearer=access_token)[0]
+
+
+def check_sign_out():
+    """The calls of the desktop at sign-out and lock, without a browser."""
+    verifier = secrets.token_urlsafe(48)
+    _, location, _ = log_in("clinician", PASSWORD, verifier)
+    status, tokens = exchange(code_from(location), verifier)
+    assert status == 200 and user_info(tokens["access_token"]) == 200, status
+    refresh = tokens["refresh_token"]
+
+    status, _ = post("logout", refresh_token=refresh)
+    assert status == 204, ("logout", status)
+    status, _ = post("revoke", token=refresh, token_type_hint="refresh_token")
+    assert status == 200, ("revoke", status)
+
+    status, answer = token(grant_type="refresh_token", refresh_token=refresh)
+    assert status == 400 and answer["error"] == "invalid_grant", ("refresh", status)
+    # The identity provider's own "who am I": the session of the access token is gone.
+    status = user_info(tokens["access_token"])
+    assert status == 401, ("user info after logout", status)
+
+
 def claims(jwt):
     payload = jwt.split(".")[1]
     return json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
@@ -174,3 +208,5 @@ def check_sign_in():
         "direct grant",
         status,
     )
+
+    check_sign_out()

@@ -1,5 +1,6 @@
 import { BannerArt } from './BannerArt'
 import { NOTICE } from './notice'
+import type { Account } from './UserMenu'
 
 const cards = [
   ['Open a folder', 'Choose a folder of DICOM files. Subfolders are included.'],
@@ -17,9 +18,31 @@ type Props = {
   onShortcuts: () => void
   onTour: () => void
   onReturn?: () => void
+  account: Account
 }
 
-export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onShortcuts, onTour, onReturn }: Props) {
+/** Only where an institute server is set up. */
+function Institute({ state, start }: Account) {
+  if (state.state === 'off') return null
+  return (
+    <section className="card" aria-labelledby="institute">
+      <h4 id="institute">Institute studies</h4>
+      {state.state === 'signed-in' ? (
+        <span>Study search is not built yet.</span>
+      ) : (
+        <>
+          <span>Sign in to search the institute&apos;s studies.</span>
+          <button type="button" className="primary" onClick={start}>
+            Sign in
+          </button>
+        </>
+      )}
+    </section>
+  )
+}
+
+export function StartPage(props: Props) {
+  const { onOpenFolder, onOpenDicomdir, onOpenSamples, onShortcuts, onTour, onReturn, account } = props
   // What each card does.
   const run = [onOpenFolder, onOpenDicomdir, onOpenSamples]
   return (
@@ -59,6 +82,7 @@ export function StartPage({ onOpenFolder, onOpenDicomdir, onOpenSamples, onShort
               <span>{text}</span>
             </button>
           ))}
+          <Institute {...account} />
         </div>
         <p className="muted hint">You can also drag a folder or DICOMDIR file onto this window.</p>
         <button type="button" className="link" onClick={onShortcuts}>

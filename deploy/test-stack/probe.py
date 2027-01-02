@@ -94,4 +94,4 @@ if __name__ == "__main__":
     )
     assert config["issuer"] == "http://identity:8080/realms/synthetic"
     check_sign_in()
-    print("Model, QIDO (160 instances), WADO pixels, OIDC discovery and sign-in passed")
+    print("Model, QIDO (160 instances), WADO pixels, OIDC discovery, sign-in and sign-out passed")

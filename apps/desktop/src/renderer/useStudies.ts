@@ -45,6 +45,8 @@ export function useStudies({ guard, onOpened, onClosed }: Page) {
   // The list is main's: asked for on load and after each open.
   const listRecent = () => void window.basira.recent().then(setRecents)
   useEffect(listRecent, [])
+  // Main removes the list at sign-out and at the lock.
+  useEffect(() => window.basira.onSignInState(listRecent), [])
 
   /** Every way of opening a study comes through here. */
   const load: Load = (call, waiting = null, then) => {
@@ -128,6 +130,8 @@ export function useStudies({ guard, onOpened, onClosed }: Page) {
     openSamples: () => load(() => window.basira.openSamples(), 'samples'),
     openRecent: (id: string) => load(() => window.basira.openRecent(id)),
     closeStudy: () => guard(discardStudy),
+    /** Without a question: sign-out has asked already. */
+    discardStudy,
   }
 }
 

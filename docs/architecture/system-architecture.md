@@ -161,7 +161,8 @@ sequenceDiagram
   participant B as System browser
   participant I as Identity provider
   participant O as Orchestrator
-  M->>B: open authorization URL with PKCE challenge
+  M->>I: read the discovery document
+  M->>B: open authorization URL with PKCE challenge, state, nonce and prompt=login
   U->>I: authenticate
   I-->>M: code on loopback redirect
   M->>I: exchange code with verifier
@@ -170,6 +171,8 @@ sequenceDiagram
   O->>O: validate token, map roles
   O-->>M: name and roles
 ```
+
+As built ([M1-1b](../slices/M1-1b-sign-in-desktop.md)): main alone holds the tokens. Main listens on `127.0.0.1` for one answer of the browser, and reaches the two configured servers through its own locked session. At sign-out, at the lock after 15 minutes without input, and when the account has no role, main first removes what is on the PC, then calls `POST /session/end`, ends the session at the identity provider with the refresh token and revokes that token (RFC 7009).
 
 ### 6.2 Open a study
 
@@ -289,7 +292,7 @@ All calls need a valid access token. The server authorizes every call; errors ca
 | Evaluation | `GET /evaluation/export` | clinician with an evaluation permission (proposal) |
 | Operations | `GET /health`, `GET /metrics` | internal network |
 
-Desktop IPC exposes matching typed channels. The renderer passes ids, user text and rendered PNG images, never a URL or a path; main checks type and size. For the analysis on this PC ([M5-10](../slices/M5-10-series-analysis.md)) `local:analyze` carries one PNG picture, the model, the depth, the token limit and the typed context; main adds its own fixed prompt and answers with the text. `local:stop-analyze` ends it, and `local:analyze-text` tells the page how long the answer is so far. A summary ([M5-11](../slices/M5-11-summary.md)) is `local:summary` (observations with slide labels, measurement lines in a fixed form, language, depth, token limit and context; no picture) and `local:stop-summary`. `summary:export` takes the text or the page boxes and the key images; main shows the save dialog, writes the file and answers with its path, so the page never names one. `summary:print` takes the page boxes, the key images and the orientation, and main opens the system's print window with them. For the AI series choice ([R6-7](../slices/R6-7-ai-every-provider.md)) `local:plan` carries the list of series, the model, the depth and the token limit, and `local:stop-plan` ends it. `local:test`, `local:analyze`, `local:chat`, `local:summary` and `local:plan` also take a cloud provider's id, with its model line or a custom model id; the page never names an address, a key, a header or a prompt ([R6-5](../slices/R6-5-cloud-analysis-chat.md)). The one exception is `provider: "custom"`, where `model` is the model's id, a space and the address the user saved, which main checks again. `providers:keys`, `providers:save` and `providers:test` take that same text to say which server the Custom key is for; main takes the origin from it, and the key never goes to the page ([R5-7](../slices/R5-7-custom-any-address.md)).
+Desktop IPC exposes matching typed channels. The renderer passes ids, user text and rendered PNG images, never a URL or a path; main checks type and size. For sign-in ([M1-1b](../slices/M1-1b-sign-in-desktop.md)) `sign-in:state`, `sign-in:start`, `sign-in:cancel`, `sign-in:reopen`, `sign-in:sign-out` and `sign-in:work-signed-out` take no argument, and `sign-in:changed` pushes the state: off, signed out, locked, or signed in with name and roles. No token or address crosses IPC. For the analysis on this PC ([M5-10](../slices/M5-10-series-analysis.md)) `local:analyze` carries one PNG picture, the model, the depth, the token limit and the typed context; main adds its own fixed prompt and answers with the text. `local:stop-analyze` ends it, and `local:analyze-text` tells the page how long the answer is so far. A summary ([M5-11](../slices/M5-11-summary.md)) is `local:summary` (observations with slide labels, measurement lines in a fixed form, language, depth, token limit and context; no picture) and `local:stop-summary`. `summary:export` takes the text or the page boxes and the key images; main shows the save dialog, writes the file and answers with its path, so the page never names one. `summary:print` takes the page boxes, the key images and the orientation, and main opens the system's print window with them. For the AI series choice ([R6-7](../slices/R6-7-ai-every-provider.md)) `local:plan` carries the list of series, the model, the depth and the token limit, and `local:stop-plan` ends it. `local:test`, `local:analyze`, `local:chat`, `local:summary` and `local:plan` also take a cloud provider's id, with its model line or a custom model id; the page never names an address, a key, a header or a prompt ([R6-5](../slices/R6-5-cloud-analysis-chat.md)). The one exception is `provider: "custom"`, where `model` is the model's id, a space and the address the user saved, which main checks again. `providers:keys`, `providers:save` and `providers:test` take that same text to say which server the Custom key is for; main takes the origin from it, and the key never goes to the page ([R5-7](../slices/R5-7-custom-any-address.md)).
 
 ## 8. MCP tool contracts
 
