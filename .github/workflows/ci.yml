@@ -1,3 +1,4 @@
+# Diagnosis branch, never merged: only the Windows start measurement. There is no `gate` on purpose.
 name: CI
 
 on:
@@ -12,51 +13,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  checks:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Markdown lint
-        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
-        with:
-          globs: "**/*.md"
-      - name: Relative links
-        run: python3 tools/ci/check_links.py
-      - name: README is current
-        run: python3 tools/ci/check_readme.py
-      - name: Parity table
-        run: python3 tools/ci/check_parity.py
-      - name: Video script
-        run: python3 tools/video/test_script.py
-      - name: Secret scan
-        run: bash tools/ci/secret_scan.sh
-      - name: No DICOM files
-        run: python3 tools/ci/check_no_dicom.py
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: Phantom smoke test
-        run: |
-          python -m pip install -r tools/ci/requirements.txt
-          python tools/ci/phantom_smoke.py
-      - name: Prepare local test images
-        run: docker compose -f deploy/test-stack/compose.yaml pull
-      - name: Offline test stack
-        run: python deploy/test-stack/smoke.py
-
   desktop:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-2025]
-        # Two shards: one Windows job with all end-to-end tests ran into the time limit.
-        shard: [1, 2]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    runs-on: windows-2025
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,137 +26,14 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.10.12"
-      - name: Prepare offline test encoders
-        run: uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
-      - run: pnpm lint
-        if: matrix.shard == 1
-      - run: pnpm typecheck
-        if: matrix.shard == 1
-      - run: pnpm test
-        if: matrix.shard == 1
-      # Lets Electron's sandbox start on the throwaway runner, instead of turning the sandbox off.
-      - name: Allow unprivileged user namespaces
-        if: runner.os == 'Linux'
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: End-to-end tests (Linux)
-        if: runner.os == 'Linux'
-        run: env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 xvfb-run -a --server-args="-screen 0 1920x1080x24" pnpm e2e --shard=${{ matrix.shard }}/2
-      # The runner's screen is smaller than the window.
       - name: Enlarge the screen
-        if: runner.os == 'Windows'
         shell: pwsh
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
-      # Resting on the windows of the tests, the runner's own pointer may add moves to theirs.
       - name: Move the pointer aside
-        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Windows.Forms
-          "Before: $([System.Windows.Forms.Cursor]::Position)"
           [System.Windows.Forms.Cursor]::Position = [System.Drawing.Point]::new(0, 0)
-          "After: $([System.Windows.Forms.Cursor]::Position)"
-      - name: End-to-end tests (Windows)
-        if: runner.os == 'Windows'
-        run: pnpm e2e --shard=${{ matrix.shard }}/2
-      # The page of a failed test, to find its cause. All test data is synthetic.
-      - name: Keep the results of failed end-to-end tests
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-results-${{ matrix.os }}-${{ matrix.shard }}
-          path: apps/desktop/test-results
-          retention-days: 7
-          if-no-files-found: ignore
-
-  services:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: services/orchestrator
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.10.12"
-      - run: uv sync --locked
-      - run: uv run ruff check
-      # Python outside the server, with the rules of ruff.toml in the project root.
-      - run: uv run ruff check ../../tools ../../deploy
-        if: runner.os == 'Linux'
-      - run: uv run ruff format --check
-      - run: uv run mypy
-      - run: uv run pytest
-
-  contracts-licences:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.10.12"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm contracts:check
-      - run: pnpm licenses:check
-
-  # The installers, each installed and removed on its runner.
-  package:
-    uses: ./.github/workflows/package.yml
-
-  website:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      ASTRO_TELEMETRY_DISABLED: 1
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter website typecheck
-      - run: pnpm --filter website exec playwright install --with-deps chromium
-      # The tests build the site themselves, as it is today and with the sample data of a release.
-      - name: Build and test
-        run: pnpm --filter website test:site
-      - name: Keep the results of failed tests
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: website-test-results
-          path: website/test-results
-          retention-days: 7
-          if-no-files-found: ignore
-
-  # The only check that branch protection requires. Add every new job to needs.
-  gate:
-    needs: [checks, desktop, services, contracts-licences, package, website]
-    if: always()
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Every job succeeded
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
+      - run: pnpm --filter desktop exec electron-vite build
+      - name: Measure first starts
+        run: pnpm --filter desktop exec playwright test zz-diag --workers=2 --reporter=list
