@@ -627,6 +627,36 @@ test('opens a second study without a GPU', async ({ userData, data }) => {
   }
 })
 
+// The browser answers both by asking another process, which can take many seconds on a busy
+// machine.
+test('opens a study without reading a cookie or sessionStorage', async ({ app, page, data }) => {
+  await write(data, { s: namedSeries(1, 'S', plain) })
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  await page.evaluate(() => {
+    const read = { cookie: 0, sessionStorage: 0 }
+    Object.assign(window, { read })
+    for (const [name, on] of [
+      ['cookie', Document.prototype],
+      ['sessionStorage', window],
+    ] as const) {
+      const own = Object.getOwnPropertyDescriptor(on, name)!
+      Object.defineProperty(on, name, {
+        ...own,
+        get(this: unknown) {
+          read[name]++
+          return own.get!.call(this) as unknown
+        },
+      })
+    }
+  })
+  await openFolder(app, page, data)
+  await expectImage(app, page, plainGrey)
+  expect(await page.evaluate(() => (window as unknown as { read: object }).read)).toEqual({
+    cookie: 0,
+    sessionStorage: 0,
+  })
+})
+
 test('drops the images when the study is closed or replaced', async ({ app, page, data }) => {
   const files = { a: namedSeries(1, 'One', plain), b: namedSeries(2, 'Two', plain) }
   await write(join(data, 'first'), files)
