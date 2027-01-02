@@ -2,7 +2,12 @@
 
 let viewport: Promise<typeof import('./viewport')> | undefined
 
-export const loadViewport = () => (viewport ??= import('./viewport'))
+export const loadViewport = () => {
+  // DIAG: the candidate fix, switched on by the test.
+  if (!viewport && (window as { diagFix?: boolean }).diagFix)
+    Object.defineProperty(document, 'cookie', { configurable: true, get: () => '', set: () => {} })
+  return (viewport ??= import('./viewport'))
+}
 
 /** Drops the images of the study. Does nothing before a first study was opened. */
 export const dropImages = () =>

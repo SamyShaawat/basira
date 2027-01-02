@@ -9,6 +9,7 @@ import {
   metaData,
   registerImageLoader,
   RenderingEngine,
+  setCapabilityStorage,
   type Types,
   utilities as rendering,
 } from '@cornerstonejs/core'
@@ -27,6 +28,16 @@ import { contentScore, type Field, fieldOf } from '../core/analysis'
 import { settings } from './stored'
 
 // One viewport needs one WebGL context. The default is 7, and a browser allows only 16 in all.
+// DIAG: the candidate fix, switched on by the test.
+if ((window as { diagFix?: boolean }).diagFix) {
+  const kept = new Map<string, string>()
+  setCapabilityStorage({
+    getItem: (key) => kept.get(key) ?? null,
+    setItem: (key, value) => void kept.set(key, value),
+    removeItem: (key) => void kept.delete(key),
+    keys: (prefix) => [...kept.keys()].filter((key) => key.startsWith(prefix)),
+  })
+}
 // `debug` is there for the type only.
 init({ debug: {}, rendering: { webGlContextCount: 1 } })
 initLoader()
