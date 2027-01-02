@@ -55,7 +55,7 @@ Electron started from source can stop with a sandbox error, because Ubuntu restr
 
 ## Environment variables
 
-The desktop reads two optional variables. Each is an `https` address, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password. Anything else stops the application.
+The desktop reads two optional variables. Each is an `https` address, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password. Anything else, and an `HTTPS_PROXY` that is not valid, stops the application with a box that names the variable, never its value.
 
 | Variable | Server |
 |---|---|

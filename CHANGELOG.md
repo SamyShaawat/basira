@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A server or proxy address that is not valid closed Basira without a word. A box now says which setting it is and what it expects, and never shows the value (#408).
 - The website now shows a new release by itself: the run for a release starts the deployment on `dev`, which GitHub Pages does not drop (#406).
 
 ## [0.1.0] - 2027-01-02

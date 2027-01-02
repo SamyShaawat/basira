@@ -37,7 +37,9 @@ export function fixedProxy(env: NodeJS.ProcessEnv): string | undefined {
     /[,;=]/.test(url.hostname) ||
       !/^https?:\/\/[^/?#@\\\s,;=]+\/?$/i.test(address)
   ) {
-    throw new Error('Invalid HTTPS_PROXY or Windows manual proxy address')
+    throw new Error(
+      'HTTPS_PROXY (or the Windows proxy setting) must be one http or https address without credentials',
+    )
   }
   return url.origin
 }
