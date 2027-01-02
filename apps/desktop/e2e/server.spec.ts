@@ -174,13 +174,18 @@ test('a fixed proxy receives HTTPS only, with no direct retry', async ({ userDat
 })
 
 test.describe('an invalid address', () => {
-  for (const name of ['BASIRA_ORCHESTRATOR_URL', 'BASIRA_IDENTITY_PROVIDER_URL', 'HTTPS_PROXY']) {
-    test(`in ${name} stops the app before any window`, async ({ userData }) => {
+  const server = (name: string) => `${name} must be an https URL (http only on loopback) without credentials`
+  for (const [name, message] of [
+    ['BASIRA_ORCHESTRATOR_URL', server('BASIRA_ORCHESTRATOR_URL')],
+    ['BASIRA_IDENTITY_PROVIDER_URL', server('BASIRA_IDENTITY_PROVIDER_URL')],
+    ['HTTPS_PROXY', 'HTTPS_PROXY (or the Windows proxy setting) must be one http or https address without credentials'],
+  ] as const) {
+    test(`in ${name} says why in a box and stops the app before any window`, async ({ userData }) => {
       const electron = createRequire(import.meta.url)('electron') as unknown as string
       const result = await new Promise<{ code: unknown; stderr: string }>((resolve) => {
         execFile(
           electron,
-          [appDir, `--user-data-dir=${userData}`, offline],
+          ['-r', join(import.meta.dirname, 'error-box.cjs'), appDir, `--user-data-dir=${userData}`, offline],
           {
             env: appEnv({ [name]: 'http://user:secret@127.0.0.1:1' }),
             timeout: 15_000,
@@ -190,7 +195,9 @@ test.describe('an invalid address', () => {
         )
       })
       expect(result.code).toBe(1)
-      expect(result.stderr).toContain(name)
+      // The box, and the line for whoever started it from a terminal.
+      expect(result.stderr).toContain(`error box: ${JSON.stringify(['Basira cannot start', message])}`)
+      expect(result.stderr.split(message)).toHaveLength(3)
       expect(result.stderr).not.toContain('secret')
     })
   }
