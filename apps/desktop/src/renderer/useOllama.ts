@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { catalogue, OLLAMA_DOWNLOAD } from '../core/local-models'
 import type { LocalDownload, LocalList } from '../shared/ipc'
+import { browserNotOpened } from './browserNotOpened'
 import { failed, refusals } from './localModelText'
 
 /** `onUse` gets a model that was checked and may be used. */
@@ -73,7 +74,7 @@ export function useOllama(onUse: (name: string) => void) {
     setRefused('')
     window.basira
       .localGet()
-      .catch(() => setRefused(`Your browser could not be opened. Go to ${OLLAMA_DOWNLOAD} there.`))
+      .catch(() => setRefused(browserNotOpened(OLLAMA_DOWNLOAD)))
   }
 
   function cancel() {

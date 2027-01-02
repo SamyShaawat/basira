@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test'
-import { NOTICE, endsApp, expect, launch, lowContrast, test, prepared, resize } from './app'
+import { NOTICE, endsApp, expect, launch, lowContrast, test, prepared, resize, SIZES } from './app'
 import { aside, HINT } from './drawing'
 import { item as title, html } from './locators'
 import { callers } from './callers'
+import { company, noBrowser, onWhite, opensByKeys, saysWhereToGo, showsAndOpens } from './company'
 
 /** Label, shortcut and state of each entry of the open menu, '-' for a separator. */
 function entries(page: Page, name: string) {
@@ -85,6 +86,64 @@ test('shows the start page', async ({ page }) => {
     await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
   for (const name of [/^Open a folder/, /^Open a DICOMDIR/, 'Open the sample study', /^Try the sample studies/, 'Keyboard shortcuts'])
     await expect(page.getByRole('button', { name })).toBeEnabled()
+})
+
+test('the start page ends with who it is powered by, and only the logo opens their page', async ({
+  app,
+  page,
+}) => {
+  await resize(app, page, 1440, 900)
+  const main = page.getByRole('main')
+  // Seen without scrolling, below the cards.
+  await expect(company(main)).toBeInViewport({ ratio: 1 })
+  const card = (await page.getByRole('button', { name: /^Try the sample studies/ }).boundingBox())!
+  expect((await company(main).boundingBox())!.y).toBeGreaterThan(card.y + card.height)
+  await showsAndOpens(app, page, main)
+  // The last stop of the start page.
+  await opensByKeys(app, page, main, async () => {
+    await page.getByRole('button', { name: 'Keyboard shortcuts' }).focus()
+    await page.keyboard.press('Tab')
+  })
+  await page.keyboard.press('Tab')
+  expect(await main.evaluate((main) => main.contains(document.activeElement))).toBe(false)
+  expect(app.windows()).toHaveLength(1)
+
+  // Gone with a study open, and back after it is closed.
+  await page.getByRole('button', { name: 'Open the sample study' }).click()
+  await prepared(page)
+  await expect(company(page)).toHaveCount(0)
+  await expect(page.getByText('Powered by')).toHaveCount(0)
+  await page.keyboard.press('Control+w')
+  await expect(company(page)).toBeVisible()
+})
+
+test('says where to go when the browser cannot be opened for the logo', async ({ app, page }) => {
+  await saysWhereToGo(app, page.getByRole('main'))
+})
+
+test('the logo stays on white, large enough and readable in both themes and every size', async ({
+  app,
+  page,
+}) => {
+  const main = page.getByRole('main')
+  await noBrowser(app)
+  await company(main).click()
+  await expect(main.getByRole('alert')).toBeVisible()
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((theme) => (document.documentElement.dataset['theme'] = theme), theme)
+    for (const [width, height, zoom] of SIZES) {
+      const at = `${theme} ${width} ${zoom}`
+      await resize(app, page, width, height, zoom)
+      await company(main).scrollIntoViewIfNeeded()
+      await onWhite(main, at)
+      await expect(main.getByRole('alert'), at).toBeInViewport({ ratio: 1 })
+      // The words stay on one line beside a long message.
+      expect((await main.getByText('Powered by').boundingBox())!.height, at).toBeLessThan(30)
+      expect(await page.evaluate(lowContrast), at).toEqual([])
+      // Nothing is wider than the page.
+      expect(await main.evaluate((main) => main.scrollWidth <= main.clientWidth), at).toBe(true)
+    }
+  }
 })
 
 test('works the menus from the keyboard', async ({ page }) => {
@@ -366,7 +425,9 @@ test('keeps the notice in view and nothing cut off at both sizes and themes', as
           })
           .map((element) => `${element.tagName}.${element.className}`),
       )
-      expect(cut, `${width}x${height}, ${theme} theme`).toEqual([])
+      // The smallest window scrolls the start page down to the maker's logo at its end.
+      const scrolls = height === 700 ? ['MAIN.start', 'DIV.column'] : []
+      expect(cut, `${width}x${height}, ${theme} theme`).toEqual(scrolls)
       await page.keyboard.press('Control+Shift+L')
     }
   }

@@ -1,5 +1,6 @@
 import { BannerArt } from './BannerArt'
 import { NOTICE } from './notice'
+import { PoweredBy } from './PoweredBy'
 import type { Account } from './UserMenu'
 
 const cards = [
@@ -91,6 +92,7 @@ export function StartPage(props: Props) {
         <p className="muted">
           {NOTICE}. This app is not a medical device and AI output is not a diagnosis.
         </p>
+        <PoweredBy />
       </div>
     </main>
   )

@@ -3,6 +3,7 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { join } from 'node:path'
 import { drop, expect, lowContrast, resize, SIZES } from './app'
+import { company } from './company'
 import { area, discard, labels, measure, open, series } from './drawing'
 import {
   browse,
@@ -300,10 +301,14 @@ test('keeps the local study for the way on by signing in again', async ({ app, p
 
 test('shows the start page after the lock when no study was open', async ({ app, page }) => {
   await signIn(app, page)
+  await expect(company(page)).toBeVisible()
   await lock(app, page)
+  // Behind the lock as the rest of the page is.
+  await expect(company(page)).toHaveCount(0)
   await workOn(page)
   await expect(page.getByText('No study open')).toBeVisible()
   await expect(topSignIn(page)).toBeFocused()
+  await expect(company(page)).toBeVisible()
 })
 
 test('stays locked when the page is loaded again', async ({ app, page }) => {

@@ -14,6 +14,7 @@ This guide describes what works today. To start the application, see [Quick star
 - Open recent reopens a folder or disc of this session, and Clear list empties it.
 - The studies and series are listed. Each series has a thumbnail of its middle image.
 - Close study (Ctrl+W) closes it. The start page offers a way back while a study is open.
+- The start page ends with "Powered by" and the logo of Smart Scientific Solutions (3S). The logo opens the company's LinkedIn page in your browser.
 
 ## Signing in
 
@@ -176,8 +177,9 @@ The "Show metadata overlay" box is kept as recorded. Nothing is drawn over the i
 - **Welcome and tutorial...** opens the welcome dialog. It also comes at each start and offers the tour and the sample study, until you tick "Don't show this again" or have finished or skipped the tour. Untick the box here to have it back at start; "Reset to defaults" in Settings does that too.
 - **What's new** lists what works today.
 - **About and terms** has the tabs Terms, Disclaimer, Privacy, Report an issue and About, with the version. The arrow keys, Home and End move between them.
-- The texts are a draft that the owner has not approved. There is no contact address yet: your institute gives one.
-- Both show the non-diagnostic notice. Nothing in them opens a browser.
+- There is no contact address yet: your institute gives one.
+- Both show the non-diagnostic notice.
+- Under the version, the About tab shows the same "Powered by" logo as the start page.
 
 ## Menus and keys
 
@@ -251,6 +253,7 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 - Besides your analyses, chats, summaries and tests, a cloud provider gets only the key test you start and the model list request for a stored key.
 - The model list is read when Settings is opened and the list is a day old, or after you save a key.
 - Those two hold the key and nothing of a study.
+- The logo on the start page and in About opens the company's LinkedIn page in your browser, only when you choose it. Basira itself loads nothing from LinkedIn.
 
 ## Not built yet
 

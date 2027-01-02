@@ -428,6 +428,46 @@ button:focus-visible,
   color: var(--link);
 }
 
+/* "Powered by" and the maker's logo: start page and About. */
+.powered {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.column .powered {
+  margin-top: 12px;
+}
+
+/* A white ground in both themes: the logo is drawn for it. */
+.powered button {
+  flex: none;
+  padding: 4px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* Outside the white, where the focus colour is meant to show. */
+.powered button:focus-visible {
+  outline-offset: 2px;
+}
+
+.powered img {
+  display: block;
+  width: 44px;
+  height: 44px;
+}
+
+.powered > span:first-child {
+  flex: none;
+}
+
+.powered [role='alert'] {
+  min-width: 0;
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
 .statusbar {
   height: 29px;
   padding: 0 16px 0 12px;

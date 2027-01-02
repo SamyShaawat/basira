@@ -19,6 +19,7 @@ No IPC, preload, API, database, MCP, CSP, settings or dependency change. The ver
 - "What's new" shows "What's new in Basira", ten lines about what works today, the non-diagnostic notice and "Close". A new feature adds its line with its own slice.
 - "About and terms" has the tabs Terms, Disclaimer, Privacy, Report an issue and About. Left, Right, Home and End move between them. It opens on Terms.
 - Every tab starts with "Draft text, not yet approved by the owner". The notice stays under all of them.
+- The draft line was removed in #401, after the owner approved the texts on 2027-01-02.
 - The text can be selected. A text higher than its box scrolls, also by the keyboard. "Close" does not move between tabs.
 - There is no link, no address and nothing to agree to.
 - Esc, "Close" and the x close either window, and the focus goes back to where it was.

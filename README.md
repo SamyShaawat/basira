@@ -15,6 +15,8 @@
 </p>
 
 <p align="center"><img src="docs/screenshots/readme/demo.gif" width="840" alt="Animation: the sample chest CT is opened, scrolled and measured, a model describes six slices, and a summary is made"></p>
+
+<p align="center">Powered by <a href="https://www.linkedin.com/company/smart-scientific-solutions-3s/"><img src="apps/desktop/src/renderer/3s-logo.webp" width="48" height="48" alt="Smart Scientific Solutions (3S) on LinkedIn"></a></p>
 <!-- markdownlint-enable MD033 MD041 -->
 
 > [!IMPORTANT]
@@ -69,7 +71,7 @@ It has been tried by hand with one real model on a PC (LFM3-VL 2B in Ollama) and
 
 - Light and dark themes, default window, playback speed and the keyboard shortcuts.
 - Provider keys with a key test, model lists that follow the providers, and your own model IDs.
-- A guided tour of the main screen, a welcome dialog, What's new, and About and terms (draft texts).
+- A guided tour of the main screen, a welcome dialog, What's new, and About and terms.
 
 | | |
 |---|---|

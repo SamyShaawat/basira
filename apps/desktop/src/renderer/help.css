@@ -23,11 +23,6 @@ dialog:has(> .about) {
   margin-bottom: 10px;
 }
 
-.about .draft {
-  color: var(--warn);
-  font-weight: 700;
-}
-
 .whats-new {
   /* Room for the title bar and the Close button. */
   max-height: calc(100vh - 140px);

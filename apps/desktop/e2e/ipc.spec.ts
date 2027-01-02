@@ -57,6 +57,7 @@ const table = (folder: string, recent: string): [string, string, string][] => [
   ['local:stop-summary', 'localStopSummary', ''],
   ['local:plan', 'localPlan', `{ ${SHORT}, series: [{ modality: 'CT', description: 'x', images: 1 }] }`],
   ['local:stop-plan', 'localStopPlan', ''],
+  ['app:open-company-page', 'openCompanyPage', ''],
   ['summary:export', 'exportSummary', "{ format: 'txt', text: 'x' }"],
   ['summary:print', 'printSummary', "{ pages: [[{ text: 'x' }]], images: [], landscape: false }"],
   // No institute server is set up here: sign-in answers 'refused' as a value and opens no browser.

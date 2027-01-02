@@ -1,7 +1,8 @@
-import { app, BrowserWindow, ipcMain, Menu, utilityProcess } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, shell, utilityProcess } from 'electron'
 import { join } from 'node:path'
 import iconPng from '../../resources/icon.png?asset'
 import indexerPath from '../indexer/index?modulePath'
+import { COMPANY_PAGE } from '../core/company'
 import { channels } from '../shared/ipc'
 import { appOrigin } from './app-path'
 import { readConfig, type Config } from './config'
@@ -91,6 +92,8 @@ if (app.requestSingleInstanceLock()) {
     handleOurs(channels.exit, none, () =>
       BrowserWindow.getAllWindows().forEach((window) => window.close()),
     )
+    // A fixed address: the page cannot make the system open another one.
+    handleOurs(channels.openCompanyPage, none, () => shell.openExternal(COMPANY_PAGE))
     createWindow(devUrl)
     // Every key, click, move, wheel and touch in the window counts against the idle lock.
     appWindow()!.webContents.on('input-event', () => user.used())

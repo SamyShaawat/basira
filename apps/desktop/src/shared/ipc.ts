@@ -9,6 +9,7 @@ import type { SummaryRequest } from '../core/summary'
 export const channels = {
   serverStatus: 'server:status',
   exit: 'app:exit',
+  openCompanyPage: 'app:open-company-page',
   openFolder: 'study:open-folder',
   openDropped: 'study:open-dropped',
   openDicomdir: 'study:open-dicomdir',
@@ -252,4 +253,6 @@ export type Bridge = {
   exportSummary(request: ExportRequest): Promise<ExportResult>
   /** Opens the system's print window with these pages. */
   printSummary(request: PrintRequest): Promise<PrintResult>
+  /** Opens the maker's page in the system's browser. */
+  openCompanyPage(): Promise<void>
 }

@@ -88,5 +88,6 @@ const bridge: Bridge = {
   workSignedOut: () => ipcRenderer.invoke(channels.workSignedOut),
   exportSummary: (request) => ipcRenderer.invoke(channels.exportSummary, request),
   printSummary: (request) => ipcRenderer.invoke(channels.printSummary, request),
+  openCompanyPage: () => ipcRenderer.invoke(channels.openCompanyPage),
 }
 contextBridge.exposeInMainWorld('basira', bridge)
