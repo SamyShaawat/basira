@@ -26,7 +26,9 @@ import {
 import { contentScore, type Field, fieldOf } from '../core/analysis'
 import { settings } from './stored'
 
-init()
+// One viewport needs one WebGL context. The default is 7, and a browser allows only 16 in all.
+// `debug` is there for the type only.
+init({ debug: {}, rendering: { webGlContextCount: 1 } })
 initLoader()
 cache.setMaxCacheSize(1024 ** 3)
 
@@ -227,14 +229,15 @@ function report(target: Types.IStackViewport): void {
 function destroy(): void {
   listening?.abort()
   observer?.disconnect()
-  engine?.destroy()
-  engine = viewport = mounted = undefined
+  // The engine stays: `destroy` leaves its WebGL context to the garbage collector.
+  if (viewport) engine!.disableElement('stack')
+  viewport = mounted = undefined
   overridden = false
 }
 
 function mount(element: HTMLDivElement): Types.IStackViewport {
   destroy()
-  const created = new RenderingEngine('basira')
+  const created = (engine ??= new RenderingEngine('basira'))
   created.enableElement({
     viewportId: 'stack',
     element,
@@ -242,7 +245,6 @@ function mount(element: HTMLDivElement): Types.IStackViewport {
     // The colour of the image area around the image.
     defaultOptions: { background: [5 / 255, 8 / 255, 15 / 255] },
   })
-  engine = created
   // Fitted again at each size. The point in the middle and the zoom, relative to the fit, stay.
   observer = new ResizeObserver(() => {
     if (!element.clientWidth || !element.clientHeight) return
