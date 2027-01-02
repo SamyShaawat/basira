@@ -31,10 +31,10 @@ export function useSignIn(
   }, [])
   useEffect(() => {
     const element = next.current && document.querySelector<HTMLElement>(next.current)
-    // Behind the lock nothing takes the focus: asked again once the page is back.
-    if (!element || element.closest('[inert]')) return
-    next.current = undefined
+    if (!element) return
     element.focus()
+    // A modal dialog or the lock refuses the focus: tried again at the next render.
+    if (document.activeElement === element) next.current = undefined
   })
 
   async function start() {
