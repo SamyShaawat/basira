@@ -57,6 +57,13 @@ test('a link of a page to another page of the site gets the base path', () => {
   expect(expand(one, new Map(), options)).toBe('See [Download](/basira/download/) and <https://example.invalid/>.')
 })
 
+test('a note in a page is not published', async ({ page: visit, request }) => {
+  const one = page('docs/one', 'text\n\n<!-- PICTURE from real Windows -->\n')
+  expect(expand(one, new Map(), options)).toBe('text\n\n')
+  await visit.goto('./docs/install-windows/')
+  expect(await (await request.get(visit.url())).text()).not.toContain('PICTURE')
+})
+
 test('the guide pages show the sections of the user guide', async ({ page: visit }) => {
   const guide = readFileSync(new URL('../../docs/guide/user-guide.md', import.meta.url), 'utf8')
   // The first cell of each row of the settings tables: a tab, a control or a setting.

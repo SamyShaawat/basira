@@ -1,0 +1,137 @@
+{
+ "shown": "Distance, angle and oval region, with clear, undo and redo.",
+ "scenes": [
+  {
+   "do": "Open the synthetic square with known spacing, press M and click both ends of a side.",
+   "caption": "Measure a distance with two clicks.",
+   "see": "A line with its length in mm, equal to the known size.",
+   "data": "Synthetic image with known spacing",
+   "rows": [
+    "MEAS-01"
+   ],
+   "seconds": 12,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "On the sample CT click, move and click; then drag a second line across the nodule.",
+   "caption": "Click twice, or drag. Both draw a line.",
+   "see": "Two lines with their lengths.",
+   "data": "Sample CT",
+   "rows": [
+    "MEAS-02"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Open the image without pixel spacing and measure.",
+   "caption": "Without pixel spacing the length is in pixels.",
+   "see": "The length in px, marked \"(uncalibrated)\", never mm.",
+   "data": "Image without spacing",
+   "rows": [
+    "MEAS-03"
+   ],
+   "seconds": 9,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open the synthetic projection image and measure.",
+   "caption": "On an X-ray the length is the one at the detector.",
+   "see": "The length in mm, marked \"at detector\".",
+   "data": "Synthetic projection image",
+   "rows": [
+    "MEAS-04"
+   ],
+   "seconds": 9,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "On the sample CT press A, click the corner, then a point on each arm.",
+   "caption": "Measure an angle: the corner first, then both arms.",
+   "see": "The angle in degrees.",
+   "data": "Sample CT",
+   "rows": [
+    "MEAS-05"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Press R and drag an oval over the nodule, then over lung.",
+   "caption": "An oval region gives mean, standard deviation and area.",
+   "see": "Mean, deviation and area beside each oval.",
+   "data": "Sample CT",
+   "rows": [
+    "MEAS-06"
+   ],
+   "seconds": 16
+  },
+  {
+   "do": "Open the colour image and drag with R.",
+   "caption": "A region needs a greyscale image.",
+   "see": "\"ROI needs a greyscale image.\"",
+   "data": "Synthetic colour image",
+   "rows": [
+    "MEAS-07"
+   ],
+   "seconds": 8,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Back on the sample CT scroll one slice away and back.",
+   "caption": "A measurement belongs to its own image.",
+   "see": "The drawings are gone on the other slice and back on theirs.",
+   "data": "Sample CT",
+   "rows": [
+    "MEAS-08"
+   ],
+   "seconds": 9
+  },
+  {
+   "do": "Zoom with Ctrl and the wheel, pan with the middle button, press F.",
+   "caption": "Measurements stay on the same points.",
+   "see": "The lines follow the picture.",
+   "data": "Sample CT",
+   "rows": [
+    "MEAS-09"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Press Ctrl+Z twice, Ctrl+Y once and Ctrl+Shift+Z once.",
+   "caption": "Undo with Ctrl+Z. Redo with Ctrl+Y or Ctrl+Shift+Z.",
+   "see": "The drawings leave and return.",
+   "data": "Sample CT",
+   "rows": [
+    "MEAS-11",
+    "MEAS-12",
+    "MEAS-13"
+   ],
+   "seconds": 14
+  },
+  {
+   "do": "Click \"Clear\", then press Ctrl+Z.",
+   "caption": "Clear removes the drawings of this image. Undo brings them back.",
+   "see": "All gone, then all back.",
+   "data": "Sample CT",
+   "rows": [
+    "MEAS-10"
+   ],
+   "seconds": 10
+  },
+  {
+   "do": "Press Ctrl+W and read \"Unsaved work\".",
+   "caption": "Measurements are not saved: Basira asks before closing.",
+   "see": "The question, with \"Cancel\" and \"Discard and continue\".",
+   "data": "Sample CT",
+   "rows": [],
+   "seconds": 8
+  }
+ ]
+}

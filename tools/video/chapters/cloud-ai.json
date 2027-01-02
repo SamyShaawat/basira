@@ -1,0 +1,249 @@
+{
+ "shown": "Choosing a provider, keeping an API key safe, custom models and what happens when something fails.",
+ "scenes": [
+  {
+   "do": "Switch the network off. Open the samples. In \"1. Choose an AI model\" choose OpenAI, a model and a depth.",
+   "caption": "Choose a provider, a model and how closely it looks.",
+   "see": "Provider and model show in the top bar and in Settings.",
+   "data": "Sample studies",
+   "rows": [
+    "CLOUD-01",
+    "CLOUD-02"
+   ],
+   "seconds": 14,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Point at the note under the menus.",
+   "caption": "With a cloud provider, images leave this PC.",
+   "see": "\"The images you analyze leave this PC and go to\" OpenAI \"under your own API key.\"",
+   "data": "Sample studies",
+   "rows": [
+    "CLOUD-03"
+   ],
+   "seconds": 9,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Click \"Start analysis\" without a key.",
+   "caption": "Without a key nothing is sent.",
+   "see": "\"Provider Configuration\": the key to add is named.",
+   "data": "Sample studies",
+   "rows": [
+    "CLOUD-24"
+   ],
+   "seconds": 9,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Open Settings, choose OpenAI, type a made-up key in \"API key\", click \"Show\" and \"Hide\".",
+   "caption": "Enter your own key. It is hidden unless you show it.",
+   "see": "The typed text shows and hides.",
+   "data": "Made-up demo key",
+   "rows": [
+    "CLOUD-04",
+    "CLOUD-09"
+   ],
+   "seconds": 12,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Click \"Test key\".",
+   "caption": "Test key asks the provider. Here the network is off.",
+   "see": "A message that there is no connection.",
+   "data": "Made-up demo key",
+   "rows": [
+    "CLOUD-10",
+    "CLOUD-23"
+   ],
+   "seconds": 9,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Click \"Save\", open Settings again.",
+   "caption": "A saved key is never shown again.",
+   "see": "\"A key is stored. Type to replace it.\"",
+   "data": "Made-up demo key",
+   "rows": [
+    "CLOUD-08"
+   ],
+   "seconds": 9,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Exit Basira, start it again, open Settings.",
+   "caption": "The key is kept, encrypted by Windows.",
+   "see": "The same line: a key is stored.",
+   "data": "Made-up demo key",
+   "rows": [
+    "CLOUD-14"
+   ],
+   "seconds": 9,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Type a key with an accented letter and click \"Save\".",
+   "caption": "A key holds plain letters only.",
+   "see": "\"Use at most 512 characters, without accents or other special letters.\"",
+   "data": "Bad demo key",
+   "rows": [
+    "CLOUD-12"
+   ],
+   "seconds": 8,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Click \"Remove key\", then \"Save\".",
+   "caption": "Remove a key at any time.",
+   "see": "The field is empty again.",
+   "data": "Stored demo key",
+   "rows": [
+    "CLOUD-13"
+   ],
+   "seconds": 8,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Choose Gemini, Claude and OpenRouter in turn and open \"Default model:\" for each.",
+   "caption": "Gemini, Claude and OpenRouter work the same way.",
+   "see": "Each has its own key field and model list, with \"Always the newest\" and \"All versions\".",
+   "data": "None",
+   "rows": [
+    "CLOUD-05",
+    "CLOUD-06",
+    "CLOUD-07",
+    "CLOUD-16"
+   ],
+   "seconds": 20,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "In Settings tick \"Show advanced settings\", open \"Custom models\", click \"Add custom model\", fill \"Display name\", \"Model ID\" and \"Provider\", click \"Add model\".",
+   "caption": "Add a model that the lists do not hold.",
+   "see": "The model is in the table and in the lists.",
+   "data": "A made-up model ID",
+   "rows": [
+    "CLOUD-17"
+   ],
+   "seconds": 16,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Click \"Add custom model\" again, enter an ID with a space, then the same ID as before.",
+   "caption": "Wrong or doubled entries are refused.",
+   "see": "\"Enter a model ID of 1 to 128 letters\" and \"This provider already has a custom model with this ID.\"",
+   "data": "Bad values",
+   "rows": [
+    "CLOUD-19"
+   ],
+   "seconds": 12,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Edit the model, then remove it.",
+   "caption": "Edit or remove your models.",
+   "see": "The table changes; \"Save\" keeps it.",
+   "data": "The custom model",
+   "rows": [
+    "CLOUD-18"
+   ],
+   "seconds": 10,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "With a profile prepared with 100 custom models open the tab.",
+   "caption": "You can keep up to 100 custom models.",
+   "see": "\"You can add at most\" 100 \"custom models.\"",
+   "data": "Prepared profile",
+   "rows": [
+    "CLOUD-20"
+   ],
+   "seconds": 8,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Add a model of \"Other endpoint\" with an http address on the internet.",
+   "caption": "Over the internet only an https address is accepted.",
+   "see": "\"Enter an https address\" at the field.",
+   "data": "Made-up address",
+   "rows": [
+    "CLOUD-22"
+   ],
+   "seconds": 10,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Enter the stand-in server's address on this PC instead, choose the model, click \"Start analysis\".",
+   "caption": "Or use a server of your own that speaks the OpenAI format.",
+   "see": "The observation of the stand-in server, marked as simulated.",
+   "data": "Stand-in server, sample studies",
+   "rows": [
+    "CLOUD-21"
+   ],
+   "seconds": 18,
+   "needs": [
+    "stand-in"
+   ]
+  },
+  {
+   "do": "Let the stand-in refuse the key and click \"Test key\".",
+   "caption": "A refused key gets a plain message.",
+   "see": "\"refused your API key\"",
+   "data": "Stand-in server",
+   "rows": [
+    "CLOUD-23"
+   ],
+   "seconds": 9,
+   "needs": [
+    "stand-in"
+   ]
+  },
+  {
+   "do": "Let the stand-in answer slowly, start an analysis and click \"Stop\".",
+   "caption": "Stop ends the request.",
+   "see": "The run ends at once.",
+   "data": "Stand-in server",
+   "rows": [
+    "CLOUD-25"
+   ],
+   "seconds": 10,
+   "needs": [
+    "stand-in"
+   ]
+  }
+ ],
+ "cannot_film": {
+  "CLOUD-11": "The message for a Claude key that covers a whole organization. It needs a real organization key from Anthropic.",
+  "CLOUD-15": "The note about a missing protected key store. It happens on Linux only, and no Linux footage is used."
+ }
+}

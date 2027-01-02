@@ -2,7 +2,7 @@
   {
     "id": "install",
     "title": "Install Basira",
-    "description": "Get Basira onto a Windows or Linux PC.",
+    "description": "Download Basira and install it on Windows.",
     "guide": "/docs/install-windows/",
     "video": null
   },

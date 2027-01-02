@@ -117,7 +117,7 @@ export function expand(
   { base, read, data }: { base: string; read: (file: string) => string; data: (name: string) => string | undefined },
 ) {
   const own = page.body.replaceAll('](site:', `](${base}/`)
-  return own.replace(DIRECTIVE, (line, kind: string, spec: string) => {
+  const text = own.replace(DIRECTIVE, (line, kind: string, spec: string) => {
     if (kind === 'data') {
       const text = data(spec)
       if (text === undefined) throw new Error(`${page.id}: no data "${spec}"`)
@@ -126,4 +126,6 @@ export function expand(
     const [source] = sourcesOf(line)
     return linked(included(source!, page.title, read), source!.file, found, base)
   })
+  // Notes to ourselves, such as where a picture is still missing, are not published.
+  return text.replace(/<!--[\s\S]*?-->\n?/g, '')
 }

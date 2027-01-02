@@ -27,21 +27,37 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  # The run of a release only starts another one: in the same group it could cancel a waiting one.
+  group: ${{ github.event_name == 'release' && format('pages-release-{0}', github.run_id) || 'pages' }}
   cancel-in-progress: false
 
 env:
   ASTRO_TELEMETRY_DISABLED: 1
 
 jobs:
+  # Pages silently drops a deployment of a release run on a commit that was deployed before
+  # (https://github.com/actions/deploy-pages/issues/383). A run started by hand is deployed.
+  restart-on-dev:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start this workflow on dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref dev
+
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Also after a release, whose own commit may be older than the website.
-          ref: dev
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -54,6 +70,7 @@ jobs:
       # The tests need the data of the repository, so the release is written after them.
       - run: pnpm --filter website test:site
       - name: Write the release data
+        id: release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,6 +79,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases" | node scripts/release.ts > release.json
           mv release.json src/data/release.json
           cat src/data/release.json
+          echo "version=$(jq -r '.version // "none"' src/data/release.json)" >> "$GITHUB_OUTPUT"
       - run: pnpm --filter website build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
@@ -69,6 +87,7 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -80,17 +99,21 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      - name: The live site answers with the notice
+      - name: The live site shows what was built
         shell: bash
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        # Six tries, under a minute in all. Only a 200 answer passes curl --fail.
+          VERSION: ${{ needs.build.outputs.version }}
+        # Up to about two minutes, for the normal delay. The query gets past the cache, and only a
+        # 200 answer passes curl --fail. With a release, its installer must be on the download page.
         run: |
-          for try in 1 2 3 4 5 6; do
-            if curl --silent --fail --max-time 5 "$PAGE_URL" | grep -q 'Non-Diagnostic Viewer — For Educational'; then
+          page() { curl --silent --fail --max-time 5 "$PAGE_URL$1?run=$GITHUB_RUN_ID-$try"; }
+          for try in {1..12}; do
+            if [[ $(page '') == *'Non-Diagnostic Viewer — For Educational'* ]] &&
+              { [[ $VERSION == none ]] || [[ $(page download/) == *"Basira-$VERSION-windows-x64.exe"* ]]; }; then
               exit 0
             fi
-            sleep 4
+            sleep 10
           done
-          echo "::error::$PAGE_URL does not answer with the notice."
+          echo "::error::$PAGE_URL does not show what was built (release: $VERSION). Pages may have dropped the deployment: run this workflow again."
           exit 1

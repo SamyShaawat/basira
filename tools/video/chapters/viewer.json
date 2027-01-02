@@ -1,0 +1,194 @@
+{
+ "shown": "Slices, playback, contrast, presets, zoom, pan and the pixel readout.",
+ "scenes": [
+  {
+   "do": "Open the synthetic patterns folder and click through the series.",
+   "caption": "Grey values follow the file's own rescale and window.",
+   "see": "Unsigned, signed and inverted images each look right.",
+   "data": "Synthetic patterns",
+   "rows": [
+    "VIEW-01"
+   ],
+   "seconds": 10,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open an image with unequal pixel spacing and resize the window.",
+   "caption": "Shapes keep their true proportion.",
+   "see": "A circle stays a circle.",
+   "data": "Image with unequal spacing",
+   "rows": [
+    "VIEW-02"
+   ],
+   "seconds": 9,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open the samples, choose the axial chest. Use the wheel, Up and Down, Home, End, \"Previous\", \"Next\" and the slider.",
+   "caption": "Move through the slices with wheel, keys or slider.",
+   "see": "\"Image\" n of 12 changes and stops at both ends.",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-03"
+   ],
+   "seconds": 18
+  },
+  {
+   "do": "Click \"Play\", let it loop, click \"Pause\"; press Space twice.",
+   "caption": "Play runs the slices in a loop.",
+   "see": "About ten images a second.",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-04"
+   ],
+   "seconds": 10
+  },
+  {
+   "do": "Choose the chest X-ray.",
+   "caption": "A series of one image has nothing to play.",
+   "see": "The playback controls have nothing to move.",
+   "data": "Sample X-ray",
+   "rows": [
+    "VIEW-05"
+   ],
+   "seconds": 6
+  },
+  {
+   "do": "On the CT hold Ctrl and turn the wheel over the nodule, in and out.",
+   "caption": "Hold Ctrl and turn the wheel to zoom.",
+   "see": "The image grows around the pointer.",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-06"
+   ],
+   "seconds": 9
+  },
+  {
+   "do": "Press P and drag. Choose another tool and drag with the middle button.",
+   "caption": "Drag to pan. The middle button pans with any tool.",
+   "see": "The image moves; the tool stays.",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-07",
+    "VIEW-08"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Press F.",
+   "caption": "Fit puts zoom, position and contrast back.",
+   "see": "The image fits the viewer again.",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-09"
+   ],
+   "seconds": 6
+  },
+  {
+   "do": "Press Esc (\"Select\") and move the pointer over lung, soft tissue and bone.",
+   "caption": "See the position and value of the pixel under the pointer.",
+   "see": "The line below the image changes with the pointer.",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-10"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Open the synthetic colour image and point at it.",
+   "caption": "Colour images show three values.",
+   "see": "Three values below the image.",
+   "data": "Synthetic colour image",
+   "rows": [
+    "VIEW-11"
+   ],
+   "seconds": 8,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Back on the CT press C and drag sideways, then up and down.",
+   "caption": "Drag to change window width and level.",
+   "see": "\"W\" and \"L\" change in the playback bar; the preset shows \"Custom\".",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-12",
+    "VIEW-17"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Choose \"Soft tissue\", \"Lung\", \"Bone\", \"Brain\" and \"Liver\" in the \"Window preset\" list, then press 1 to 5.",
+   "caption": "CT presets: soft tissue, lung, bone, brain and liver.",
+   "see": "The contrast changes with each preset.",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-13",
+    "VIEW-20"
+   ],
+   "seconds": 20
+  },
+  {
+   "do": "Choose the MRI and open the preset list. Choose \"Auto from image\".",
+   "caption": "Other scans offer the file's window or an automatic one.",
+   "see": "Only \"Image default\" and \"Auto from image\".",
+   "data": "Sample MRI",
+   "rows": [
+    "VIEW-14",
+    "VIEW-15"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "On the CT set Bone and zoom, scroll, then choose another series.",
+   "caption": "Your view is kept inside a series and reset for the next.",
+   "see": "Kept while scrolling; fresh in the other series.",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-16"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Point at the corners of the image.",
+   "caption": "No text is drawn over the image.",
+   "see": "The image area holds the image only.",
+   "data": "Sample CT",
+   "rows": [
+    "VIEW-21"
+   ],
+   "seconds": 6
+  },
+  {
+   "do": "Open a series on a slow drive.",
+   "caption": "An image that takes time says that it is loading.",
+   "see": "\"Loading image...\"",
+   "data": "Slow synthetic files",
+   "rows": [
+    "VIEW-18"
+   ],
+   "seconds": 8,
+   "needs": [
+    "slow-file"
+   ]
+  },
+  {
+   "do": "Move to a broken image and on to the next.",
+   "caption": "A broken image says why; the next one shows.",
+   "see": "A message in place of the image, then the next image.",
+   "data": "Faulty synthetic series",
+   "rows": [
+    "VIEW-19"
+   ],
+   "seconds": 9,
+   "needs": [
+    "faulty-data"
+   ]
+  }
+ ]
+}

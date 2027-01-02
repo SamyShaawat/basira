@@ -1,0 +1,204 @@
+{
+ "shown": "Drafting a summary, editing it, exporting it to four formats and printing it.",
+ "scenes": [
+  {
+   "do": "Open the samples and click the tab \"Summary\".",
+   "caption": "A summary needs at least one observation.",
+   "see": "\"Analyze at least one image first.\"",
+   "data": "Sample studies",
+   "rows": [
+    "SUM-02"
+   ],
+   "seconds": 7
+  },
+  {
+   "do": "Draw one measurement, run a quick sample, then click \"Create summary\" and \"Stop\".",
+   "caption": "Stop a summary while it is written.",
+   "see": "\"Generating summary...\" ends.",
+   "data": "Sample CT, LFM3-VL 2B",
+   "rows": [
+    "SUM-03"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Press Ctrl+Shift+S.",
+   "caption": "The summary holds the observations and your measurements.",
+   "see": "The window \"Summary\" with the notice and the measurements.",
+   "data": "Finished run",
+   "rows": [
+    "SUM-01",
+    "SUM-13"
+   ],
+   "seconds": 16,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Type in \"Summary text\" and move the divider \"Editor and preview\".",
+   "caption": "Edit the text and check it in the preview.",
+   "see": "The preview follows what you type.",
+   "data": "The summary",
+   "rows": [
+    "SUM-05"
+   ],
+   "seconds": 14
+  },
+  {
+   "do": "Click \"Observations\", then close the window and click \"Open the summary\".",
+   "caption": "Read every note, and open the summary again.",
+   "see": "Each slide's note; your edits are still there.",
+   "data": "The summary",
+   "rows": [
+    "SUM-06",
+    "SUM-07"
+   ],
+   "seconds": 14
+  },
+  {
+   "do": "Close the window, click \"Create summary\" again, click \"Cancel\", then create and click \"Replace\".",
+   "caption": "Basira asks before your edits are replaced.",
+   "see": "\"Replace the summary?\"",
+   "data": "Edited summary",
+   "rows": [
+    "SUM-08"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Press Ctrl+W, read the question, click \"Cancel\".",
+   "caption": "A summary you have not exported is unsaved work.",
+   "see": "\"Unsaved work\"",
+   "data": "The summary",
+   "rows": [
+    "SUM-23"
+   ],
+   "seconds": 8
+  },
+  {
+   "do": "Choose PDF in \"Export as:\", click \"Export\", save in Documents, open the file in Edge.",
+   "caption": "Export as PDF.",
+   "see": "\"Export Complete\" with the path; every page has the notice.",
+   "data": "The summary",
+   "rows": [
+    "SUM-09",
+    "SUM-14"
+   ],
+   "seconds": 18
+  },
+  {
+   "do": "Export as Word (DOCX) and open the file.",
+   "caption": "Export as a Word document.",
+   "see": "The document with the notice.",
+   "data": "The summary",
+   "rows": [
+    "SUM-10"
+   ],
+   "seconds": 12,
+   "needs": [
+    "word-viewer"
+   ]
+  },
+  {
+   "do": "Export as HTML and open the file.",
+   "caption": "Export as a web page.",
+   "see": "The page with the notice.",
+   "data": "The summary",
+   "rows": [
+    "SUM-11"
+   ],
+   "seconds": 10
+  },
+  {
+   "do": "Export as Plain Text and open the file in Notepad.",
+   "caption": "Export as plain text, without pictures.",
+   "see": "The text with the notice.",
+   "data": "The summary",
+   "rows": [
+    "SUM-12"
+   ],
+   "seconds": 10
+  },
+  {
+   "do": "Export again under the same name typed without its ending.",
+   "caption": "Basira asks before it replaces a file.",
+   "see": "A question before the file is replaced.",
+   "data": "Existing file",
+   "rows": [
+    "SUM-15"
+   ],
+   "seconds": 10
+  },
+  {
+   "do": "Export into a folder you may not write.",
+   "caption": "A file that cannot be written is reported.",
+   "see": "\"Export Failed\" with the reason.",
+   "data": "Folder where writing is denied in its Windows permissions",
+   "rows": [
+    "SUM-16"
+   ],
+   "seconds": 9,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Click \"Print preview\"; use \"Next page\", \"Last page\", \"First page\", \"Previous page\" and \"Page number\".",
+   "caption": "See the pages before you print.",
+   "see": "The window \"Print preview\" with pages as in the PDF.",
+   "data": "A long summary",
+   "rows": [
+    "SUM-18"
+   ],
+   "seconds": 16
+  },
+  {
+   "do": "Click \"Fit width\", \"Fit page\", \"Zoom in\", \"Zoom out\", then \"Show facing pages\", \"Show overview of all pages\", \"Landscape\", \"Portrait\".",
+   "caption": "Zoom, fit, and change the view and the paper.",
+   "see": "The layout changes with each button.",
+   "data": "A long summary",
+   "rows": [
+    "SUM-19",
+    "SUM-20"
+   ],
+   "seconds": 18
+  },
+  {
+   "do": "Click \"Print...\" and choose 'Microsoft Print to PDF'.",
+   "caption": "Print opens the Windows print window.",
+   "see": "The system print window with these pages.",
+   "data": "A long summary",
+   "rows": [
+    "SUM-21"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "With the stand-in server fail a summary.",
+   "caption": "A summary that fails says why.",
+   "see": "\"The summary was not created.\"",
+   "data": "Stand-in server",
+   "rows": [
+    "SUM-04"
+   ],
+   "seconds": 9,
+   "needs": [
+    "stand-in"
+   ]
+  }
+ ],
+ "cannot_film": {
+  "SUM-17": "Export with a full disk. The disk would have to be filled; the test fakes the error.",
+  "SUM-22": "A failed print. It needs a printer that fails; the test fakes it."
+ }
+}

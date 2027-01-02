@@ -1,0 +1,249 @@
+{
+ "shown": "One image, a quick sample, a series, a study, and what the model writes about them.",
+ "scenes": [
+  {
+   "do": "Open the samples on the axial chest. Choose \"This image\" in \"2. Choose what to analyze\" and click \"Start analysis\".",
+   "caption": "Start with one image. The answer is not checked.",
+   "see": "One observation under \"Observations\".",
+   "data": "Sample CT, LFM3-VL 2B",
+   "rows": [
+    "ANA-01"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Click the observation.",
+   "caption": "Every AI text is marked as unverified.",
+   "see": "The image number and \"Informational note only (unverified):\".",
+   "data": "Finished run",
+   "rows": [
+    "ANA-16"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Choose \"Quick sample of this series (recommended)\" and click \"Start analysis\".",
+   "caption": "A quick sample sends a few evenly spaced images.",
+   "see": "\"images processed\" counts up; observations appear one by one.",
+   "data": "Sample CT",
+   "rows": [
+    "ANA-02",
+    "ANA-11"
+   ],
+   "seconds": 18,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Choose \"Every image in this series\", start, then click \"Stop\" after a few images.",
+   "caption": "Stop any time. Finished observations stay.",
+   "see": "The run ends; the finished cards stay.",
+   "data": "Sample CT",
+   "rows": [
+    "ANA-03",
+    "ANA-12"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Open Analyze > \"Analyze every series in this study\", then stop after a few images with Ctrl+.",
+   "caption": "Or send every series of the study.",
+   "see": "The count covers all series; Ctrl+. stops.",
+   "data": "Sample studies",
+   "rows": [
+    "ANA-04",
+    "ANA-12"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Press Ctrl+W, read the question, click \"Cancel\".",
+   "caption": "Observations are not saved: Basira asks before closing.",
+   "see": "\"Unsaved work\"; the observations stay after Cancel.",
+   "data": "Finished run",
+   "rows": [
+    "ANA-21"
+   ],
+   "seconds": 8,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Click \"Add study context (optional)\", type a short note, click \"Save\", press Ctrl+Enter.",
+   "caption": "Add a note for the model. Ctrl+Enter starts the analysis.",
+   "see": "\"Study context added\" in the panel; the run starts.",
+   "data": "Synthetic note",
+   "rows": [
+    "ANA-08",
+    "ANA-09"
+   ],
+   "seconds": 15,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Choose \"Let AI choose the series\" and click \"Start analysis\". Read \"AI Planner\" and click \"Cancel\".",
+   "caption": "The AI can suggest the series. You decide.",
+   "see": "The suggested series; no image is sent after Cancel.",
+   "data": "Sample studies",
+   "rows": [
+    "ANA-05",
+    "ANA-06"
+   ],
+   "seconds": 18,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Start it again and confirm the plan.",
+   "caption": "Images are sent only after your yes.",
+   "see": "The suggested series are analyzed.",
+   "data": "Sample studies",
+   "rows": [
+    "ANA-05"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "With the stand-in server answer the plan with nonsense.",
+   "caption": "A plan that cannot be used analyzes nothing.",
+   "see": "\"AI Planner\" says why.",
+   "data": "Stand-in server",
+   "rows": [
+    "ANA-07"
+   ],
+   "seconds": 9,
+   "needs": [
+    "stand-in"
+   ]
+  },
+  {
+   "do": "In Settings > \"Analysis\" tick \"Auto-analyze on open\", save, open the phantom folder, click \"Not now\".",
+   "caption": "Basira can ask to analyze as soon as a study opens.",
+   "see": "\"Analyze this study?\"; nothing is sent.",
+   "data": "Phantom CT",
+   "rows": [
+    "ANA-10"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model",
+    "phantom"
+   ]
+  },
+  {
+   "do": "In the tab set \"Delay between slides (ms):\" to 3000, save, run a quick sample.",
+   "caption": "Set a pause between two images.",
+   "see": "The count stands still between images.",
+   "data": "Sample CT",
+   "rows": [
+    "ANA-20"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Tick \"Use representative slices (fast)\" and \"Use content-aware scoring (skip air/background slices)\", save, run a quick sample of the series with blank images.",
+   "caption": "Leave out images that look empty.",
+   "see": "Fewer images are sent; \"Up to\" stands before the number.",
+   "data": "Series with blank images",
+   "rows": [
+    "ANA-19"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model",
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Tick \"Enable AI auto-measurements (approximate)\", save, analyze one image.",
+   "caption": "Sizes from the AI are estimates, not measurements.",
+   "see": "The observation holds \"Approximate measurements\".",
+   "data": "Sample CT",
+   "rows": [
+    "ANA-18"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Choose a cloud provider with a made-up key, open the image with burned-in text. Do not start.",
+   "caption": "Text drawn into a picture is sent with it.",
+   "see": "A warning above \"Start analysis\".",
+   "data": "Synthetic image with burned-in text",
+   "rows": [
+    "ANA-17"
+   ],
+   "seconds": 10,
+   "needs": [
+    "offline",
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Start a run and quit Ollama.",
+   "caption": "If a run fails, Basira says why and keeps what is done.",
+   "see": "\"The analysis stopped.\" with the reason.",
+   "data": "Sample CT",
+   "rows": [
+    "ANA-13"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "With the stand-in server end one answer early and let another spend every token.",
+   "caption": "An answer that was cut off says so.",
+   "see": "\"The answer was cut off.\" and \"reached the token limit before it answered\".",
+   "data": "Stand-in server",
+   "rows": [
+    "ANA-14",
+    "ANA-15"
+   ],
+   "seconds": 14,
+   "needs": [
+    "stand-in"
+   ]
+  }
+ ]
+}
