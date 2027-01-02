@@ -41,6 +41,12 @@ test('without videos no link offers to watch one', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Watch/ })).toHaveCount(0)
 })
 
+test('without a release the releases page says so, and offers no file', async ({ page }) => {
+  await page.goto('./docs/releases/')
+  await expect(page.getByText('There is no released version yet.')).toBeVisible()
+  await expect(installers(page)).toHaveCount(0)
+})
+
 test('without a release the documentation says so', async ({ page }) => {
   await page.goto('./docs/')
   await expect(page.getByText('There is no released version yet.')).toBeVisible()
@@ -126,6 +132,14 @@ test.describe('with a release and a video', () => {
     await expect(page.getByRole('link', { name: step('See this chapter', 'View') })).toBeVisible()
   })
 
+  test('the releases page lists each version and its files', async ({ page }) => {
+    await page.goto('./docs/releases/')
+    for (const version of ['9.9.9', '9.9.8']) {
+      await expect(page.getByRole('heading', { name: `Version ${version}` })).toBeVisible()
+      await expect(page.getByRole('link', { name: `Basira-${version}-linux-amd64.deb` })).toBeVisible()
+    }
+  })
+
   test('the documentation names the version', async ({ page }) => {
     await page.goto('./docs/')
     await expect(page.getByText('The released version is 9.9.9.')).toBeVisible()
@@ -140,17 +154,18 @@ test.describe('with a release and a video', () => {
     await expect(windows).toContainText('Windows 11, 64-bit. It installs for your user only and needs no administrator rights.')
     await expect(windows).toContainText('not signed, so at the first start Windows warns about an unknown publisher')
     await expect(windows).toContainText('Get-FileHash Basira-9.9.9-windows-x64.exe')
-    await expect(windows.getByRole('link', { name: 'SHA256SUMS.txt' })).toHaveAttribute('href', 'https://example.invalid/SHA256SUMS.txt')
+    await expect(windows).toContainText(`SHA-256 of this file: ${'ab'.repeat(32)}`)
+    await expect(windows.getByRole('link', { name: 'How to install on Windows' })).toHaveAttribute('href', '/basira/docs/install-windows/')
+    await expect(page.getByText('Version 9.9.9, published 2027-01-01')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'SHA256SUMS.txt' })).toHaveAttribute('href', 'https://example.invalid/SHA256SUMS.txt')
+    await expect(page.getByRole('link', { name: 'Release notes' })).toHaveAttribute('href', '/basira/docs/changelog/')
+    await expect(page.getByRole('link', { name: 'All releases' })).toHaveAttribute('href', '/basira/docs/releases/')
     const linux = page.getByRole('region', { name: 'Linux' })
     await expect(linux).toContainText('Basira-9.9.9-linux-amd64.deb, 122 MB.')
     await expect(linux).toContainText('Ubuntu 24.04 or later, or another Debian-based system, 64-bit.')
+    await expect(linux).toContainText(`SHA-256 of this file: ${'cd'.repeat(32)}`)
     await expect(linux).not.toContainText('installed.')
     await expect(linux).not.toContainText('signed')
   })
 
-  test('a recorded chapter has a player', async ({ page }) => {
-    await page.goto('./demo/install/')
-    await expect(page.locator('video[controls]')).toHaveAttribute('src', '/basira/videos/sample.webm')
-    await expect(page.getByRole('navigation', { name: 'Chapters' }).getByText('Not recorded yet')).toHaveCount(12)
-  })
 })

@@ -8,6 +8,15 @@ on:
       - website/**
       - docs/screenshots/readme/**
       - apps/desktop/resources/icon.svg
+      # The files that the documentation takes its text from.
+      - CHANGELOG.md
+      - CONTRIBUTING.md
+      - LICENSE
+      - README.md
+      - SECURITY.md
+      - TERMS.txt
+      - docs/guide/**
+      - apps/desktop/packaging/**
       - pnpm-lock.yaml
       - .github/workflows/pages.yml
   release:
@@ -58,6 +67,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter website typecheck
       - run: pnpm --filter website exec playwright install --with-deps chromium
+      # The tests make their sample videos with it.
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       # The tests need the data of the repository, so the release is written after them.
       - run: pnpm --filter website test:site
       - name: Write the release data

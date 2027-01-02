@@ -7,7 +7,7 @@ import Hero from '../components/Hero.astro'
 import Providers from '../components/Providers.astro'
 import Questions from '../components/Questions.astro'
 import Page from '../layouts/Page.astro'
-import { CHANGELOG, inRepository, ROADMAP } from '../lib/site'
+import { url } from '../lib/url'
 ---
 
 <Page
@@ -23,10 +23,10 @@ import { CHANGELOG, inRepository, ROADMAP } from '../lib/site'
   <section class="wrap section" aria-labelledby="more">
     <h2 id="more">More about the project</h2>
     <ul class="links">
-      <li><a href={ROADMAP}>Roadmap</a></li>
-      <li><a href={CHANGELOG}>Changelog</a></li>
-      <li><a href={inRepository('SECURITY.md')}>Report a security problem</a></li>
-      <li><a href={inRepository('LICENSE')}>Licence: all rights reserved</a></li>
+      <li><a href={url('/docs/roadmap/')}>Roadmap</a></li>
+      <li><a href={url('/docs/changelog/')}>Changelog</a></li>
+      <li><a href={url('/docs/security/')}>Report a security problem</a></li>
+      <li><a href={url('/docs/licence/')}>Licence: all rights reserved</a></li>
     </ul>
     <p class="again"><DownloadButton /></p>
   </section>

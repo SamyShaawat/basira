@@ -52,7 +52,7 @@ The folders of the "Data" column are made by `node tools/video/make_data.ts`.
 
 ## 1. Install Basira
 
-**Intro:** "Install Basira". Get Basira onto a Windows or Linux PC.
+**Intro:** "Install Basira". Download Basira and install it on Windows.
 
 | # | Action | Labels | Caption | Must be visible | Data | Rows | s | Needs |
 |---|---|---|---|---|---|---|---|---|

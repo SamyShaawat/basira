@@ -27,6 +27,8 @@ The top bar always has a "Sign in" button. Sign-in is for institutes that run th
 - **Lock.** After 15 minutes without a key or the pointer in Basira, the window is locked and you are signed out. Nothing of a study shows. An open local study, its measurements, observations, chat and summary are kept. "Sign in again" or "Work on without signing in" brings them back.
 - Behind the lock an analysis, a summary or the reading of files goes on. An open window of Basira is closed, as by its Cancel or × button, so text typed into Settings or Study context and not saved is gone.
 
+**If Basira does not start** and shows "Basira cannot start", a server or proxy address on this computer is not valid. The box names the setting and what it expects. The setting is an environment variable (`BASIRA_ORCHESTRATOR_URL`, `BASIRA_IDENTITY_PROVIDER_URL` or `HTTPS_PROXY`) or, on Windows, the proxy of Windows Settings > Network & internet > Proxy. Correct it or remove it, or ask who set up the computer, and start Basira again.
+
 ## Guided tour
 
 The tour shows the main screen in nine steps. Start it with the Tour button, Help > Interactive tour, F1, or "Take the guided tour" on the start page. With no study open it opens the sample studies first; with a study open it runs over that study.
@@ -311,6 +313,25 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 | Cloud model lists | On this computer |
 | Downloaded local models | By Ollama |
 
+### Where the files are
+
+The user data folder is `%APPDATA%\Basira` on Windows and `~/.config/Basira` on Linux (`$XDG_CONFIG_HOME/Basira` if that is set). "Chosen by" says who decides the place. What was not looked at is marked as not known.
+
+| What | Chosen by | Windows | Linux |
+|---|---|---|---|
+| Settings and theme | Basira | In `%APPDATA%\Basira`, folder `Local Storage` | In `~/.config/Basira`, folder `Local Storage` |
+| API keys, sealed by the system | Basira | `%APPDATA%\Basira\provider-keys.json` | `~/.config/Basira/provider-keys.json`; without a protected key store, memory only |
+| Model lists of the providers | Basira | `%APPDATA%\Basira\provider-models.json` | `~/.config/Basira/provider-models.json` |
+| Recent studies, sign-in, sample studies | Basira | Memory only | Memory only |
+| Logs | Basira writes none | Not known (what Electron itself may write) | Not known |
+| Temporary files | Basira: an export is first written beside the chosen file | The folder you chose | The folder you chose |
+| Caches | Electron | In `%APPDATA%\Basira`; exact folders not known | In `~/.config/Basira`; exact folders not known |
+| Downloaded local models | Ollama | Not known | Not known |
+| Exported summaries and documents | You, in the save window; the suggested name is `imaging_summary` | Where you save them | Where you save them |
+| DICOM studies | You; they are read where they are, not copied or changed | Where they are | Where they are |
+| Program files | You, in the Windows wizard; the system on Linux | The chosen folder; by default in `%LOCALAPPDATA%\Programs` | `/opt/Basira` |
+| Downloaded installer | You or your browser | Usually Downloads | Usually Downloads |
+
 ## What leaves this computer
 
 - Nothing you open is saved. With a model on this PC, nothing of it leaves this computer.
@@ -341,4 +362,4 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 - Search of guidelines, reports and earlier studies, cited report drafts and image AI models.
 - Audit of access and AI actions, and offline installation.
 
-The [implementation plan](../planning/implementation-plan.md) has the details.
+The [roadmap](../planning/roadmap.md) has the order.

@@ -178,6 +178,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter website typecheck
       - run: pnpm --filter website exec playwright install --with-deps chromium
+      # The tests make their sample videos with it.
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       # The tests build the site themselves, as it is today and with the sample data of a release.
       - name: Build and test
         run: pnpm --filter website test:site

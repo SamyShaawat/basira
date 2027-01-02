@@ -79,7 +79,7 @@ export function notices(packages: Package[], without = WITHOUT_TEXT, folder = li
 
 type Listed = Record<string, { name: string; versions: string[]; paths: string[] }[]>
 
-function shipped(appDir: string): Package[] {
+export function shipped(appDir: string): Package[] {
   const listed = JSON.parse(
     execSync('pnpm licenses list --prod --json', { cwd: appDir, encoding: 'utf8', maxBuffer: 1 << 24 }),
   ) as Listed

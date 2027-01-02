@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { CONTROLS, faintTexts, unnamedControls } from './checks'
 import { NOTICE, PAGES, TODAY } from './servers'
+import { REPOSITORY } from '../src/lib/site.ts'
 
 const OURS = new URL(TODAY.url).origin
 
@@ -33,6 +34,9 @@ test('every internal link and asset answers under the base path', async ({ reque
     if (!answer.ok()) broken.push(`${answer.status()} ${address}`)
     // The canonical address and the sitemap name the published site, not the one under test.
     for (const name of named(body, type)) {
+      // Outside, the repository only gives the released files: the site must outlive its visibility.
+      if (name.startsWith(`${REPOSITORY}/`) && !name.startsWith(`${REPOSITORY}/releases/download/`))
+        broken.push(`into the repository: ${name} on ${address}`)
       if (/^(data:|mailto:|https?:\/\/)/.test(name)) continue
       const to = new URL(name, address)
       if (!to.pathname.startsWith('/basira/')) broken.push(`outside the base: ${name} on ${address}`)
@@ -45,7 +49,7 @@ test('every internal link and asset answers under the base path', async ({ reque
   expect(broken).toEqual([])
   // The crawl did reach the pages, the documentation and the assets.
   const paths = [...bodies.keys()].map((address) => new URL(address).pathname)
-  for (const path of ['/basira/demo/update-remove/', '/basira/docs/ai/', '/basira/docs/settings/', '/basira/download/'])
+  for (const path of ['/basira/demo/update-remove/', '/basira/docs/ai/', '/basira/docs/licence/', '/basira/download/'])
     expect(paths).toContain(path)
   expect(paths.filter((path) => /\.(webp|woff2|css|js)$/.test(path)).length).toBeGreaterThan(20)
 })
@@ -82,21 +86,6 @@ for (const path of ['./', './docs/view-and-measure/']) {
   })
 }
 
-test('the settings page lists every setting of the user guide', async ({ page }) => {
-  const guide = readFileSync(new URL('../../docs/guide/user-guide.md', import.meta.url), 'utf8')
-  const section = guide.split('\n## Settings\n')[1]!.split('\n## ')[0]!
-  // The first cell of each table row: a tab, a control or a setting.
-  const names = [...section.matchAll(/^\| (?!Tab \||Control \||Setting \|)([^|\n-][^|\n]*?) \|/gm)].map((row) => row[1]!)
-  expect(names.length).toBeGreaterThan(30)
-  await page.goto('./docs/settings/')
-  for (const name of names) {
-    // The page sets three dots and a straight apostrophe as one typographic character each.
-    const shown = name.replace('...', '…').replaceAll("'", '’')
-    const cell = page.getByRole('cell', { name: shown, exact: true })
-    await expect(cell.first(), name).toBeVisible()
-  }
-})
-
 test('the search of the documentation finds a page', async ({ page }) => {
   await page.goto('./docs/')
   await page.getByRole('button', { name: 'Search' }).click()
@@ -124,33 +113,6 @@ test('the theme follows the system, and a choice is kept and shared with the doc
   expect(await theme(page)).toBe('dark')
 })
 
-/** Texts whose colour is under 4.5:1 against what lies behind them. */
-function faintTexts() {
-  const rgb = (colour: string) => colour.match(/[\d.]+/g)!.map(Number)
-  const light = ([r, g, b]: number[]) => {
-    const [x, y, z] = [r!, g!, b!].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
-    return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!
-  }
-  const behind = (element: Element | null): number[] => {
-    if (!element) return [255, 255, 255]
-    const colour = rgb(getComputedStyle(element).backgroundColor)
-    return colour[3] === 0 ? behind(element.parentElement) : colour
-  }
-  const faint: string[] = []
-  let seen = 0
-  for (const element of document.querySelectorAll('body *')) {
-    const text = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim())
-    if (!text || !element.checkVisibility({ checkOpacity: true, visibilityProperty: true })) continue
-    // Text that only a screen reader gets.
-    if (element.getBoundingClientRect().width <= 1 || element.closest('.sr-only, .visually-hidden')) continue
-    seen++
-    const [a, b] = [light(rgb(getComputedStyle(element).color)), light(behind(element))].sort((p, q) => q - p)
-    const ratio = (a! + 0.05) / (b! + 0.05)
-    if (ratio < 4.5) faint.push(`${ratio.toFixed(2)} ${element.tagName} "${element.textContent!.trim().slice(0, 40)}"`)
-  }
-  return { faint, seen }
-}
-
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`text has a contrast of at least 4.5:1, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme })
@@ -168,17 +130,7 @@ test('each page has one h1, and every control and picture has a name', async ({ 
     await page.goto(path)
     await expect(page.locator('h1'), path).toHaveCount(1)
     await expect(page.locator('img:not([alt])'), path).toHaveCount(0)
-    const unnamed = await page
-      .locator('a[href], button, input, select, summary')
-      .evaluateAll((controls) =>
-        controls
-          .filter((control) => control.checkVisibility())
-          .filter(
-            (control) =>
-              !(control.textContent!.trim() || control.getAttribute('aria-label') || control.querySelector('img[alt]:not([alt=""])') || (control as HTMLInputElement).labels?.length),
-          )
-          .map((control) => control.outerHTML.slice(0, 80)),
-      )
+    const unnamed = await page.locator(CONTROLS).evaluateAll(unnamedControls)
     expect(unnamed, path).toEqual([])
   }
 })

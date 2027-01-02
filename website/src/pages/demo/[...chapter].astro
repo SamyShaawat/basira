@@ -1,23 +1,19 @@
 ---
 // One page for each chapter, and /demo/ for the first: choosing and stepping work without scripts.
-import { Image } from 'astro:assets'
-import poster from '../../../../docs/screenshots/readme/chat-dark.png'
 import ChapterList from '../../components/ChapterList.astro'
 import Page from '../../layouts/Page.astro'
-import { chapters } from '../../lib/data'
-import { url } from '../../lib/url'
+import Player from '../../components/Player.astro'
+import { entries } from '../../lib/data'
 
 export function getStaticPaths() {
   return [
     { params: { chapter: undefined }, props: { index: 0 } },
-    ...chapters.map(({ id }, index) => ({ params: { chapter: id }, props: { index } })),
+    ...entries.map(({ id }, index) => ({ params: { chapter: id }, props: { index } })),
   ]
 }
 
 const { index } = Astro.props
-const chapter = chapters[index]!
-const previous = chapters[index - 1]
-const next = chapters[index + 1]
+const chapter = entries[index]!
 ---
 
 <Page title={`${chapter.title}: Basira demo`} description={chapter.description}>
@@ -25,38 +21,30 @@ const next = chapters[index + 1]
     <h1>Demo</h1>
     <nav aria-label="Chapters">
       <h2>Chapters</h2>
+      <p class="search" hidden>
+        <label>Search the chapters <input type="search" /></label>
+      </p>
+      <p class="none" role="status"></p>
       <ChapterList current={chapter.id} />
     </nav>
     <section aria-labelledby="chapter">
-      {
-        chapter.video ? (
-          <video controls preload="metadata" src={url(`/${chapter.video}`)} />
-        ) : (
-          <figure>
-            <Image
-              src={poster}
-              format="webp"
-              widths={[480, 800, 1200]}
-              sizes="(min-width: 60rem) 52rem, 100vw"
-              loading="eager"
-              alt="Basira's chat beside a CT slice."
-            />
-            <figcaption class="quiet">
-              Not recorded yet. A still picture; the answer in the chat is canned text from a test model.
-            </figcaption>
-          </figure>
-        )
-      }
-      <h2 id="chapter">{chapter.title}</h2>
-      <p>{chapter.description}</p>
-      {chapter.guide && <p><a href={url(chapter.guide)}>Read how in the guide</a></p>}
-      <ul class="links steps">
-        {previous && <li><a rel="prev" href={url(`/demo/${previous.id}/`)}>Previous: {previous.title}</a></li>}
-        {next && <li><a rel="next" href={url(`/demo/${next.id}/`)}>Next: {next.title}</a></li>}
-      </ul>
+      <Player index={index} />
     </section>
   </div>
 </Page>
+
+<script>
+  const nav = document.querySelector('.demo nav')!
+  nav.querySelector<HTMLElement>('.search')!.hidden = false
+  const rows = nav.querySelectorAll<HTMLElement>('li[data-find]')
+  const search = nav.querySelector('input')!
+  search.addEventListener('input', () => {
+    const wanted = search.value.trim().toLowerCase()
+    for (const row of rows) row.hidden = !row.dataset.find!.includes(wanted)
+    nav.querySelector('ol')!.hidden = [...rows].every((row) => row.hidden)
+    nav.querySelector('.none')!.textContent = nav.querySelector('ol')!.hidden ? 'No chapter matches.' : ''
+  })
+</script>
 
 <style>
   .demo {
@@ -74,31 +62,25 @@ const next = chapters[index + 1]
     font-size: 1.25rem;
   }
 
-  figure {
-    margin: 0 0 1.5rem;
-  }
-
-  img,
-  video {
+  input {
+    display: block;
     width: 100%;
-    border-radius: 10px;
-    background: #000;
-  }
-
-  figcaption {
-    margin-top: 0.5rem;
-    font-size: 0.9375rem;
-  }
-
-  .steps {
-    justify-content: space-between;
-    padding-top: 1rem;
-    border-top: 1px solid var(--line);
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
   }
 
   /* The chapter first on a narrow screen, the list beside it on a wide one. */
   nav {
     order: 1;
+    min-width: 0;
+  }
+
+  section {
+    min-width: 0;
   }
 
   @media (min-width: 60rem) {
