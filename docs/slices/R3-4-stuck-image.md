@@ -38,6 +38,14 @@ When the start itself fails, `page.log` holds the page's address, state, first 1
 
 `e2e/viewer.spec.ts`, with Playwright's clock: a worker that never answers; a request that never ends, and its late answer; no answer at all, three images in turn, then a fourth; a late answer after that; a second image under way at a restart; a closed study. The test of damaged files also counts that none is asked for twice. A hung worker is faked at `postMessage`.
 
+## A slow first start on CI
+
+On 2027-01-02 two of these tests failed on a Windows CI machine (pull request 405). The viewer module was fetched after 0.2 s, and its worker and first file were asked for only at 16 and 18 s, later than a test waits (15 s). The time went before any read, into the module's first start, which makes the first drawing surface (not measured on Windows). The application was not at fault.
+
+- The alert in the failed test's picture came from the test itself: the data folder is removed at the end of a test, before the picture is taken, so the late request was answered 404.
+- A thread blocked for 16 or 35 s after a file is asked for, or 35 s after a decode is sent, by hand and without the test clock: the image is shown, with no alert. After 35 s the time limit can fire first, and the second try shows the image.
+- `stuck()` now opens and closes the study once before the test clock is installed, and waits for the image with a click, which has no `expect` limit. With a 16 s block put by hand at the module's start, or in the first mount, the six tests pass. Without the change, all six fail with the first block and four with the second (the other two never draw).
+
 ## Results
 
 Linux, 2027-01-01.

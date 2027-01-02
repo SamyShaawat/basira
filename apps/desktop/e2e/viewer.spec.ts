@@ -408,12 +408,10 @@ type Workers = { swallow: number; swallowed: number }
 
 /**
  * From now on the next `count` workers that are sent an image hang: neither that one nor a later
- * one arrives. The page says it has two cores, so that the loader makes only one worker: before
- * the first study is opened.
+ * one arrives. On a page that `stuck` prepared.
  */
 const swallow = (page: Page, count: number) =>
   page.evaluate((count) => {
-    Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 })
     const faked = window as unknown as Workers
     const post = Worker.prototype.postMessage
     const hung = new WeakSet<Worker>()
@@ -437,8 +435,12 @@ const swallowed = (page: Page) =>
 const swallowNext = (page: Page, count: number) =>
   page.evaluate((count) => ((window as unknown as Workers).swallow = count), count)
 
-/** A study of one image each, on a page whose clock the test moves. */
-async function stuck(page: Page, data: string, count: number) {
+/**
+ * A study of one image each, not yet open, on a page whose clock the test moves. The viewer has
+ * already drawn it once: its first start can take a slow machine longer than a test waits for a
+ * request, so it must not lie in the part under test.
+ */
+async function stuck(app: ElectronApplication, page: Page, data: string, count: number) {
   await write(
     data,
     Object.fromEntries(
@@ -447,11 +449,20 @@ async function stuck(page: Page, data: string, count: number) {
   )
   await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
   await noThumbnails(page)
+  // Two cores make the loader start only one worker, which `swallow` counts on.
+  await page.evaluate(() => Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 }))
+  await openFolder(app, page, data)
+  // Enabled once an image is drawn. A click waits as long as the test may last, unlike `expect`.
+  await page.getByRole('button', { name: 'Fit' }).click()
+  // Off the button, whose tooltip would else lie on the image of the study opened next.
+  await page.mouse.move(0, 0)
+  await page.keyboard.press('Control+w')
+  await expect(page.getByText('No study open')).toBeVisible()
   await page.clock.install()
 }
 
 test('asks the worker again for an image it never answered', async ({ app, page, data }) => {
-  await stuck(page, data, 1)
+  await stuck(app, page, data, 1)
   const ids = requested(page)
   await swallow(page, 1)
   await openFolder(app, page, data)
@@ -470,7 +481,7 @@ test('asks for a file again that never came, and ignores the late answer', async
   page,
   data,
 }) => {
-  await stuck(page, data, 1)
+  await stuck(app, page, data, 1)
   await hold(page)
   await openFolder(app, page, data)
   await expect.poll(() => asked(page)).toHaveLength(1)
@@ -490,7 +501,7 @@ test('asks for a file again that never came, and ignores the late answer', async
 
 test('gives up an image after two tries, and shows the others', async ({ app, page, data }) => {
   // Six tries that never end: more than the five decodes the loader runs at once.
-  await stuck(page, data, 4)
+  await stuck(app, page, data, 4)
   await swallow(page, 0)
   for (let n = 0; n < 3; n++) {
     await swallowNext(page, 2)
@@ -508,7 +519,7 @@ test('gives up an image after two tries, and shows the others', async ({ app, pa
 })
 
 test('holds nothing of a file that comes after it was given up', async ({ app, page, data }) => {
-  await stuck(page, data, 1)
+  await stuck(app, page, data, 1)
   await hold(page)
   await openFolder(app, page, data)
   for (const tries of [1, 2]) {
@@ -529,7 +540,7 @@ test('asks at once again for a second image that was under way at a restart', as
   page,
   data,
 }) => {
-  await stuck(page, data, 2)
+  await stuck(app, page, data, 2)
   const ids = requested(page)
   await swallow(page, 1)
   await openFolder(app, page, data)
@@ -545,7 +556,7 @@ test('asks at once again for a second image that was under way at a restart', as
 })
 
 test('asks for nothing again once the study is closed', async ({ app, page, data }) => {
-  await stuck(page, data, 1)
+  await stuck(app, page, data, 1)
   const ids = requested(page)
   await swallow(page, 1)
   await openFolder(app, page, data)
