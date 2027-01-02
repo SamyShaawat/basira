@@ -209,6 +209,16 @@ test('shows the second card as recorded, and asks Ollama nothing', async ({ page
   expect(fake.seen).toEqual([])
 })
 
+/**
+ * The whole seconds on the clock of the image that waits. A value is on screen for one second only,
+ * so it is read and compared with the time that has passed, never awaited.
+ */
+async function clock(page: Page) {
+  const waits = /Waiting for the model\.\.\. · (\d+) s/
+  await expect(progress(page)).toContainText(waits)
+  return Number(waits.exec(await progress(page).innerText())![1])
+}
+
 test('sends the sample one image at a time, with the fixed words and nothing else', async ({
   app,
   page,
@@ -216,13 +226,15 @@ test('sends the sample one image at a time, with the fixed words and nothing els
   fake,
 }) => {
   await open(app, page, data, slices(12))
+  const before = Date.now()
   await start(page).click()
   await expect(tab(page, 'Observations')).toHaveAttribute('aria-selected', 'true')
   await expect(tab(page, 'Observations')).toBeFocused()
   await chat(fake, 1)
   await expect(progress(page)).toContainText('0 of 6 images processed')
-  await expect(progress(page)).toContainText(/Waiting for the model\.\.\. · \d+ s/)
-  await expect(progress(page)).toContainText('· 1 s')
+  // It counts up, from no earlier than the start.
+  await expect.poll(() => clock(page)).toBeGreaterThanOrEqual(1)
+  expect(await clock(page)).toBeLessThanOrEqual(Math.floor((Date.now() - before) / 1000))
   await expect(status(page)).toHaveText('0 of 6 images processed')
   await expect(panel(page).locator('.head span')).toHaveText('0 observations')
   await expect(detail(page)).toHaveText('Click on an observation to see details...')
@@ -1436,7 +1448,8 @@ test('pauses between two images, not before the first and not after the last', a
     await chat(fake, number)
     expect(Date.now() - before).toBeGreaterThanOrEqual(2900)
     await expect(waiting(page)).toHaveCount(0)
-    await expect(progress(page)).toContainText('Waiting for the model... · 0 s')
+    // The clock of the image leaves the pause out. The time is taken after the clock is read.
+    expect(await clock(page)).toBeLessThanOrEqual(Math.floor((Date.now() - before - 2900) / 1000))
   }
   finish(fake, said('Answer.'), end())
   await expect(status(page)).toHaveText('Analysis finished', { timeout: 2000 })

@@ -128,6 +128,37 @@ pnpm --filter desktop capture
 
 The script is `apps/desktop/e2e/readme.capture.ts`, and `pnpm e2e` does not run it. It writes `docs/screenshots/readme/`.
 
+## Packaging
+
+The installers are made by electron-builder, configured in `apps/desktop/electron-builder.yml`. The choices are in [ADR 0026](../adr/0026-packaging.md).
+
+```bash
+pnpm --filter desktop package       # build, licence texts, installer of this system, in apps/desktop/release/
+pnpm --filter desktop package:test  # tests of the packaged application
+```
+
+Linux gives `Basira-<version>-linux-amd64.deb`, Windows `Basira-<version>-windows-x64.exe`. Each is built on its own system. The first run downloads Electron and the packaging tools.
+
+The tests start `release/linux-unpacked` or `release/win-unpacked`, or the executable in `BASIRA_APP`, such as an installed one. They need uv with the cached encoders (see [End-to-end tests](#end-to-end-tests)); on Linux add the hidden screen. On Ubuntu with restricted user namespaces an unpacked build has no AppArmor profile and may not start; do not use `--no-sandbox`.
+
+The [package workflow](../../.github/workflows/package.yml) installs both installers on throwaway runners, tests the installed application, and removes it. It runs for every pull request.
+
+Notes on the installers:
+
+- Neither is signed. Windows SmartScreen shows "Windows protected your PC" for the installer; "More info", then "Run anyway" starts it.
+- Removal keeps `%APPDATA%\Basira` or `~/.config/Basira`, which hold settings and saved keys.
+- On a computer where `pnpm dev` ran, its launcher file hides the installed application from the application grid. Delete it (see [Linux launcher files](#linux-launcher-files)).
+- A silent Windows installation is `Basira-<version>-windows-x64.exe /S /D=C:\a folder`, with `/D` last and without quotes.
+
+## Release
+
+Publishing needs the owner's OK each time. See [ADR 0027](../adr/0027-versions-tags-releases.md).
+
+1. In a pull request, set the version in `apps/desktop/package.json` and move the `Unreleased` notes of the CHANGELOG under `## [<version>] - <date>`. Begin that section with a short summary: the release notes are `TERMS.txt`, the unsigned warning and the text before the first `###`.
+2. After the merge, run the [release workflow](../../.github/workflows/release.yml) by hand as a dry run: it builds and checks, and creates no release.
+3. Tag that commit of `dev` as `v<version>` and push the tag. The workflow makes a draft release with the installers and `SHA256SUMS.txt`.
+4. The owner checks the draft and publishes it.
+
 ## Website
 
 From the project root. The site is served under `/basira/`.

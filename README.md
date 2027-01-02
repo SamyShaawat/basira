@@ -115,7 +115,7 @@ nx serve basira
 
 Without the global install, `npx nx serve basira` works too.
 
-Then choose **Open the sample study**. If Electron does not start on Ubuntu, see [Ubuntu](docs/guide/development.md#ubuntu). There are no installers yet.
+Then choose **Open the sample study**. If Electron does not start on Ubuntu, see [Ubuntu](docs/guide/development.md#ubuntu). There is no release to download yet; the [development guide](docs/guide/development.md#packaging) says how the installers are built.
 
 ## How it is built
 
@@ -151,4 +151,4 @@ The viewer and the AI features above work today with synthetic data. There are n
 
 - [Documentation index](docs/README.md), [user guide](docs/guide/user-guide.md), [development guide](docs/guide/development.md) and [changelog](CHANGELOG.md).
 - [CONTRIBUTING.md](CONTRIBUTING.md) for changes, [SECURITY.md](SECURITY.md) to report a security or data problem.
-- [LICENSE](LICENSE): all rights reserved. Basira is not open source; nobody may use, copy or change it without written permission. Third-party parts keep their own licences.
+- [LICENSE](LICENSE): all rights reserved. Basira is not open source; nobody may use, copy or change it without written permission, except that the installers come with [terms](TERMS.txt) that allow use for education and reference. Third-party parts keep their own licences.

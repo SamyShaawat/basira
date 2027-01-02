@@ -17,7 +17,7 @@ No feature is "simulated" or "disabled" as a whole. The sample study is syntheti
 
 **Why AI features are experimental.** No answer of any model, local or cloud, has been checked for medical correctness. Basira shows what the model wrote, marks it as unverified, and is not a medical device. This covers analysis, approximate sizes, chat, summaries and every connection to a provider. The draft texts of "About and terms" are experimental because the owner has not approved them.
 
-"Checked by" names the end-to-end test of `apps/desktop/e2e` that asserts the result (Playwright runs the real application, mostly on Linux, with fake AI servers), or says that it was seen in the application by hand-written script, or why it was not checked. Nothing here was checked for the videos on Windows 11 yet.
+"Checked by" names the end-to-end test of `apps/desktop/e2e` that asserts the result (Playwright runs the real application, mostly on Linux, with fake AI servers), or says that it was seen in the application by hand-written script, or why it was not checked. For installing and removing it names a step of `.github/workflows/package.yml`, which runs on Windows Server and Ubuntu runners. Nothing here was checked for the videos on Windows 11 yet.
 
 ## Chapters
 
@@ -45,11 +45,11 @@ No feature is "simulated" or "disabled" as a whole. The sample study is syntheti
 | ID | Feature | Where | State | Steps to show it | Data | Expected result | Guide page | Chapter | Checked by |
 |---|---|---|---|---|---|---|---|---|---|
 | INS-01 | Download the Windows installer | Releases page | planned | Open the releases page, download the installer | None: no release exists | A file is downloaded | Download | install | not checked: no release exists |
-| INS-02 | Windows security warning for an unsigned installer | Windows | planned | Run the downloaded installer | Installer | Windows may ask before it runs; the guide says how to check the file | Windows security warnings | install | not checked: no installer exists |
-| INS-03 | Installer wizard: welcome, licence, progress, finish | Installer | planned | Run the installer and go through each page | Installer | Basira is installed and can start from the last page | Windows installation | install | not checked: no installer exists |
-| INS-04 | Choose the installation folder | Installer | planned | Change the folder on the wizard page | Installer | Files go to the chosen folder | Windows installation | install | not checked: no installer exists |
-| INS-05 | Start menu and desktop shortcuts | Installer | planned | Tick or clear the shortcut boxes, finish | Installer | Shortcuts appear as chosen | Windows installation | install | not checked: no installer exists |
-| INS-06 | Linux package | Releases page | planned | Download and start the package | None: no package exists | Basira starts | Linux installation | install | not checked: no package exists |
+| INS-02 | Windows security warning for an unsigned installer | Windows | experimental | Run the downloaded installer | Installer | Windows may ask before it runs; the guide says how to check the file | Windows security warnings | install | not seen yet. That the installer is unsigned: `package.yml`, job `windows`, step "Installer metadata" |
+| INS-03 | Installer wizard: terms, folder, shortcut, progress, finish | Installer | experimental | Run the installer and go through each page | Installer | Basira is installed and can start from the last page | Windows installation | install | not seen yet: the workflow installs silently, which shows no page |
+| INS-04 | Choose the installation folder | Installer | working | Change the folder on the wizard page | Installer | Files go to the chosen folder | Windows installation | install | `package.yml`, job `windows`, step "Install into a chosen folder" (folder given with `/D`); the wizard page: not seen yet |
+| INS-05 | Start menu and desktop shortcuts | Installer | working | Tick or clear the desktop shortcut box, finish | Installer | Start menu entry, and a desktop shortcut unless cleared | Windows installation | install | `package.yml`, job `windows`, steps "Install into a chosen folder" (both made) and "Install again over it" (a removed desktop shortcut stays removed); the box in the wizard: not seen yet |
+| INS-06 | Linux package | Releases page | working | Open the package and install it | The package built by the workflow | Basira starts | Linux installation | install | `package.yml`, job `linux`, steps "Install" and "The installed application, with the AppArmor restriction on"; a graphical package installer: not seen yet. No release exists |
 
 Running Basira from the source code is a page for developers ("Building from source"), not a feature, and is in no video.
 
@@ -375,6 +375,6 @@ Recording this chapter needs the test servers. Without an institute server nothi
 
 | ID | Feature | Where | State | Steps to show it | Data | Expected result | Guide page | Chapter | Checked by |
 |---|---|---|---|---|---|---|---|---|---|
-| UPD-01 | Update to a new version | Installer | planned | Run a newer installer | Two releases | Settings and keys stay | Updating | update-remove | not checked: no installer exists |
-| UPD-02 | Uninstall | Windows "Installed apps" | planned | Remove Basira | Installed app | The program is removed | Uninstalling | update-remove | not checked: no installer exists |
-| UPD-03 | Delete your data after removal | User data folder | planned | Delete the folder by hand | Installed app | Settings and keys are gone | File and storage locations | update-remove | not checked: no installer exists |
+| UPD-01 | Update to a new version | Installer | working | Run a newer installer | Two releases | Settings and keys stay | Updating | update-remove | `package.yml`, job `windows`, step "Install again over it": the same version over itself, a setting stays; keys, a newer version and Linux: not checked |
+| UPD-02 | Uninstall | Windows "Installed apps" | working | Remove Basira | Installed app | The program is removed | Uninstalling | update-remove | `package.yml`, job `windows`, step "Uninstall" and job `linux`, step "Removal"; "Installed apps" and the uninstaller's page: not seen yet |
+| UPD-03 | Delete your data after removal | User data folder | experimental | Delete the folder by hand | Installed app | Settings and keys are gone | File and storage locations | update-remove | `package.yml`, job `windows`, step "Uninstall" shows that the folder stays; deleting it: not seen yet |

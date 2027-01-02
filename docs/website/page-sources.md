@@ -11,12 +11,12 @@ In the tables, UG is [user-guide.md](../guide/user-guide.md), DG is [development
 | What is Basira? | README, "What it does" |
 | System requirements | New. DG "Requirements" covers only building from source |
 | Download | New. No release exists |
-| Windows installation | New. No installer exists |
-| Linux installation | New. No package exists |
+| Windows installation | New; DG "Packaging". The installer exists, no release yet |
+| Linux installation | New; DG "Packaging". The package exists, no release yet |
 | First launch | UG "Guided tour" and "Help" |
 | Quick start | README "Quick start" (from source only); the part with the sample study is new |
-| Updating | New. Nothing is built |
-| Uninstalling | New. Nothing is built |
+| Updating | New; ADR 0026. A newer installer run over the old one; no automatic updates |
+| Uninstalling | New; ADR 0026. Removal keeps the user data folder |
 
 ## User Guide
 
@@ -137,7 +137,7 @@ Pictures for the pages can come from [screenshots/readme/](../screenshots/readme
 
 ## Where Basira keeps things
 
-Read from the code. The application's name is `Basira` (`productName` in `apps/desktop/package.json`), and no code moves Electron's folders, so its user data folder is `%APPDATA%\Basira` on Windows and `~/.config/Basira` on Linux (`$XDG_CONFIG_HOME/Basira` if that is set). The real folders were not looked at: the tests give the application a folder of their own.
+Read from the code. The application's name is `Basira` (`productName` in `apps/desktop/package.json`), and no code moves Electron's folders, so its user data folder is `%APPDATA%\Basira` on Windows and `~/.config/Basira` on Linux (`$XDG_CONFIG_HOME/Basira` if that is set). The package workflow looks at the Windows folder (`Local Storage` stays after removal); the others were not looked at: the tests give the application a folder of their own.
 
 "Chosen by" says who decides the place: the application, the user, or another program.
 
@@ -155,5 +155,6 @@ Read from the code. The application's name is `Basira` (`productName` in `apps/d
 | Ollama models | Ollama | Not known from this code | Not known from this code |
 | Exported summaries | User, in the save window; suggested name `imaging_summary` and the format's ending | Not known (the window's first folder is the system's) | Not known |
 | DICOM studies | User; read where they are, not copied or changed | Where they are | Where they are |
-| Program files and installer download | No installer exists | Not known | Not known |
+| Program files | User, in the Windows wizard; the system on Linux | The chosen folder; by default `%LOCALAPPDATA%\Programs\Basira` (not seen) | `/opt/Basira` |
+| Installer download | User or browser; no release exists | Not known | Not known |
 | Launcher entry (only when run from source with `pnpm dev`) | Application | None | `~/.local/share/applications/`, see DG "Linux launcher files" |

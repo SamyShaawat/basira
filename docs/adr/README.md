@@ -29,6 +29,8 @@ One file per decision. The current design is in [system-architecture.md](../arch
 | [0023](0023-own-server-as-custom-provider.md) | The Custom provider reaches only this PC and private networks | superseded by [0024](0024-custom-provider-any-address-and-key.md) | 2026-12-30 |
 | [0024](0024-custom-provider-any-address-and-key.md) | The Custom provider takes any https address and a key | accepted | 2027-01-01 |
 | [0025](0025-series-list-may-go-to-the-chosen-provider.md) | The series list may go to the chosen provider | accepted | 2027-01-01 |
+| [0026](0026-packaging.md) | Installers and what stays after removal | proposed | 2027-01-02 |
+| [0027](0027-versions-tags-releases.md) | Versions, tags and releases | proposed | 2027-01-02 |
 
 ## How to add one
 
