@@ -106,7 +106,11 @@ class Render(unittest.TestCase):
         written = Path(self.out, "install.vtt").read_text(encoding="utf-8")
         start = f"00:00:{script.INTRO_SECONDS:02d}.000 --> 00:00:{script.INTRO_SECONDS + first['seconds']:02d}.000"
         self.assertTrue(written.startswith(f"WEBVTT\n\n{start}\n{first['caption']}\n"), written[:200])
-        self.assertTrue(Path(self.out, "full.vtt").is_file())
+        chapters = script.load()
+        scenes = sum(scene["seconds"] for chapter in chapters for scene in chapter["scenes"])
+        last = script.INTRO_SECONDS + scenes + script.CARD_SECONDS * (len(chapters) - 1)
+        full = Path(self.out, "full.vtt").read_text(encoding="utf-8")
+        self.assertIn(f"--> 00:{last // 60:02d}:{last % 60:02d}.000\n{chapters[-1]['scenes'][-1]['caption']}", full)
 
     def test_wrong_requests_are_refused(self):
         for argv, message in (

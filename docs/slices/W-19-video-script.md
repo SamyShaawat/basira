@@ -24,9 +24,13 @@ recording on Windows 11, and the edit of the footage.
 - The HyperFrames CLI is run with `npx` at a pinned version. It is no dependency of the application or of the
   workspace.
 - Movement is CSS animation; no animation library is added.
+- The full video shows a 2 s title card between two chapters: number and title, no logo. Only the rule and the
+  planned length are here; the cards are rendered and the video assembled in #375.
 - Captions are drawn into the picture. The `.vtt` files hold the same sentences.
 - Cloud providers are filmed with the network off and a made-up key, so nothing is sent.
 - Answers of a stand-in server are marked "Simulated answer"; the mark follows the scene's data.
+  It stands in the free middle of the menu and top bars, so it covers no control where the answers appear.
+- SIGN-08 is not filmed: a wrong server address ends the application with nothing on the screen (#408).
 
 ## Tests
 

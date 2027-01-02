@@ -183,7 +183,7 @@ pnpm --filter desktop capture:website
 
 ### Publishing
 
-`.github/workflows/pages.yml` publishes the site from `dev`, and again when a release is published. It writes `release.json` from the releases on GitHub, which must carry the two installers and `SHA256SUMS.txt`. See [the slice notes](../slices/W-16-deployment.md) for the settings the repository needs.
+`.github/workflows/pages.yml` publishes the site from `dev`, and again when a release is published: the release's own run only starts the workflow on `dev`. It writes `release.json` from the releases on GitHub, which must carry the two installers and `SHA256SUMS.txt`. See [the slice notes](../slices/W-16-deployment.md) for the settings the repository needs.
 
 ## Videos
 

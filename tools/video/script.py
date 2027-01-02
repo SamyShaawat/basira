@@ -23,6 +23,8 @@ LABEL_SOURCES = ("apps/desktop/src", "apps/desktop/packaging", "website/src")
 
 INTRO_SECONDS = 5
 OUTRO_SECONDS = 7
+# In the full video only: the chapter's number and title, between two chapters. No logo.
+CARD_SECONDS = 2
 CHAPTER_SECONDS = (60, 240)
 CAPTION_CHARACTERS = 80
 READING_CHARACTERS_A_SECOND = 14
@@ -124,8 +126,9 @@ def markdown(chapters):
         "<!-- Written by tools/video/script.py from tools/video/chapters. Edit those, then run it with --write. -->",
         "",
         "The scenes of the chapter videos. Every chapter is its own video with an intro and an outro; the full",
-        "video is the scenes of all chapters in this order, between one intro and one outro. Recorded on",
-        "Windows 11 with synthetic data only. Seconds are planned, not measured.",
+        "video is the scenes of all chapters in this order, between one intro and one outro. Between two chapters",
+        f"it shows a title card of {CARD_SECONDS} s with the next chapter's number and title, without a logo, in the",
+        "design of the intro. Recorded on Windows 11 with synthetic data only. Seconds are planned, not measured.",
         "",
         "In \"Action\" and \"Must be visible\", words in \"double quotes\" are the application's own; the check",
         "finds each of them in its source. Words of Windows and the browser are in 'single quotes'.",
@@ -145,7 +148,8 @@ def markdown(chapters):
         out.append(f"| {number} | [{chapter['title']}](#{number}-{slug(chapter['title'])}) "
                    f"| {len(chapter['scenes'])} | {minutes(seconds(chapter))} |")
     scenes = sum(len(c["scenes"]) for c in chapters)
-    full = INTRO_SECONDS + OUTRO_SECONDS + sum(s["seconds"] for c in chapters for s in c["scenes"])
+    full = (INTRO_SECONDS + OUTRO_SECONDS + CARD_SECONDS * (len(chapters) - 1)
+            + sum(s["seconds"] for c in chapters for s in c["scenes"]))
     out += ["", f"{scenes} scenes. Chapter videos together: {minutes(sum(map(seconds, chapters)))}. "
                 f"Full video: {minutes(full)}."]
     for number, chapter in enumerate(chapters, 1):

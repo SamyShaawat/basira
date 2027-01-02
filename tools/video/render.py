@@ -81,13 +81,15 @@ def stamp(seconds):
     return f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}.000"
 
 
-def vtt(scenes):
+def vtt(chapters):
     """Captions at the planned times, after an intro. The real times come from the edit of the recording."""
     out, start = ["WEBVTT", ""], script.INTRO_SECONDS
-    for scene in scenes:
-        end = start + scene["seconds"]
-        out += [f"{stamp(start)} --> {stamp(end)}", scene["caption"], ""]
-        start = end
+    for number, chapter in enumerate(chapters):
+        start += script.CARD_SECONDS if number else 0
+        for scene in chapter["scenes"]:
+            end = start + scene["seconds"]
+            out += [f"{stamp(start)} --> {stamp(end)}", scene["caption"], ""]
+            start = end
     return "\n".join(out)
 
 
@@ -116,8 +118,8 @@ def main():
         title(args.out, chapters, args.chapter)
     elif args.command == "captions":
         for name, chapter in by_id.items():
-            (args.out / f"{name}.vtt").write_text(vtt(chapter["scenes"]), encoding="utf-8")
-        (args.out / "full.vtt").write_text(vtt([s for c in chapters for s in c["scenes"]]), encoding="utf-8")
+            (args.out / f"{name}.vtt").write_text(vtt([chapter]), encoding="utf-8")
+        (args.out / "full.vtt").write_text(vtt(chapters), encoding="utf-8")
     else:
         scenes = by_id[args.chapter]["scenes"]
         if not 1 <= args.number <= len(scenes):

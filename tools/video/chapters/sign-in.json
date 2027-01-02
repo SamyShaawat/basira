@@ -116,6 +116,6 @@
   }
  ],
  "cannot_film": {
-  "SIGN-08": "A wrong server address stops the installed application before any window; on Windows nothing appears on the screen."
+  "SIGN-08": "A wrong server address stops the installed application before any window; on Windows nothing appears on the screen. Issue #408."
  }
 }

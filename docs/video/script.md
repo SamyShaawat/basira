@@ -3,8 +3,9 @@
 <!-- Written by tools/video/script.py from tools/video/chapters. Edit those, then run it with --write. -->
 
 The scenes of the chapter videos. Every chapter is its own video with an intro and an outro; the full
-video is the scenes of all chapters in this order, between one intro and one outro. Recorded on
-Windows 11 with synthetic data only. Seconds are planned, not measured.
+video is the scenes of all chapters in this order, between one intro and one outro. Between two chapters
+it shows a title card of 2 s with the next chapter's number and title, without a logo, in the
+design of the intro. Recorded on Windows 11 with synthetic data only. Seconds are planned, not measured.
 
 In "Action" and "Must be visible", words in "double quotes" are the application's own; the check
 finds each of them in its source. Words of Windows and the browser are in 'single quotes'.
@@ -45,7 +46,7 @@ Every scene needs Windows 11 and the installed Basira.
 | 13 | [Privacy](#13-privacy) | 8 | 1:46 |
 | 14 | [Update and remove](#14-update-and-remove) | 6 | 1:42 |
 
-184 scenes. Chapter videos together: 39:49. Full video: 37:13.
+184 scenes. Chapter videos together: 39:49. Full video: 37:39.
 
 ## 1. Install Basira
 
@@ -345,7 +346,7 @@ Every scene needs Windows 11 and the installed Basira.
 
 **Not filmed:**
 
-- SIGN-08: A wrong server address stops the installed application before any window; on Windows nothing appears on the screen.
+- SIGN-08: A wrong server address stops the installed application before any window; on Windows nothing appears on the screen. Issue #408.
 
 ## 13. Privacy
 
