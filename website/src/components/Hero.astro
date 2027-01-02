@@ -1,0 +1,87 @@
+---
+import { demoLink, release } from '../lib/data'
+import { NOTICE } from '../lib/site'
+import { url } from '../lib/url'
+import DownloadButton from './DownloadButton.astro'
+import SliceViewer from './SliceViewer.astro'
+---
+
+<section class="wrap hero">
+  <div>
+    <h1>Learn to read scans, one slice at a time.</h1>
+    <p class="lead">
+      Basira opens CT, MR and X-ray studies on your PC. Scroll, measure, and ask an AI model what it sees.
+    </p>
+    <p><DownloadButton /></p>
+    <ul class="links">
+      <li><a href={url('/demo/')}>{demoLink}</a></li>
+      <li><a href={url('/docs/')}>Read the guide</a></li>
+      {release && <li><a href={url('/download/')}>Other systems</a></li>}
+    </ul>
+    <p class="facts quiet">
+      For Windows and Linux. {release ? `Version ${release.version}.` : 'No release yet.'}
+    </p>
+    <p class="notice">{NOTICE}</p>
+  </div>
+  <SliceViewer />
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    gap: 2rem;
+    align-items: center;
+    padding-block: 1.5rem 3rem;
+  }
+
+  .hero > :global(*) {
+    min-width: 0;
+  }
+
+  /* Two lines also where the column is narrow. */
+  h1 {
+    font-size: clamp(1.9rem, 0.5rem + 2.8vw, 2.625rem);
+  }
+
+  .lead {
+    color: var(--text-2);
+    font-size: 1.1875rem;
+  }
+
+  .facts {
+    margin: 1.25rem 0 0.25rem;
+    font-size: 0.9375rem;
+  }
+
+  .notice {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+
+  @media (max-width: 37.5rem) {
+    h1 {
+      margin-bottom: 0.35em;
+    }
+
+    p {
+      margin-bottom: 0.75rem;
+    }
+
+    .lead {
+      font-size: 1.0625rem;
+    }
+
+    .facts {
+      margin-top: 0.75rem;
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .hero {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 2.5rem;
+      padding-block: 3rem 4rem;
+    }
+  }
+</style>

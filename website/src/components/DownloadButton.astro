@@ -1,0 +1,26 @@
+---
+// One button for the system of the visitor. Without a release it says so and leads to the page
+// that explains it.
+import { release, SYSTEM_NAMES } from '../lib/data'
+import { url } from '../lib/url'
+
+const files = release?.downloads.map(({ system, url }) => ({ system, url, name: SYSTEM_NAMES[system] }))
+---
+
+<a class="button" href={url('/download/')} data-files={files && JSON.stringify(files)}>
+  {release ? 'Download Basira' : 'Download (not released yet)'}
+</a>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLAnchorElement>('[data-files]')) {
+    const files: { system: string; url: string; name: string }[] = JSON.parse(button.dataset.files!)
+    const agent = navigator.userAgent
+    // A phone or a Mac gets the download page, with every system.
+    const system = /Windows/.test(agent) ? 'windows' : /Linux(?!.*Android)/.test(agent) ? 'linux' : ''
+    const file = files.find((candidate) => candidate.system === system)
+    if (file) {
+      button.href = file.url
+      button.textContent = `Download for ${file.name}`
+    }
+  }
+</script>

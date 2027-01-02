@@ -14,6 +14,7 @@ The rules for changes are in [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [d
 | `apps/desktop/` | Desktop application |
 | [`services/orchestrator/`](../../services/orchestrator/README.md) | Server (skeleton) |
 | `packages/contracts/` | OpenAPI description and the TypeScript types generated from it |
+| `website/` | Website: Home, Demo, Download and documentation |
 | `docs/` | Guides, analysis, requirements, architecture, plan, tests, workflow and screenshots |
 | [`deploy/test-stack/`](../slices/M0-6-test-stack.md) | Offline synthetic test stack and instructions |
 | `tools/phantom/` | Generator of synthetic CT test data |
@@ -126,6 +127,32 @@ pnpm --filter desktop capture
 ```
 
 The script is `apps/desktop/e2e/readme.capture.ts`, and `pnpm e2e` does not run it. It writes `docs/screenshots/readme/`.
+
+## Website
+
+From the project root. The site is served under `/basira/`.
+
+```bash
+pnpm --filter website dev        # http://localhost:4321/basira/
+pnpm --filter website build      # into website/dist/
+pnpm --filter website typecheck
+pnpm --filter website exec playwright install chromium  # once
+pnpm --filter website test:site  # builds, then tests the built site
+```
+
+Astro puts `dev` in the background when it finds that an agent runs it; `ASTRO_DEV_BACKGROUND=1` keeps it in front.
+
+A release and the videos are data in `website/src/data/`: `release.json` is `null` until there is a release, and each chapter of `chapters.json` has `video: null` until it is recorded. `website/tests/data/` shows the shape of both.
+
+The pictures in `website/src/assets/app/` come from the real application. After a visible change, take them again (ffmpeg is needed; on Linux, add the hidden screen above):
+
+```bash
+pnpm --filter desktop capture:website
+```
+
+### Publishing
+
+`.github/workflows/pages.yml` publishes the site from `dev`, and again when a release is published. It writes `release.json` from the releases on GitHub, which must carry the two installers and `SHA256SUMS.txt`. See [the slice notes](../slices/W-16-deployment.md) for the settings the repository needs.
 
 ## Contracts
 

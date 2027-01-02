@@ -1,0 +1,103 @@
+---
+import logo from '../../../apps/desktop/resources/icon.svg'
+import { CHANGELOG, REPOSITORY, ROADMAP } from '../lib/site'
+import { url } from '../lib/url'
+import ThemeButton from './ThemeButton.astro'
+
+const pages = [
+  ['Features', url('/#features')],
+  ['Demo', url('/demo/')],
+  ['Documentation', url('/docs/')],
+  ['Roadmap', ROADMAP],
+  ['Changelog', CHANGELOG],
+  ['Download', url('/download/')],
+  ['GitHub', REPOSITORY],
+]
+---
+
+<header class="wrap">
+  <a class="brand" href={url('/')}><img src={logo.src} alt="" width="32" height="32" />Basira</a>
+  <button type="button" class="plain open" popovertarget="menu">Menu</button>
+  <nav id="menu" popover aria-label="Site">
+    <ul>
+      {
+        pages.map(([name, href]) => (
+          <li>
+            <a href={href} aria-current={href === Astro.url.pathname ? 'page' : undefined}>
+              {name}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <ThemeButton />
+</header>
+
+<style>
+  header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding-block: 0.75rem;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: auto;
+    color: var(--text);
+    font: 600 1.25rem var(--font-title);
+    text-decoration: none;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  nav a {
+    display: block;
+    padding: 0.35rem 0;
+    color: var(--text-2);
+    text-decoration: none;
+  }
+
+  nav a:hover,
+  nav a[aria-current] {
+    color: var(--text);
+    text-decoration: underline;
+  }
+
+  /* Narrow: a menu that opens over the page, without a script. */
+  nav {
+    inset: 3.75rem 1rem auto auto;
+    margin: 0;
+    padding: 0.75rem 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  @media (min-width: 60rem) {
+    .open {
+      display: none;
+    }
+
+    nav {
+      position: static;
+      display: block;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    ul {
+      display: flex;
+      gap: 1.5rem;
+    }
+  }
+</style>

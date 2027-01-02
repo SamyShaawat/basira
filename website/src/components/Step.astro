@@ -1,0 +1,62 @@
+---
+// One step of the way through Basira: a real picture with its text beside it.
+import { Image } from 'astro:assets'
+import type { ImageMetadata } from 'astro'
+import { chapterLink } from '../lib/data'
+import { url } from '../lib/url'
+
+interface Props {
+  title: string
+  picture: ImageMetadata
+  alt: string
+  chapter: string
+  guide: string
+}
+const { title, picture, alt, chapter, guide } = Astro.props
+---
+
+<article>
+  <div>
+    <h3>{title}</h3>
+    <slot />
+    <ul class="links">
+      <li><a href={url(`/demo/${chapter}/`)}>{chapterLink(chapter)}<span class="visually-hidden">: {title}</span></a></li>
+      <li><a href={url(guide)}>Read how<span class="visually-hidden">: {title}</span></a></li>
+    </ul>
+  </div>
+  <Image src={picture} format="webp" widths={[480, 800, 1100]} sizes="(min-width: 60rem) 48rem, 100vw" alt={alt} />
+</article>
+
+<style>
+  article {
+    display: grid;
+    gap: 1.25rem;
+    align-items: center;
+    margin-block-start: 3rem;
+  }
+
+  article > :global(*) {
+    min-width: 0;
+  }
+
+  img {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  @media (min-width: 60rem) {
+    article {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: 2.5rem;
+    }
+
+    /* Every other picture stands on the left, and is narrower. */
+    article:nth-of-type(even) {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    article:nth-of-type(even) > div {
+      order: 1;
+    }
+  }
+</style>
