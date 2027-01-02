@@ -1,0 +1,121 @@
+{
+ "shown": "Signing in to an institute server, signing out, and the lock after 15 minutes.",
+ "scenes": [
+  {
+   "do": "Start Basira without server addresses, click \"Sign in\", read the window, click \"Close\".",
+   "caption": "Sign-in is only for institutes with their own servers.",
+   "see": "\"None is set up on this computer.\" Nothing is sent.",
+   "data": "None",
+   "rows": [
+    "SIGN-01",
+    "SIGN-10"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Start Basira with both test addresses and open the start page.",
+   "caption": "With a server set up, the start page offers institute studies.",
+   "see": "The card \"Institute studies\" with \"Sign in\".",
+   "data": "Test servers",
+   "rows": [
+    "SIGN-01"
+   ],
+   "seconds": 9,
+   "needs": [
+    "test-servers"
+   ]
+  },
+  {
+   "do": "Click \"Sign in\"; in the dialog click \"Open the browser again\" and then \"Cancel\".",
+   "caption": "Sign-in happens in your browser, never inside Basira.",
+   "see": "\"Your browser has opened.\"; then the dialog closes.",
+   "data": "Test servers",
+   "rows": [
+    "SIGN-03"
+   ],
+   "seconds": 12,
+   "needs": [
+    "test-servers"
+   ]
+  },
+  {
+   "do": "Click \"Sign in\" and finish in the browser with the test account.",
+   "caption": "Sign in with your institute's account.",
+   "see": "Name and role in the top bar.",
+   "data": "Test account",
+   "rows": [
+    "SIGN-02"
+   ],
+   "seconds": 16,
+   "needs": [
+    "test-servers"
+   ]
+  },
+  {
+   "do": "Look at the card \"Institute studies\".",
+   "caption": "Searching the institute's studies is not built yet.",
+   "see": "\"Study search is not built yet.\"",
+   "data": "Signed in",
+   "rows": [],
+   "seconds": 7,
+   "needs": [
+    "test-servers"
+   ]
+  },
+  {
+   "do": "Open a local study and measure. Leave Basira alone for 15 minutes.",
+   "caption": "After 15 minutes without use, Basira locks itself.",
+   "see": "\"Basira is locked\". The wait is cut, and a caption says so.",
+   "data": "Sample studies",
+   "rows": [
+    "SIGN-06"
+   ],
+   "seconds": 14,
+   "needs": [
+    "test-servers"
+   ]
+  },
+  {
+   "do": "Click \"Work on without signing in\".",
+   "caption": "Your local study and measurements are still there.",
+   "see": "The study as before, signed out.",
+   "data": "Sample studies",
+   "rows": [
+    "SIGN-07"
+   ],
+   "seconds": 9,
+   "needs": [
+    "test-servers"
+   ]
+  },
+  {
+   "do": "Sign in again, open the name menu, click \"Sign out\" and confirm.",
+   "caption": "Signing out closes the study and clears Open recent.",
+   "see": "The start page; Open recent is empty.",
+   "data": "Test account",
+   "rows": [
+    "SIGN-05"
+   ],
+   "seconds": 14,
+   "needs": [
+    "test-servers"
+   ]
+  },
+  {
+   "do": "Click \"Sign in\" and leave the browser page open for five minutes.",
+   "caption": "If no answer comes in five minutes, try again.",
+   "see": "\"No answer came from the browser in time.\" with \"Try again\" and \"Close\".",
+   "data": "Test servers",
+   "rows": [
+    "SIGN-04"
+   ],
+   "seconds": 10,
+   "needs": [
+    "test-servers"
+   ]
+  }
+ ],
+ "cannot_film": {
+  "SIGN-08": "A wrong server address stops the installed application before any window; on Windows nothing appears on the screen."
+ }
+}

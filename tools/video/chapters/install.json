@@ -1,0 +1,98 @@
+{
+ "shown": "Downloading and installing Basira, and starting it for the first time.",
+ "scenes": [
+  {
+   "do": "In Edge, open the website and click the button to the \"Download Basira\" page. Rest the pointer on the Windows file.",
+   "caption": "Basira is free to download from its website.",
+   "see": "The page with the version, the file, its size and \"The installer is not signed\".",
+   "data": "Release 0.1.0",
+   "rows": [
+    "INS-01"
+   ],
+   "seconds": 18,
+   "needs": [
+    "internet"
+   ]
+  },
+  {
+   "do": "Click the Windows file. In the downloads list of the browser choose 'Show in folder'.",
+   "caption": "The installer is saved to your Downloads folder.",
+   "see": "File Explorer with the installer selected.",
+   "data": "Release 0.1.0",
+   "rows": [
+    "INS-01"
+   ],
+   "seconds": 12,
+   "needs": [
+    "internet"
+   ]
+  },
+  {
+   "do": "Double click the installer. In Windows' warning click 'More info', then 'Run anyway'.",
+   "caption": "The installer is not signed, so Windows asks before it runs.",
+   "see": "The warning names an unknown publisher; the wizard opens.",
+   "data": "Downloaded installer",
+   "rows": [
+    "INS-02"
+   ],
+   "seconds": 15,
+   "needs": [
+    "internet"
+   ]
+  },
+  {
+   "do": "Read the first page of the wizard, scroll the terms, click 'I Agree'.",
+   "caption": "Read the terms, then agree to continue.",
+   "see": "The folder page follows.",
+   "data": "Downloaded installer",
+   "rows": [
+    "INS-03"
+   ],
+   "seconds": 14
+  },
+  {
+   "do": "Click 'Browse', choose another folder, confirm, click 'Next'.",
+   "caption": "You can choose where Basira is installed.",
+   "see": "The chosen folder stands in the field.",
+   "data": "Downloaded installer",
+   "rows": [
+    "INS-04"
+   ],
+   "seconds": 14
+  },
+  {
+   "do": "On the page 'Shortcuts' leave \"Create a desktop shortcut\" ticked and click 'Install'.",
+   "caption": "Choose whether you want a desktop shortcut.",
+   "see": "The progress bar runs.",
+   "data": "Downloaded installer",
+   "rows": [
+    "INS-03",
+    "INS-05"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Leave the box to start Basira ticked and click 'Finish'.",
+   "caption": "The last page starts Basira.",
+   "see": "Basira opens with \"Welcome to Basira\".",
+   "data": "Installed application",
+   "rows": [
+    "INS-03"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Close Basira. Show the desktop icon, then type Basira in the Start menu and open it.",
+   "caption": "Start it from the desktop or from the Start menu.",
+   "see": "Both entries exist and Basira opens.",
+   "data": "Installed application",
+   "rows": [
+    "INS-05"
+   ],
+   "seconds": 16
+  }
+ ],
+ "cannot_film": {
+  "INS-06": "The Linux package. No Linux footage is used in the product videos; the guide page covers it."
+ }
+}

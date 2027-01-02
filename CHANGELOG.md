@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The script of the chapter videos, notes on how they are made, and the templates for their intro, outro, captions, highlights and the mark of a simulated answer.
+
 ## [0.1.0] - 2027-01-02
 
 The first installable version of Basira, a viewer of CT, MR and X-ray studies for learning. It is not a medical device and not for diagnosis; use synthetic data only.

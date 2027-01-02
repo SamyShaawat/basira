@@ -1,0 +1,103 @@
+{
+ "shown": "Asking a model about the study, with and without the image on the screen.",
+ "scenes": [
+  {
+   "do": "Open the samples with the local model chosen and click the tab \"Chat\".",
+   "caption": "Ask the chosen model about the study.",
+   "see": "\"Chat with AI\" and the greeting.",
+   "data": "Sample studies",
+   "rows": [
+    "CHAT-01"
+   ],
+   "seconds": 8,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Type a general question in \"Ask a question about the images...\" and press Enter.",
+   "caption": "Without the box ticked, the model sees no image.",
+   "see": "The answer is written word by word.",
+   "data": "A typed question",
+   "rows": [
+    "CHAT-02"
+   ],
+   "seconds": 18,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Tick \"Include the image on screen\" and ask what the image shows.",
+   "caption": "Tick the box to send the image on the screen.",
+   "see": "A line says that one image will be sent; the answer is marked unverified.",
+   "data": "Sample CT",
+   "rows": [
+    "CHAT-03"
+   ],
+   "seconds": 20,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Ask a long question and click \"Stop\".",
+   "caption": "Stop keeps what was written.",
+   "see": "\"Stopped.\"",
+   "data": "A typed question",
+   "rows": [
+    "CHAT-04"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Start a quick sample on the Analyze tab, go to Chat and try to send.",
+   "caption": "One answer is written at a time.",
+   "see": "A line says why to wait.",
+   "data": "Sample CT",
+   "rows": [
+    "CHAT-07"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Quit Ollama and ask again. Start Ollama.",
+   "caption": "If an answer fails, your question is kept.",
+   "see": "The reason under the question.",
+   "data": "A typed question",
+   "rows": [
+    "CHAT-05"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Click \"Clear\".",
+   "caption": "Clear empties the chat. It also ends with the study.",
+   "see": "The greeting again.",
+   "data": "The conversation",
+   "rows": [
+    "CHAT-06"
+   ],
+   "seconds": 8,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  }
+ ]
+}

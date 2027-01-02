@@ -1,0 +1,247 @@
+{
+ "shown": "Opening folders, discs, dropped files and samples, and moving between series.",
+ "scenes": [
+  {
+   "do": "Click the card \"Try the sample studies\". Press Ctrl+W, then open the samples with File > \"Open sample study\", Help > \"Open sample study\", the \"Open\" button and \"Open the sample study\".",
+   "caption": "Synthetic sample studies are built in and open in five ways.",
+   "see": "A chest CT, a chest X-ray and a brain MRI; the top bar says they are samples.",
+   "data": "Sample studies",
+   "rows": [
+    "STUDY-01"
+   ],
+   "seconds": 20
+  },
+  {
+   "do": "Close the study, open the samples again and click \"Cancel\" in \"Sample studies\".",
+   "caption": "You can cancel while the samples are prepared.",
+   "see": "The start page stays.",
+   "data": "Sample studies",
+   "rows": [
+    "STUDY-02"
+   ],
+   "seconds": 6
+  },
+  {
+   "do": "Press Ctrl+O and choose the phantom folder in the Windows folder window.",
+   "caption": "Open a folder. Subfolders are read too.",
+   "see": "Two series of the synthetic CT are listed.",
+   "data": "Phantom CT folder",
+   "rows": [
+    "STUDY-03"
+   ],
+   "seconds": 12,
+   "needs": [
+    "phantom"
+   ]
+  },
+  {
+   "do": "Press Ctrl+Shift+O and choose the DICOMDIR file of the disc folder.",
+   "caption": "A DICOMDIR opens a CD, DVD or USB export.",
+   "see": "The media set opens.",
+   "data": "Synthetic disc folder",
+   "rows": [
+    "STUDY-04"
+   ],
+   "seconds": 12,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Drag a folder from File Explorer onto the window, then drag a DICOMDIR file.",
+   "caption": "Or drop folders, files or a DICOMDIR on the window.",
+   "see": "Each opens.",
+   "data": "Synthetic folders",
+   "rows": [
+    "STUDY-05"
+   ],
+   "seconds": 12,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open a large folder and, while \"Reading files\" counts, click \"Cancel\".",
+   "caption": "Reading shows its progress and can be cancelled.",
+   "see": "The count of \"files read\", then the earlier study again.",
+   "data": "Large synthetic folder",
+   "rows": [
+    "STUDY-06"
+   ],
+   "seconds": 10,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open a folder that holds text files, a broken file, a doubled file and a link beside the images. Read the window.",
+   "caption": "Skipped files are listed, each with the reason.",
+   "see": "\"Skipped files\": \"Opened\" and \"Skipped\" counts and a reason per file.",
+   "data": "Faulty folder",
+   "rows": [
+    "STUDY-07",
+    "STUDY-08"
+   ],
+   "seconds": 16,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open a folder with more than 20,000 files.",
+   "caption": "One open examines at most 20,000 files.",
+   "see": "\"Skipped files\" says that the rest were not examined.",
+   "data": "Folder of over 20,000 files",
+   "rows": [
+    "STUDY-09"
+   ],
+   "seconds": 10,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open a folder that holds only text files.",
+   "caption": "A folder without DICOM files is not opened.",
+   "see": "\"No DICOM Files\"; the open study stays.",
+   "data": "Folder of text files",
+   "rows": [
+    "STUDY-10"
+   ],
+   "seconds": 8,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open a damaged DICOMDIR.",
+   "caption": "A damaged DICOMDIR gives an error.",
+   "see": "\"Failed to load DICOMDIR file. It is not a DICOMDIR or it is damaged.\"",
+   "data": "Damaged DICOMDIR",
+   "rows": [
+    "STUDY-11"
+   ],
+   "seconds": 8,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open a DICOMDIR that names a missing file and one outside its folder.",
+   "caption": "Missing files of a disc are named.",
+   "see": "\"Skipped files\" names them; the rest opens.",
+   "data": "Faulty media set",
+   "rows": [
+    "STUDY-12"
+   ],
+   "seconds": 10,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open File > \"Open recent\" and pick the first folder.",
+   "caption": "Open recent reopens a folder or disc, newest first.",
+   "see": "The folder opens again.",
+   "data": "Two synthetic folders",
+   "rows": [
+    "STUDY-14"
+   ],
+   "seconds": 10,
+   "needs": [
+    "phantom",
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "In File Explorer delete that folder, then pick it in \"Open recent\" again. Then click \"Clear list\".",
+   "caption": "A folder that is gone gives an error. Clear list empties it.",
+   "see": "An error, the open study stays; then the list is empty.",
+   "data": "Removed synthetic folder",
+   "rows": [
+    "STUDY-15",
+    "STUDY-16"
+   ],
+   "seconds": 14,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open the samples. Point at the series list: thumbnail, name, number of images. Click three series.",
+   "caption": "Series are grouped by study. Click one to view it.",
+   "see": "The chosen series fills the viewer.",
+   "data": "Sample studies",
+   "rows": [
+    "STUDY-21",
+    "STUDY-22"
+   ],
+   "seconds": 16
+  },
+  {
+   "do": "Click a study heading to fold it, click it again.",
+   "caption": "Fold away the series of a study.",
+   "see": "The series are hidden and shown again.",
+   "data": "Sample studies",
+   "rows": [
+    "STUDY-23"
+   ],
+   "seconds": 7
+  },
+  {
+   "do": "Open a study with an image that cannot be drawn and rest the pointer on its mark.",
+   "caption": "A thumbnail that cannot be drawn says why.",
+   "see": "A mark with the reason in its tooltip.",
+   "data": "Series with an unreadable image",
+   "rows": [
+    "STUDY-24"
+   ],
+   "seconds": 8,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Drag the bar beside the series list and the bar beside the AI panel; Tab to a bar and press Left and Right; double click it.",
+   "caption": "Set the width of the panels. Double click to restore it.",
+   "see": "The panels change; the image keeps its room.",
+   "data": "Sample studies",
+   "rows": [
+    "STUDY-25",
+    "STUDY-26"
+   ],
+   "seconds": 14
+  },
+  {
+   "do": "Draw a distance, press Ctrl+O and choose another folder. In \"Unsaved work\" click \"Cancel\", try again, click \"Discard and continue\".",
+   "caption": "Basira asks before your measurements would be lost.",
+   "see": "Cancel keeps all; the other button opens the new study.",
+   "data": "Sample studies, then the phantom",
+   "rows": [
+    "STUDY-18",
+    "STUDY-19"
+   ],
+   "seconds": 16,
+   "needs": [
+    "phantom"
+   ]
+  },
+  {
+   "do": "Draw a distance, press Ctrl+Q, click \"Cancel\". Then press Ctrl+W and click \"Discard and continue\".",
+   "caption": "It also asks before you quit. Ctrl+W closes the study.",
+   "see": "The question, then the start page.",
+   "data": "Phantom CT folder",
+   "rows": [
+    "STUDY-17",
+    "STUDY-20"
+   ],
+   "seconds": 14,
+   "needs": [
+    "phantom"
+   ]
+  }
+ ],
+ "cannot_film": {
+  "STUDY-13": "Reading that stops unexpectedly. It needs the reading process to crash, which only the test can cause."
+ }
+}

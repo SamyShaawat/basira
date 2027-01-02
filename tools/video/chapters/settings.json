@@ -1,0 +1,169 @@
+{
+ "shown": "Every tab of Settings and what each setting changes.",
+ "scenes": [
+  {
+   "do": "Press Ctrl+,. Close it, open it with File > \"Settings...\".",
+   "caption": "Open Settings from the File menu or with Ctrl+comma.",
+   "see": "The window \"Settings\".",
+   "data": "Sample studies",
+   "rows": [
+    "SET-01"
+   ],
+   "seconds": 9
+  },
+  {
+   "do": "Tick \"Show advanced settings\".",
+   "caption": "Advanced settings add four tabs.",
+   "see": "\"Custom models\", \"Analysis\", \"Viewer\" and \"Summary\" appear.",
+   "data": "None",
+   "rows": [
+    "SET-02"
+   ],
+   "seconds": 8
+  },
+  {
+   "do": "Open \"Appearance\", choose Dark for \"Application theme:\", save. Switch back with Ctrl+Shift+L, the View menu and the top bar. Restart.",
+   "caption": "Choose the light or the dark theme.",
+   "see": "The whole window changes and stays after a restart.",
+   "data": "None",
+   "rows": [
+    "SET-15"
+   ],
+   "seconds": 18
+  },
+  {
+   "do": "In \"Viewer\" type 2000 and 500 in \"Default window width:\" and \"level:\", save, open the CT file without a window.",
+   "caption": "Set the window for CT files that have none.",
+   "see": "The image shows with that window.",
+   "data": "CT file without a window",
+   "rows": [
+    "SET-11"
+   ],
+   "seconds": 14,
+   "needs": [
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Set \"Playback speed (images per second):\" to 3, save, play; then to 30 and play.",
+   "caption": "Set how fast Play runs.",
+   "see": "Slow, then fast playback.",
+   "data": "Sample CT",
+   "rows": [
+    "SET-13"
+   ],
+   "seconds": 16
+  },
+  {
+   "do": "Tick and clear \"Show metadata overlay\" and save each time.",
+   "caption": "This box has no effect: nothing is drawn over the image.",
+   "see": "The image stays the same.",
+   "data": "Sample CT",
+   "rows": [
+    "SET-12"
+   ],
+   "seconds": 9
+  },
+  {
+   "do": "Change a value and click \"Cancel\"; change it again and press Esc.",
+   "caption": "Nothing changes until you click Save.",
+   "see": "The old value is back.",
+   "data": "None",
+   "rows": [
+    "SET-03"
+   ],
+   "seconds": 10
+  },
+  {
+   "do": "Type 0 in \"Playback speed (images per second):\" and click \"Save\".",
+   "caption": "A wrong number is refused where it stands.",
+   "see": "A message at the field.",
+   "data": "Bad value",
+   "rows": [
+    "SET-05"
+   ],
+   "seconds": 8
+  },
+  {
+   "do": "In \"AI providers\" tick \"Include the patient's name, ID and birth date in AI requests\", save, point at the panel.",
+   "caption": "Patient details are sent only if you tick this. It is off.",
+   "see": "The panel says that the three are sent.",
+   "data": "Synthetic patient data",
+   "rows": [
+    "SET-06"
+   ],
+   "seconds": 14,
+   "needs": [
+    "phantom"
+   ]
+  },
+  {
+   "do": "Open \"Analysis\", tick \"Auto-analyze on open\", save, open a study, click \"Not now\".",
+   "caption": "Ask to analyze every study you open.",
+   "see": "\"Analyze this study?\"",
+   "data": "Sample studies",
+   "rows": [
+    "SET-07"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Tick \"Use representative slices (fast)\" and set the percent, minimum and maximum.",
+   "caption": "Set how many images a quick sample holds.",
+   "see": "The number in the panel follows.",
+   "data": "Sample CT",
+   "rows": [
+    "SET-08"
+   ],
+   "seconds": 14
+  },
+  {
+   "do": "Point at \"Slides per batch:\".",
+   "caption": "Slides per batch is saved but has no effect yet.",
+   "see": "The field with its value.",
+   "data": "None",
+   "rows": [
+    "SET-09"
+   ],
+   "seconds": 6
+  },
+  {
+   "do": "Choose French in \"Summary language:\" and set \"Max tokens:\", save, create a summary.",
+   "caption": "Set the language and length of the model's answers.",
+   "see": "The summary text of the model is in French.",
+   "data": "Sample CT",
+   "rows": [
+    "SET-10"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Exit Basira, start it again and open Settings.",
+   "caption": "Your settings are kept after a restart.",
+   "see": "The same values.",
+   "data": "None",
+   "rows": [
+    "SET-14"
+   ],
+   "seconds": 10
+  },
+  {
+   "do": "Click \"Reset to defaults\" and \"Save\".",
+   "caption": "Reset to defaults. Custom models and keys are kept.",
+   "see": "The default values and the light theme.",
+   "data": "Changed settings",
+   "rows": [
+    "SET-04"
+   ],
+   "seconds": 10
+  }
+ ]
+}

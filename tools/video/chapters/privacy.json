@@ -1,0 +1,94 @@
+{
+ "shown": "What stays on your PC, what can leave it, and what Basira does not do.",
+ "scenes": [
+  {
+   "do": "Show the start page, then a study: point at the notice in the bottom bar.",
+   "caption": "Basira is not a medical device and not for diagnosis.",
+   "see": "The notice on every screen.",
+   "data": "Sample studies",
+   "rows": [
+    "PRIV-01"
+   ],
+   "seconds": 10
+  },
+  {
+   "do": "Open the Analyze tab and point at the disclaimer.",
+   "caption": "AI output can be wrong. It is not a diagnosis.",
+   "see": "\"Educational use only. AI output can be wrong and is not a diagnosis.\"",
+   "data": "Sample studies",
+   "rows": [
+    "PRIV-02"
+   ],
+   "seconds": 9
+  },
+  {
+   "do": "Switch the network off and open the phantom folder.",
+   "caption": "Opening files needs no network and sends nothing.",
+   "see": "The study opens as always.",
+   "data": "Phantom CT",
+   "rows": [
+    "PRIV-03"
+   ],
+   "seconds": 12,
+   "needs": [
+    "offline",
+    "phantom"
+   ]
+  },
+  {
+   "do": "Choose Ollama and point at its note; choose a cloud provider and point at its note.",
+   "caption": "A local model keeps images here. A cloud provider gets them.",
+   "see": "The two notes under the menus.",
+   "data": "Sample studies",
+   "rows": [],
+   "seconds": 14,
+   "needs": [
+    "offline"
+   ]
+  },
+  {
+   "do": "Open Settings, \"AI providers\", and point at the box for patient details.",
+   "caption": "Name, ID and birth date are not sent unless you say so.",
+   "see": "The box \"Include the patient's name, ID and birth date in AI requests\" is not ticked.",
+   "data": "Synthetic patient data",
+   "rows": [
+    "PRIV-04"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "In Chat point at \"Include the image on screen\".",
+   "caption": "Chat sends an image only when you tick the box.",
+   "see": "The box is not ticked.",
+   "data": "Sample studies",
+   "rows": [],
+   "seconds": 7
+  },
+  {
+   "do": "Open two folders, exit, start again and open \"Open recent\".",
+   "caption": "Open recent is forgotten when Basira closes.",
+   "see": "The list is empty; no path was written.",
+   "data": "Synthetic folders",
+   "rows": [
+    "PRIV-06"
+   ],
+   "seconds": 14,
+   "needs": [
+    "phantom",
+    "faulty-data"
+   ]
+  },
+  {
+   "do": "Open Help > \"About and terms\", tab \"Disclaimer\", then Help > \"What's new\".",
+   "caption": "Read what Basira is for, and its limits.",
+   "see": "The disclaimer, and what works today.",
+   "data": "None",
+   "rows": [],
+   "seconds": 16
+  }
+ ],
+ "cannot_film": {
+  "PRIV-05": "The page being cut off from the system and the network. It cannot be seen in the application; tests check it.",
+  "PRIV-07": "That samples write no file. An absence cannot be shown in a picture; a test checks it."
+ }
+}

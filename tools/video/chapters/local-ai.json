@@ -1,0 +1,182 @@
+{
+ "shown": "Running a model on your own PC with Ollama: install, download, choose, test.",
+ "scenes": [
+  {
+   "do": "In Edge open ollama.com/download, download the Windows installer and run it.",
+   "caption": "Ollama is a free program that runs models on your PC.",
+   "see": "Ollama runs; its icon is in the taskbar.",
+   "data": "Ollama installer",
+   "rows": [
+    "LOCAL-01"
+   ],
+   "seconds": 20,
+   "needs": [
+    "internet",
+    "ollama"
+   ]
+  },
+  {
+   "do": "Quit Ollama. In Basira open the samples, choose \"Ollama\" in \"1. Choose an AI model\" and open \"Local models\".",
+   "caption": "If Ollama is not running, Basira says how to get it.",
+   "see": "\"Ollama is not running at\" its address.",
+   "data": "Sample studies",
+   "rows": [
+    "LOCAL-03"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama"
+   ]
+  },
+  {
+   "do": "Click \"ollama.com/download\" in that sentence.",
+   "caption": "The link opens the download page in your browser.",
+   "see": "The browser shows the page.",
+   "data": "None",
+   "rows": [
+    "LOCAL-04"
+   ],
+   "seconds": 8,
+   "needs": [
+    "internet"
+   ]
+  },
+  {
+   "do": "Start Ollama and click \"Refresh\".",
+   "caption": "Refresh, and Basira lists twelve recommended models.",
+   "see": "\"Ollama is running at\", the twelve models and \"Other installed models\".",
+   "data": "None",
+   "rows": [
+    "LOCAL-02"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama"
+   ]
+  },
+  {
+   "do": "Click \"Download\" at LFM3-VL 2B, close the window, open it again.",
+   "caption": "Download a model. It is shown with size and time left.",
+   "see": "A progress bar that went on while the window was closed. The long wait is cut, and a caption says so.",
+   "data": "LFM3-VL 2B, 1.5 GB",
+   "rows": [
+    "LOCAL-05"
+   ],
+   "seconds": 22,
+   "needs": [
+    "internet",
+    "ollama"
+   ]
+  },
+  {
+   "do": "Start a second download and click \"Cancel\".",
+   "caption": "Cancel stops a download. One runs at a time.",
+   "see": "The other \"Download\" buttons are greyed, then usable again.",
+   "data": "Qwen 3.5 2B",
+   "rows": [
+    "LOCAL-06"
+   ],
+   "seconds": 10,
+   "needs": [
+    "internet",
+    "ollama"
+   ]
+  },
+  {
+   "do": "Start a download, switch the network off, wait, switch it on.",
+   "caption": "A failed download says so, and you can try again.",
+   "see": "A message at the model; \"Download\" works again.",
+   "data": "Qwen 3.5 2B",
+   "rows": [
+    "LOCAL-07"
+   ],
+   "seconds": 10,
+   "needs": [
+    "internet",
+    "ollama"
+   ]
+  },
+  {
+   "do": "Select a text-only model in \"Other installed models\" and click \"Use selected\".",
+   "caption": "A model that cannot read images is not accepted.",
+   "see": "A message says why.",
+   "data": "A small text-only model",
+   "rows": [
+    "LOCAL-09"
+   ],
+   "seconds": 10,
+   "needs": [
+    "ollama",
+    "second-model"
+   ]
+  },
+  {
+   "do": "With a stand-in for Ollama that lists a cloud model, click \"Refresh\".",
+   "caption": "Models that run in Ollama's cloud are left out.",
+   "see": "\"run in Ollama's cloud are left out\"",
+   "data": "Stand-in Ollama",
+   "rows": [
+    "LOCAL-10"
+   ],
+   "seconds": 9,
+   "needs": [
+    "stand-in"
+   ]
+  },
+  {
+   "do": "With the real Ollama click \"Use\" at LFM3-VL 2B, open Settings and click \"Save\".",
+   "caption": "Use a model. The panel and the top bar show it.",
+   "see": "The model's name in the top bar and in the panel.",
+   "data": "LFM3-VL 2B",
+   "rows": [
+    "LOCAL-08"
+   ],
+   "seconds": 14,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Point at the note under the model.",
+   "caption": "With Ollama your images stay on this computer.",
+   "see": "\"Runs on this PC with Ollama. Images stay on this computer.\"",
+   "data": "Sample studies",
+   "rows": [
+    "LOCAL-13"
+   ],
+   "seconds": 7,
+   "needs": [
+    "ollama"
+   ]
+  },
+  {
+   "do": "Click \"Test model\"; click it again and click \"Stop test\".",
+   "caption": "Test the model with a short question. Nothing of a study goes.",
+   "see": "The answer is written and shows its time; the second test stops.",
+   "data": "LFM3-VL 2B",
+   "rows": [
+    "LOCAL-11"
+   ],
+   "seconds": 16,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  },
+  {
+   "do": "Quit Ollama and click \"Test model\". Start Ollama again.",
+   "caption": "If the model cannot be used, Basira says what to do.",
+   "see": "\"Ollama does not answer. Start it, then try again.\"",
+   "data": "LFM3-VL 2B",
+   "rows": [
+    "LOCAL-12"
+   ],
+   "seconds": 12,
+   "needs": [
+    "ollama",
+    "model"
+   ]
+  }
+ ]
+}

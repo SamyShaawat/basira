@@ -1,6 +1,7 @@
 {
   // Style rules that would force rewrapping or restyling the documents are off.
   "config": {
+    "MD024": { "siblings_only": true }, // a changelog repeats "Added" under each version
     "MD013": false, // line length
     "MD036": false, // bold labels used as sub-headings
     "MD060": false // table pipe style

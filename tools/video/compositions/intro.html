@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-composition-variables='[{"id":"eyebrow","type":"string","label":"Above the title","default":"Chapter 5 of 14"},{"id":"title","type":"string","label":"Title","default":"Measure"},{"id":"sentence","type":"string","label":"Sentence","default":"Distance, angle and oval region."},{"id":"notice","type":"string","label":"Notice","default":""}]'>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <style>
+      .stage {
+        background: var(--page);
+        padding: 120px 160px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        font-family: var(--font-title);
+        font-size: 44px;
+        font-weight: 550;
+      }
+
+      .title {
+        position: absolute;
+        top: 330px;
+        right: 160px;
+        left: 160px;
+      }
+
+      .eyebrow {
+        color: var(--sky);
+        font-size: 36px;
+      }
+
+      h1 {
+        margin: 16px 0 28px;
+        font-size: 104px;
+        line-height: 1.15;
+      }
+
+      .sentence {
+        max-width: 1400px;
+        color: var(--text-2);
+        font-size: 46px;
+        line-height: 1.4;
+      }
+
+      .powered {
+        position: absolute;
+        bottom: 152px;
+        left: 160px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        font-size: 32px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="intro" data-start="0" data-duration="{{seconds}}" data-width="1920" data-height="1080" data-no-timeline>
+      <div class="fill stage">
+        <div class="brand"><img src="assets/icon.svg" width="88" height="88" alt="" />Basira</div>
+        <div class="title rise">
+          <p class="eyebrow" data-var-text="eyebrow"></p>
+          <h1 data-var-text="title"></h1>
+          <p class="sentence" data-var-text="sentence"></p>
+        </div>
+        <div class="powered">Powered by <img class="company" src="assets/3s-logo.webp" width="96" height="96" alt="Smart Scientific Solutions (3S)" /></div>
+        <p class="notice" data-var-text="notice"></p>
+      </div>
+    </div>
+  </body>
+</html>
