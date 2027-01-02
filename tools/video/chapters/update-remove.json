@@ -1,0 +1,72 @@
+{
+ "shown": "Updating Basira over the old version and removing it from Windows.",
+ "scenes": [
+  {
+   "do": "Set the dark theme and store a made-up key. Exit Basira.",
+   "caption": "Note your settings before the update.",
+   "see": "Dark theme; a key is stored.",
+   "data": "Installed 0.1.0, made-up key",
+   "rows": [],
+   "seconds": 10,
+   "needs": [
+    "two-installers"
+   ]
+  },
+  {
+   "do": "Run the installer of the higher version over it and finish.",
+   "caption": "To update, run the newer installer. Close Basira first.",
+   "see": "The wizard installs into the same folder. The caption names it a test build.",
+   "data": "Test build with a higher version",
+   "rows": [
+    "UPD-01"
+   ],
+   "seconds": 20,
+   "needs": [
+    "two-installers"
+   ]
+  },
+  {
+   "do": "Start Basira, open Settings and Help > \"About and terms\" > \"About\".",
+   "caption": "Your settings stay after the update.",
+   "see": "Dark theme, the stored key and the new \"Version\".",
+   "data": "Updated application",
+   "rows": [
+    "UPD-01"
+   ],
+   "seconds": 14,
+   "needs": [
+    "two-installers"
+   ]
+  },
+  {
+   "do": "Open Windows Settings > Apps > 'Installed apps', find Basira, choose 'Uninstall', read the first page.",
+   "caption": "Remove Basira from Installed apps.",
+   "see": "The page says which folder with your settings and keys stays.",
+   "data": "Installed application",
+   "rows": [
+    "UPD-02"
+   ],
+   "seconds": 18
+  },
+  {
+   "do": "Finish the uninstaller and show the Start menu and desktop.",
+   "caption": "The program and its shortcuts are removed.",
+   "see": "No Basira entry and no icon.",
+   "data": "Installed application",
+   "rows": [
+    "UPD-02"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "In File Explorer type %APPDATA% in the address bar, open and delete the folder Basira.",
+   "caption": "Delete this folder to remove your settings and keys too.",
+   "see": "The folder is gone.",
+   "data": "User data folder",
+   "rows": [
+    "UPD-03"
+   ],
+   "seconds": 16
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+/* Shared by the compositions. Colours and font names are the website's tokens (assets/tokens.css). */
+@font-face {
+  font-family: 'Alexandria Variable';
+  src: url('alexandria.woff2');
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next Variable';
+  src: url('atkinson.woff2');
+  font-weight: 200 800;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  font-family: var(--font-text);
+  color: var(--text);
+}
+
+#root {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-title);
+  font-weight: 550;
+}
+
+/* The one movement of an intro or an outro. */
+.rise {
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The 3S picture's own background is white: it stands on a white tile. */
+.company {
+  display: block;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.notice {
+  position: absolute;
+  right: 160px;
+  bottom: 72px;
+  left: 160px;
+  color: var(--text-2);
+  font-size: 30px;
+}

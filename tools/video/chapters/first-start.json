@@ -1,0 +1,212 @@
+{
+ "shown": "The welcome window, the guided tour, the menus and the help of Basira.",
+ "scenes": [
+  {
+   "do": "Start Basira with a new profile and point at the title bar and at the notice.",
+   "caption": "Basira is for learning. It is not for diagnosis.",
+   "see": "The window \"Welcome to Basira\" over the start page.",
+   "data": "New profile",
+   "rows": [
+    "FIRST-01",
+    "FIRST-04"
+   ],
+   "seconds": 8
+  },
+  {
+   "do": "Tick \"Don't show this again\", click \"Not now\", close Basira and start it again.",
+   "caption": "Tell the welcome window to stay away.",
+   "see": "Basira starts on the start page: \"Start by opening a study\".",
+   "data": "New profile",
+   "rows": [
+    "FIRST-05",
+    "FIRST-09"
+   ],
+   "seconds": 14
+  },
+  {
+   "do": "Start a second copy from the Start menu while Basira is open.",
+   "caption": "Only one copy of Basira runs at a time.",
+   "see": "The first window comes forward; no second window opens.",
+   "data": "Installed application",
+   "rows": [
+    "FIRST-03"
+   ],
+   "seconds": 7
+  },
+  {
+   "do": "Restore the window, drag its corner inwards as far as it goes, then maximize it.",
+   "caption": "The window has a smallest size, so nothing is cut off.",
+   "see": "The window stops shrinking.",
+   "data": "None",
+   "rows": [
+    "FIRST-02"
+   ],
+   "seconds": 9
+  },
+  {
+   "do": "Open Help > \"Welcome and tutorial...\", untick \"Don't show this again\", click \"Open the sample study\".",
+   "caption": "Bring the welcome window back, or open the sample study from it.",
+   "see": "The synthetic sample studies open.",
+   "data": "Sample studies",
+   "rows": [
+    "FIRST-06",
+    "FIRST-08"
+   ],
+   "seconds": 14
+  },
+  {
+   "do": "Press Ctrl+W. Click \"Take the guided tour\" on the start page.",
+   "caption": "The guided tour shows the main screen in nine steps.",
+   "see": "The card of step 1 over the dimmed window, with the samples opened.",
+   "data": "Sample studies",
+   "rows": [
+    "FIRST-10",
+    "FIRST-16",
+    "FIRST-17"
+   ],
+   "seconds": 12
+  },
+  {
+   "do": "Click \"Next\" through steps 2 to 5, pausing on each.",
+   "caption": "Open scans, pick a series, move through images, measure.",
+   "see": "Each step keeps its control bright: \"Open your scans\", \"Pick a series\", \"Move through the images\", \"Measure and adjust contrast\".",
+   "data": "Sample studies",
+   "rows": [
+    "FIRST-18",
+    "FIRST-19",
+    "FIRST-20",
+    "FIRST-21"
+   ],
+   "seconds": 18
+  },
+  {
+   "do": "Click \"Next\" through steps 6 to 9 and click \"Finish\".",
+   "caption": "Choose a model, analyze, review, and replay the tour any time.",
+   "see": "\"Choose an AI model\", \"Choose what to analyze, then start\", \"Review, ask and summarize\", \"Replay this tour any time\".",
+   "data": "Sample studies",
+   "rows": [
+    "FIRST-22",
+    "FIRST-23",
+    "FIRST-24",
+    "FIRST-25"
+   ],
+   "seconds": 18
+  },
+  {
+   "do": "Press F1, move with the Right and Left arrows and \"Back\", press Esc. Start it again with \"Tour\" and with Help > \"Interactive tour\", then \"Skip tour\".",
+   "caption": "Start the tour with F1, the Tour button or the Help menu.",
+   "see": "The tour opens and closes; the window is as before.",
+   "data": "Sample studies",
+   "rows": [
+    "FIRST-26",
+    "FIRST-27"
+   ],
+   "seconds": 16
+  },
+  {
+   "do": "Press Alt+F, move with the arrows, Home and End, press Esc. Open View, Analyze and Help with the pointer.",
+   "caption": "Every command is in the menus. What cannot be used is greyed.",
+   "see": "The entries of \"File\", \"View\", \"Analyze\" and \"Help\".",
+   "data": "Sample studies",
+   "rows": [
+    "FIRST-12",
+    "FIRST-13"
+   ],
+   "seconds": 16
+  },
+  {
+   "do": "Point along the top bar and the status bar; rest the pointer on \"Fit\", then reach \"Play\" with Tab.",
+   "caption": "Each button says what it does and which key does it.",
+   "see": "Tooltips, the study's name in the top bar, \"Loaded\" and the notice in the status bar.",
+   "data": "Sample studies",
+   "rows": [
+    "FIRST-14",
+    "FIRST-15",
+    "FIRST-36"
+   ],
+   "seconds": 15
+  },
+  {
+   "do": "Open View > \"Start page\", then click \"Return to the open study\".",
+   "caption": "Visit the start page and go back to your study.",
+   "see": "The study shows as before.",
+   "data": "Sample studies",
+   "rows": [
+    "FIRST-11"
+   ],
+   "seconds": 8
+  },
+  {
+   "do": "Open Help > \"What's new\", scroll, close it.",
+   "caption": "What's new lists what works today.",
+   "see": "\"What's new in Basira\" with the notice.",
+   "data": "None",
+   "rows": [
+    "FIRST-28"
+   ],
+   "seconds": 9
+  },
+  {
+   "do": "Open Help > \"About and terms\" and click the tabs \"Terms\", \"Disclaimer\", \"Privacy\", \"Report an issue\".",
+   "caption": "Terms, disclaimer, privacy and how to report an issue.",
+   "see": "The text of each tab; Report an issue gives no contact address yet.",
+   "data": "None",
+   "rows": [
+    "FIRST-29",
+    "FIRST-30",
+    "FIRST-31",
+    "FIRST-32"
+   ],
+   "seconds": 18
+  },
+  {
+   "do": "Click the tab \"About\" and point at the version and the logo. Click the logo.",
+   "caption": "About shows the version and who Basira is powered by.",
+   "see": "\"Version\" with 0.1.0; the company's page opens in the browser.",
+   "data": "None",
+   "rows": [
+    "FIRST-33",
+    "FIRST-38"
+   ],
+   "seconds": 12,
+   "needs": [
+    "internet"
+   ]
+  },
+  {
+   "do": "Close the study, scroll to the end of the start page and click the 3S logo.",
+   "caption": "The start page ends with Powered by and the 3S logo.",
+   "see": "The same page opens in the browser.",
+   "data": "None",
+   "rows": [
+    "FIRST-37"
+   ],
+   "seconds": 9,
+   "needs": [
+    "internet"
+   ]
+  },
+  {
+   "do": "On the start page click \"Keyboard shortcuts\", close it; press Ctrl+/ and close it with Esc.",
+   "caption": "All keys are listed in one place.",
+   "see": "The list of keys.",
+   "data": "None",
+   "rows": [
+    "FIRST-10",
+    "FIRST-34"
+   ],
+   "seconds": 10
+  },
+  {
+   "do": "Open File > \"Settings...\", click \"Reset to defaults\", \"Save\", then File > \"Exit\". Start Basira again.",
+   "caption": "Reset to defaults brings the welcome window back.",
+   "see": "Basira closes, and \"Welcome to Basira\" shows at the next start.",
+   "data": "Profile that hid the welcome window",
+   "rows": [
+    "FIRST-07",
+    "FIRST-35"
+   ],
+   "seconds": 14
+  }
+ ]
+}

@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The script of the chapter videos, notes on how they are made, and the templates for their intro, outro, captions, highlights and the mark of a simulated answer.
+
 ### Fixed
 
 - The website now shows a new release by itself: the run for a release starts the deployment on `dev`, which GitHub Pages does not drop (#406).

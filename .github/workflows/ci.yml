@@ -30,6 +30,8 @@ jobs:
         run: python3 tools/ci/check_readme.py
       - name: Parity table
         run: python3 tools/ci/check_parity.py
+      - name: Video script
+        run: python3 tools/video/test_script.py
       - name: Secret scan
         run: bash tools/ci/secret_scan.sh
       - name: No DICOM files

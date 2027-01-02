@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-composition-variables='[{"id":"shown","type":"string","label":"What was shown","default":"Distance, angle and oval region."},{"id":"next","type":"string","label":"What comes next","default":"Next: AI on your PC"},{"id":"notice","type":"string","label":"Notice","default":""}]'>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/base.css" />
+    <style>
+      .stage {
+        background: var(--page);
+      }
+
+      .said {
+        position: absolute;
+        top: 150px;
+        left: 160px;
+        width: 900px;
+      }
+
+      h2 {
+        color: var(--sky);
+        font-size: 40px;
+      }
+
+      .shown {
+        margin: 24px 0 64px;
+        font-size: 54px;
+        line-height: 1.4;
+      }
+
+      .next {
+        color: var(--text-2);
+        font-size: 40px;
+      }
+
+      .maker {
+        position: absolute;
+        top: 150px;
+        right: 160px;
+        width: 600px;
+        text-align: center;
+      }
+
+      .maker p {
+        font-size: 36px;
+        line-height: 1.5;
+      }
+
+      .maker .company {
+        margin: 24px auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="outro" data-start="0" data-duration="{{seconds}}" data-width="1920" data-height="1080" data-no-timeline>
+      <div class="fill stage">
+        <div class="said rise">
+          <h2>What you saw</h2>
+          <p class="shown" data-var-text="shown"></p>
+          <p class="next" data-var-text="next"></p>
+        </div>
+        <div class="maker">
+          <p>Powered by</p>
+          <img class="company" src="assets/3s-logo.webp" width="440" height="440" alt="" />
+          <p>Smart Scientific Solutions (3S)</p>
+        </div>
+        <p class="notice" data-var-text="notice"></p>
+      </div>
+    </div>
+  </body>
+</html>

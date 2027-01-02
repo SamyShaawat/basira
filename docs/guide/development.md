@@ -185,6 +185,27 @@ pnpm --filter desktop capture:website
 
 `.github/workflows/pages.yml` publishes the site from `dev`, and again when a release is published: the release's own run only starts the workflow on `dev`. It writes `release.json` from the releases on GitHub, which must carry the two installers and `SHA256SUMS.txt`. See [the slice notes](../slices/W-16-deployment.md) for the settings the repository needs.
 
+## Videos
+
+The scenes of the chapter videos are data in `tools/video/chapters`, and [the script](../video/script.md) is made
+from them. After a change to them, to the [feature matrix](../website/feature-matrix.md) or to a label of the
+application:
+
+```bash
+python3 tools/video/script.py --write
+python3 tools/video/test_script.py
+```
+
+The templates in `tools/video/compositions` are rendered with HyperFrames, into a folder outside the repository.
+This needs FFmpeg and the website's packages (`pnpm install`); the first run downloads the pinned CLI and its
+browser. `python3 tools/video/render.py --help` lists the commands, for example:
+
+```bash
+python3 tools/video/render.py /tmp/videos title measurements
+```
+
+Rendered files are not committed.
+
 ## Contracts
 
 ```bash
