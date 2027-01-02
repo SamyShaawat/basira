@@ -1,5 +1,6 @@
 {
   "version": "9.9.9",
+  "date": "2027-01-01",
   "sums": "https://example.invalid/SHA256SUMS.txt",
   "downloads": [
     {
@@ -7,13 +8,39 @@
       "file": "Basira-9.9.9-windows-x64.exe",
       "url": "https://example.invalid/Basira-9.9.9-windows-x64.exe",
       "size": "111 MB",
-      "installedSize": "333 MB"
+      "installedSize": "333 MB",
+      "sha256": "abababababababababababababababababababababababababababababababab"
     },
     {
       "system": "linux",
       "file": "Basira-9.9.9-linux-amd64.deb",
       "url": "https://example.invalid/Basira-9.9.9-linux-amd64.deb",
-      "size": "122 MB"
+      "size": "122 MB",
+      "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+    }
+  ],
+  "earlier": [
+    {
+      "version": "9.9.8",
+      "date": "2026-11-30",
+      "sums": "https://example.invalid/old/SHA256SUMS.txt",
+      "downloads": [
+        {
+          "system": "windows",
+          "file": "Basira-9.9.8-windows-x64.exe",
+          "url": "https://example.invalid/Basira-9.9.8-windows-x64.exe",
+          "size": "111 MB",
+          "installedSize": "333 MB",
+          "sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        {
+          "system": "linux",
+          "file": "Basira-9.9.8-linux-amd64.deb",
+          "url": "https://example.invalid/Basira-9.9.8-linux-amd64.deb",
+          "size": "122 MB",
+          "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+        }
+      ]
     }
   ]
 }

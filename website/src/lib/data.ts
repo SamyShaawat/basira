@@ -12,9 +12,19 @@ export const SYSTEM_NEEDS: Record<System, string> = {
   linux: 'Ubuntu 24.04 or later, or another Debian-based system, 64-bit.',
 }
 
-export type Download = { system: System; file: string; url: string; size: string; installedSize?: string }
-/** `sums` is the address of the release's SHA256SUMS.txt. */
-export type Release = { version: string; sums: string; downloads: Download[] }
+export type Download = {
+  system: System
+  file: string
+  url: string
+  size: string
+  /** Of the file, as the release's SHA256SUMS.txt says it. */
+  sha256: string
+  installedSize?: string
+}
+/** `date` is the day it was published; `sums` is the address of its SHA256SUMS.txt. */
+export type Published = { version: string; date: string; sums: string; downloads: Download[] }
+/** The release that is offered, and the other published ones, newest first. */
+export type Release = Published & { earlier: Published[] }
 
 export type Chapter = {
   id: string

@@ -14,17 +14,22 @@ export function release(tag: string, version: string): { version: string; prerel
 const UNSIGNED =
   'The installers are not signed: Windows warns at the first start ("Windows protected your PC"; "More info", then "Run anyway").'
 
+/** Of a CHANGELOG section that begins with a summary, before its first "###", only the summary. */
+export function summary(section: string): string {
+  const text = section.slice(section.indexOf('\n')).trim()
+  return text.split(/^### /m)[0]!.trim() || text
+}
+
 /**
  * The terms, the warning, and the CHANGELOG section of this version, else the one of what is not
- * released yet. Of a section that begins with a summary, before its first "###", only the summary.
+ * released yet. Of a section that begins with a summary, only the summary.
  */
 export function notes(changelog: string, version: string, terms: string): string {
   const sections = changelog.split(/^## /m).slice(1)
   const section = [version, 'Unreleased']
     .map((name) => sections.find((text) => text.startsWith(`[${name}]`)))
     .find(Boolean)
-  const text = section?.slice(section.indexOf('\n')).trim() ?? ''
-  const body = text.split(/^### /m)[0]!.trim() || text
+  const body = section ? summary(section) : ''
   if (!body) throw new Error(`CHANGELOG.md has no notes for ${version}`)
   return `${terms.trim()}\n\n${UNSIGNED}\n\n${body}\n`
 }

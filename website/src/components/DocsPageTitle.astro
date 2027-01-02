@@ -1,0 +1,15 @@
+---
+// Every documentation page says what Basira is not, under its title.
+import PageTitle from '@astrojs/starlight/components/PageTitle.astro'
+import { NOTICE } from '../lib/site'
+---
+
+<PageTitle />
+<p class="notice"><strong>{NOTICE}.</strong> Basira is not a medical device.</p>
+
+<style>
+  .notice {
+    margin-top: 0.75rem;
+    font-size: var(--sl-text-sm);
+  }
+</style>

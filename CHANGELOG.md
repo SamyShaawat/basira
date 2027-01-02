@@ -4,6 +4,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Website: installation guides for Windows and Ubuntu, the user guide, AI assistance, privacy and safety, troubleshooting and developer pages. The roadmap, changelog, releases, licence and terms, security reporting and acknowledgements are pages of the site, no longer links to GitHub (#364 to #367).
+- Website: the download page shows each installer's SHA-256 checksum, the release date and links to the notes and the installation guide.
+
+### Changed
+
+- The user guide says where each file is kept and who chooses the place.
+
 ## [0.1.0] - 2027-01-02
 
 The first installable version of Basira, a viewer of CT, MR and X-ray studies for learning. It is not a medical device and not for diagnosis; use synthetic data only.

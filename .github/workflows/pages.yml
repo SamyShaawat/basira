@@ -8,6 +8,15 @@ on:
       - website/**
       - docs/screenshots/readme/**
       - apps/desktop/resources/icon.svg
+      # The files that the documentation takes its text from.
+      - CHANGELOG.md
+      - CONTRIBUTING.md
+      - LICENSE
+      - README.md
+      - SECURITY.md
+      - TERMS.txt
+      - docs/guide/**
+      - apps/desktop/packaging/**
       - pnpm-lock.yaml
       - .github/workflows/pages.yml
   release:

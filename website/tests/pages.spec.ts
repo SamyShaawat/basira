@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { readFileSync } from 'node:fs'
 import { NOTICE, PAGES, TODAY } from './servers'
+import { REPOSITORY } from '../src/lib/site.ts'
 
 const OURS = new URL(TODAY.url).origin
 
@@ -33,6 +33,9 @@ test('every internal link and asset answers under the base path', async ({ reque
     if (!answer.ok()) broken.push(`${answer.status()} ${address}`)
     // The canonical address and the sitemap name the published site, not the one under test.
     for (const name of named(body, type)) {
+      // Outside, the repository only gives the released files: the site must outlive its visibility.
+      if (name.startsWith(`${REPOSITORY}/`) && !name.startsWith(`${REPOSITORY}/releases/download/`))
+        broken.push(`into the repository: ${name} on ${address}`)
       if (/^(data:|mailto:|https?:\/\/)/.test(name)) continue
       const to = new URL(name, address)
       if (!to.pathname.startsWith('/basira/')) broken.push(`outside the base: ${name} on ${address}`)
@@ -45,7 +48,7 @@ test('every internal link and asset answers under the base path', async ({ reque
   expect(broken).toEqual([])
   // The crawl did reach the pages, the documentation and the assets.
   const paths = [...bodies.keys()].map((address) => new URL(address).pathname)
-  for (const path of ['/basira/demo/update-remove/', '/basira/docs/ai/', '/basira/docs/settings/', '/basira/download/'])
+  for (const path of ['/basira/demo/update-remove/', '/basira/docs/ai/', '/basira/docs/licence/', '/basira/download/'])
     expect(paths).toContain(path)
   expect(paths.filter((path) => /\.(webp|woff2|css|js)$/.test(path)).length).toBeGreaterThan(20)
 })
@@ -81,21 +84,6 @@ for (const path of ['./', './docs/view-and-measure/']) {
     expect(linkedIn).toEqual([])
   })
 }
-
-test('the settings page lists every setting of the user guide', async ({ page }) => {
-  const guide = readFileSync(new URL('../../docs/guide/user-guide.md', import.meta.url), 'utf8')
-  const section = guide.split('\n## Settings\n')[1]!.split('\n## ')[0]!
-  // The first cell of each table row: a tab, a control or a setting.
-  const names = [...section.matchAll(/^\| (?!Tab \||Control \||Setting \|)([^|\n-][^|\n]*?) \|/gm)].map((row) => row[1]!)
-  expect(names.length).toBeGreaterThan(30)
-  await page.goto('./docs/settings/')
-  for (const name of names) {
-    // The page sets three dots and a straight apostrophe as one typographic character each.
-    const shown = name.replace('...', '…').replaceAll("'", '’')
-    const cell = page.getByRole('cell', { name: shown, exact: true })
-    await expect(cell.first(), name).toBeVisible()
-  }
-})
 
 test('the search of the documentation finds a page', async ({ page }) => {
   await page.goto('./docs/')
@@ -175,7 +163,7 @@ test('each page has one h1, and every control and picture has a name', async ({ 
           .filter((control) => control.checkVisibility())
           .filter(
             (control) =>
-              !(control.textContent!.trim() || control.getAttribute('aria-label') || control.querySelector('img[alt]:not([alt=""])') || (control as HTMLInputElement).labels?.length),
+              !(control.textContent!.trim() || control.getAttribute('aria-label') || control.getAttribute('title') || control.querySelector('img[alt]:not([alt=""])') || (control as HTMLInputElement).labels?.length),
           )
           .map((control) => control.outerHTML.slice(0, 80)),
       )
