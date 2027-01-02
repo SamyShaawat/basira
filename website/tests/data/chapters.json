@@ -73,7 +73,7 @@
     "id": "settings",
     "title": "Settings",
     "description": "Theme, default window, playback speed, providers and keys.",
-    "guide": null,
+    "guide": "/docs/settings/",
     "video": null
   },
   {

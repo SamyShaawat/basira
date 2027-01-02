@@ -143,7 +143,7 @@ flowchart LR
 
 The viewer and the AI features above work today with synthetic data. There are no clinical features.
 
-- Next: sign-in with an institute's server. The server side checks sign-in and roles; the application cannot sign in yet.
+- Next: finding and opening the institute's studies after sign-in.
 - Later: multiplanar reconstruction, guideline retrieval, report search and drafts, and a pilot with real data after the institute's approval.
 - Dashed parts of the diagram are planned. The [roadmap](docs/planning/roadmap.md) has every step and its state.
 

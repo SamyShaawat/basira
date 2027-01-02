@@ -104,9 +104,9 @@ Study data is sent to a model only when you start an [analysis](#analysis), crea
 
 ## Analysis
 
-The chosen model describes the images one at a time. This is for education only: the text can be wrong and is not a diagnosis. It has been tried only with a fake Ollama and fake providers.
+The chosen model describes the images one at a time. This is for education only: the text can be wrong and is not a diagnosis. It has been tried by hand with one real model on a PC (LFM3-VL 2B in Ollama) and synthetic images; how good its text is was not judged. It has not been tried with a real cloud provider. The tests use fake providers.
 
-Choose the provider Ollama, a model and a depth, then what to analyze:
+Choose a provider, a model and a depth, then what to analyze:
 
 | Choice | Images sent |
 |---|---|
@@ -123,7 +123,7 @@ Choose the provider Ollama, a model and a depth, then what to analyze:
 | Balanced (default) | 768 pixels | At most 1024 tokens | No |
 | Deep | 1024 pixels | Max tokens of Settings | Allowed |
 
-No answer is longer than Max tokens, and no picture is enlarged.
+The 512 and 1024 tokens apply to a model on this PC. With a cloud provider or your own server only Max tokens limits the answer. No answer is longer than Max tokens, and no picture is enlarged.
 
 - **Sample size:** 10 % of the series, at least 6 and at most 30 images. With "Use representative slices" ticked in Settings, its numbers are used instead. A sample never has more than 32 images, and a smaller series is sent whole.
 - **Empty-looking images:** with "Use representative slices" and "Use content-aware scoring" on, a Quick sample leaves out an image whose share of pixels brighter than 8 % of white, in the window that is sent, is below the threshold (0.15 by default). The first, middle and last can be left out too. The panel says "Up to" that many images, and a run that leaves out every image says so. The rule is our own; the original's is not known.
@@ -141,7 +141,7 @@ No answer is longer than Max tokens, and no picture is enlarged.
 
 ## Summary
 
-The chosen model combines the observations and your measurements into one short educational summary. It can be wrong and is not a diagnosis. It has been tried only with a fake Ollama and fake providers.
+The chosen model combines the observations and your measurements into one short educational summary. It can be wrong and is not a diagnosis. It has been tried by hand with one real model on a PC (LFM3-VL 2B in Ollama) and synthetic images; how good its text is was not judged. It has not been tried with a real cloud provider. The tests use fake providers.
 
 - **Create:** the Summary tab, the Analyze menu or Ctrl+Shift+S, once there is an observation. A card shows Stop while it is written. Stop or a failure keeps an earlier summary.
 - **Input:** the observations, the measurements and the study context, with slide numbers only. Very long observations are cut to the same length, and the window says so.
@@ -156,20 +156,91 @@ The chosen model combines the observations and your measurements into one short 
 
 ## Settings
 
-Open Settings with Ctrl+, (comma). Settings are kept over a restart. Nothing changes until you choose Save, and Reset to defaults restores the defaults and keeps your own models.
+Open Settings with Ctrl+, (comma). Settings are kept over a restart.
 
 | Tab | Holds | Shown |
 |---|---|---|
-| AI providers | Provider, default model, API key, key test, Local models | Always |
+| AI providers | Provider, model, API key, the patient details box | Always |
 | Appearance | Light or dark theme | Always |
-| Custom models | Your own models by display name and ID, offered as defaults | With advanced settings |
-| Viewer | Default window, playback speed, "Show metadata overlay" box | With advanced settings |
-| Analysis | Auto-analyze on open, representative slices, content-aware scoring, delay between slides and Max tokens, used by an analysis; Max tokens also by a summary. Approximate auto-measurements, used by an analysis. Slides per batch has no effect yet | With advanced settings |
-| Summary | What a [summary](#summary) includes | With advanced settings |
+| Custom models | Your own models | With advanced settings |
+| Viewer | Default window, overlay box, playback speed | With advanced settings |
+| Analysis | How an analysis runs, summary language, Max tokens | With advanced settings |
+| Summary | What a summary includes | With advanced settings |
 
-The sample numbers, content-aware scoring and its threshold can be changed only while "Use representative slices" is ticked. They keep their values.
+### The window's own controls
 
-The "Show metadata overlay" box is kept as recorded. Nothing is drawn over the image, on or off.
+| Control | What it does |
+|---|---|
+| Show advanced settings | Shows four more tabs. Off by default, and kept by Save. Unticked, their values still count |
+| Reset to defaults | Puts every value of the window back, the theme to Light. It keeps your custom models, the chosen model of the Custom provider, the stored API keys and "Show advanced settings". The [welcome dialog](#help) also comes back at the next start. It takes effect with Save |
+| Save | Stores the values and the theme, and stores or removes keys. A wrong number stops it: the window shows the field and says why |
+| Cancel | Closes without a change, as do Esc and × |
+
+The Analyze panel beside a study also chooses the provider and the model, and stores them at once.
+
+### AI providers tab
+
+| Setting | What it does | Default and limits |
+|---|---|---|
+| Provider: | Who answers an analysis, a chat and a summary: OpenAI, Gemini, Claude, OpenRouter, Ollama or Custom | OpenAI |
+| API key: | The key of a cloud provider, or "API key (optional)" for your own server. "Show" and "Hide" show what you type, "Test key" tries it, and "Remove key" removes a stored one. Save stores it. Not shown for Ollama | None. 1 to 512 plain characters: no accents or other special letters |
+| Default model: | The model of the chosen provider, kept for each cloud provider. "Model ID:" beside it shows the exact name | The recommended model of the provider; Qwen 3.5 2B for Ollama; the first custom model for Custom |
+| Local models... | Ollama only. Opens the [Local models](#local-ai-models) window | |
+| Include the patient's name, ID and birth date in AI requests | Sends these three with an analysis, a chat and a summary. See [what leaves this computer](#what-leaves-this-computer) | Off |
+
+The key and the models of each provider are described under [cloud providers](#analyze-panel-and-cloud-providers).
+
+### Appearance tab
+
+| Setting | What it does | Default and limits |
+|---|---|---|
+| Application theme: | Color theme of the application. View > Dark mode and the top bar switch it too | Light; Light or Dark |
+
+### Custom models tab
+
+| Setting | What it does | Default and limits |
+|---|---|---|
+| Add custom model | Adds a model that the lists of Basira do not hold | None; at most 100 |
+| Display name: | The name shown in the lists | 1 to 100 characters |
+| Model ID: | The exact name the provider or server uses | 1 to 128 letters, digits and `. _ : / -`; once per provider and server |
+| Provider: | OpenAI, Gemini, Claude, OpenRouter or "Other endpoint" | OpenAI |
+| API endpoint: | "Other endpoint" only: the address of your server | An `https` address, or `http` on this PC or a private network |
+| Edit, Remove | Change or remove an entry | |
+
+### Viewer tab
+
+| Setting | What it does | Default and limits |
+|---|---|---|
+| Default window width: | The window of a CT image whose file has none | 400; 1 to 65535 |
+| Default window level: | The level of that window | 40; -32768 to 32767 |
+| Show metadata overlay | No effect: nothing is drawn over the image, on or off | On |
+| Playback speed (images per second): | How fast Play runs | 10; 1 to 60 |
+
+### Analysis tab
+
+The sample numbers, content-aware scoring and its threshold can be changed only while "Use representative slices (fast)" is ticked. They keep their values.
+
+| Setting | What it does | Default and limits |
+|---|---|---|
+| Auto-analyze on open | Asks "Analyze this study?" after a study is opened | Off |
+| Enable AI auto-measurements (approximate) | Asks an [analysis](#analysis) for estimated sizes; each picture is sent twice | Off |
+| Use representative slices (fast) | Makes a quick sample take its size from the next three numbers, not from 10 %, 6 and 30 | Off |
+| Representative sample percent: | Share of the series in a quick sample. Needs representative slices | 10; 1 to 100 |
+| Representative min slices: | Fewest images of a sample; never fewer than 3. Needs representative slices | 6; 1 to 32 |
+| Representative max slices: | Most images of a sample. Needs representative slices | 30; 1 to 32, not below the minimum |
+| Use content-aware scoring (skip air/background slices) | Leaves empty-looking images out of a quick sample. Needs representative slices | Off |
+| Content score threshold: | How much of a picture must be bright for it to be sent. Needs representative slices; used only with content-aware scoring | 0.15; 0 to 1, two decimals |
+| Slides per batch: | No effect yet | 10; 1 to 50 |
+| Delay between slides (ms): | The pause between two images of an analysis | 500; 0 to 10000 |
+| Summary language: | The language of the model's summary | English; also Spanish, French, German, Chinese, Japanese and Arabic |
+| Max tokens: | Limits each answer of an analysis, a chat, a summary and the AI's choice of series. [Depth](#analysis) can limit it further on this PC | 4096; 256 to 32768 |
+
+### Summary tab
+
+| Setting | What it does | Default and limits |
+|---|---|---|
+| Include measurements in summary | Adds your measurements to what the model gets and to the [summary](#summary) | On |
+| Include key images in summary | Adds the pictures of analyzed images to the summary | On |
 
 ## Help
 
@@ -195,7 +266,7 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 | Ctrl + mouse wheel, F | Zoom, fit |
 | Esc, P, C | Select, Pan, Contrast |
 | M, A, R | Measure distance, angle, oval region |
-| Ctrl+Z, Ctrl+Y | Undo or redo a measurement |
+| Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo; redo a measurement |
 | Ctrl+Enter, Ctrl+. | Start or stop the analysis |
 | Ctrl+Shift+S | Create a summary |
 | 1 to 5 | CT presets |
@@ -207,7 +278,7 @@ The keys cannot be changed. Ctrl+/ shows this list in the application.
 
 ## Chat
 
-The Chat tab asks the chosen model about what you are viewing. This is for education only: the answers can be wrong and are not a diagnosis. It has been tried only with a fake Ollama and fake providers.
+The Chat tab asks the chosen model about what you are viewing. This is for education only: the answers can be wrong and are not a diagnosis. It has been tried by hand with one real model on a PC (LFM3-VL 2B in Ollama) and synthetic images; how good its text is was not judged. It has not been tried with a real cloud provider. The tests use fake providers.
 
 - Choose a provider and a model. Type a question (at most 4000 characters) and press Enter or Send.
 - The model sees no image unless "Include the image on screen" is ticked. The box stays as you set it until the study is closed.
@@ -243,9 +314,16 @@ The Chat tab asks the chosen model about what you are viewing. This is for educa
 - Nothing you open is saved. With a model on this PC, nothing of it leaves this computer.
 - Sign-in sends nothing until you press "Sign in". It then talks to your identity provider and your institute's server only, and sends nothing of a study.
 - Basira asks Ollama, at `127.0.0.1:11434`, only when you use the Local models window, a list of local models, Test model, an analysis, a summary or the chat.
-- An analysis sends the model the rendered pictures, a fixed request for a description and the context you typed. With approximate sizes on, it sends each picture twice, with the model's first answer and, for a calibrated image, the size in millimetres that the picture shows. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- The patient's name, ID and birth date are sent only while "Include the patient's name, ID and birth date in AI requests" is ticked in Settings > AI providers. It is off by default.
+- While it is ticked, the three go from the file with each picture of an analysis, each chat question and each summary. This is so for every provider: Ollama, your own server and the cloud providers.
+- They are those of the study that is analyzed or on the screen, and for a summary of the study of its first observation.
+- They do not go with the list of series, the size request of approximate sizes, Test model or a key test.
+- An answer can repeat them. Such observations and answers go along with a later summary or chat question, also after you untick the box.
+- An analysis sends the model the rendered pictures, a fixed request for a description and the context you typed. With approximate sizes on, it sends each picture twice, with the model's first answer and, for a calibrated image, the size in millimetres that the picture shows. It sends no DICOM file, file name, path, series description, modality or UID, and no ID or date from the file other than the patient details above.
+- With "Let AI choose the series", the model first gets the list of series: modality, description and number of images. Descriptions are free text and can hold names. No picture and no patient details go with the list.
 - A summary sends the model fixed rules, the observations, your measurements and the study context, with slide numbers only, and no picture.
-- A chat question sends the model your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, patient name, ID, date, series description, modality or UID.
+- A chat question sends the model your questions, the earlier answers, fixed rules and, when ticked, the rendered image on the screen. It sends no DICOM file, file name, path, series description, modality or UID, and no ID or date from the file other than the patient details above.
+- With your own server (Custom), those go to that server, over the internet if it is there.
 - With a cloud provider, those go over the internet to that provider and are handled by its terms. OpenAI, Gemini and OpenRouter are asked not to store them, and OpenRouter to use only hosts that do not collect them.
 - Text drawn into a picture is part of the picture that is sent. Basira warns before the send.
 - Besides your analyses, chats, summaries and tests, a cloud provider gets only the key test you start and the model list request for a stored key.

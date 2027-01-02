@@ -1,6 +1,6 @@
 # Website design
 
-The site shows what Basira is and offers it. It is for students and people without programming knowledge. Code is in `website/`, published (later) under `/basira/`.
+The site shows what Basira is and offers it. It is for students and people without programming knowledge. Code is in `website/`, published at <https://samyshaawat.github.io/basira/> from `dev`.
 
 ## Colour and type
 
@@ -30,4 +30,4 @@ Labels in capitals above headings, a coloured word in a headline, rows of equal 
 - The application in the hero is in its dark theme on both themes of the site.
 - The dark theme's buttons have dark text: white on that blue is under 4.5:1.
 - Roadmap, changelog, security and licence link to the files on GitHub. They would stop working for visitors if the repository becomes private; they need pages of their own before that.
-- The documentation holds three short pages taken from the user guide. The full documentation is later work.
+- The documentation holds four short pages taken from the user guide. The full documentation is later work.

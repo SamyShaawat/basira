@@ -24,7 +24,7 @@ export default defineConfig({
       customCss: ['./src/styles/tokens.css', './src/styles/docs.css'],
       components: { Footer: './src/components/DocsFooter.astro' },
       sidebar: [
-        { label: 'Guide', items: ['docs', 'docs/open-studies', 'docs/view-and-measure', 'docs/ai'] },
+        { label: 'Guide', items: ['docs', 'docs/open-studies', 'docs/view-and-measure', 'docs/ai', 'docs/settings'] },
         {
           label: 'Website',
           items: [

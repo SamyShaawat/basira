@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { NOTICE, PAGES, TODAY } from './servers'
 
 const OURS = new URL(TODAY.url).origin
@@ -44,7 +45,7 @@ test('every internal link and asset answers under the base path', async ({ reque
   expect(broken).toEqual([])
   // The crawl did reach the pages, the documentation and the assets.
   const paths = [...bodies.keys()].map((address) => new URL(address).pathname)
-  for (const path of ['/basira/demo/update-remove/', '/basira/docs/ai/', '/basira/download/'])
+  for (const path of ['/basira/demo/update-remove/', '/basira/docs/ai/', '/basira/docs/settings/', '/basira/download/'])
     expect(paths).toContain(path)
   expect(paths.filter((path) => /\.(webp|woff2|css|js)$/.test(path)).length).toBeGreaterThan(20)
 })
@@ -80,6 +81,21 @@ for (const path of ['./', './docs/view-and-measure/']) {
     expect(linkedIn).toEqual([])
   })
 }
+
+test('the settings page lists every setting of the user guide', async ({ page }) => {
+  const guide = readFileSync(new URL('../../docs/guide/user-guide.md', import.meta.url), 'utf8')
+  const section = guide.split('\n## Settings\n')[1]!.split('\n## ')[0]!
+  // The first cell of each table row: a tab, a control or a setting.
+  const names = [...section.matchAll(/^\| (?!Tab \||Control \||Setting \|)([^|\n-][^|\n]*?) \|/gm)].map((row) => row[1]!)
+  expect(names.length).toBeGreaterThan(30)
+  await page.goto('./docs/settings/')
+  for (const name of names) {
+    // The page sets three dots and a straight apostrophe as one typographic character each.
+    const shown = name.replace('...', '…').replaceAll("'", '’')
+    const cell = page.getByRole('cell', { name: shown, exact: true })
+    await expect(cell.first(), name).toBeVisible()
+  }
+})
 
 test('the search of the documentation finds a page', async ({ page }) => {
   await page.goto('./docs/')
