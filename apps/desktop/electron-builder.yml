@@ -1,0 +1,93 @@
+# Installers of Basira. Choices and reasons: docs/adr/0026-packaging.md.
+appId: io.github.samyshaawat.Basira
+productName: Basira
+# The package is called "desktop" in the workspace; installers and folders take this name.
+extraMetadata:
+  name: basira
+  # Not an open-source licence: TERMS.txt and LICENSE say what is allowed.
+  license: Proprietary
+directories:
+  buildResources: packaging
+  output: release
+# out/ holds everything that runs: no node_modules, sources, tests or source maps.
+files:
+  - out/**
+  - package.json
+  - '!**/node_modules/**'
+  - '!**/*.map'
+extraFiles:
+  # The terms for users, and the LICENSE that they point to.
+  - from: ../../TERMS.txt
+    to: TERMS.txt
+  - from: ../../LICENSE
+    to: LICENSE
+  - from: release/THIRD-PARTY-LICENSES.txt
+    to: THIRD-PARTY-LICENSES.txt
+asar: true
+npmRebuild: false
+# No releases are read or written by the build, and there is no auto-update.
+publish: null
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  # Checked on Windows; Linux has no support and ignores it.
+  enableEmbeddedAsarIntegrityValidation: true
+  grantFileProtocolExtraPrivileges: false
+
+win:
+  target:
+    - target: nsis
+      arch: x64
+  icon: resources/icon.ico
+nsis:
+  artifactName: Basira-${version}-windows-x64.${ext}
+  # No auto-update: no block map beside the installer.
+  differentialPackage: false
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  packElevateHelper: false
+  allowToChangeInstallationDirectory: true
+  createStartMenuShortcut: true
+  # The wizard asks: packaging/installer.nsh makes and removes it.
+  createDesktopShortcut: false
+  deleteAppDataOnUninstall: false
+  include: packaging/installer.nsh
+  # The wizard's first page.
+  license: ../../TERMS.txt
+
+linux:
+  target:
+    - target: deb
+      arch: x64
+  icon: resources/icon.png
+  executableName: basira
+  # The .desktop file takes desktopName of package.json, which the window names (X11, Wayland).
+  syncDesktopName: true
+  # Not MedicalSoftware: Basira is not a medical device.
+  category: Education;Science;
+  synopsis: Non-diagnostic viewer of CT, MR and X-ray studies
+  maintainer: Basira project <SamyShaawat@users.noreply.github.com>
+  vendor: Basira project
+deb:
+  artifactName: Basira-${version}-linux-${arch}.${ext}
+  packageCategory: science
+  fpm:
+    - ../../TERMS.txt=/usr/share/doc/basira/copyright
+  # electron-builder's list, and the two libraries of the binary that it leaves out.
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libgbm1
+    - libasound2t64 | libasound2
+  # The AppArmor profile for the sandbox (Ubuntu 24.04 and later) and the removal scripts are
+  # electron-builder's own.

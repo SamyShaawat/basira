@@ -4,6 +4,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-02
+
+The first installable version of Basira, a viewer of CT, MR and X-ray studies for learning. It is not a medical device and not for diagnosis; use synthetic data only.
+
+- Open a folder, a DICOMDIR, dropped files or the built-in synthetic sample studies.
+- Series list with thumbnails, scrolling and looped playback; contrast, CT window presets, pan and zoom.
+- Distance, angle and oval region with mean, standard deviation and area; undo and redo.
+- AI analysis of an image, a series or a study, by a model in Ollama on this PC or by a cloud provider under your own key. Every AI text is marked unverified.
+- Chat about the open study, and a summary that you can edit, export and print.
+- Light and dark themes, keyboard shortcuts and a guided tour.
+- Sign-in where an institute has set up its servers; finding the institute's studies is not built.
+
+What was tried: one real local model (LFM3-VL 2B in Ollama) by hand with synthetic images, and how good its descriptions are was not judged. Cloud providers were tried against stand-ins only. Nothing was tried with real patient data.
+
+Installers: a Windows wizard for the current user and a `.deb` package, both 64-bit x86, unsigned, without automatic updates. Removing Basira keeps its settings and saved keys.
+
 ### Security
 
 - The list of series (modality, series description and number of images) can now leave the PC: "Let AI choose the series" sends it to the chosen cloud provider or to your own server. Descriptions are free text and can hold names; the panel shows the list and where it goes before it is sent (ADR 0025).
@@ -32,6 +48,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - "About and terms" no longer marks its five texts as a draft: the owner approved them on 2027-01-02 (#401).
+- The user guide lists every setting with its default and limits, and says when patient details leave this computer (#398).
 - The README is a product page with an animation and new pictures made from the application by `pnpm --filter desktop capture`. The roadmap moved to `docs/planning/roadmap.md`, and the layout table to the development guide.
 - The tooltips are drawn by the application, as in the original: the same dark box on Windows and Linux (light in the dark theme), also on keyboard focus.
 - The main window says and does the same as the original in more places: "Ctrl+Return" in the Analyze menu, the hints of the series panel and the start page, and Clear, which is active without a drawing too.
@@ -60,6 +77,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - "Powered by" with the logo of Smart Scientific Solutions (3S), at the end of the start page and in Help > "About and terms" > About, and at the top of the README. The logo opens the company's LinkedIn page in your browser (#400).
+- Installers: a Windows wizard (for the current user, with a choice of folder and desktop shortcut) and a `.deb` package. Both are unsigned. Removing Basira keeps its settings and saved keys. The version is 0.1.0 (ADR 0026, ADR 0027).
+- A website project in `website/`: home page with the application window and a slider through the sample chest CT, Demo and Download pages (they say so while there is no video or no release), three documentation pages with search, light and dark themes and a "Powered by" footer. It is published at <https://samyshaawat.github.io/basira/> from `dev`.
+- Documents for the website: a list of every feature with how each was checked, by video chapter, and the sources of each page with the places where Basira keeps things.
 - Sign-in with the institute's identity through the system browser, sign-out, and a lock after 15 minutes without input. It works where `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` are both set; elsewhere the "Sign in" button says that no server is set up, and nothing is sent. Local studies and samples need no sign-in, and the lock keeps them. Tokens are held in memory only; sign-out and the lock empty Open recent and end the session at both servers. Nothing is ended at the servers when the application closes (#35).
 - A licence: all rights reserved. Basira is not open source.
 - The Custom provider takes an https address of any server and, optionally, an API key, with Test key and Remove key as for the other providers.

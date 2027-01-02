@@ -20,4 +20,6 @@ The documents below describe the desktop application and the servers in an insti
 | [testing/parity-table.md](testing/parity-table.md) | Status of each recorded feature of the original |
 | [testing/live-test.md](testing/live-test.md) | What was used by hand on Linux and Windows, and what was not |
 | [process/workflow.md](process/workflow.md) | Delivery workflow and gates |
+| [website/feature-matrix.md](website/feature-matrix.md) | Every feature, how it was checked, by video chapter |
+| [website/page-sources.md](website/page-sources.md) | The website's pages and their sources, and where Basira keeps things |
 | [reference/ohif/](reference/ohif/README.md) | Screenshots of the benchmark viewer and how they were captured |

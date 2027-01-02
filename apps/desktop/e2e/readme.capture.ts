@@ -1,34 +1,20 @@
 // The README's pictures and animation, from the real application with the synthetic sample studies
-// and the fake Ollama of ollama.ts. The model's answers are canned text, written here.
+// and the fake Ollama of ollama.ts. The model's answers are canned text, written here and in
+// capturing.ts.
 import type { ElectronApplication, Locator, Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { appDir, expect, prepared, resize } from './app'
+import { appDir, expect, resize } from './app'
+import { SLICES, answer, line, on, opened } from './capturing'
 import { ask } from './chatting'
-import { area, playback, tool, tools } from './drawing'
+import { playback, tool, tools } from './drawing'
 import { seal } from './fake-provider'
-import { chat, end, type Fake, finish, installed, said, test } from './ollama'
+import { chat, end, finish, installed, said, test } from './ollama'
 import { start, cards, create, summaryWindow, box, panel, provider, tab, closeSummary } from './locators'
 
 const out = join(appDir, '../../docs/screenshots/readme')
 
-const SLICES = [
-  'Axial CT through the upper chest. Both lungs appear dark and air-filled around the central ' +
-    'airway. The shoulders and ribs frame the image. No focal opacity stands out to me, but one ' +
-    'image cannot exclude anything.',
-  'The trachea is seen in the midline, with the vessels of the upper mediastinum next to it. The ' +
-    'lung fields look broadly alike on both sides. Fine detail is limited at this window.',
-  'Level of the great vessels. The mediastinum is brighter than the lungs, which hold thin ' +
-    'branching vessels. I cannot judge size or flow from a single unenhanced-looking image.',
-  'Level of the heart. The heart shadow sits slightly to the patient’s left. A small rounded ' +
-    'density may be present in one lung; it could also be a vessel seen end-on. Compare the ' +
-    'neighbouring slices.',
-  'Lower chest. The heart is still visible and the lungs are narrowing towards the diaphragm. ' +
-    'Bone of the ribs and spine is bright, as expected on CT.',
-  'Lung bases near the diaphragm, with upper abdominal tissue appearing. Edges are soft here, ' +
-    'which may be partial volume. This is a description for learning, not a diagnosis.',
-]
 const SUMMARY =
   'Six sampled slices of a synthetic chest CT, from the upper chest to the lung bases.\n\n' +
   '- Lungs: air-filled and broadly symmetric on the sampled images.\n' +
@@ -135,35 +121,6 @@ function film(page: Page, folder: string) {
 // ---- What the pictures and the animation share ----
 
 const slider = (page: Page) => playback(page).getByRole('slider')
-
-/** The sample study is open and its thumbnails are drawn. */
-async function opened(page: Page) {
-  await prepared(page)
-  await expect(page.getByRole('complementary', { name: 'Series' }).locator('img.thumb')).toHaveCount(5)
-}
-
-/** Answers the chats of one analysis of the sample of this series. */
-async function answer(fake: Fake, from: number) {
-  for (const [i, text] of SLICES.entries()) {
-    await chat(fake, from + i)
-    finish(fake, said(text), end())
-  }
-}
-
-/** The place of a point of the image, as shares of its square, in the window. */
-async function on(page: Page, x: number, y: number) {
-  const box = (await area(page).boundingBox())!
-  const side = Math.min(box.width, box.height)
-  return [box.x + box.width / 2 + (x - 0.5) * side, box.y + box.height / 2 + (y - 0.5) * side] as const
-}
-
-/** A drag, or two clicks of a measure tool, from one point of the image to another. */
-async function line(page: Page, from: [number, number], to: [number, number]) {
-  await page.mouse.move(...(await on(page, ...from)))
-  await page.mouse.down()
-  await page.mouse.move(...(await on(page, ...to)))
-  await page.mouse.up()
-}
 
 async function samples(app: ElectronApplication, page: Page, width: number, height: number) {
   await resize(app, page, width, height)

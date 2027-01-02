@@ -1,0 +1,19 @@
+{
+  "version": "9.9.9",
+  "sums": "https://example.invalid/SHA256SUMS.txt",
+  "downloads": [
+    {
+      "system": "windows",
+      "file": "Basira-9.9.9-windows-x64.exe",
+      "url": "https://example.invalid/Basira-9.9.9-windows-x64.exe",
+      "size": "111 MB",
+      "installedSize": "333 MB"
+    },
+    {
+      "system": "linux",
+      "file": "Basira-9.9.9-linux-amd64.deb",
+      "url": "https://example.invalid/Basira-9.9.9-linux-amd64.deb",
+      "size": "122 MB"
+    }
+  ]
+}

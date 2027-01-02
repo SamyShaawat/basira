@@ -1,0 +1,272 @@
+---
+// The application's window with the sample chest CT. The slices are pictures of its image area,
+// laid over the window; the bar under it moves through them. Without scripts it is a still picture.
+import frame from '../assets/app/window.json'
+import picture from '../assets/app/window.webp'
+
+const slices = Object.values(
+  import.meta.glob<string>('../assets/app/slice-*.webp', { eager: true, query: '?url&no-inline', import: 'default' }),
+)
+const { window: size, image, start } = frame
+const share = (part: number, whole: number) => `${(part / whole) * 100}%`
+const place = [
+  `--left: ${share(image.x, size.width)}`,
+  `--top: ${share(image.y, size.height)}`,
+  `--width: ${share(image.width, size.width)}`,
+  `--height: ${share(image.height, size.height)}`,
+  // For a narrow screen, which shows the image area alone; margins count from the width.
+  `--zoom: ${share(size.width, image.width)}`,
+  `--out-left: ${share(-image.x, image.width)}`,
+  `--out-top: ${share(-image.y, image.width)}`,
+  `--ratio: ${image.width} / ${image.height}`,
+].join('; ')
+---
+
+<slice-viewer data-slices={JSON.stringify(slices)} data-start={start}>
+  <figure>
+    <div class="frame">
+      <div class="stage" style={place}>
+        <img
+          class="window"
+          draggable="false"
+          src={picture.src}
+          width={picture.width}
+          height={picture.height}
+          alt="Basira with a synthetic chest CT open: the series list, the tools, an axial slice and the AI panel."
+          fetchpriority="high"
+        />
+        <img class="slice" alt="" draggable="false" hidden />
+      </div>
+      <div class="bar" hidden>
+        <button type="button" data-step="-1">Previous</button>
+        <input type="range" min="1" max={slices.length} value={start} aria-label="Image of the chest CT" />
+        <button type="button" data-step="1">Next</button>
+        <output>Image {start} of {slices.length}</output>
+      </div>
+    </div>
+    <figcaption class="quiet">
+      Synthetic sample study, shown in Basira.<span class="hint" hidden> Move the slider.</span>
+    </figcaption>
+  </figure>
+</slice-viewer>
+
+<script>
+  // Pixels of a drag that move one image.
+  const DRAG_STEP = 14
+  // The one movement on first view: images ahead of the start, and the time of each.
+  const INTRO = { images: 3, every: 180 }
+
+  class SliceViewer extends HTMLElement {
+    connectedCallback() {
+      const slices: string[] = JSON.parse(this.dataset.slices!)
+      const start = Number(this.dataset.start)
+      const range = this.querySelector('input')!
+      const stage = this.querySelector<HTMLElement>('.stage')!
+      const slice = this.querySelector<HTMLImageElement>('.slice')!
+      const output = this.querySelector('output')!
+      let intro: number | undefined
+      let loaded = false
+
+      const load = () => {
+        if (loaded) return
+        loaded = true
+        for (const source of slices) new Image().src = source
+      }
+      const show = (number: number) => {
+        const next = Math.min(Math.max(number, 1), slices.length)
+        range.value = String(next)
+        range.setAttribute('aria-valuetext', `Image ${next} of ${slices.length}`)
+        output.value = `Image ${next} of ${slices.length}`
+        slice.src = slices[next - 1]!
+        slice.hidden = false
+      }
+      const stop = () => window.clearInterval(intro)
+      const step = (by: number) => {
+        stop()
+        load()
+        show(Number(range.value) + by)
+      }
+
+      for (const part of this.querySelectorAll<HTMLElement>('.bar, .hint')) part.hidden = false
+      stage.tabIndex = 0
+      stage.setAttribute('role', 'group')
+      stage.setAttribute('aria-label', 'Chest CT. Arrow keys, wheel or drag move through the images.')
+
+      range.addEventListener('input', () => step(0))
+      for (const button of this.querySelectorAll<HTMLButtonElement>('[data-step]'))
+        button.addEventListener('click', () => step(Number(button.dataset.step)))
+
+      stage.addEventListener('keydown', (event) => {
+        const by = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1, Home: -slices.length, End: slices.length }[
+          event.key
+        ]
+        if (by === undefined) return
+        event.preventDefault()
+        step(by)
+      })
+
+      // The wheel belongs to the page unless the image or the slider has the focus.
+      let turned = 0
+      for (const target of [stage, range])
+        target.addEventListener(
+          'wheel',
+          (event) => {
+            if (document.activeElement !== target || event.ctrlKey) return
+            const by = Math.sign(event.deltaY)
+            const at = Number(range.value)
+            if ((by < 0 && at === 1) || (by > 0 && at === slices.length)) return
+            event.preventDefault()
+            // A touchpad sends many small turns: one image for each notch of a wheel.
+            turned += event.deltaMode ? event.deltaY * 40 : event.deltaY
+            if (Math.abs(turned) < 40) return
+            turned = 0
+            step(by)
+          },
+          { passive: false },
+        )
+
+      let from: number | undefined
+      stage.addEventListener('pointerdown', (event) => {
+        stage.focus({ preventScroll: true })
+        stage.setPointerCapture(event.pointerId)
+        from = event.clientX + event.clientY
+        load()
+      })
+      stage.addEventListener('pointermove', (event) => {
+        if (from === undefined) return
+        const by = Math.trunc((event.clientX + event.clientY - from) / DRAG_STEP)
+        if (!by) return
+        from += by * DRAG_STEP
+        step(by)
+      })
+      for (const type of ['pointerup', 'pointercancel'])
+        stage.addEventListener(type, () => (from = undefined))
+
+      window.addEventListener('load', () => (window.requestIdleCallback ?? window.setTimeout)(load), { once: true })
+
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      const seen = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry!.isIntersecting) return
+          seen.disconnect()
+          load()
+          let ahead = 0
+          intro = window.setInterval(() => {
+            show(start + ++ahead)
+            if (ahead === INTRO.images) stop()
+          }, INTRO.every)
+        },
+        { threshold: 0.6 },
+      )
+      seen.observe(stage)
+      this.addEventListener('pointerdown', () => seen.disconnect())
+      this.addEventListener('keydown', () => seen.disconnect())
+    }
+  }
+  customElements.define('slice-viewer', SliceViewer)
+</script>
+
+<style>
+  figure {
+    margin: 0;
+  }
+
+  .frame {
+    overflow: hidden;
+    border: 1px solid var(--app-line);
+    border-radius: 10px;
+    background: var(--app-surface);
+    color: var(--app-text);
+  }
+
+  .stage {
+    position: relative;
+    overflow: hidden;
+    /* A finger still scrolls the page up and down; sideways it moves through the images. */
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .stage:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .window {
+    width: 100%;
+  }
+
+  .slice {
+    position: absolute;
+    left: var(--left);
+    top: var(--top);
+    width: var(--width);
+    height: var(--height);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-top: 1px solid var(--app-line);
+    font-size: 0.9375rem;
+  }
+
+  button {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--app-line);
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  input {
+    flex: 1;
+    min-width: 4rem;
+    accent-color: var(--sky);
+  }
+
+  output {
+    min-width: 8.5em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  @media (max-width: 37.5rem) {
+    .stage {
+      aspect-ratio: var(--ratio);
+    }
+
+    .window {
+      width: var(--zoom);
+      max-width: none;
+      margin: var(--out-top) 0 0 var(--out-left);
+    }
+
+    .slice {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .bar {
+      flex-wrap: wrap;
+    }
+
+    input {
+      order: -1;
+      flex-basis: 100%;
+    }
+
+    output {
+      margin-left: auto;
+    }
+  }
+</style>

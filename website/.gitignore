@@ -1,0 +1,4 @@
+dist/
+dist-released/
+.astro/
+test-results/

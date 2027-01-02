@@ -1,0 +1,60 @@
+---
+import brain from '../assets/app/brain.webp'
+import measure from '../../../docs/screenshots/readme/measure.png'
+import observations from '../../../docs/screenshots/readme/observations.png'
+import preview from '../../../docs/screenshots/readme/print-preview.png'
+import start from '../../../docs/screenshots/readme/start.png'
+import Step from './Step.astro'
+---
+
+<section class="wrap section" id="features" aria-labelledby="features-title">
+  <h2 id="features-title">From opening a study to a summary</h2>
+
+  <Step
+    title="Open"
+    picture={start}
+    alt="The start page of Basira with the sample study and the ways to open files."
+    chapter="studies"
+    guide="/docs/open-studies/"
+  >
+    <p>Open a folder, a DICOMDIR or dropped files. Or open the built-in synthetic samples: a chest CT, a chest X-ray and a brain MR.</p>
+  </Step>
+  <Step
+    title="View"
+    picture={brain}
+    alt="A synthetic brain MR in Basira, with the series list and the playback bar."
+    chapter="viewer"
+    guide="/docs/view-and-measure/"
+  >
+    <p>Scroll or play through a series, drag the contrast, use the CT window presets, pan and zoom. The value under the pointer is shown.</p>
+  </Step>
+  <Step
+    title="Measure"
+    picture={measure}
+    alt="A CT slice with a distance, an angle and an oval region measured."
+    chapter="measurements"
+    guide="/docs/view-and-measure/"
+  >
+    <p>Measure a distance, an angle or an oval region with its mean, standard deviation and area. Undo and redo.</p>
+  </Step>
+  <Step
+    title="Ask"
+    picture={observations}
+    alt="AI observations listed beside a CT slice, one of them opened."
+    chapter="analysis"
+    guide="/docs/ai/"
+  >
+    <p>A model describes images one at a time, or answers your questions in a chat. Its text is marked unverified, can be wrong and is not a diagnosis.</p>
+    <p class="quiet">The answers in the picture are canned text from a test model.</p>
+  </Step>
+  <Step
+    title="Export"
+    picture={preview}
+    alt="Print preview of a summary on four pages with the analyzed images."
+    chapter="summary-export"
+    guide="/docs/ai/"
+  >
+    <p>Draft a summary of the observations and your measurements, edit it, and export it as PDF, Word, HTML or text, or print it.</p>
+    <p class="quiet">The summary in the picture is canned text from a test model.</p>
+  </Step>
+</section>

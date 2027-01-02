@@ -1,0 +1,183 @@
+name: Package
+
+# Builds the installers, installs each one on its throwaway runner, and keeps them as artifacts.
+# Called by CI on pull requests and by the release workflow.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DESKTOP_FILE: /usr/share/applications/io.github.samyshaawat.Basira.desktop
+      XVFB: env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 xvfb-run -a --server-args="-screen 0 1920x1080x24"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.12"
+      - name: Prepare offline test encoders
+        run: uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
+      - run: pnpm --filter desktop package
+      - name: Package metadata
+        working-directory: apps/desktop/release
+        run: |
+          version=$(node -p 'require("../package.json").version')
+          deb="Basira-$version-linux-amd64.deb"
+          field() { dpkg-deb -f "$deb" "$1"; }
+          test "$(field Package)" = basira
+          test "$(field Version)" = "$version"
+          test "$(field Architecture)" = amd64
+          test "$(field Maintainer)" = "Basira project <SamyShaawat@users.noreply.github.com>"
+          dpkg-deb -I "$deb"
+          sha256sum "$deb" | tee "$deb.sha256"
+          echo "DEB=$PWD/$deb" >> "$GITHUB_ENV"
+      - name: Install
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y desktop-file-utils "$DEB"
+          desktop-file-validate "$DESKTOP_FILE"
+          if grep -e --no-sandbox "$DESKTOP_FILE"; then exit 1; fi
+          # Not a medical device, so no menu may say so.
+          if grep -e MedicalSoftware "$DESKTOP_FILE"; then exit 1; fi
+          test -x /usr/bin/basira
+          test -f /usr/share/icons/hicolor/512x512/apps/basira.png
+      # The restriction stays on, so only the profile of the package lets the sandbox start.
+      - name: The installed application, with the AppArmor restriction on
+        run: |
+          test "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)" = 1
+          test "$(cat /proc/self/attr/current)" = unconfined
+          test -f /etc/apparmor.d/basira
+          BASIRA_APP=/opt/Basira/basira eval "$XVFB pnpm --filter desktop package:test"
+      - name: Without the profile it does not start
+        run: |
+          sudo apparmor_parser --remove /etc/apparmor.d/basira
+          if BASIRA_APP=/opt/Basira/basira eval "$XVFB pnpm --filter desktop package:test -g 'sample study'"; then
+            echo "It started without its AppArmor profile: the step above proves nothing." && exit 1
+          fi
+      - name: Removal
+        run: |
+          sudo apt-get remove -y basira
+          for left in /opt/Basira /usr/bin/basira "$DESKTOP_FILE" /etc/apparmor.d/basira; do
+            if [ -e "$left" ] || [ -L "$left" ]; then echo "Left behind: $left" && exit 1; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-linux
+          path: |
+            apps/desktop/release/Basira-*.deb
+            apps/desktop/release/Basira-*.sha256
+          retention-days: 7
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.12"
+      - name: Prepare offline test encoders
+        run: uv run --python 3.12 --no-project --with-requirements tools/phantom/codec-requirements.txt python -c "import imagecodecs, numpy, pydicom"
+      - run: pnpm --filter desktop package
+      - name: Installer metadata
+        working-directory: apps/desktop/release
+        run: |
+          $version = (Get-Content ../package.json | ConvertFrom-Json).version
+          $setup = Get-Item "Basira-$version-windows-x64.exe"
+          if ($setup.VersionInfo.ProductName -ne 'Basira') { throw "Product $($setup.VersionInfo.ProductName)" }
+          if (-not $setup.VersionInfo.ProductVersion.StartsWith($version)) { throw "Version $($setup.VersionInfo.ProductVersion)" }
+          # Not signed, and the documents say so. A certificate will change this line.
+          $signature = (Get-AuthenticodeSignature $setup).Status
+          if ($signature -ne 'NotSigned') { throw "Signature: $signature" }
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($setup.Name)`n" | Set-Content -NoNewline -Encoding ascii "$($setup.Name).sha256"
+          "SETUP=$($setup.FullName)" >> $env:GITHUB_ENV
+      # The runner's screen is smaller than the window.
+      - name: Enlarge the screen
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Install into a chosen folder
+        run: |
+          $dir = "$env:RUNNER_TEMP\My apps\Basira"
+          "DIR=$dir" >> $env:GITHUB_ENV
+          # /D comes last and without quotes, also with a space in the folder.
+          $run = Start-Process -Wait -PassThru $env:SETUP -ArgumentList '/S', "/D=$dir"
+          if ($run.ExitCode) { throw "Installer: $($run.ExitCode)" }
+          $expected = "$dir\Basira.exe", "$dir\Uninstall Basira.exe",
+            "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Basira.lnk",
+            "$([Environment]::GetFolderPath('Desktop'))\Basira.lnk"
+          foreach ($path in $expected) { if (-not (Test-Path $path)) { throw "Missing: $path" } }
+          $key = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          if (-not (Get-ItemProperty "HKCU:\$key" | Where-Object DisplayName -like 'Basira*')) { throw 'Not listed for the user' }
+          if (Get-ItemProperty "HKLM:\$key" | Where-Object DisplayName -like 'Basira*') { throw 'Installed for everybody' }
+          if (Test-Path "$env:LOCALAPPDATA\basira-updater\installer.exe") { throw 'A copy of the installer stayed' }
+      - name: The installed application
+        run: |
+          $env:BASIRA_APP = "$env:DIR\Basira.exe"
+          $env:BASIRA_DATA = "$env:APPDATA\Basira"
+          $env:BASIRA_SETTING = 'set'
+          pnpm --filter desktop package:test
+      # As a user who has no desktop shortcut. /allusers must not make it a machine installation.
+      - name: Install again over it
+        run: |
+          $desktop = "$([Environment]::GetFolderPath('Desktop'))\Basira.lnk"
+          Remove-Item $desktop
+          $run = Start-Process -Wait -PassThru $env:SETUP -ArgumentList '/S', '/allusers'
+          if ($run.ExitCode) { throw "Installer: $($run.ExitCode)" }
+          if (Test-Path $desktop) { throw 'The update brought the desktop shortcut back' }
+          if (-not (Test-Path "$env:DIR\Basira.exe")) { throw 'The update moved the application' }
+          if (Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like 'Basira*') { throw 'Installed for everybody' }
+          $env:BASIRA_APP = "$env:DIR\Basira.exe"
+          $env:BASIRA_DATA = "$env:APPDATA\Basira"
+          $env:BASIRA_SETTING = 'check'
+          pnpm --filter desktop package:test -g 'keeps a setting'
+      - name: Uninstall
+        run: |
+          $desktop = "$([Environment]::GetFolderPath('Desktop'))\Basira.lnk"
+          # Any file of that name: the uninstaller removes the desktop shortcut.
+          Set-Content $desktop ''
+          # The uninstaller copies itself away and returns at once.
+          Start-Process -Wait "$env:DIR\Uninstall Basira.exe" -ArgumentList '/S'
+          $entry = { Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like 'Basira*' }
+          $gone = "$env:DIR\Basira.exe", $desktop, "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Basira.lnk"
+          foreach ($try in 1..60) {
+            if (-not (& $entry) -and -not ($gone | Where-Object { Test-Path $_ })) { break }
+            Start-Sleep 1
+          }
+          if (& $entry) { throw 'Still listed' }
+          foreach ($path in $gone) { if (Test-Path $path) { throw "Left behind: $path" } }
+          if (-not (Test-Path "$env:APPDATA\Basira\Local Storage")) { throw 'The settings are gone' }
+          "Left: $env:APPDATA\Basira"
+          Get-ChildItem $env:DIR -Recurse -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installers-windows
+          path: |
+            apps/desktop/release/Basira-*.exe
+            apps/desktop/release/Basira-*.sha256
+          retention-days: 7
+          if-no-files-found: error

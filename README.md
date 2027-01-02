@@ -48,8 +48,9 @@ It has been tried by hand with one real model on a PC (LFM3-VL 2B in Ollama) and
 - Distance, angle and oval region with mean, standard deviation and area.
 - Clear, undo and redo, and a question before unsaved work is lost.
 
-**Institute sign-in** (where the institute has set up its servers)
+**Institute sign-in** (for institutes that run their own Basira servers)
 
+- The "Sign in" button is always there; without servers set up it only says so.
 - Sign in through the system browser, sign out, and a lock after 15 minutes away that keeps your local study. Finding the institute's studies is not built yet.
 
 **AI analysis**
@@ -105,7 +106,13 @@ Details are in the [decision records](docs/adr/README.md).
 
 ## Quick start
 
-You need Git, Node 24 or newer and pnpm 10.28.2.
+Download Basira from the [download page](https://samyshaawat.github.io/basira/download/) or the [Releases page](https://github.com/SamyShaawat/basira/releases): a Windows installer and a `.deb` package, both 64-bit. The installers are not signed, so Windows warns about an unknown publisher; the download page says how to check your file. [TERMS.txt](TERMS.txt) allows use for education and reference.
+
+Install Basira, start it and choose **Open the sample study**.
+
+### Run from source
+
+For developers. You need Git, Node 24 or newer and pnpm 10.28.2.
 
 ```bash
 git clone https://github.com/SamyShaawat/basira.git
@@ -115,9 +122,7 @@ pnpm install               # also downloads Electron
 nx serve basira
 ```
 
-Without the global install, `npx nx serve basira` works too.
-
-Then choose **Open the sample study**. If Electron does not start on Ubuntu, see [Ubuntu](docs/guide/development.md#ubuntu). There are no installers yet.
+Without the global install, `npx nx serve basira` works too. If Electron does not start on Ubuntu, see [Ubuntu](docs/guide/development.md#ubuntu). The [development guide](docs/guide/development.md#packaging) says how the installers are built.
 
 ## How it is built
 
@@ -145,7 +150,7 @@ flowchart LR
 
 The viewer and the AI features above work today with synthetic data. There are no clinical features.
 
-- Next: finding the institute's studies after sign-in, which the application does not do yet.
+- Next: finding and opening the institute's studies after sign-in, which the application does not do yet.
 - Later: multiplanar reconstruction, guideline retrieval, report search and drafts, and a pilot with real data after the institute's approval.
 - Dashed parts of the diagram are planned. The [roadmap](docs/planning/roadmap.md) has every step and its state.
 
@@ -153,4 +158,4 @@ The viewer and the AI features above work today with synthetic data. There are n
 
 - [Documentation index](docs/README.md), [user guide](docs/guide/user-guide.md), [development guide](docs/guide/development.md) and [changelog](CHANGELOG.md).
 - [CONTRIBUTING.md](CONTRIBUTING.md) for changes, [SECURITY.md](SECURITY.md) to report a security or data problem.
-- [LICENSE](LICENSE): all rights reserved. Basira is not open source; nobody may use, copy or change it without written permission. Third-party parts keep their own licences.
+- [LICENSE](LICENSE): all rights reserved. Basira is not open source; nobody may use, copy or change it without written permission, except that the installers come with [terms](TERMS.txt) that allow use for education and reference. Third-party parts keep their own licences.

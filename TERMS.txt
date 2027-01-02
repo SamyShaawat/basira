@@ -1,0 +1,8 @@
+Terms for using Basira
+Copyright (c) 2026-2027 Samy Mostafa Shaawat. All rights reserved.
+
+Free to install and use for education and reference. No copying, changing or passing on. Not for diagnosis.
+
+For the rest, paragraphs 4 to 7 of the file LICENSE, beside these terms, hold: parts of others, no warranty, and not a medical device.
+
+The licences of the parts of others are in THIRD-PARTY-LICENSES.txt, LICENSE.electron.txt and LICENSES.chromium.html.
