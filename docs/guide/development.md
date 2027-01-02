@@ -16,7 +16,7 @@ The rules for changes are in [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [d
 | `packages/contracts/` | OpenAPI description and the TypeScript types generated from it |
 | `website/` | Website: Home, Demo, Download and documentation |
 | `docs/` | Guides, analysis, requirements, architecture, plan, tests, workflow and screenshots |
-| [`deploy/test-stack/`](../slices/M0-6-test-stack.md) | Offline synthetic test stack and instructions |
+| [`deploy/test-stack/`](../../deploy/test-stack/) | Offline synthetic test stack and instructions |
 | `tools/phantom/` | Generator of synthetic CT test data |
 | `tools/ci/` | Scripts run by CI |
 | `.github/` | CI workflow, issue forms and pull request template |
@@ -51,7 +51,7 @@ Both are under `XDG_DATA_HOME` if it is set. Delete that file and that folder to
 
 ## Ubuntu
 
-If Electron does not start with a sandbox error, see the [skeleton notes](../slices/M0-1-desktop-skeleton.md#linux-sandbox). Do not use `--no-sandbox`.
+Electron started from source can stop with a sandbox error, because Ubuntu restricts unprivileged user namespaces. The fix is an AppArmor profile or a setuid `chrome-sandbox`, set up by the machine's administrator. The installed `.deb` package brings its own profile. Do not use `--no-sandbox`.
 
 ## Environment variables
 
@@ -175,6 +175,8 @@ Astro puts `dev` in the background when it finds that an agent runs it; `ASTRO_D
 
 A release and the videos are data in `website/src/data/`: `release.json` is `null` until there is a release, and each chapter of `chapters.json` has `video: null` until it is recorded. `website/tests/data/` shows the shape of both.
 
+The documentation pages take their text from files of the repository, see [page sources](../website/page-sources.md). `astro dev` does not watch those files: restart it after changing one.
+
 The pictures in `website/src/assets/app/` come from the real application. After a visible change, take them again (ffmpeg is needed; on Linux, add the hidden screen above):
 
 ```bash
@@ -183,7 +185,7 @@ pnpm --filter desktop capture:website
 
 ### Publishing
 
-`.github/workflows/pages.yml` publishes the site from `dev`, and again when a release is published: the release's own run only starts the workflow on `dev`. It writes `release.json` from the releases on GitHub, which must carry the two installers and `SHA256SUMS.txt`. See [the slice notes](../slices/W-16-deployment.md) for the settings the repository needs.
+`.github/workflows/pages.yml` publishes the site from `dev`, and again when a release is published: the release's own run only starts the workflow on `dev`. It writes `release.json` from the releases on GitHub, which must carry the two installers and `SHA256SUMS.txt` with their checksums. See [the slice notes](../slices/W-16-deployment.md) for the settings the repository needs.
 
 ## Videos
 

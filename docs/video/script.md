@@ -50,7 +50,7 @@ Every scene needs Windows 11 and the installed Basira.
 
 ## 1. Install Basira
 
-**Intro:** "Install Basira". Get Basira onto a Windows or Linux PC.
+**Intro:** "Install Basira". Download Basira and install it on Windows.
 
 | # | Action | Labels | Caption | Must be visible | Data | Rows | s | Needs |
 |---|---|---|---|---|---|---|---|---|

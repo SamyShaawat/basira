@@ -12,24 +12,33 @@ import { url } from '../lib/url'
     {
       release ? (
         <>
-          <p>Version {release.version}, for Windows and Linux.</p>
+          <p>Version {release.version}, published {release.date}, for Windows and Linux.</p>
           <p><DownloadButton /></p>
-          {release.downloads.map(({ system, file, url, size, installedSize }) => (
+          {release.downloads.map(({ system, file, url: address, size, installedSize, sha256 }) => (
             <section aria-labelledby={system}>
               <h2 id={system}>{SYSTEM_NAMES[system]}</h2>
               <p>
-                <a href={url}>{file}</a>, {size}{installedSize && `, ${installedSize} installed`}.
+                <a href={address}>{file}</a>, {size}{installedSize && `, ${installedSize} installed`}.
               </p>
               <p>{SYSTEM_NEEDS[system]}</p>
+              <p>
+                SHA-256 of this file: <code>{sha256}</code>
+              </p>
               {system === 'windows' && (
                 <p>
                   The installer is not signed, so at the first start Windows warns about an unknown publisher. To check
                   that your file is the released one, run <code>Get-FileHash {file}</code> in PowerShell and compare the
-                  SHA-256 value with the line for this file in <a href={release!.sums}>SHA256SUMS.txt</a>.
+                  value it shows with the one above.
                 </p>
               )}
+              <p><a href={url(`/docs/install-${system}/`)}>How to install on {SYSTEM_NAMES[system]}</a></p>
             </section>
           ))}
+          <ul class="links">
+            <li><a href={url('/docs/changelog/')}>Release notes</a></li>
+            <li><a href={release.sums}>SHA256SUMS.txt</a></li>
+            <li><a href={url('/docs/releases/')}>All releases</a></li>
+          </ul>
         </>
       ) : (
         <>

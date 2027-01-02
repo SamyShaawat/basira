@@ -1,6 +1,6 @@
 ---
 import logo from '../../../apps/desktop/resources/icon.svg'
-import { CHANGELOG, REPOSITORY, ROADMAP } from '../lib/site'
+import { REPOSITORY } from '../lib/site'
 import { url } from '../lib/url'
 import ThemeButton from './ThemeButton.astro'
 
@@ -8,8 +8,8 @@ const pages = [
   ['Features', url('/#features')],
   ['Demo', url('/demo/')],
   ['Documentation', url('/docs/')],
-  ['Roadmap', ROADMAP],
-  ['Changelog', CHANGELOG],
+  ['Roadmap', url('/docs/roadmap/')],
+  ['Changelog', url('/docs/changelog/')],
   ['Download', url('/download/')],
   ['GitHub', REPOSITORY],
 ]

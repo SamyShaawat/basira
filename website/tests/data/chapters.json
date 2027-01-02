@@ -2,15 +2,15 @@
   {
     "id": "install",
     "title": "Install Basira",
-    "description": "Get Basira onto a Windows or Linux PC.",
-    "guide": null,
+    "description": "Download Basira and install it on Windows.",
+    "guide": "/docs/install-windows/",
     "video": "videos/sample.webm"
   },
   {
     "id": "first-start",
     "title": "First start",
     "description": "The welcome window, the guided tour and the sample study.",
-    "guide": null,
+    "guide": "/docs/first-start/",
     "video": null
   },
   {
@@ -38,35 +38,35 @@
     "id": "local-ai",
     "title": "AI on your PC",
     "description": "Download a model with Ollama and test it. Images stay on the PC.",
-    "guide": "/docs/ai/",
+    "guide": "/docs/local-ai/",
     "video": null
   },
   {
     "id": "cloud-ai",
     "title": "AI from a provider",
     "description": "Store your own API key. Images then go to the provider.",
-    "guide": "/docs/ai/",
+    "guide": "/docs/cloud-ai/",
     "video": null
   },
   {
     "id": "analysis",
     "title": "Analyze images",
     "description": "One image, a sample, a series or a study, described one by one.",
-    "guide": "/docs/ai/",
+    "guide": "/docs/analysis/",
     "video": null
   },
   {
     "id": "chat",
     "title": "Chat about the study",
     "description": "Ask a question, with or without the image on the screen.",
-    "guide": "/docs/ai/",
+    "guide": "/docs/chat-and-summary/",
     "video": null
   },
   {
     "id": "summary-export",
     "title": "Summary and export",
     "description": "Draft a summary, edit it, export or print it.",
-    "guide": "/docs/ai/",
+    "guide": "/docs/chat-and-summary/",
     "video": null
   },
   {
@@ -80,21 +80,21 @@
     "id": "sign-in",
     "title": "Institute sign-in",
     "description": "Sign in through the system browser, for institutes that run Basira's servers.",
-    "guide": null,
+    "guide": "/docs/sign-in/",
     "video": null
   },
   {
     "id": "privacy",
     "title": "Privacy",
     "description": "What is kept, where it is kept and what leaves the PC.",
-    "guide": "/docs/ai/",
+    "guide": "/docs/privacy/",
     "video": null
   },
   {
     "id": "update-remove",
     "title": "Update and remove",
     "description": "Bring Basira up to date, or take it off the PC.",
-    "guide": null,
+    "guide": "/docs/install-windows/#update",
     "video": null
   }
 ]
