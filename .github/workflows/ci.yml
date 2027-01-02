@@ -36,4 +36,4 @@ jobs:
           [System.Windows.Forms.Cursor]::Position = [System.Drawing.Point]::new(0, 0)
       - run: pnpm --filter desktop exec electron-vite build
       - name: Measure first starts
-        run: pnpm --filter desktop exec playwright test zz-diag --workers=2 --reporter=list
+        run: pnpm --filter desktop exec playwright test zz-diag --workers=1 --reporter=list
