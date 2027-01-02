@@ -25,6 +25,23 @@ function watchWorkers() {
   }
 }
 
+/** Reports a WebGL context that the page waited long for. */
+function watchContexts() {
+  for (const { prototype } of [HTMLCanvasElement, OffscreenCanvas]) {
+    const get = prototype.getContext as (...args: unknown[]) => unknown
+    Object.assign(prototype, {
+      getContext(this: unknown, ...args: unknown[]) {
+        const from = performance.now()
+        const made = get.apply(this, args)
+        const took = Math.round(performance.now() - from)
+        const kind = String(args[0])
+        if (took > 100 && kind.startsWith('webgl')) console.warn(`slow getContext(${kind}): ${took} ms`)
+        return made
+      },
+    })
+  }
+}
+
 /** Lines with the time since now. */
 function notes() {
   const from = Date.now()
@@ -108,7 +125,14 @@ export async function record(app: ElectronApplication, page: Page) {
   page.on('requestfinished', (request) => over(request, 'finished'))
   page.on('requestfailed', (request) => over(request, `failed ${request.failure()?.errorText}`))
   app.process().stderr?.on('data', (data) => note(`main: ${data}`))
+  // The GPU process is one: it hangs or ends without a word from the page.
+  await app.evaluate(({ app }) => {
+    app.on('child-process-gone', (_event, { type, reason, exitCode }) =>
+      process.stderr.write(`child-process-gone: ${type}, ${reason}, exit ${exitCode}\n`),
+    )
+  })
   await page.evaluate(watchWorkers)
+  await page.evaluate(watchContexts)
 
   return async (testInfo: TestInfo) => {
     const decodes = await page

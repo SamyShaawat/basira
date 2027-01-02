@@ -92,6 +92,8 @@ test('keeps tokens, code and name out of the page, its storage, the profile and 
   app.process().stderr!.on('data', (chunk) => (log += String(chunk)))
   await signIn(app, page)
   expect(idp.secrets.length).toBeGreaterThan(5)
+  // The viewer takes this store from the page; no study is open here, so the real one is read.
+  expect(await page.evaluate(() => sessionStorage instanceof Storage)).toBe(true)
 
   const held = await page.evaluate(async () =>
     JSON.stringify([
