@@ -173,7 +173,7 @@ pnpm --filter website test:site  # builds, then tests the built site
 
 Astro puts `dev` in the background when it finds that an agent runs it; `ASTRO_DEV_BACKGROUND=1` keeps it in front.
 
-A release and the videos are data in `website/src/data/`: `release.json` is `null` until there is a release, and each chapter of `chapters.json` has `video: null` until it is recorded. `website/tests/data/` shows the shape of both.
+A release and the videos are data in `website/src/data/`: `release.json` is `null` until there is a release, and each chapter of `chapters.json` has `video: null` until it is recorded, as has `full-video.json` for the full video. A video is `{ "src", "poster", "captions", "seconds", "bytes" }`, the first three being paths of the site; a part left out stops the build. `website/tests/data/` shows the shape of all three. The tests make their sample videos with FFmpeg, which must be installed.
 
 The documentation pages take their text from files of the repository, see [page sources](../website/page-sources.md). `astro dev` does not watch those files: restart it after changing one.
 

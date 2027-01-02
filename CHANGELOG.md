@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Website: installation guides for Windows and Ubuntu, the user guide, AI assistance, privacy and safety, troubleshooting and developer pages. The roadmap, changelog, releases, licence and terms, security reporting and acknowledgements are pages of the site, no longer links to GitHub (#364 to #367).
 - Website: the download page shows each installer's SHA-256 checksum, the release date and links to the notes and the installation guide.
+- Website: the demo page has a player for the chapter videos, ready for when they are recorded: speed, previous and next, playing on by choice, a chapter search and links to a chapter and a moment.
 - The script of the chapter videos, notes on how they are made, and the templates for their intro, outro, captions, highlights and the mark of a simulated answer.
 
 ### Changed

@@ -1,7 +1,8 @@
 ---
 // The chapters in their order, as links, like the application's Series panel.
-import { chapters } from '../lib/data'
+import { entries } from '../lib/data'
 import { url } from '../lib/url'
+import { length } from '../lib/video'
 
 interface Props {
   current?: string
@@ -11,11 +12,11 @@ const { current } = Astro.props
 
 <ol>
   {
-    chapters.map(({ id, title, video }) => (
-      <li>
-        <a href={url(`/demo/${id}/`)} aria-current={id === current ? 'page' : undefined}>
+    entries.map(({ id, title, description, video }) => (
+      <li data-find={`${title} ${description}`.toLowerCase()}>
+        <a href={url(`/demo/${id}/`)} data-chapter={id} aria-current={id === current ? 'page' : undefined}>
           <span>{title}</span>
-          {!video && <span class="state">Not recorded yet</span>}
+          <span class="state">{video ? length(video.seconds) : 'Not recorded yet'}</span>
         </a>
       </li>
     ))

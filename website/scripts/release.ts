@@ -81,8 +81,9 @@ async function read(release: GitHubRelease, sumsOf: SumsOf): Promise<Published> 
 /** The newest stable release, or the newest pre-release while there is no stable one; and the rest. */
 export async function releaseFrom(answer: unknown, sumsOf: SumsOf = download): Promise<Release | null> {
   check(Array.isArray(answer) && answer.every(fromGitHub), 'GitHub did not answer with a list of releases.')
+  // A release of videos ("videos-…", see ADR 0029) holds no installers.
   const newestFirst = answer
-    .filter((release) => !release.draft)
+    .filter((release) => !release.draft && !release.tag_name.startsWith('videos-'))
     .sort((a, b) => b.published_at.localeCompare(a.published_at))
   const offered = newestFirst.find((release) => !release.prerelease) ?? newestFirst[0]
   if (!offered) return null
