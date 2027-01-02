@@ -1892,13 +1892,34 @@ dialog.tour.dim {
   visibility: hidden;
 }
 
-/* The signed-in user at the end of the top bar, and the menu there. */
+/* The signed-in user at the end of the top bar, and the menu there. In a full bar the study's title
+   gives way first, then the name: the arrow stays. */
+.topbar .study {
+  flex-shrink: 1000;
+}
+
+.topbar > :has(> .user) {
+  display: flex;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  min-width: 64px;
+}
+
+.user {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
 .user .name {
-  display: inline-block;
+  min-width: 0;
   max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: top;
+}
+
+.user [aria-hidden] {
+  white-space: pre;
 }
 
 .menu-User {

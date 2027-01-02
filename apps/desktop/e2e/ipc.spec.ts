@@ -16,6 +16,7 @@ const pushed: string[] = [
   channels.localTestText,
   channels.localAnalyzeText,
   channels.localChatText,
+  channels.signInChanged,
 ]
 
 /** Each channel with its function of the bridge and the longest arguments that it answers. */
@@ -58,6 +59,13 @@ const table = (folder: string, recent: string): [string, string, string][] => [
   ['local:stop-plan', 'localStopPlan', ''],
   ['summary:export', 'exportSummary', "{ format: 'txt', text: 'x' }"],
   ['summary:print', 'printSummary', "{ pages: [[{ text: 'x' }]], images: [], landscape: false }"],
+  // No institute server is set up here: sign-in answers 'refused' as a value and opens no browser.
+  ['sign-in:state', 'signInState', ''],
+  ['sign-in:start', 'signIn', ''],
+  ['sign-in:cancel', 'cancelSignIn', ''],
+  ['sign-in:reopen', 'reopenSignIn', ''],
+  ['sign-in:sign-out', 'signOut', ''],
+  ['sign-in:work-signed-out', 'workSignedOut', ''],
   // Last: answered, it would close every window. shell.spec.ts presses it.
   ['app:exit', 'exit', ''],
 ]

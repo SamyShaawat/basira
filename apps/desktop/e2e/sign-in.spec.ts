@@ -24,10 +24,21 @@ import {
   topSignIn,
   userButton,
 } from './identity'
-import { item, ready } from './locators'
+import { open, series } from './drawing'
+import { item, menu, ready } from './locators'
 import { serve } from './servers'
 
 const card = (page: Page) => page.getByRole('region', { name: 'Institute studies' })
+
+/** The controls of the top bar that end beyond its padding: the window clips them. */
+const spilled = (page: Page) =>
+  page.locator('.topbar').evaluate((bar) => {
+    const edge = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight)
+    return [...bar.querySelectorAll('button, .study')]
+      .filter((control) => control.getBoundingClientRect().right > edge + 0.1)
+      .map((control) => control.textContent)
+  })
+const fits = (page: Page) => expect.poll(() => spilled(page)).toEqual([])
 
 test('signs in with PKCE and a fresh password, and shows the name and role', async ({ app, page, idp }) => {
   await expect(card(page)).toContainText("Sign in to search the institute's studies.")
@@ -458,6 +469,52 @@ for (const route of ['token', 'me'] as const)
     await expect(topSignIn(page)).toBeVisible()
   })
 
+test('gives the user button the focus although the answer comes while the dialog is still open', async ({
+  app,
+  page,
+}) => {
+  // React yields once it has drawn the user button, and its next task, which acts on that drawing,
+  // comes late.
+  await page.addInitScript(() => {
+    let skew = 0
+    let late = false
+    const now = performance.now.bind(performance)
+    performance.now = () => now() + skew
+    window.MessageChannel = class extends MessageChannel {
+      constructor() {
+        super()
+        const send = this.port2.postMessage.bind(this.port2)
+        this.port2.postMessage = (message: unknown) => {
+          if (late) setTimeout(() => send(message), 500)
+          else send(message)
+          late = false
+        }
+      }
+    }
+    for (const method of ['appendChild', 'insertBefore'] as const) {
+      const real = Node.prototype[method] as (this: Node, ...args: Node[]) => Node
+      Node.prototype[method] = function (this: Node, ...args: Node[]) {
+        if (args[0] instanceof Element && args[0].querySelector('.user')) {
+          skew += 100
+          late = true
+        }
+        return real.apply(this, args)
+      } as never
+    }
+  })
+  await page.reload()
+  // Main's answer leaves in between: after the drawing and before that task.
+  await app.evaluate(({ BrowserWindow }) => {
+    const contents = BrowserWindow.getAllWindows()[0]!.webContents
+    const send = contents.send.bind(contents)
+    contents.send = (channel: string, ...args: unknown[]) => {
+      send(channel, ...args)
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250)
+    }
+  })
+  await signIn(app, page)
+})
+
 test('keeps only the newer of two attempts', async ({ app, page, idp }) => {
   const outcomes = page.evaluate(async () => {
     const first = window.basira.signIn()
@@ -514,6 +571,7 @@ for (const [width, height, zoom] of SIZES)
       if (theme === 'Dark') await page.locator('.topbar').getByRole('button', { name: 'Dark mode' }).click()
       const readable = async () => expect(await page.evaluate(lowContrast)).toEqual([])
       await expect(card(page)).toBeVisible()
+      await fits(page)
       await readable()
       idp.faults.me = { status: 401 }
       await topSignIn(page).click()
@@ -531,4 +589,32 @@ for (const [width, height, zoom] of SIZES)
       await userButton(page).click()
       await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 })
       await readable()
+    })
+
+for (const [width, height, zoom] of SIZES)
+  for (const theme of ['Light', 'Dark'])
+    test(`keeps the longest name in the top bar at ${width}x${height}, zoom ${zoom}, ${theme}`, async ({
+      app,
+      page,
+      idp,
+      data,
+    }) => {
+      const name = 'n'.repeat(200)
+      idp.faults.me = { body: { name } }
+      const user = page.locator('.topbar .user')
+      await resize(app, page, width, height, zoom)
+      if (theme === 'Dark') await page.locator('.topbar').getByRole('button', { name: 'Dark mode' }).click()
+      await open(app, page, data, { a: series(1, {}) })
+      await fits(page)
+      await attempt(app, page)
+      await expect(user).toBeFocused()
+      await fits(page)
+      await user.click()
+      await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.who')).toContainText(name)
+      await page.keyboard.press('Escape')
+      await menu(page, 'File', 'Close study')
+      await expect(card(page)).toBeVisible()
+      await fits(page)
+      await expect(user).toHaveAccessibleName(name)
     })
