@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint'
 import importRules from './import-rules.js'
 
 export default defineConfig(
-  globalIgnores(['out', 'test-results', 'playwright-report']),
+  globalIgnores(['out', 'release', 'test-results', 'playwright-report']),
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
@@ -35,7 +35,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['{src,test,e2e}/**/*.{ts,tsx}'],
+    files: ['{src,test,e2e,packaging,packaged}/**/*.{ts,tsx}'],
     // One job for each function: what is longer, more branched or deeper is split.
     rules: {
       'max-lines-per-function': ['error', { max: 120, skipBlankLines: true, skipComments: true }],
@@ -44,7 +44,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['{test,e2e}/**/*.ts'],
+    files: ['{test,e2e,packaged}/**/*.ts'],
     // page.evaluate and parsed JSON give any, and expect() takes methods without their object.
     rules: {
       '@typescript-eslint/no-unsafe-argument': 'off',

@@ -2,7 +2,10 @@
   "name": "desktop",
   "productName": "Basira",
   "desktopName": "io.github.samyshaawat.Basira.desktop",
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "A non-diagnostic viewer of CT, MR and X-ray studies, for learning.",
+  "author": "Basira project",
+  "homepage": "https://github.com/SamyShaawat/basira",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -16,6 +19,8 @@
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
     "test": "vitest run",
     "e2e": "electron-vite build && playwright test",
+    "package": "electron-vite build && node packaging/notices.ts && electron-builder --publish never",
+    "package:test": "playwright test -c playwright.packaged.config.ts",
     "capture": "electron-vite build && playwright test -c playwright.readme.config.ts"
   },
   "dependencies": {
@@ -28,6 +33,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "@electron/fuses": "1.8.0",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
@@ -36,6 +43,7 @@
     "@vitejs/plugin-react": "6.4.0",
     "contracts": "workspace:*",
     "electron": "45.8.2",
+    "electron-builder": "26.18.0",
     "electron-vite": "6.0.0",
     "eslint": "10.17.0",
     "typescript": "6.0.3",

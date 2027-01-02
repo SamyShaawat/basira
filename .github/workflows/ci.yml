@@ -155,9 +155,13 @@ jobs:
       - run: pnpm contracts:check
       - run: pnpm licenses:check
 
+  # The installers, each installed and removed on its runner.
+  package:
+    uses: ./.github/workflows/package.yml
+
   # The only check that branch protection requires. Add every new job to needs.
   gate:
-    needs: [checks, desktop, services, contracts-licences]
+    needs: [checks, desktop, services, contracts-licences, package]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

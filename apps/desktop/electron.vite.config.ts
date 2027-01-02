@@ -2,7 +2,8 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'electron-vite'
 
 export default defineConfig({
-  main: {},
+  // The packaged application carries no node_modules: main and the indexer hold what they import.
+  main: { build: { externalizeDeps: false } },
   // A sandboxed preload must be CommonJS.
   preload: {
     build: { rolldownOptions: { output: { format: 'cjs', entryFileNames: '[name].cjs' } } },
