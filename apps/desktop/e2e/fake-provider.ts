@@ -9,6 +9,7 @@ import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { launch, test as base } from './app'
+import { sse } from './servers'
 
 // Plainly fake: nothing a secret scanner could take for a key.
 export const KEY = 'not-a-real-key'
@@ -90,7 +91,7 @@ async function fakeProvider(folder: string) {
 export type Fake = Awaited<ReturnType<typeof fakeProvider>>
 
 /** One event of a provider's streamed answer. */
-export const sse = (event: object) => `data: ${JSON.stringify(event)}\n\n`
+export { sse }
 
 /** A name on the internet for a server of the Custom provider, answered by the same fake. */
 export const OWN_HOST = 'llm.example.test'

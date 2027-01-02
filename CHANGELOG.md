@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - The script of the chapter videos, notes on how they are made, and the templates for their intro, outro, captions, highlights and the mark of a simulated answer.
+- One command that makes every synthetic folder the videos need, one that starts the stand-in servers for their recording, and the checklist of the recording day on Windows.
 
 ### Fixed
 

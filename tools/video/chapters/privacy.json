@@ -33,6 +33,9 @@
    "needs": [
     "offline",
     "phantom"
+   ],
+   "sets": [
+    "chest-ct"
    ]
   },
   {
@@ -76,6 +79,10 @@
    "needs": [
     "phantom",
     "faulty-data"
+   ],
+   "sets": [
+    "chest-ct",
+    "problems"
    ]
   },
   {

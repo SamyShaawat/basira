@@ -12,6 +12,9 @@
    "seconds": 10,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "patterns"
    ]
   },
   {
@@ -25,6 +28,9 @@
    "seconds": 9,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "unequal-spacing"
    ]
   },
   {
@@ -109,6 +115,9 @@
    "seconds": 8,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "colour"
    ]
   },
   {
@@ -165,16 +174,19 @@
    "seconds": 6
   },
   {
-   "do": "Open a series on a slow drive.",
+   "do": "Open the very large synthetic images and step to the next image.",
    "caption": "An image that takes time says that it is loading.",
    "see": "\"Loading image...\"",
-   "data": "Slow synthetic files",
+   "data": "Very large synthetic images",
    "rows": [
     "VIEW-18"
    ],
    "seconds": 8,
    "needs": [
     "slow-file"
+   ],
+   "sets": [
+    "very-large"
    ]
   },
   {
@@ -188,6 +200,9 @@
    "seconds": 9,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "unreadable"
    ]
   }
  ]

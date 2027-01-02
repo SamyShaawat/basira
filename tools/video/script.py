@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CHAPTERS = "tools/video/chapters"
 TITLES = "website/src/data/chapters.json"
 MATRIX = "docs/website/feature-matrix.md"
+# The synthetic folders that make_data.ts writes: id and folder name.
+SETS = "tools/video/sets.json"
 DOCUMENT = "docs/video/script.md"
 # Where the labels that a scene quotes must be found.
 LABEL_SOURCES = ("apps/desktop/src", "apps/desktop/packaging", "website/src")
@@ -37,12 +39,28 @@ NEEDS = {
     "second-model": "a small text-only model",
     "stand-in": "a stand-in server on the recording PC (its answers are marked \"Simulated answer\")",
     "test-servers": "stand-in institute servers",
-    "phantom": "the synthetic CT phantom (tools/phantom)",
-    "faulty-data": "generated synthetic folders with the named fault",
-    "slow-file": "a synthetic file that is slow to read",
+    "phantom": "the synthetic CT phantom (tools/phantom, made by make_data.ts)",
+    "faulty-data": "generated synthetic folders (tools/video/make_data.ts)",
+    "slow-file": "synthetic images so large that they take a moment to show",
     "two-installers": "a second installer with a higher version",
     "word-viewer": "a free program that opens DOCX",
 }
+
+
+# A scene with one of these needs names its folders in "sets".
+DATA_NEEDS = {"phantom", "faulty-data", "slow-file"}
+
+
+def folders(root=ROOT):
+    return json.loads((root / SETS).read_text(encoding="utf-8"))
+
+
+def data_problems(at, scene, made):
+    sets = scene.get("sets", [])
+    bad = [f"{at}: make_data.ts makes no data set {name!r}" for name in sets if name not in made]
+    if bool(sets) != bool(DATA_NEEDS & set(scene.get("needs", []))):
+        bad.append(f"{at}: \"sets\" goes with the need {', '.join(sorted(DATA_NEEDS))}, and the other way round")
+    return bad
 
 
 def labels(scene):
@@ -80,6 +98,7 @@ def seconds(chapter):
 
 def problems(root=ROOT):
     chapters, states, source = load(root), matrix_states(root), application_text(root)
+    made = folders(root)
     bad = [] if states else [f"{MATRIX}: no rows found"]
     known = {c["id"] for c in chapters}
     bad += [f"{p.name}: no chapter of this id" for p in (root / CHAPTERS).glob("*.json") if p.stem not in known]
@@ -103,6 +122,7 @@ def problems(root=ROOT):
             bad += [f"{at}: unknown need {need!r}" for need in scene.get("needs", []) if need not in NEEDS]
             bad += [f"{at}: the application has no label {label!r}" for label in labels(scene)
                     if plain(label) not in source]
+            bad += data_problems(at, scene, made)
     bad += [f"unknown row {row}" for row in sorted((filmed | cannot.keys()) - states.keys())]
     bad += [f"{row}: in a scene and listed as not filmed" for row in sorted(filmed & cannot.keys())]
     bad += [f"{row}: no reason why it is not filmed" for row, why in cannot.items() if not why.strip()]
@@ -119,7 +139,7 @@ def cell(text):
     return text.replace("|", "\\|")
 
 
-def markdown(chapters):
+def markdown(chapters, made):
     out = [
         "# Video script",
         "",
@@ -138,6 +158,8 @@ def markdown(chapters):
         "Every scene needs Windows 11 and the installed Basira.",
         "",
         *[f"- **{name}**: {text}." for name, text in NEEDS.items()],
+        "",
+        "The folders of the \"Data\" column are made by `node tools/video/make_data.ts`.",
         "",
         "## Length",
         "",
@@ -164,7 +186,9 @@ def markdown(chapters):
             "|---|---|---|---|---|---|---|---|---|",
         ]
         for index, scene in enumerate(chapter["scenes"], 1):
-            row = [str(index), scene["do"], ", ".join(labels(scene)), scene["caption"], scene["see"], scene["data"],
+            names = ", ".join(made[name] for name in scene.get("sets", []))
+            data = scene["data"] + (f". Folder: {names}" if names else "")
+            row = [str(index), scene["do"], ", ".join(labels(scene)), scene["caption"], scene["see"], data,
                    ", ".join(scene["rows"]), str(scene["seconds"]), ", ".join(scene.get("needs", []))]
             out.append("| " + " | ".join(map(cell, row)) + " |")
         out += ["", f"**Outro:** Shown: {chapter['shown']} "
@@ -181,7 +205,7 @@ def slug(title):
 def main(argv, root=ROOT):
     bad = problems(root)
     if not bad:
-        document, text = root / DOCUMENT, markdown(load(root))
+        document, text = root / DOCUMENT, markdown(load(root), folders(root))
         if "--write" in argv:
             document.parent.mkdir(parents=True, exist_ok=True)
             document.write_text(text, encoding="utf-8", newline="\n")

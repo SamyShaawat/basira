@@ -5,7 +5,10 @@ import type { AddressInfo } from 'node:net'
 import { networkInterfaces } from 'node:os'
 
 /** A loopback HTTP server that counts what reaches it. */
-export async function serve(listener: RequestListener = (_request, response) => response.end()) {
+export async function serve(
+  listener: RequestListener = (_request, response) => response.end(),
+  listenPort = 0,
+) {
   const seen = { requests: 0, connections: 0 }
   const tunnels: string[] = []
   const server = createServer((request, response) => {
@@ -21,7 +24,7 @@ export async function serve(listener: RequestListener = (_request, response) => 
       seen.requests++
       socket.destroy()
     })
-    .listen(0, '127.0.0.1')
+    .listen(listenPort, '127.0.0.1')
   await once(server, 'listening')
   const { port } = server.address() as AddressInfo
   return {
@@ -52,3 +55,6 @@ export async function listenUdp() {
   await once(socket, 'listening')
   return { seen, host, port: socket.address().port, close: () => socket.close() }
 }
+
+/** One event of a server-sent stream. */
+export const sse = (event: object) => `data: ${JSON.stringify(event)}\n\n`

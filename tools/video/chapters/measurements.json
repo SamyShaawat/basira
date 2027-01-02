@@ -12,6 +12,9 @@
    "seconds": 12,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "square"
    ]
   },
   {
@@ -35,6 +38,9 @@
    "seconds": 9,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "no-spacing"
    ]
   },
   {
@@ -48,6 +54,9 @@
    "seconds": 9,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "projection"
    ]
   },
   {
@@ -81,6 +90,9 @@
    "seconds": 8,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "colour"
    ]
   },
   {

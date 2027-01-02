@@ -136,7 +136,7 @@
    "do": "With the stand-in server answer the plan with nonsense.",
    "caption": "A plan that cannot be used analyzes nothing.",
    "see": "\"AI Planner\" says why.",
-   "data": "Stand-in server",
+   "data": "Stand-in server, model demo-nonsense",
    "rows": [
     "ANA-07"
    ],
@@ -158,6 +158,9 @@
     "ollama",
     "model",
     "phantom"
+   ],
+   "sets": [
+    "chest-ct"
    ]
   },
   {
@@ -187,6 +190,9 @@
     "ollama",
     "model",
     "faulty-data"
+   ],
+   "sets": [
+    "blank-images"
    ]
   },
   {
@@ -215,6 +221,9 @@
    "needs": [
     "offline",
     "faulty-data"
+   ],
+   "sets": [
+    "burned-in"
    ]
   },
   {
@@ -235,7 +244,7 @@
    "do": "With the stand-in server end one answer early and let another spend every token.",
    "caption": "An answer that was cut off says so.",
    "see": "\"The answer was cut off.\" and \"reached the token limit before it answered\".",
-   "data": "Stand-in server",
+   "data": "Stand-in server, models demo-cut and demo-no-answer",
    "rows": [
     "ANA-14",
     "ANA-15"

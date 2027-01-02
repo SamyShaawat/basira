@@ -21,11 +21,13 @@ Every scene needs Windows 11 and the installed Basira.
 - **second-model**: a small text-only model.
 - **stand-in**: a stand-in server on the recording PC (its answers are marked "Simulated answer").
 - **test-servers**: stand-in institute servers.
-- **phantom**: the synthetic CT phantom (tools/phantom).
-- **faulty-data**: generated synthetic folders with the named fault.
-- **slow-file**: a synthetic file that is slow to read.
+- **phantom**: the synthetic CT phantom (tools/phantom, made by make_data.ts).
+- **faulty-data**: generated synthetic folders (tools/video/make_data.ts).
+- **slow-file**: synthetic images so large that they take a moment to show.
 - **two-installers**: a second installer with a higher version.
 - **word-viewer**: a free program that opens DOCX.
+
+The folders of the "Data" column are made by `node tools/video/make_data.ts`.
 
 ## Length
 
@@ -37,7 +39,7 @@ Every scene needs Windows 11 and the installed Basira.
 | 4 | [Look through a study](#4-look-through-a-study) | 17 | 3:11 |
 | 5 | [Measure](#5-measure) | 12 | 2:23 |
 | 6 | [AI on your PC](#6-ai-on-your-pc) | 13 | 2:56 |
-| 7 | [AI from a provider](#7-ai-from-a-provider) | 18 | 3:32 |
+| 7 | [AI from a provider](#7-ai-from-a-provider) | 17 | 3:24 |
 | 8 | [Analyze images](#8-analyze-images) | 17 | 3:56 |
 | 9 | [Chat about the study](#9-chat-about-the-study) | 7 | 1:42 |
 | 10 | [Summary and export](#10-summary-and-export) | 17 | 3:43 |
@@ -46,7 +48,7 @@ Every scene needs Windows 11 and the installed Basira.
 | 13 | [Privacy](#13-privacy) | 8 | 1:46 |
 | 14 | [Update and remove](#14-update-and-remove) | 6 | 1:42 |
 
-184 scenes. Chapter videos together: 39:49. Full video: 37:39.
+183 scenes. Chapter videos together: 39:41. Full video: 37:31.
 
 ## 1. Install Basira
 
@@ -104,23 +106,23 @@ Every scene needs Windows 11 and the installed Basira.
 |---|---|---|---|---|---|---|---|---|
 | 1 | Click the card "Try the sample studies". Press Ctrl+W, then open the samples with File > "Open sample study", Help > "Open sample study", the "Open" button and "Open the sample study". | Try the sample studies, Open sample study, Open, Open the sample study | Synthetic sample studies are built in and open in five ways. | A chest CT, a chest X-ray and a brain MRI; the top bar says they are samples. | Sample studies | STUDY-01 | 20 |  |
 | 2 | Close the study, open the samples again and click "Cancel" in "Sample studies". | Cancel, Sample studies | You can cancel while the samples are prepared. | The start page stays. | Sample studies | STUDY-02 | 6 |  |
-| 3 | Press Ctrl+O and choose the phantom folder in the Windows folder window. |  | Open a folder. Subfolders are read too. | Two series of the synthetic CT are listed. | Phantom CT folder | STUDY-03 | 12 | phantom |
-| 4 | Press Ctrl+Shift+O and choose the DICOMDIR file of the disc folder. |  | A DICOMDIR opens a CD, DVD or USB export. | The media set opens. | Synthetic disc folder | STUDY-04 | 12 | faulty-data |
-| 5 | Drag a folder from File Explorer onto the window, then drag a DICOMDIR file. |  | Or drop folders, files or a DICOMDIR on the window. | Each opens. | Synthetic folders | STUDY-05 | 12 | faulty-data |
-| 6 | Open a large folder and, while "Reading files" counts, click "Cancel". | Reading files, Cancel, files read | Reading shows its progress and can be cancelled. | The count of "files read", then the earlier study again. | Large synthetic folder | STUDY-06 | 10 | faulty-data |
-| 7 | Open a folder that holds text files, a broken file, a doubled file and a link beside the images. Read the window. | Skipped files, Opened, Skipped | Skipped files are listed, each with the reason. | "Skipped files": "Opened" and "Skipped" counts and a reason per file. | Faulty folder | STUDY-07, STUDY-08 | 16 | faulty-data |
-| 8 | Open a folder with more than 20,000 files. | Skipped files | One open examines at most 20,000 files. | "Skipped files" says that the rest were not examined. | Folder of over 20,000 files | STUDY-09 | 10 | faulty-data |
-| 9 | Open a folder that holds only text files. | No DICOM Files | A folder without DICOM files is not opened. | "No DICOM Files"; the open study stays. | Folder of text files | STUDY-10 | 8 | faulty-data |
-| 10 | Open a damaged DICOMDIR. | Failed to load DICOMDIR file. It is not a DICOMDIR or it is damaged. | A damaged DICOMDIR gives an error. | "Failed to load DICOMDIR file. It is not a DICOMDIR or it is damaged." | Damaged DICOMDIR | STUDY-11 | 8 | faulty-data |
-| 11 | Open a DICOMDIR that names a missing file and one outside its folder. | Skipped files | Missing files of a disc are named. | "Skipped files" names them; the rest opens. | Faulty media set | STUDY-12 | 10 | faulty-data |
-| 12 | Open File > "Open recent" and pick the first folder. | Open recent | Open recent reopens a folder or disc, newest first. | The folder opens again. | Two synthetic folders | STUDY-14 | 10 | phantom, faulty-data |
-| 13 | In File Explorer delete that folder, then pick it in "Open recent" again. Then click "Clear list". | Open recent, Clear list | A folder that is gone gives an error. Clear list empties it. | An error, the open study stays; then the list is empty. | Removed synthetic folder | STUDY-15, STUDY-16 | 14 | faulty-data |
+| 3 | Press Ctrl+O and choose the phantom folder in the Windows folder window. |  | Open a folder. Subfolders are read too. | Two series of the synthetic CT are listed. | Phantom CT folder. Folder: Chest CT | STUDY-03 | 12 | phantom |
+| 4 | Press Ctrl+Shift+O and choose the DICOMDIR file of the disc folder. |  | A DICOMDIR opens a CD, DVD or USB export. | The media set opens. | Synthetic disc folder. Folder: Disc with DICOMDIR | STUDY-04 | 12 | faulty-data |
+| 5 | Drag a folder from File Explorer onto the window, then drag a DICOMDIR file. |  | Or drop folders, files or a DICOMDIR on the window. | Each opens. | Synthetic folders. Folder: Disc with DICOMDIR, Chest CT | STUDY-05 | 12 | faulty-data |
+| 6 | Open a large folder and, while "Reading files" counts, click "Cancel". | Reading files, Cancel, files read | Reading shows its progress and can be cancelled. | The count of "files read", then the earlier study again. | Large synthetic folder. Folder: Large study | STUDY-06 | 10 | faulty-data |
+| 7 | Open a folder that holds text files, a broken file, a doubled file and a link beside the images. Read the window. | Skipped files, Opened, Skipped | Skipped files are listed, each with the reason. | "Skipped files": "Opened" and "Skipped" counts and a reason per file. | Faulty folder. Folder: Folder with problem files | STUDY-07, STUDY-08 | 16 | faulty-data |
+| 8 | Open a folder with more than 20,000 files. | Skipped files | One open examines at most 20,000 files. | "Skipped files" says that the rest were not examined. | Folder of over 20,000 files. Folder: Over 20000 files | STUDY-09 | 10 | faulty-data |
+| 9 | Open a folder that holds only text files. | No DICOM Files | A folder without DICOM files is not opened. | "No DICOM Files"; the open study stays. | Folder of text files. Folder: Text files only | STUDY-10 | 8 | faulty-data |
+| 10 | Open a damaged DICOMDIR. | Failed to load DICOMDIR file. It is not a DICOMDIR or it is damaged. | A damaged DICOMDIR gives an error. | "Failed to load DICOMDIR file. It is not a DICOMDIR or it is damaged." | Damaged DICOMDIR. Folder: Damaged DICOMDIR | STUDY-11 | 8 | faulty-data |
+| 11 | Open a DICOMDIR that names a missing file and one outside its folder. | Skipped files | Missing files of a disc are named. | "Skipped files" names them; the rest opens. | Faulty media set. Folder: Disc with missing files | STUDY-12 | 10 | faulty-data |
+| 12 | Open File > "Open recent" and pick the first folder. | Open recent | Open recent reopens a folder or disc, newest first. | The folder opens again. | Two synthetic folders. Folder: Chest CT, Disc with DICOMDIR | STUDY-14 | 10 | phantom, faulty-data |
+| 13 | In File Explorer delete that folder, then pick it in "Open recent" again. Then click "Clear list". | Open recent, Clear list | A folder that is gone gives an error. Clear list empties it. | An error, the open study stays; then the list is empty. | Removed synthetic folder. Folder: Folder to delete | STUDY-15, STUDY-16 | 14 | faulty-data |
 | 14 | Open the samples. Point at the series list: thumbnail, name, number of images. Click three series. |  | Series are grouped by study. Click one to view it. | The chosen series fills the viewer. | Sample studies | STUDY-21, STUDY-22 | 16 |  |
 | 15 | Click a study heading to fold it, click it again. |  | Fold away the series of a study. | The series are hidden and shown again. | Sample studies | STUDY-23 | 7 |  |
-| 16 | Open a study with an image that cannot be drawn and rest the pointer on its mark. |  | A thumbnail that cannot be drawn says why. | A mark with the reason in its tooltip. | Series with an unreadable image | STUDY-24 | 8 | faulty-data |
+| 16 | Open a study with an image that cannot be drawn and rest the pointer on its mark. |  | A thumbnail that cannot be drawn says why. | A mark with the reason in its tooltip. | Series with an unreadable image. Folder: Unreadable images | STUDY-24 | 8 | faulty-data |
 | 17 | Drag the bar beside the series list and the bar beside the AI panel; Tab to a bar and press Left and Right; double click it. |  | Set the width of the panels. Double click to restore it. | The panels change; the image keeps its room. | Sample studies | STUDY-25, STUDY-26 | 14 |  |
-| 18 | Draw a distance, press Ctrl+O and choose another folder. In "Unsaved work" click "Cancel", try again, click "Discard and continue". | Unsaved work, Cancel, Discard and continue | Basira asks before your measurements would be lost. | Cancel keeps all; the other button opens the new study. | Sample studies, then the phantom | STUDY-18, STUDY-19 | 16 | phantom |
-| 19 | Draw a distance, press Ctrl+Q, click "Cancel". Then press Ctrl+W and click "Discard and continue". | Cancel, Discard and continue | It also asks before you quit. Ctrl+W closes the study. | The question, then the start page. | Phantom CT folder | STUDY-17, STUDY-20 | 14 | phantom |
+| 18 | Draw a distance, press Ctrl+O and choose another folder. In "Unsaved work" click "Cancel", try again, click "Discard and continue". | Unsaved work, Cancel, Discard and continue | Basira asks before your measurements would be lost. | Cancel keeps all; the other button opens the new study. | Sample studies, then the phantom. Folder: Chest CT | STUDY-18, STUDY-19 | 16 | phantom |
+| 19 | Draw a distance, press Ctrl+Q, click "Cancel". Then press Ctrl+W and click "Discard and continue". | Cancel, Discard and continue | It also asks before you quit. Ctrl+W closes the study. | The question, then the start page. | Phantom CT folder. Folder: Chest CT | STUDY-17, STUDY-20 | 14 | phantom |
 
 **Outro:** Shown: Opening folders, discs, dropped files and samples, and moving between series. Next: Look through a study.
 
@@ -134,8 +136,8 @@ Every scene needs Windows 11 and the installed Basira.
 
 | # | Action | Labels | Caption | Must be visible | Data | Rows | s | Needs |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Open the synthetic patterns folder and click through the series. |  | Grey values follow the file's own rescale and window. | Unsigned, signed and inverted images each look right. | Synthetic patterns | VIEW-01 | 10 | faulty-data |
-| 2 | Open an image with unequal pixel spacing and resize the window. |  | Shapes keep their true proportion. | A circle stays a circle. | Image with unequal spacing | VIEW-02 | 9 | faulty-data |
+| 1 | Open the synthetic patterns folder and click through the series. |  | Grey values follow the file's own rescale and window. | Unsigned, signed and inverted images each look right. | Synthetic patterns. Folder: Test patterns | VIEW-01 | 10 | faulty-data |
+| 2 | Open an image with unequal pixel spacing and resize the window. |  | Shapes keep their true proportion. | A circle stays a circle. | Image with unequal spacing. Folder: Unequal pixel spacing | VIEW-02 | 9 | faulty-data |
 | 3 | Open the samples, choose the axial chest. Use the wheel, Up and Down, Home, End, "Previous", "Next" and the slider. | Previous, Next, Image | Move through the slices with wheel, keys or slider. | "Image" n of 12 changes and stops at both ends. | Sample CT | VIEW-03 | 18 |  |
 | 4 | Click "Play", let it loop, click "Pause"; press Space twice. | Play, Pause | Play runs the slices in a loop. | About ten images a second. | Sample CT | VIEW-04 | 10 |  |
 | 5 | Choose the chest X-ray. |  | A series of one image has nothing to play. | The playback controls have nothing to move. | Sample X-ray | VIEW-05 | 6 |  |
@@ -143,14 +145,14 @@ Every scene needs Windows 11 and the installed Basira.
 | 7 | Press P and drag. Choose another tool and drag with the middle button. |  | Drag to pan. The middle button pans with any tool. | The image moves; the tool stays. | Sample CT | VIEW-07, VIEW-08 | 12 |  |
 | 8 | Press F. |  | Fit puts zoom, position and contrast back. | The image fits the viewer again. | Sample CT | VIEW-09 | 6 |  |
 | 9 | Press Esc ("Select") and move the pointer over lung, soft tissue and bone. | Select | See the position and value of the pixel under the pointer. | The line below the image changes with the pointer. | Sample CT | VIEW-10 | 12 |  |
-| 10 | Open the synthetic colour image and point at it. |  | Colour images show three values. | Three values below the image. | Synthetic colour image | VIEW-11 | 8 | faulty-data |
+| 10 | Open the synthetic colour image and point at it. |  | Colour images show three values. | Three values below the image. | Synthetic colour image. Folder: Colour image | VIEW-11 | 8 | faulty-data |
 | 11 | Back on the CT press C and drag sideways, then up and down. | W, L, Custom | Drag to change window width and level. | "W" and "L" change in the playback bar; the preset shows "Custom". | Sample CT | VIEW-12, VIEW-17 | 12 |  |
 | 12 | Choose "Soft tissue", "Lung", "Bone", "Brain" and "Liver" in the "Window preset" list, then press 1 to 5. | Soft tissue, Lung, Bone, Brain, Liver, Window preset | CT presets: soft tissue, lung, bone, brain and liver. | The contrast changes with each preset. | Sample CT | VIEW-13, VIEW-20 | 20 |  |
 | 13 | Choose the MRI and open the preset list. Choose "Auto from image". | Auto from image, Image default | Other scans offer the file's window or an automatic one. | Only "Image default" and "Auto from image". | Sample MRI | VIEW-14, VIEW-15 | 12 |  |
 | 14 | On the CT set Bone and zoom, scroll, then choose another series. |  | Your view is kept inside a series and reset for the next. | Kept while scrolling; fresh in the other series. | Sample CT | VIEW-16 | 12 |  |
 | 15 | Point at the corners of the image. |  | No text is drawn over the image. | The image area holds the image only. | Sample CT | VIEW-21 | 6 |  |
-| 16 | Open a series on a slow drive. | Loading image... | An image that takes time says that it is loading. | "Loading image..." | Slow synthetic files | VIEW-18 | 8 | slow-file |
-| 17 | Move to a broken image and on to the next. |  | A broken image says why; the next one shows. | A message in place of the image, then the next image. | Faulty synthetic series | VIEW-19 | 9 | faulty-data |
+| 16 | Open the very large synthetic images and step to the next image. | Loading image... | An image that takes time says that it is loading. | "Loading image..." | Very large synthetic images. Folder: Very large images | VIEW-18 | 8 | slow-file |
+| 17 | Move to a broken image and on to the next. |  | A broken image says why; the next one shows. | A message in place of the image, then the next image. | Faulty synthetic series. Folder: Unreadable images | VIEW-19 | 9 | faulty-data |
 
 **Outro:** Shown: Slices, playback, contrast, presets, zoom, pan and the pixel readout. Next: Measure.
 
@@ -160,13 +162,13 @@ Every scene needs Windows 11 and the installed Basira.
 
 | # | Action | Labels | Caption | Must be visible | Data | Rows | s | Needs |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Open the synthetic square with known spacing, press M and click both ends of a side. |  | Measure a distance with two clicks. | A line with its length in mm, equal to the known size. | Synthetic image with known spacing | MEAS-01 | 12 | faulty-data |
+| 1 | Open the synthetic square with known spacing, press M and click both ends of a side. |  | Measure a distance with two clicks. | A line with its length in mm, equal to the known size. | Synthetic image with known spacing. Folder: Square of 100 mm | MEAS-01 | 12 | faulty-data |
 | 2 | On the sample CT click, move and click; then drag a second line across the nodule. |  | Click twice, or drag. Both draw a line. | Two lines with their lengths. | Sample CT | MEAS-02 | 12 |  |
-| 3 | Open the image without pixel spacing and measure. | (uncalibrated) | Without pixel spacing the length is in pixels. | The length in px, marked "(uncalibrated)", never mm. | Image without spacing | MEAS-03 | 9 | faulty-data |
-| 4 | Open the synthetic projection image and measure. | at detector | On an X-ray the length is the one at the detector. | The length in mm, marked "at detector". | Synthetic projection image | MEAS-04 | 9 | faulty-data |
+| 3 | Open the image without pixel spacing and measure. | (uncalibrated) | Without pixel spacing the length is in pixels. | The length in px, marked "(uncalibrated)", never mm. | Image without spacing. Folder: No pixel spacing | MEAS-03 | 9 | faulty-data |
+| 4 | Open the synthetic projection image and measure. | at detector | On an X-ray the length is the one at the detector. | The length in mm, marked "at detector". | Synthetic projection image. Folder: Projection image | MEAS-04 | 9 | faulty-data |
 | 5 | On the sample CT press A, click the corner, then a point on each arm. |  | Measure an angle: the corner first, then both arms. | The angle in degrees. | Sample CT | MEAS-05 | 12 |  |
 | 6 | Press R and drag an oval over the nodule, then over lung. |  | An oval region gives mean, standard deviation and area. | Mean, deviation and area beside each oval. | Sample CT | MEAS-06 | 16 |  |
-| 7 | Open the colour image and drag with R. | ROI needs a greyscale image. | A region needs a greyscale image. | "ROI needs a greyscale image." | Synthetic colour image | MEAS-07 | 8 | faulty-data |
+| 7 | Open the colour image and drag with R. | ROI needs a greyscale image. | A region needs a greyscale image. | "ROI needs a greyscale image." | Synthetic colour image. Folder: Colour image | MEAS-07 | 8 | faulty-data |
 | 8 | Back on the sample CT scroll one slice away and back. |  | A measurement belongs to its own image. | The drawings are gone on the other slice and back on theirs. | Sample CT | MEAS-08 | 9 |  |
 | 9 | Zoom with Ctrl and the wheel, pan with the middle button, press F. |  | Measurements stay on the same points. | The lines follow the picture. | Sample CT | MEAS-09 | 12 |  |
 | 10 | Press Ctrl+Z twice, Ctrl+Y once and Ctrl+Shift+Z once. |  | Undo with Ctrl+Z. Redo with Ctrl+Y or Ctrl+Shift+Z. | The drawings leave and return. | Sample CT | MEAS-11, MEAS-12, MEAS-13 | 14 |  |
@@ -216,11 +218,10 @@ Every scene needs Windows 11 and the installed Basira.
 | 11 | In Settings tick "Show advanced settings", open "Custom models", click "Add custom model", fill "Display name", "Model ID" and "Provider", click "Add model". | Show advanced settings, Custom models, Add custom model, Display name, Model ID, Provider, Add model | Add a model that the lists do not hold. | The model is in the table and in the lists. | A made-up model ID | CLOUD-17 | 16 | offline |
 | 12 | Click "Add custom model" again, enter an ID with a space, then the same ID as before. | Add custom model, Enter a model ID of 1 to 128 letters, This provider already has a custom model with this ID. | Wrong or doubled entries are refused. | "Enter a model ID of 1 to 128 letters" and "This provider already has a custom model with this ID." | Bad values | CLOUD-19 | 12 | offline |
 | 13 | Edit the model, then remove it. | Save | Edit or remove your models. | The table changes; "Save" keeps it. | The custom model | CLOUD-18 | 10 | offline |
-| 14 | With a profile prepared with 100 custom models open the tab. | You can add at most, custom models. | You can keep up to 100 custom models. | "You can add at most" 100 "custom models." | Prepared profile | CLOUD-20 | 8 | offline |
-| 15 | Add a model of "Other endpoint" with an http address on the internet. | Other endpoint, Enter an https address | Over the internet only an https address is accepted. | "Enter an https address" at the field. | Made-up address | CLOUD-22 | 10 | offline |
-| 16 | Enter the stand-in server's address on this PC instead, choose the model, click "Start analysis". | Start analysis | Or use a server of your own that speaks the OpenAI format. | The observation of the stand-in server, marked as simulated. | Stand-in server, sample studies | CLOUD-21 | 18 | stand-in |
-| 17 | Let the stand-in refuse the key and click "Test key". | Test key, refused your API key | A refused key gets a plain message. | "refused your API key" | Stand-in server | CLOUD-23 | 9 | stand-in |
-| 18 | Let the stand-in answer slowly, start an analysis and click "Stop". | Stop | Stop ends the request. | The run ends at once. | Stand-in server | CLOUD-25 | 10 | stand-in |
+| 14 | Add a model of "Other endpoint" with an http address on the internet. | Other endpoint, Enter an https address | Over the internet only an https address is accepted. | "Enter an https address" at the field. | Made-up address | CLOUD-22 | 10 | offline |
+| 15 | Enter the stand-in server's address on this PC instead, choose the model, click "Start analysis". | Start analysis | Or use a server of your own that speaks the OpenAI format. | The observation of the stand-in server, marked as simulated. | Stand-in server, model demo, sample studies | CLOUD-21 | 18 | stand-in |
+| 16 | Let the stand-in refuse the key and click "Test key". | Test key, refused this key | A refused key gets a plain message. | "refused this key" | Stand-in server, a key with the word refused | CLOUD-23 | 9 | stand-in |
+| 17 | Let the stand-in answer slowly, start an analysis and click "Stop". | Stop | Stop ends the request. | The run ends at once. | Stand-in server, model demo-slow | CLOUD-25 | 10 | stand-in |
 
 **Outro:** Shown: Choosing a provider, keeping an API key safe, custom models and what happens when something fails. Next: Analyze images.
 
@@ -228,6 +229,7 @@ Every scene needs Windows 11 and the installed Basira.
 
 - CLOUD-11: The message for a Claude key that covers a whole organization. It needs a real organization key from Anthropic.
 - CLOUD-15: The note about a missing protected key store. It happens on Linux only, and no Linux footage is used.
+- CLOUD-20: The message at 100 custom models. It needs 100 models entered by hand, and no script can prepare the installed application with them.
 
 ## 8. Analyze images
 
@@ -244,14 +246,14 @@ Every scene needs Windows 11 and the installed Basira.
 | 7 | Click "Add study context (optional)", type a short note, click "Save", press Ctrl+Enter. | Add study context (optional), Save, Study context added | Add a note for the model. Ctrl+Enter starts the analysis. | "Study context added" in the panel; the run starts. | Synthetic note | ANA-08, ANA-09 | 15 | ollama, model |
 | 8 | Choose "Let AI choose the series" and click "Start analysis". Read "AI Planner" and click "Cancel". | Let AI choose the series, Start analysis, AI Planner, Cancel | The AI can suggest the series. You decide. | The suggested series; no image is sent after Cancel. | Sample studies | ANA-05, ANA-06 | 18 | ollama, model |
 | 9 | Start it again and confirm the plan. |  | Images are sent only after your yes. | The suggested series are analyzed. | Sample studies | ANA-05 | 12 | ollama, model |
-| 10 | With the stand-in server answer the plan with nonsense. | AI Planner | A plan that cannot be used analyzes nothing. | "AI Planner" says why. | Stand-in server | ANA-07 | 9 | stand-in |
-| 11 | In Settings > "Analysis" tick "Auto-analyze on open", save, open the phantom folder, click "Not now". | Analysis, Auto-analyze on open, Not now, Analyze this study? | Basira can ask to analyze as soon as a study opens. | "Analyze this study?"; nothing is sent. | Phantom CT | ANA-10 | 14 | ollama, model, phantom |
+| 10 | With the stand-in server answer the plan with nonsense. | AI Planner | A plan that cannot be used analyzes nothing. | "AI Planner" says why. | Stand-in server, model demo-nonsense | ANA-07 | 9 | stand-in |
+| 11 | In Settings > "Analysis" tick "Auto-analyze on open", save, open the phantom folder, click "Not now". | Analysis, Auto-analyze on open, Not now, Analyze this study? | Basira can ask to analyze as soon as a study opens. | "Analyze this study?"; nothing is sent. | Phantom CT. Folder: Chest CT | ANA-10 | 14 | ollama, model, phantom |
 | 12 | In the tab set "Delay between slides (ms):" to 3000, save, run a quick sample. | Delay between slides (ms): | Set a pause between two images. | The count stands still between images. | Sample CT | ANA-20 | 12 | ollama, model |
-| 13 | Tick "Use representative slices (fast)" and "Use content-aware scoring (skip air/background slices)", save, run a quick sample of the series with blank images. | Use representative slices (fast), Use content-aware scoring (skip air/background slices), Up to | Leave out images that look empty. | Fewer images are sent; "Up to" stands before the number. | Series with blank images | ANA-19 | 14 | ollama, model, faulty-data |
+| 13 | Tick "Use representative slices (fast)" and "Use content-aware scoring (skip air/background slices)", save, run a quick sample of the series with blank images. | Use representative slices (fast), Use content-aware scoring (skip air/background slices), Up to | Leave out images that look empty. | Fewer images are sent; "Up to" stands before the number. | Series with blank images. Folder: Series with blank images | ANA-19 | 14 | ollama, model, faulty-data |
 | 14 | Tick "Enable AI auto-measurements (approximate)", save, analyze one image. | Enable AI auto-measurements (approximate), Approximate measurements | Sizes from the AI are estimates, not measurements. | The observation holds "Approximate measurements". | Sample CT | ANA-18 | 14 | ollama, model |
-| 15 | Choose a cloud provider with a made-up key, open the image with burned-in text. Do not start. | Start analysis | Text drawn into a picture is sent with it. | A warning above "Start analysis". | Synthetic image with burned-in text | ANA-17 | 10 | offline, faulty-data |
+| 15 | Choose a cloud provider with a made-up key, open the image with burned-in text. Do not start. | Start analysis | Text drawn into a picture is sent with it. | A warning above "Start analysis". | Synthetic image with burned-in text. Folder: Burned-in text | ANA-17 | 10 | offline, faulty-data |
 | 16 | Start a run and quit Ollama. | The analysis stopped. | If a run fails, Basira says why and keeps what is done. | "The analysis stopped." with the reason. | Sample CT | ANA-13 | 12 | ollama, model |
-| 17 | With the stand-in server end one answer early and let another spend every token. | The answer was cut off., reached the token limit before it answered | An answer that was cut off says so. | "The answer was cut off." and "reached the token limit before it answered". | Stand-in server | ANA-14, ANA-15 | 14 | stand-in |
+| 17 | With the stand-in server end one answer early and let another spend every token. | The answer was cut off., reached the token limit before it answered | An answer that was cut off says so. | "The answer was cut off." and "reached the token limit before it answered". | Stand-in server, models demo-cut and demo-no-answer | ANA-14, ANA-15 | 14 | stand-in |
 
 **Outro:** Shown: One image, a quick sample, a series, a study, and what the model writes about them. Next: Chat about the study.
 
@@ -289,11 +291,11 @@ Every scene needs Windows 11 and the installed Basira.
 | 10 | Export as HTML and open the file. |  | Export as a web page. | The page with the notice. | The summary | SUM-11 | 10 |  |
 | 11 | Export as Plain Text and open the file in Notepad. |  | Export as plain text, without pictures. | The text with the notice. | The summary | SUM-12 | 10 |  |
 | 12 | Export again under the same name typed without its ending. |  | Basira asks before it replaces a file. | A question before the file is replaced. | Existing file | SUM-15 | 10 |  |
-| 13 | Export into a folder you may not write. | Export Failed | A file that cannot be written is reported. | "Export Failed" with the reason. | Folder where writing is denied in its Windows permissions | SUM-16 | 9 | faulty-data |
+| 13 | Export into a folder you may not write. | Export Failed | A file that cannot be written is reported. | "Export Failed" with the reason. | Folder where writing is denied in its Windows permissions. Folder: No writing here | SUM-16 | 9 | faulty-data |
 | 14 | Click "Print preview"; use "Next page", "Last page", "First page", "Previous page" and "Page number". | Print preview, Next page, Last page, First page, Previous page, Page number | See the pages before you print. | The window "Print preview" with pages as in the PDF. | A long summary | SUM-18 | 16 |  |
 | 15 | Click "Fit width", "Fit page", "Zoom in", "Zoom out", then "Show facing pages", "Show overview of all pages", "Landscape", "Portrait". | Fit width, Fit page, Zoom in, Zoom out, Show facing pages, Show overview of all pages, Landscape, Portrait | Zoom, fit, and change the view and the paper. | The layout changes with each button. | A long summary | SUM-19, SUM-20 | 18 |  |
 | 16 | Click "Print..." and choose 'Microsoft Print to PDF'. | Print... | Print opens the Windows print window. | The system print window with these pages. | A long summary | SUM-21 | 12 |  |
-| 17 | With the stand-in server fail a summary. | The summary was not created. | A summary that fails says why. | "The summary was not created." | Stand-in server | SUM-04 | 9 | stand-in |
+| 17 | With the stand-in server fail a summary. | The summary was not created. | A summary that fails says why. | "The summary was not created." | Stand-in server, model demo-fail | SUM-04 | 9 | stand-in |
 
 **Outro:** Shown: Drafting a summary, editing it, exporting it to four formats and printing it. Next: Settings.
 
@@ -311,12 +313,12 @@ Every scene needs Windows 11 and the installed Basira.
 | 1 | Press Ctrl+,. Close it, open it with File > "Settings...". | Settings..., Settings | Open Settings from the File menu or with Ctrl+comma. | The window "Settings". | Sample studies | SET-01 | 9 |  |
 | 2 | Tick "Show advanced settings". | Show advanced settings, Custom models, Analysis, Viewer, Summary | Advanced settings add four tabs. | "Custom models", "Analysis", "Viewer" and "Summary" appear. | None | SET-02 | 8 |  |
 | 3 | Open "Appearance", choose Dark for "Application theme:", save. Switch back with Ctrl+Shift+L, the View menu and the top bar. Restart. | Appearance, Application theme: | Choose the light or the dark theme. | The whole window changes and stays after a restart. | None | SET-15 | 18 |  |
-| 4 | In "Viewer" type 2000 and 500 in "Default window width:" and "level:", save, open the CT file without a window. | Viewer, Default window width:, level: | Set the window for CT files that have none. | The image shows with that window. | CT file without a window | SET-11 | 14 | faulty-data |
+| 4 | In "Viewer" type 2000 and 500 in "Default window width:" and "level:", save, open the CT file without a window. | Viewer, Default window width:, level: | Set the window for CT files that have none. | The image shows with that window. | CT file without a window. Folder: CT without a window | SET-11 | 14 | faulty-data |
 | 5 | Set "Playback speed (images per second):" to 3, save, play; then to 30 and play. | Playback speed (images per second): | Set how fast Play runs. | Slow, then fast playback. | Sample CT | SET-13 | 16 |  |
 | 6 | Tick and clear "Show metadata overlay" and save each time. | Show metadata overlay | This box has no effect: nothing is drawn over the image. | The image stays the same. | Sample CT | SET-12 | 9 |  |
 | 7 | Change a value and click "Cancel"; change it again and press Esc. | Cancel | Nothing changes until you click Save. | The old value is back. | None | SET-03 | 10 |  |
 | 8 | Type 0 in "Playback speed (images per second):" and click "Save". | Playback speed (images per second):, Save | A wrong number is refused where it stands. | A message at the field. | Bad value | SET-05 | 8 |  |
-| 9 | In "AI providers" tick "Include the patient's name, ID and birth date in AI requests", save, point at the panel. | AI providers, Include the patient's name, ID and birth date in AI requests | Patient details are sent only if you tick this. It is off. | The panel says that the three are sent. | Synthetic patient data | SET-06 | 14 | phantom |
+| 9 | In "AI providers" tick "Include the patient's name, ID and birth date in AI requests", save, point at the panel. | AI providers, Include the patient's name, ID and birth date in AI requests | Patient details are sent only if you tick this. It is off. | The panel says that the three are sent. | Synthetic patient data. Folder: Chest CT | SET-06 | 14 | phantom |
 | 10 | Open "Analysis", tick "Auto-analyze on open", save, open a study, click "Not now". | Analysis, Auto-analyze on open, Not now, Analyze this study? | Ask to analyze every study you open. | "Analyze this study?" | Sample studies | SET-07 | 12 | ollama, model |
 | 11 | Tick "Use representative slices (fast)" and set the percent, minimum and maximum. | Use representative slices (fast) | Set how many images a quick sample holds. | The number in the panel follows. | Sample CT | SET-08 | 14 |  |
 | 12 | Point at "Slides per batch:". | Slides per batch: | Slides per batch is saved but has no effect yet. | The field with its value. | None | SET-09 | 6 |  |
@@ -356,11 +358,11 @@ Every scene needs Windows 11 and the installed Basira.
 |---|---|---|---|---|---|---|---|---|
 | 1 | Show the start page, then a study: point at the notice in the bottom bar. |  | Basira is not a medical device and not for diagnosis. | The notice on every screen. | Sample studies | PRIV-01 | 10 |  |
 | 2 | Open the Analyze tab and point at the disclaimer. | Educational use only. AI output can be wrong and is not a diagnosis. | AI output can be wrong. It is not a diagnosis. | "Educational use only. AI output can be wrong and is not a diagnosis." | Sample studies | PRIV-02 | 9 |  |
-| 3 | Switch the network off and open the phantom folder. |  | Opening files needs no network and sends nothing. | The study opens as always. | Phantom CT | PRIV-03 | 12 | offline, phantom |
+| 3 | Switch the network off and open the phantom folder. |  | Opening files needs no network and sends nothing. | The study opens as always. | Phantom CT. Folder: Chest CT | PRIV-03 | 12 | offline, phantom |
 | 4 | Choose Ollama and point at its note; choose a cloud provider and point at its note. |  | A local model keeps images here. A cloud provider gets them. | The two notes under the menus. | Sample studies |  | 14 | offline |
 | 5 | Open Settings, "AI providers", and point at the box for patient details. | AI providers, Include the patient's name, ID and birth date in AI requests | Name, ID and birth date are not sent unless you say so. | The box "Include the patient's name, ID and birth date in AI requests" is not ticked. | Synthetic patient data | PRIV-04 | 12 |  |
 | 6 | In Chat point at "Include the image on screen". | Include the image on screen | Chat sends an image only when you tick the box. | The box is not ticked. | Sample studies |  | 7 |  |
-| 7 | Open two folders, exit, start again and open "Open recent". | Open recent | Open recent is forgotten when Basira closes. | The list is empty; no path was written. | Synthetic folders | PRIV-06 | 14 | phantom, faulty-data |
+| 7 | Open two folders, exit, start again and open "Open recent". | Open recent | Open recent is forgotten when Basira closes. | The list is empty; no path was written. | Synthetic folders. Folder: Chest CT, Folder with problem files | PRIV-06 | 14 | phantom, faulty-data |
 | 8 | Open Help > "About and terms", tab "Disclaimer", then Help > "What's new". | About and terms, Disclaimer, What's new | Read what Basira is for, and its limits. | The disclaimer, and what works today. | None |  | 16 |  |
 
 **Outro:** Shown: What stays on your PC, what can leave it, and what Basira does not do. Next: Update and remove.

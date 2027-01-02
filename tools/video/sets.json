@@ -1,0 +1,23 @@
+{
+  "chest-ct": "Chest CT",
+  "patterns": "Test patterns",
+  "unequal-spacing": "Unequal pixel spacing",
+  "colour": "Colour image",
+  "square": "Square of 100 mm",
+  "no-spacing": "No pixel spacing",
+  "projection": "Projection image",
+  "blank-images": "Series with blank images",
+  "burned-in": "Burned-in text",
+  "no-window": "CT without a window",
+  "disc": "Disc with DICOMDIR",
+  "large": "Large study",
+  "over-limit": "Over 20000 files",
+  "text-only": "Text files only",
+  "problems": "Folder with problem files",
+  "damaged-disc": "Damaged DICOMDIR",
+  "disc-missing": "Disc with missing files",
+  "to-delete": "Folder to delete",
+  "unreadable": "Unreadable images",
+  "very-large": "Very large images",
+  "no-writing": "No writing here"
+}

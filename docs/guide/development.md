@@ -206,6 +206,17 @@ python3 tools/video/render.py /tmp/videos title measurements
 
 Rendered files are not committed.
 
+A scene that needs synthetic data names its folders in `sets`; the ids are in `tools/video/sets.json`. The
+folders and the stand-in servers of the recording are made and started with Node 24, without `pnpm install`
+(`uv` for the CT phantom):
+
+```bash
+node tools/video/make_data.ts /tmp/basira-video
+node tools/video/stand-ins.ts
+```
+
+[Recording on Windows](../video/recording-on-windows.md) is the checklist of the recording day.
+
 ## Contracts
 
 ```bash

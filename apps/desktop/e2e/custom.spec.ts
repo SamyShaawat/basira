@@ -18,6 +18,9 @@ import {
   planner,
   status,
   settings,
+  addCustomModel,
+  customForm,
+  saveSettings,
   badge,
   panel,
   tab,
@@ -54,26 +57,6 @@ const test = base.extend<{ own: Own }>({
   },
 })
 
-const form = (page: Page) => page.getByRole('dialog', { name: /custom model$/ })
-
-async function add(page: Page, url: string, name = 'Mine', id = 'own-model') {
-  await page.keyboard.press('Control+,')
-  await settings(page).getByRole('checkbox', { name: 'Show advanced settings' }).check()
-  await settings(page).getByRole('tab', { name: 'Custom models' }).click()
-  await settings(page).getByRole('button', { name: 'Add custom model' }).click()
-  await expect(form(page).getByLabel('API endpoint:')).toHaveCount(0)
-  await form(page).getByLabel('Display name:').fill(name)
-  await form(page).getByLabel('Model ID:').fill(id)
-  await form(page).getByLabel('Provider:').selectOption({ label: 'Other endpoint' })
-  await form(page).getByLabel('API endpoint:').fill(url)
-  await expect(form(page).getByLabel('Display name:')).toHaveValue(name)
-  await form(page).getByRole('button', { name: 'Add model' }).click()
-}
-const save = async (page: Page) => {
-  await settings(page).getByRole('button', { name: 'Save' }).click()
-  await expect(settings(page)).toHaveCount(0)
-}
-
 const study = slices(1, { patient: 'ZEBRA^QUOKKA', studyDescription: 'OCELOT', annotation: 'NO' })
 
 /** Opens the study from its own folder: `data` also holds the certificate of the fake. */
@@ -100,9 +83,9 @@ test('analyzes, chats, summarizes and tests with a model of the own server', asy
   await expect(needs).toContainText('Please add a custom model in Settings first.')
   await needs.getByRole('button', { name: 'OK' }).click()
 
-  await add(page, `${own.url}/`)
+  await addCustomModel(page, `${own.url}/`)
   await expect(settings(page).getByRole('cell')).toHaveText(['Mine', 'own-model', 'Custom', /Edit/])
-  await save(page)
+  await saveSettings(page)
   await expect(model(page).getByRole('option')).toHaveText(['[Custom] Mine'])
   await expect(badge(page)).toHaveText('[Custom] Mine')
   await expect(panel(page).locator('.sent')).toHaveText('1 image will be sent to your custom endpoint.')
@@ -151,9 +134,9 @@ test('takes https anywhere, and http only on this PC or in the own network', asy
   await expect(page.getByRole('menubar')).toBeVisible()
   const words =
     'Enter an https address, or an http address of a server on this PC or in your own network by its number'
-  await add(page, '')
-  await expect(form(page).getByRole('alert')).toContainText(words)
-  const address = form(page).getByLabel('API endpoint:')
+  await addCustomModel(page, '')
+  await expect(customForm(page).getByRole('alert')).toContainText(words)
+  const address = customForm(page).getByLabel('API endpoint:')
   await expect(address).toBeFocused()
   for (const wrong of [
     'http://example.com/v1',
@@ -162,14 +145,14 @@ test('takes https anywhere, and http only on this PC or in the own network', asy
     'nothing',
   ]) {
     await address.fill(wrong)
-    await expect(form(page).getByRole('alert')).toHaveCount(0)
+    await expect(customForm(page).getByRole('alert')).toHaveCount(0)
     await address.press('Enter')
-    await expect(form(page).getByRole('alert')).toContainText(words)
+    await expect(customForm(page).getByRole('alert')).toContainText(words)
   }
   expect(await page.evaluate(lowContrast)).toEqual([])
   await address.fill(`https://${OWN_HOST}/v1`)
   await address.press('Enter')
-  await expect(form(page)).toHaveCount(0)
+  await expect(customForm(page)).toHaveCount(0)
   // The page itself cannot name another server either, nor give a key to one.
   const asked = await page.evaluate(async (url) => {
     const { localTest, saveKey, testKey, providerKeys } = window.basira
@@ -194,8 +177,8 @@ test('takes https anywhere, and http only on this PC or in the own network', asy
 test('says why the server gave no answer, and stops one', async ({ app, page, data, own }) => {
   test.slow()
   await open(app, page, data)
-  await add(page, own.url)
-  await save(page)
+  await addCustomModel(page, own.url)
+  await saveSettings(page)
   await provider(page).selectOption('custom')
   const testModel = panel(page).getByRole('button', { name: 'Test model' })
   const code = (number: number) => (response: ServerResponse) =>
@@ -250,13 +233,13 @@ test('says why the server gave no answer, and stops one', async ({ app, page, da
 
 test('keeps the choice after a restart, and follows an edit and a removal', async ({ app, page, userData, env, own }) => {
   await expect(page.getByRole('menubar')).toBeVisible()
-  await add(page, own.url)
+  await addCustomModel(page, own.url)
   await add2(page, own.url)
   await settings(page).getByRole('tab', { name: 'AI providers' }).click()
   await settings(page).getByLabel('Provider:').selectOption('custom')
   await settings(page).getByLabel('Default model:').selectOption({ label: '[Custom] Second' })
   await expect(settings(page).locator('.model-id')).toHaveText('second')
-  await save(page)
+  await saveSettings(page)
   await expect(badge(page)).toHaveText('[Custom] Second')
   await app.close()
 
@@ -266,27 +249,27 @@ test('keeps the choice after a restart, and follows an edit and a removal', asyn
   await next.keyboard.press('Control+,')
   await settings(next).getByRole('tab', { name: 'Custom models' }).click()
   await settings(next).getByRole('button', { name: 'Edit Second' }).click()
-  await expect(form(next).getByLabel('API endpoint:')).toHaveValue(own.url)
-  await form(next).getByLabel('Display name:').fill('Renamed')
-  await form(next).getByLabel('Model ID:').fill('third')
-  await form(next).getByRole('button', { name: 'Save model' }).click()
-  await save(next)
+  await expect(customForm(next).getByLabel('API endpoint:')).toHaveValue(own.url)
+  await customForm(next).getByLabel('Display name:').fill('Renamed')
+  await customForm(next).getByLabel('Model ID:').fill('third')
+  await customForm(next).getByRole('button', { name: 'Save model' }).click()
+  await saveSettings(next)
   await expect(badge(next)).toHaveText('[Custom] Renamed')
   await next.keyboard.press('Control+,')
   await settings(next).getByRole('tab', { name: 'Custom models' }).click()
   await settings(next).getByRole('button', { name: 'Remove Renamed' }).click()
-  await save(next)
+  await saveSettings(next)
   await expect(badge(next)).toHaveText('[Custom] Mine')
   await again.close()
 })
 /** A second model, with Settings open already. */
 async function add2(page: Page, url: string) {
   await settings(page).getByRole('button', { name: 'Add custom model' }).click()
-  await form(page).getByLabel('Display name:').fill('Second')
-  await form(page).getByLabel('Model ID:').fill('second')
-  await form(page).getByLabel('Provider:').selectOption('custom')
-  await form(page).getByLabel('API endpoint:').fill(url)
-  await form(page).getByRole('button', { name: 'Add model' }).click()
+  await customForm(page).getByLabel('Display name:').fill('Second')
+  await customForm(page).getByLabel('Model ID:').fill('second')
+  await customForm(page).getByLabel('Provider:').selectOption('custom')
+  await customForm(page).getByLabel('API endpoint:').fill(url)
+  await customForm(page).getByRole('button', { name: 'Add model' }).click()
 }
 
 const ENDPOINT = 'the endpoint saved with your custom model'
@@ -299,8 +282,8 @@ test('lets a model of the own server choose the series, and shows the list first
   const needs = page.getByRole('dialog', { name: 'Provider Configuration' })
   await expect(needs).toContainText('Please add a custom model in Settings first.')
   await needs.getByRole('button', { name: 'OK' }).click()
-  await add(page, own.url)
-  await save(page)
+  await addCustomModel(page, own.url)
+  await saveSettings(page)
 
   // From the menu with another choice selected: the list is shown, not sent.
   await what(page).selectOption('sample')
@@ -342,8 +325,8 @@ test('lets a model of the own server choose the series, and shows the list first
 })
 
 test('asks after an open before anything goes to the own server', async ({ app, page, data, own }) => {
-  await add(page, own.url)
-  await save(page)
+  await addCustomModel(page, own.url)
+  await saveSettings(page)
   await page.evaluate(() => {
     const now = JSON.parse(localStorage.getItem('settings')!) as object
     localStorage.setItem('settings', JSON.stringify({ ...now, provider: 'custom', auto: true }))
@@ -402,8 +385,8 @@ test('asks a server on the internet over https, and says that images leave this 
 }) => {
   test.slow()
   await open(app, page, data)
-  await add(page, PUBLIC)
-  await save(page)
+  await addCustomModel(page, PUBLIC)
+  await saveSettings(page)
   await provider(page).selectOption('custom')
   const away = `Images leave this PC and go to ${OWN_HOST}.`
   await expect(note(page)).toHaveText(away)
@@ -453,7 +436,7 @@ test('sends the stored key to its own server only, and never shows or logs it', 
   await expect(settings(page)).toContainText('Add a custom model first')
   await keyButton(page, 'Cancel').click()
 
-  await add(page, PUBLIC)
+  await addCustomModel(page, PUBLIC)
   await add2(page, own.url)
   await keys(page)
   await choose(page, 'Mine')
@@ -468,14 +451,14 @@ test('sends the stored key to its own server only, and never shows or logs it', 
   await choose(page, 'Second')
   await expect(apiKey(page)).toHaveValue('')
   // Nor does Save give it to the server that is chosen now.
-  await save(page)
+  await saveSettings(page)
   await keys(page)
   for (const name of ['Second', 'Mine']) {
     await choose(page, name)
     await expect(apiKey(page)).toHaveAttribute('placeholder', 'No key stored for this server')
   }
   await apiKey(page).fill(KEY)
-  await save(page)
+  await saveSettings(page)
 
   answers(fake, 'Ready.')
   await provider(page).selectOption('custom')
@@ -492,7 +475,7 @@ test('sends the stored key to its own server only, and never shows or logs it', 
   await expect(keyButton(page, 'Remove key')).toHaveCount(0)
   await keyButton(page, 'Test key').click()
   await expect(keyStatus(page)).toHaveText('Enter an API key first.')
-  await save(page)
+  await saveSettings(page)
   await panel(page).getByRole('button', { name: 'Test model' }).click()
   await expect.poll(() => own.seen.length).toBe(1)
   expect(own.seen[0]!.headers.authorization).toBeUndefined()
@@ -520,7 +503,7 @@ test('sends the stored key to its own server only, and never shows or logs it', 
   await expect(apiKey(next)).toBeFocused()
   await keyButton(next, 'Test key').click()
   await expect(keyStatus(next)).toHaveText('Enter an API key first.')
-  await save(next)
+  await saveSettings(next)
   await keys(next)
   await expect(apiKey(next)).toHaveAttribute('placeholder', 'No key stored for this server')
   const asked = fake.seen.length
@@ -541,7 +524,7 @@ test('says each outcome of the key test, and follows no redirect with the key', 
     own.seen.push({ url: 'OTHER', headers: request.headers, body: '' })
     response.end()
   })
-  await add(page, own.url)
+  await addCustomModel(page, own.url)
   await keys(page)
   await apiKey(page).fill(KEY)
   const outcome = async (words: string) => {
@@ -569,11 +552,11 @@ test('says each outcome of the key test, and follows no redirect with the key', 
   await outcome(offline)
   expect(other.seen.connections).toBe(0)
   // The answer of a model goes by the same rule.
-  await save(page)
+  await saveSettings(page)
   await provider(page).selectOption('custom')
   await keys(page)
   await apiKey(page).fill(KEY)
-  await save(page)
+  await saveSettings(page)
   await panel(page).getByRole('button', { name: 'Test model' }).click()
   await expect(note(page)).toContainText('No answer from your custom endpoint.')
   expect(own.seen.at(-1)!.headers.authorization).toBe(`Bearer ${KEY}`)
@@ -616,8 +599,8 @@ test('lets through only what is asked, and gives the proxy to names on the inter
 
   // While one request waits, its own origin goes through its own session and nothing else.
   await open(app, page, data)
-  await add(page, own.url)
-  await save(page)
+  await addCustomModel(page, own.url)
+  await saveSettings(page)
   await provider(page).selectOption('custom')
   let waiting: ServerResponse | undefined
   own.answer = (response) => {
@@ -647,9 +630,9 @@ test('lets through only what is asked, and gives the proxy to names on the inter
   await page.keyboard.press('Control+,')
   await settings(page).getByRole('tab', { name: 'Custom models' }).click()
   await settings(page).getByRole('button', { name: 'Edit Mine' }).click()
-  await form(page).getByLabel('API endpoint:').fill(PUBLIC)
-  await form(page).getByRole('button', { name: 'Save model' }).click()
-  await save(page)
+  await customForm(page).getByLabel('API endpoint:').fill(PUBLIC)
+  await customForm(page).getByRole('button', { name: 'Save model' }).click()
+  await saveSettings(page)
   await panel(page).getByRole('button', { name: 'Test model' }).click()
   await expect(note(page)).toContainText('No answer from your custom endpoint.')
   expect(proxy.tunnels).toEqual([`${OWN_HOST}:443`])
@@ -668,8 +651,8 @@ test('treats a server on the internet as a cloud provider, for the list and both
 }) => {
   test.slow()
   await open(app, page, data)
-  await add(page, PUBLIC)
-  await save(page)
+  await addCustomModel(page, PUBLIC)
+  await saveSettings(page)
   await provider(page).selectOption('custom')
   const to = `your custom endpoint at ${OWN_HOST}`
   // The key of a custom server is optional: no claim of one.
