@@ -4,8 +4,10 @@ let viewport: Promise<typeof import('./viewport')> | undefined
 
 export const loadViewport = () => {
   // DIAG: the candidate fix, switched on by the test.
-  if (!viewport && (window as { diagFix?: boolean }).diagFix)
+  if (!viewport && (window as { diagFix?: boolean }).diagFix) {
     Object.defineProperty(document, 'cookie', { configurable: true, get: () => '', set: () => {} })
+    Object.defineProperty(window, 'sessionStorage', { configurable: true, value: undefined })
+  }
   return (viewport ??= import('./viewport'))
 }
 
