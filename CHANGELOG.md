@@ -8,7 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Website: installation guides for Windows and Ubuntu, the user guide, AI assistance, privacy and safety, troubleshooting and developer pages. The roadmap, changelog, releases, licence and terms, security reporting and acknowledgements are pages of the site, no longer links to GitHub (#364 to #367).
 - Website: the download page shows each installer's SHA-256 checksum, the release date and links to the notes and the installation guide.
+- Website: the demo page has a player for the chapter videos, ready for when they are recorded: speed, previous and next, playing on by choice, a chapter search and links to a chapter and a moment.
 - The script of the chapter videos, notes on how they are made, and the templates for their intro, outro, captions, highlights and the mark of a simulated answer.
+- One command that makes every synthetic folder the videos need, one that starts the stand-in servers for their recording, and the checklist of the recording day on Windows.
 
 ### Changed
 
@@ -16,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A server or proxy address that is not valid closed Basira without a word. A box now says which setting it is and what it expects, and never shows the value (#408).
 - The website now shows a new release by itself: the run for a release starts the deployment on `dev`, which GitHub Pages does not drop (#406).
 - The viewer uses one drawing context instead of seven, and keeps it from study to study. After a few studies the browser no longer runs out of contexts, and a further study opens a little faster (#414).
 - The first image of a study no longer comes many seconds late: the viewer waited for the browser's cookie and session stores, which Basira does not use (#417).

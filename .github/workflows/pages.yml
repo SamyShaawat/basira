@@ -67,6 +67,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter website typecheck
       - run: pnpm --filter website exec playwright install --with-deps chromium
+      # The tests make their sample videos with it.
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       # The tests need the data of the repository, so the release is written after them.
       - run: pnpm --filter website test:site
       - name: Write the release data

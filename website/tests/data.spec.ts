@@ -168,9 +168,4 @@ test.describe('with a release and a video', () => {
     await expect(linux).not.toContainText('signed')
   })
 
-  test('a recorded chapter has a player', async ({ page }) => {
-    await page.goto('./demo/install/')
-    await expect(page.locator('video[controls]')).toHaveAttribute('src', '/basira/videos/sample.webm')
-    await expect(page.getByRole('navigation', { name: 'Chapters' }).getByText('Not recorded yet')).toHaveCount(12)
-  })
 })

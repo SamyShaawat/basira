@@ -150,6 +150,9 @@
    "seconds": 9,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "no-writing"
    ]
   },
   {
@@ -187,7 +190,7 @@
    "do": "With the stand-in server fail a summary.",
    "caption": "A summary that fails says why.",
    "see": "\"The summary was not created.\"",
-   "data": "Stand-in server",
+   "data": "Stand-in server, model demo-fail",
    "rows": [
     "SUM-04"
    ],

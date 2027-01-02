@@ -31,6 +31,8 @@ One file per decision. The current design is in [system-architecture.md](../arch
 | [0025](0025-series-list-may-go-to-the-chosen-provider.md) | The series list may go to the chosen provider | accepted | 2027-01-01 |
 | [0026](0026-packaging.md) | Installers and what stays after removal | proposed | 2027-01-02 |
 | [0027](0027-versions-tags-releases.md) | Versions, tags and releases | proposed | 2027-01-02 |
+| [0028](0028-website-workspace.md) | The website is an Astro and Starlight workspace in this repository | proposed | 2027-01-02 |
+| [0029](0029-video-hosting.md) | Videos are kept on releases and served by GitHub Pages | proposed | 2027-01-02 |
 
 ## How to add one
 

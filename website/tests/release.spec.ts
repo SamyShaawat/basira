@@ -69,6 +69,12 @@ test('without a published release there is none', async () => {
   expect(await from([release('1.0.0', { draft: true })])).toBeNull()
 })
 
+test('a release of videos is not a release of Basira', async () => {
+  const videos = { ...release('1.0.0', { published_at: '2027-05-01T00:00:00Z' }), tag_name: 'videos-1', assets: [] }
+  expect((await from([videos, release('1.0.0')]))?.version).toBe('1.0.0')
+  expect(await from([videos])).toBeNull()
+})
+
 test('a release without one of its files fails, and says which', async () => {
   for (const name of ['Basira-1.0.0-windows-x64.exe', 'Basira-1.0.0-linux-amd64.deb', 'SHA256SUMS.txt']) {
     const broken = release('1.0.0')

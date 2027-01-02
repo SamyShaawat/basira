@@ -12,7 +12,7 @@ from pathlib import Path
 
 import script
 
-COPIED = (script.CHAPTERS, script.TITLES, script.MATRIX, script.DOCUMENT, *script.LABEL_SOURCES)
+COPIED = (script.CHAPTERS, script.TITLES, script.MATRIX, script.SETS, script.DOCUMENT, *script.LABEL_SOURCES)
 
 
 class Check(unittest.TestCase):
@@ -76,6 +76,14 @@ class Check(unittest.TestCase):
         self.change("chat", lambda d: d.update(scenes=[{**d["scenes"][0], "needs": ["money"]}]))
         self.assert_fails("unknown need 'money'")
         self.assert_fails("chat: 20 s, not between 60 and 240")
+
+    def test_a_data_set_the_generator_does_not_make(self):
+        self.change("viewer", lambda d: d["scenes"][0].update(sets=["x-ray-of-a-cat"]))
+        self.assert_fails("viewer scene 1: make_data.ts makes no data set 'x-ray-of-a-cat'")
+
+    def test_a_data_need_without_a_set(self):
+        self.change("viewer", lambda d: d["scenes"][0].pop("sets"))
+        self.assert_fails('viewer scene 1: "sets" goes with the need')
 
     def test_a_chapter_without_data(self):
         (self.root / script.CHAPTERS / "chat.json").unlink()

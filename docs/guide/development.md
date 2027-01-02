@@ -55,7 +55,7 @@ Electron started from source can stop with a sandbox error, because Ubuntu restr
 
 ## Environment variables
 
-The desktop reads two optional variables. Each is an `https` address, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password. Anything else stops the application.
+The desktop reads two optional variables. Each is an `https` address, or `http` on `127.0.0.1`, `localhost` or `[::1]`, without a user name or password. Anything else, and an `HTTPS_PROXY` that is not valid, stops the application with a box that names the variable, never its value.
 
 | Variable | Server |
 |---|---|
@@ -173,7 +173,7 @@ pnpm --filter website test:site  # builds, then tests the built site
 
 Astro puts `dev` in the background when it finds that an agent runs it; `ASTRO_DEV_BACKGROUND=1` keeps it in front.
 
-A release and the videos are data in `website/src/data/`: `release.json` is `null` until there is a release, and each chapter of `chapters.json` has `video: null` until it is recorded. `website/tests/data/` shows the shape of both.
+A release and the videos are data in `website/src/data/`: `release.json` is `null` until there is a release, and each chapter of `chapters.json` has `video: null` until it is recorded, as has `full-video.json` for the full video. A video is `{ "src", "poster", "captions", "seconds", "bytes" }`, the first three being paths of the site; a part left out stops the build. `website/tests/data/` shows the shape of all three. The tests make their sample videos with FFmpeg, which must be installed.
 
 The documentation pages take their text from files of the repository, see [page sources](../website/page-sources.md). `astro dev` does not watch those files: restart it after changing one.
 
@@ -207,6 +207,17 @@ python3 tools/video/render.py /tmp/videos title measurements
 ```
 
 Rendered files are not committed.
+
+A scene that needs synthetic data names its folders in `sets`; the ids are in `tools/video/sets.json`. The
+folders and the stand-in servers of the recording are made and started with Node 24, without `pnpm install`
+(`uv` for the CT phantom):
+
+```bash
+node tools/video/make_data.ts /tmp/basira-video
+node tools/video/stand-ins.ts
+```
+
+[Recording on Windows](../video/recording-on-windows.md) is the checklist of the recording day.
 
 ## Contracts
 

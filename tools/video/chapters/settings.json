@@ -42,6 +42,9 @@
    "seconds": 14,
    "needs": [
     "faulty-data"
+   ],
+   "sets": [
+    "no-window"
    ]
   },
   {
@@ -95,6 +98,9 @@
    "seconds": 14,
    "needs": [
     "phantom"
+   ],
+   "sets": [
+    "chest-ct"
    ]
   },
   {

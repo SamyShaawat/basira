@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, shell, utilityProcess } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell, utilityProcess } from 'electron'
 import { join } from 'node:path'
 import iconPng from '../../resources/icon.png?asset'
 import indexerPath from '../indexer/index?modulePath'
@@ -25,12 +25,13 @@ app.commandLine.appendSwitch('no-proxy-server')
 
 let proxy: string | undefined
 let config: Config
+let startError: string | undefined
 try {
   config = readConfig(process.env)
   proxy = fixedProxy(process.env)
 } catch (error) {
-  console.error((error as Error).message)
-  process.exit(1)
+  startError = (error as Error).message
+  console.error(startError)
 }
 
 const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
@@ -65,7 +66,14 @@ app.on('web-contents-created', (_event, contents) => {
 
 app.on('window-all-closed', () => app.quit())
 
-if (app.requestSingleInstanceLock()) {
+if (startError !== undefined) {
+  const message = startError
+  // After "ready": before it, Linux only writes the box to stderr, which an installed app hides.
+  void app.whenReady().then(() => {
+    dialog.showErrorBox('Basira cannot start', message)
+    app.exit(1)
+  })
+} else if (app.requestSingleInstanceLock()) {
   app.on('second-instance', () => reveal(appWindow()))
 
   void app.whenReady().then(async () => {

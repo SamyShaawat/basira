@@ -27,6 +27,8 @@ The top bar always has a "Sign in" button. Sign-in is for institutes that run th
 - **Lock.** After 15 minutes without a key or the pointer in Basira, the window is locked and you are signed out. Nothing of a study shows. An open local study, its measurements, observations, chat and summary are kept. "Sign in again" or "Work on without signing in" brings them back.
 - Behind the lock an analysis, a summary or the reading of files goes on. An open window of Basira is closed, as by its Cancel or × button, so text typed into Settings or Study context and not saved is gone.
 
+**If Basira does not start** and shows "Basira cannot start", a server or proxy address on this computer is not valid. The box names the setting and what it expects. The setting is an environment variable (`BASIRA_ORCHESTRATOR_URL`, `BASIRA_IDENTITY_PROVIDER_URL` or `HTTPS_PROXY`) or, on Windows, the proxy of Windows Settings > Network & internet > Proxy. Correct it or remove it, or ask who set up the computer, and start Basira again.
+
 ## Guided tour
 
 The tour shows the main screen in nine steps. Start it with the Tour button, Help > Interactive tour, F1, or "Take the guided tour" on the start page. With no study open it opens the sample studies first; with a study open it runs over that study.

@@ -96,3 +96,20 @@ export async function sampleStudy(page: Page, chosen = 'ollama') {
   await prepared(page)
   await provider(page).selectOption(chosen)
 }
+
+// The dialog of a custom model.
+export const customForm = (page: Page) => page.getByRole('dialog', { name: /custom model$/ })
+
+export async function addCustomModel(page: Page, url: string, name = 'Mine', id = 'own-model') {
+  await page.keyboard.press('Control+,')
+  await settings(page).getByRole('checkbox', { name: 'Show advanced settings' }).check()
+  await settings(page).getByRole('tab', { name: 'Custom models' }).click()
+  await settings(page).getByRole('button', { name: 'Add custom model' }).click()
+  await expect(customForm(page).getByLabel('API endpoint:')).toHaveCount(0)
+  await customForm(page).getByLabel('Display name:').fill(name)
+  await customForm(page).getByLabel('Model ID:').fill(id)
+  await customForm(page).getByLabel('Provider:').selectOption({ label: 'Other endpoint' })
+  await customForm(page).getByLabel('API endpoint:').fill(url)
+  await expect(customForm(page).getByLabel('Display name:')).toHaveValue(name)
+  await customForm(page).getByRole('button', { name: 'Add model' }).click()
+}

@@ -4,7 +4,13 @@
     "title": "Install Basira",
     "description": "Download Basira and install it on Windows.",
     "guide": "/docs/install-windows/",
-    "video": "videos/sample.webm"
+    "video": {
+      "src": "videos/install.webm",
+      "poster": "videos/install.png",
+      "captions": "videos/install.vtt",
+      "seconds": 4,
+      "bytes": 2500000
+    }
   },
   {
     "id": "first-start",
@@ -18,7 +24,13 @@
     "title": "Open a study",
     "description": "Open a folder, a DICOMDIR, dropped files or the sample studies.",
     "guide": "/docs/open-studies/",
-    "video": "videos/sample.webm"
+    "video": {
+      "src": "videos/studies.webm",
+      "poster": "videos/studies.png",
+      "captions": "videos/studies.vtt",
+      "seconds": 4,
+      "bytes": 2500000
+    }
   },
   {
     "id": "viewer",
@@ -32,7 +44,13 @@
     "title": "Measure",
     "description": "Distance, angle and oval region, with undo and redo.",
     "guide": "/docs/view-and-measure/",
-    "video": null
+    "video": {
+      "src": "videos/measurements.webm",
+      "poster": "videos/measurements.png",
+      "captions": "videos/measurements.vtt",
+      "seconds": 4,
+      "bytes": 2500000
+    }
   },
   {
     "id": "local-ai",

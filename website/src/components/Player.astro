@@ -1,0 +1,164 @@
+---
+// One video at a time, played by the browser's own controls. The script adds what those lack:
+// speed, the next chapter on request, links to a moment, and changing chapters in place.
+import { Image } from 'astro:assets'
+import still from '../../../docs/screenshots/readme/chat-dark.png'
+import { entries } from '../lib/data'
+import { NOTICE } from '../lib/site'
+import { url } from '../lib/url'
+import { length, megabytes } from '../lib/video'
+import PoweredBy from './PoweredBy.astro'
+
+interface Props {
+  index: number
+}
+const { index } = Astro.props
+
+// Everything the script needs to show any entry, with addresses of this site.
+const all = entries.map(({ id, title, description, guide, video }) => ({
+  id,
+  title,
+  description,
+  guide: guide && url(guide),
+  page: url(`/demo/${id}/`),
+  video: video && {
+    src: url(`/${video.src}`),
+    poster: url(`/${video.poster}`),
+    captions: url(`/${video.captions}`),
+    facts: `${length(video.seconds)} long, ${megabytes(video.bytes)}.`,
+    seconds: video.seconds,
+  },
+}))
+const chapter = all[index]!
+const previous = all[index - 1]
+const next = all[index + 1]
+const recorded = all.some((entry) => entry.video)
+---
+
+<demo-player data-entries={JSON.stringify(all)} data-home={url('/demo/')} data-index={index}>
+  {recorded && (
+  <div class="recorded" hidden={!chapter.video}>
+    <video
+      controls
+      preload="none"
+      playsinline
+      width="1920"
+      height="1080"
+      src={chapter.video?.src}
+      poster={chapter.video?.poster}
+      aria-label={chapter.title}
+    >
+      {chapter.video && <track kind="captions" srclang="en" label="English" src={chapter.video.captions} />}
+    </video>
+    <p class="failed" role="alert" hidden>
+      This video cannot be played here. Use the link below to download it.
+    </p>
+  </div>
+  )}
+  <figure class="unrecorded" hidden={!!chapter.video}>
+    <Image
+      src={still}
+      format="webp"
+      widths={[480, 800, 1200]}
+      sizes="(min-width: 60rem) 52rem, 100vw"
+      loading={chapter.video ? 'lazy' : 'eager'}
+      alt="Basira's chat beside a CT slice."
+    />
+    <figcaption class="quiet">Not recorded yet. A still picture; the answer in the chat is canned text from a test model.</figcaption>
+  </figure>
+
+  {recorded && (
+  <div class="controls" hidden>
+    <label>Speed
+      <select class="plain">
+        {[0.5, 0.75, 1, 1.25, 1.5, 2].map((speed) => <option value={speed} selected={speed === 1}>{speed}×</option>)}
+      </select>
+    </label>
+    <label><input type="checkbox" class="onward" /> Play the next chapter</label>
+    <button type="button" class="plain share">Copy link at this time</button>
+    <span class="status" role="status"></span>
+  </div>
+  )}
+
+  <h2 id="chapter" aria-live="polite" tabindex="-1">{chapter.title}</h2>
+  <p class="description">{chapter.description}</p>
+  <p class="facts quiet" hidden={!chapter.video}>
+    <span>{chapter.video?.facts}</span>
+    <a class="file" href={chapter.video?.src} download>Download this video</a>
+  </p>
+  <p class="guide" hidden={!chapter.guide}><a href={chapter.guide ?? undefined}>Read how in the guide</a></p>
+  <ul class="links steps">
+    <li hidden={!previous}>
+      <a rel="prev" href={previous?.page} data-chapter={previous?.id}>Previous: <span>{previous?.title}</span></a>
+    </li>
+    <li hidden={!next}>
+      <a rel="next" href={next?.page} data-chapter={next?.id}>Next: <span>{next?.title}</span></a>
+    </li>
+  </ul>
+
+  {recorded && <p>An answer that does not come from a model, but from a stand-in, is marked “Simulated answer” in the picture.</p>}
+  <p class="notice">{NOTICE}</p>
+  <PoweredBy />
+</demo-player>
+
+<script>
+  import '../scripts/demo-player'
+</script>
+
+<style>
+  demo-player {
+    display: block;
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  img,
+  video {
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    background: #000;
+  }
+
+  figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin-block: 0.75rem 1.5rem;
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .facts:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+
+  h2 {
+    margin-top: 1.5rem;
+  }
+
+  .steps {
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    padding-block: 1rem;
+    border-block: 1px solid var(--line);
+  }
+
+  .notice {
+    font-weight: 700;
+  }
+</style>

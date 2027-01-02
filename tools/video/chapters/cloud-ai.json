@@ -177,19 +177,6 @@
    ]
   },
   {
-   "do": "With a profile prepared with 100 custom models open the tab.",
-   "caption": "You can keep up to 100 custom models.",
-   "see": "\"You can add at most\" 100 \"custom models.\"",
-   "data": "Prepared profile",
-   "rows": [
-    "CLOUD-20"
-   ],
-   "seconds": 8,
-   "needs": [
-    "offline"
-   ]
-  },
-  {
    "do": "Add a model of \"Other endpoint\" with an http address on the internet.",
    "caption": "Over the internet only an https address is accepted.",
    "see": "\"Enter an https address\" at the field.",
@@ -206,7 +193,7 @@
    "do": "Enter the stand-in server's address on this PC instead, choose the model, click \"Start analysis\".",
    "caption": "Or use a server of your own that speaks the OpenAI format.",
    "see": "The observation of the stand-in server, marked as simulated.",
-   "data": "Stand-in server, sample studies",
+   "data": "Stand-in server, model demo, sample studies",
    "rows": [
     "CLOUD-21"
    ],
@@ -218,8 +205,8 @@
   {
    "do": "Let the stand-in refuse the key and click \"Test key\".",
    "caption": "A refused key gets a plain message.",
-   "see": "\"refused your API key\"",
-   "data": "Stand-in server",
+   "see": "\"refused this key\"",
+   "data": "Stand-in server, a key with the word refused",
    "rows": [
     "CLOUD-23"
    ],
@@ -232,7 +219,7 @@
    "do": "Let the stand-in answer slowly, start an analysis and click \"Stop\".",
    "caption": "Stop ends the request.",
    "see": "The run ends at once.",
-   "data": "Stand-in server",
+   "data": "Stand-in server, model demo-slow",
    "rows": [
     "CLOUD-25"
    ],
@@ -244,6 +231,7 @@
  ],
  "cannot_film": {
   "CLOUD-11": "The message for a Claude key that covers a whole organization. It needs a real organization key from Anthropic.",
-  "CLOUD-15": "The note about a missing protected key store. It happens on Linux only, and no Linux footage is used."
+  "CLOUD-15": "The note about a missing protected key store. It happens on Linux only, and no Linux footage is used.",
+  "CLOUD-20": "The message at 100 custom models. It needs 100 models entered by hand, and no script can prepare the installed application with them."
  }
 }
