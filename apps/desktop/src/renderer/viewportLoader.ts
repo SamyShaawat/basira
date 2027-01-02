@@ -2,7 +2,19 @@
 
 let viewport: Promise<typeof import('./viewport')> | undefined
 
-export const loadViewport = () => (viewport ??= import('./viewport'))
+export const loadViewport = () => {
+  if (!viewport) {
+    // The drawing library asks for the cookies and for `sessionStorage` while its module loads.
+    // The first answer to each comes from another process and can take many seconds. Basira uses
+    // neither, and the library does without both (#417).
+    Object.defineProperty(document, 'cookie', { configurable: true, get: () => '', set: () => {} })
+    // An object and not `undefined`, which made each start about 60 ms slower.
+    const none = { getItem: () => null, setItem: () => {} }
+    Object.defineProperty(window, 'sessionStorage', { configurable: true, value: none })
+    viewport = import('./viewport')
+  }
+  return viewport
+}
 
 /** Drops the images of the study. Does nothing before a first study was opened. */
 export const dropImages = () =>
