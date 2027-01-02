@@ -1,0 +1,87 @@
+---
+const providers = [
+  ['Ollama, on your PC', 'They stay on this PC', 'No'],
+  ['OpenAI', 'To OpenAI', 'Yes'],
+  ['Google Gemini', 'To Google', 'Yes'],
+  ['Anthropic Claude', 'To Anthropic', 'Yes'],
+  ['OpenRouter', 'To OpenRouter and a model host it picks, asked not to collect data', 'Yes'],
+  ['Your own server', 'To your server: any https address, or http on this PC or in your private network', 'Optional'],
+]
+---
+
+<section class="wrap section" aria-labelledby="ai">
+  <h2 id="ai">AI on your PC, or from a provider</h2>
+  <table>
+    <thead>
+      <tr><th scope="col">Model from</th><th scope="col">Where the images go</th><th scope="col">Needs a key</th></tr>
+    </thead>
+    <tbody>
+      {
+        providers.map(([name, images, key]) => (
+          <tr>
+            <th scope="row">{name}</th>
+            <td>{images}</td>
+            <td><span class="label">Needs a key: </span>{key}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+  <p>Nothing of a study is sent until you start an analysis, ask in Chat or create a summary. A cloud provider is paid for under your own key.</p>
+  <p class="quiet">
+    AI text is unverified. Basira has been tried by hand with one real model on a PC; cloud providers only against stand-ins
+    in the tests. How good the descriptions are has not been judged.
+  </p>
+</section>
+
+<style>
+  table {
+    width: 100%;
+    margin-bottom: 1.5rem;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: 0.6rem 1rem 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .label {
+    display: none;
+  }
+
+  /* Narrow: each provider is a block, and the column heads are kept for screen readers. */
+  @media (max-width: 37.5rem) {
+    table,
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+
+    thead {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+
+    tr {
+      padding-block: 0.6rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th,
+    td {
+      padding: 0;
+      border: 0;
+    }
+
+    .label {
+      display: inline;
+    }
+  }
+</style>

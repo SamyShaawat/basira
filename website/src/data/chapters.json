@@ -1,0 +1,100 @@
+[
+  {
+    "id": "install",
+    "title": "Install Basira",
+    "description": "Get Basira onto a Windows or Linux PC.",
+    "guide": null,
+    "video": null
+  },
+  {
+    "id": "first-start",
+    "title": "First start",
+    "description": "The welcome window, the guided tour and the sample study.",
+    "guide": null,
+    "video": null
+  },
+  {
+    "id": "studies",
+    "title": "Open a study",
+    "description": "Open a folder, a DICOMDIR, dropped files or the sample studies.",
+    "guide": "/docs/open-studies/",
+    "video": null
+  },
+  {
+    "id": "viewer",
+    "title": "Look through a study",
+    "description": "Series and slices, playback, contrast, zoom and pan.",
+    "guide": "/docs/view-and-measure/",
+    "video": null
+  },
+  {
+    "id": "measurements",
+    "title": "Measure",
+    "description": "Distance, angle and oval region, with undo and redo.",
+    "guide": "/docs/view-and-measure/",
+    "video": null
+  },
+  {
+    "id": "local-ai",
+    "title": "AI on your PC",
+    "description": "Download a model with Ollama and test it. Images stay on the PC.",
+    "guide": "/docs/ai/",
+    "video": null
+  },
+  {
+    "id": "cloud-ai",
+    "title": "AI from a provider",
+    "description": "Store your own API key. Images then go to the provider.",
+    "guide": "/docs/ai/",
+    "video": null
+  },
+  {
+    "id": "analysis",
+    "title": "Analyze images",
+    "description": "One image, a sample, a series or a study, described one by one.",
+    "guide": "/docs/ai/",
+    "video": null
+  },
+  {
+    "id": "chat",
+    "title": "Chat about the study",
+    "description": "Ask a question, with or without the image on the screen.",
+    "guide": "/docs/ai/",
+    "video": null
+  },
+  {
+    "id": "summary-export",
+    "title": "Summary and export",
+    "description": "Draft a summary, edit it, export or print it.",
+    "guide": "/docs/ai/",
+    "video": null
+  },
+  {
+    "id": "settings",
+    "title": "Settings",
+    "description": "Theme, default window, playback speed, providers and keys.",
+    "guide": null,
+    "video": null
+  },
+  {
+    "id": "sign-in",
+    "title": "Institute sign-in",
+    "description": "Sign in through the system browser, where an institute has set it up.",
+    "guide": null,
+    "video": null
+  },
+  {
+    "id": "privacy",
+    "title": "Privacy",
+    "description": "What is kept, where it is kept and what leaves the PC.",
+    "guide": "/docs/ai/",
+    "video": null
+  },
+  {
+    "id": "update-remove",
+    "title": "Update and remove",
+    "description": "Bring Basira up to date, or take it off the PC.",
+    "guide": null,
+    "video": null
+  }
+]

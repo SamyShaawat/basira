@@ -1,0 +1,62 @@
+---
+import { Image } from 'astro:assets'
+import poster from '../../../docs/screenshots/readme/chat-dark.png'
+import { chapters } from '../lib/data'
+import { url } from '../lib/url'
+import ChapterList from './ChapterList.astro'
+
+const recorded = chapters.filter((chapter) => chapter.video).length
+---
+
+<section class="wrap section" aria-labelledby="demo">
+  <h2 id="demo">Demo</h2>
+  <p class="quiet">
+    {
+      recorded
+        ? 'One video for each part of Basira, in order.'
+        : 'The videos are not recorded yet. These are the chapters that are planned.'
+    }
+  </p>
+  <div class="demo">
+    <figure>
+      <a href={url('/demo/')}>
+        <Image
+          src={poster}
+          format="webp"
+          widths={[480, 800, 1200]}
+          sizes="(min-width: 60rem) 48rem, 100vw"
+          alt="Open the demo page. The picture shows Basira's chat beside a CT slice."
+        />
+      </a>
+      <figcaption class="quiet">Still picture. The answer in the chat is canned text from a test model.</figcaption>
+    </figure>
+    <ChapterList />
+  </div>
+</section>
+
+<style>
+  .demo {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  img {
+    border-radius: 10px;
+  }
+
+  @media (min-width: 60rem) {
+    .demo {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,38 @@
+/* Colours and type, used by our pages and by the documentation. Colours are the application's. */
+@import '@fontsource-variable/alexandria';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+:root {
+  color-scheme: light;
+  --page: #f4f7fb;
+  --surface: #ffffff;
+  --text: #172033;
+  --text-2: #475569;
+  --line: #d6dee9;
+  --action: #2563eb;
+  --on-action: #ffffff;
+
+  /* The logo's colours: the logo, the slice marker and the chapter that is shown. */
+  --sky: #38bdf8;
+  --teal: #5eead4;
+
+  /* The application's own window, dark on both themes. */
+  --app-surface: #111827;
+  --app-line: #2b374d;
+  --app-text: #e5edf8;
+
+  --font-title: 'Alexandria Variable', system-ui, sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b1120;
+  --surface: #111827;
+  --text: #e5edf8;
+  --text-2: #cbd5e1;
+  --line: #2b374d;
+  --action: #3b82f6;
+  /* White on this blue is under 4.5:1. */
+  --on-action: #0b1120;
+}

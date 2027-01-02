@@ -1,0 +1,69 @@
+---
+import DownloadButton from '../components/DownloadButton.astro'
+import Page from '../layouts/Page.astro'
+import { release, SYSTEM_NAMES, SYSTEM_NEEDS } from '../lib/data'
+import { NOTICE, TERMS } from '../lib/site'
+import { url } from '../lib/url'
+---
+
+<Page title="Download Basira" description="Basira for Windows and Linux.">
+  <section class="wrap download">
+    <h1>Download Basira</h1>
+    {
+      release ? (
+        <>
+          <p>Version {release.version}, for Windows and Linux.</p>
+          <p><DownloadButton /></p>
+          {release.downloads.map(({ system, file, url, size, installedSize }) => (
+            <section aria-labelledby={system}>
+              <h2 id={system}>{SYSTEM_NAMES[system]}</h2>
+              <p>
+                <a href={url}>{file}</a>, {size}{installedSize && `, ${installedSize} installed`}.
+              </p>
+              <p>{SYSTEM_NEEDS[system]}</p>
+              {system === 'windows' && (
+                <p>
+                  The installer is not signed, so at the first start Windows warns about an unknown publisher. To check
+                  that your file is the released one, run <code>Get-FileHash {file}</code> in PowerShell and compare the
+                  SHA-256 value with the line for this file in <a href={release!.sums}>SHA256SUMS.txt</a>.
+                </p>
+              )}
+            </section>
+          ))}
+        </>
+      ) : (
+        <>
+          <p>The first version is being prepared. There is nothing to download yet.</p>
+          <p>Basira is made for Windows and Linux. When the first version is released, it will be offered on this page.</p>
+        </>
+      )
+    }
+    <h2>Terms</h2>
+    <p>{TERMS}</p>
+    <p class="notice">{NOTICE}</p>
+    <ul class="links">
+      <li><a href={url('/demo/')}>See what Basira does</a></li>
+      <li><a href={url('/docs/')}>Read the guide</a></li>
+    </ul>
+  </section>
+</Page>
+
+<style>
+  .download {
+    padding-block: 3rem 5rem;
+  }
+
+  .notice {
+    margin-top: 2rem;
+    font-weight: 700;
+  }
+
+  h2 {
+    margin-top: 2rem;
+    font-size: 1.375rem;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+</style>

@@ -1,0 +1,22 @@
+---
+import { NOTICE } from '../lib/site'
+import PoweredBy from './PoweredBy.astro'
+---
+
+<footer class="wrap">
+  <p>Basira <span lang="ar" dir="rtl">بصيرة</span> means insight.</p>
+  <p class="quiet">{NOTICE}. Basira is not a medical device.</p>
+  <PoweredBy />
+</footer>
+
+<style>
+  footer {
+    padding-block: 2rem 3rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.9375rem;
+  }
+
+  span {
+    font-family: var(--font-title);
+  }
+</style>

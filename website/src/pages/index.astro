@@ -1,0 +1,39 @@
+---
+import DemoSection from '../components/DemoSection.astro'
+import DownloadButton from '../components/DownloadButton.astro'
+import Features from '../components/Features.astro'
+import GetStarted from '../components/GetStarted.astro'
+import Hero from '../components/Hero.astro'
+import Providers from '../components/Providers.astro'
+import Questions from '../components/Questions.astro'
+import Page from '../layouts/Page.astro'
+import { CHANGELOG, inRepository, ROADMAP } from '../lib/site'
+---
+
+<Page
+  title="Basira: learn to read CT, MR and X-ray studies"
+  description="A desktop viewer for CT, MR and X-ray studies that can ask an AI model to describe them, for learning."
+>
+  <Hero />
+  <DemoSection />
+  <Features />
+  <Providers />
+  <GetStarted />
+  <Questions />
+  <section class="wrap section" aria-labelledby="more">
+    <h2 id="more">More about the project</h2>
+    <ul class="links">
+      <li><a href={ROADMAP}>Roadmap</a></li>
+      <li><a href={CHANGELOG}>Changelog</a></li>
+      <li><a href={inRepository('SECURITY.md')}>Report a security problem</a></li>
+      <li><a href={inRepository('LICENSE')}>Licence: all rights reserved</a></li>
+    </ul>
+    <p class="again"><DownloadButton /></p>
+  </section>
+</Page>
+
+<style>
+  .again {
+    margin: 2rem 0 0;
+  }
+</style>
