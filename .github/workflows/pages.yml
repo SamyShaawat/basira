@@ -1,0 +1,86 @@
+name: Website
+
+# Never on pull requests: ci.yml checks those.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - website/**
+      - docs/screenshots/readme/**
+      - pnpm-lock.yaml
+      - .github/workflows/pages.yml
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  ASTRO_TELEMETRY_DISABLED: 1
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Also after a release, whose own commit may be older than the website.
+          ref: dev
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter website typecheck
+      - run: pnpm --filter website exec playwright install --with-deps chromium
+      # The tests need the data of the repository, so the release is written after them.
+      - run: pnpm --filter website test:site
+      - name: Write the release data
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: website
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases" | node scripts/release.ts > release.json
+          mv release.json src/data/release.json
+          cat src/data/release.json
+      - run: pnpm --filter website build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: website/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: The live site answers with the notice
+        shell: bash
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        # Six tries, under a minute in all. Only a 200 answer passes curl --fail.
+        run: |
+          for try in 1 2 3 4 5 6; do
+            if curl --silent --fail --max-time 5 "$PAGE_URL" | grep -q 'Non-Diagnostic Viewer — For Educational'; then
+              exit 0
+            fi
+            sleep 4
+          done
+          echo "::error::$PAGE_URL does not answer with the notice."
+          exit 1

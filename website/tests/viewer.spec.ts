@@ -109,13 +109,15 @@ test('the first load is small and the slices stay under their limit', async ({ b
   page.on('requestfinished', (request) =>
     sizes.push(request.sizes().then((size) => [request.url(), size.responseBodySize + size.responseHeadersSize])),
   )
-  await page.goto('./', { waitUntil: 'load' })
+  await page.goto('./')
   const isSlice = ([url]: [string, number]) => /slice-\d+\./.test(url)
   const total = async (wanted: (entry: [string, number]) => boolean) =>
     (await Promise.all(sizes)).filter(wanted).reduce((sum, [, size]) => sum + size, 0)
-  const first = await total((entry) => !isSlice(entry))
-  // The others come when the browser is idle.
+  // The slices come when the browser is idle.
   await expect.poll(async () => (await Promise.all(sizes)).filter(isSlice).length).toBe(12)
+  // Also the pictures further down that the browser fetches early; without this the count was by chance.
+  await page.waitForLoadState('networkidle')
+  const first = await total((entry) => !isSlice(entry))
   const slices = await total(isSlice)
   test.info().annotations.push({ type: 'size', description: `first load ${first} B, slices ${slices} B` })
   console.log(`first load ${first} B, slices ${slices} B`)
