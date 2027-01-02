@@ -13,7 +13,7 @@ Out:
 
 ## Behaviour
 
-- Sign-in shows only when `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` are both set. Otherwise the application is as before, and main sends nothing for it.
+- Sign-in shows only when `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` are both set. Otherwise the application is as before, and main sends nothing for it. Changed by #402 ([W-1d](W-1d-sign-in-visible.md)): the "Sign in" button now shows also then, and says that no server is set up.
 - Main reads the issuer's discovery document. The issuer must equal the configured one, PKCE S256 must be offered, and the authorization, token, end-session and revocation addresses must be on the issuer's origin.
 - The request has scope `openid`, PKCE, state, nonce and `prompt=login`, because PCs are shared.
 - Main listens on `127.0.0.1` for one `GET /callback` with the right `Host`, for at most five minutes. Its page is a fixed text. A wrong state, or a wrong `iss`, ends the attempt.

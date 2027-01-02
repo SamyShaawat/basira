@@ -5,7 +5,7 @@ import { useSaid } from './useSaid'
 import type { useStudies } from './useStudies'
 
 /** What the dialog shows: the wait for the browser, or why there is no sign-in. */
-export type Phase = 'waiting' | Exclude<SignInOutcome, 'signed-in'>
+export type Phase = 'waiting' | 'not-set-up' | Exclude<SignInOutcome, 'signed-in'>
 
 const SIGNED_OUT = "Signed out. The institute's images were removed from this computer."
 const SIGN_IN = '.topbar .sign-in'
@@ -39,6 +39,12 @@ export function useSignIn(
 
   async function start() {
     const mine = ++attempt.current
+    // Until main's state has arrived, 'off' is only the page's first guess: asked again.
+    if (state.state === 'off') {
+      const now = await window.basira.signInState()
+      if (mine !== attempt.current) return
+      if (now.state === 'off') return setPhase('not-set-up')
+    }
     setPhase('waiting')
     const outcome = await window.basira.signIn().catch(() => 'refused' as const)
     if (mine !== attempt.current) return
@@ -47,7 +53,7 @@ export function useSignIn(
     next.current = '.topbar .user'
   }
 
-  /** Cancel of the wait, or Close of a failure. */
+  /** Cancel of the wait, or Close of what the dialog says. */
   function close() {
     attempt.current++
     if (phase === 'waiting') void window.basira.cancelSignIn()

@@ -17,7 +17,7 @@ This guide describes what works today. To start the application, see [Quick star
 
 ## Signing in
 
-Only where your institute has set up its servers: the start page then has an "Institute studies" card, and the top bar a "Sign in" button. Folders, DICOMDIR and the samples open without signing in. Study search is not built yet.
+The top bar always has a "Sign in" button. Sign-in is for institutes that run their own Basira servers: without one set up, the button only says so, and nothing is sent. Where the servers are set up, the start page also has an "Institute studies" card. Folders, DICOMDIR and the samples open without signing in. Study search is not built yet.
 
 - "Sign in" opens your system's browser. You type your password there, never in Basira, and it is asked at each sign-in.
 - The dialog waits up to five minutes. "Open the browser again" opens the same page, and "Cancel" stops waiting.
