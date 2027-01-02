@@ -21,7 +21,8 @@
     "e2e": "electron-vite build && playwright test",
     "package": "electron-vite build && node packaging/notices.ts && electron-builder --publish never",
     "package:test": "playwright test -c playwright.packaged.config.ts",
-    "capture": "electron-vite build && playwright test -c playwright.readme.config.ts"
+    "capture": "electron-vite build && playwright test -c playwright.readme.config.ts readme",
+    "capture:website": "electron-vite build && playwright test -c playwright.readme.config.ts website"
   },
   "dependencies": {
     "@cornerstonejs/core": "5.29.0",

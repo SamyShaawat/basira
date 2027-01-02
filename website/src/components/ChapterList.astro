@@ -1,0 +1,67 @@
+---
+// The chapters in their order, as links, like the application's Series panel.
+import { chapters } from '../lib/data'
+import { url } from '../lib/url'
+
+interface Props {
+  current?: string
+}
+const { current } = Astro.props
+---
+
+<ol>
+  {
+    chapters.map(({ id, title, video }) => (
+      <li>
+        <a href={url(`/demo/${id}/`)} aria-current={id === current ? 'page' : undefined}>
+          <span>{title}</span>
+          {!video && <span class="state">Not recorded yet</span>}
+        </a>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  a {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.4rem 0.85rem;
+    border-left: 4px solid transparent;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--page);
+  }
+
+  a:focus-visible {
+    outline-offset: -3px;
+  }
+
+  a[aria-current] {
+    border-left-color: var(--sky);
+    background: var(--page);
+    font-weight: 700;
+  }
+
+  .state {
+    flex: none;
+    color: var(--text-2);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+</style>

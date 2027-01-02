@@ -1,0 +1,43 @@
+---
+import { release } from '../lib/data'
+import { url } from '../lib/url'
+---
+
+<section class="wrap section columns" aria-label="Requirements and first steps">
+  <div>
+    <h2>What you need</h2>
+    <ul>
+      <li>A 64-bit PC with Windows 11, or with Ubuntu 24.04 or later or another Debian-based system.</li>
+      <li>For AI on the PC: <a href="https://ollama.com">Ollama</a>, which you install yourself, and one model that reads images.</li>
+      <li>For AI from a provider: your own API key and an internet connection.</li>
+      <li>Nothing else to open, view and measure.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Get started in three steps</h2>
+    {!release && <p>There is no release to download yet. This is how it will go once the first version is out.</p>}
+    <ol>
+      <li><a href={url('/download/')}>Download</a> the installer for your system.</li>
+      <li>Install Basira and start it.</li>
+      <li>Choose "Open the sample study" and move through the slices.</li>
+    </ol>
+  </div>
+</section>
+
+<style>
+  .columns {
+    display: grid;
+    gap: 2rem;
+  }
+
+  li {
+    margin-bottom: 0.4rem;
+  }
+
+  @media (min-width: 60rem) {
+    .columns {
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+    }
+  }
+</style>

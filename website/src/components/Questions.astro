@@ -1,0 +1,38 @@
+---
+import { TERMS } from '../lib/site'
+
+const questions = [
+  ['Is Basira a medical device?', 'No. It is for education and reference only. It has not been clinically validated.'],
+  ['Which images may I use?', 'Synthetic data only. Basira brings synthetic sample studies with it.'],
+  ['Does anything leave my PC?', 'Not with a model on your PC. With a cloud provider or your own server, the pictures and words you send for an analysis, a chat or a summary go there. The patient name, ID and birth date go only while you tick their box in Settings. Text drawn into a picture is part of the picture.'],
+  ['Does the AI make a diagnosis?', 'No. Its text is marked unverified and can be wrong.'],
+  ['Does it work without the internet?', 'Opening, viewing and measuring local files do. So does AI with a model on your PC, once the model is downloaded.'],
+  ['Is there a version for macOS or for phones?', 'No. Windows and Linux only.'],
+  ['May I copy or change Basira?', `No. The terms: ${TERMS} All rights to the source code are reserved.`],
+]
+---
+
+<section class="wrap section" aria-labelledby="questions">
+  <h2 id="questions">Questions</h2>
+  {
+    questions.map(([question, answer]) => (
+      <details>
+        <summary>{question}</summary>
+        <p>{answer}</p>
+      </details>
+    ))
+  }
+</section>
+
+<style>
+  details {
+    max-width: 48rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  summary {
+    padding-block: 0.75rem;
+    cursor: pointer;
+    font-weight: 700;
+  }
+</style>

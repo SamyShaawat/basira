@@ -42,9 +42,18 @@ Guards broken once, each seen failing: `runAsNode` on, source maps in the archiv
 
 The unpacked application starts here with the sandbox because this shell already runs under an AppArmor profile that allows user namespaces. That says nothing about the profile of the `.deb`; CI proves that.
 
+## First run on GitHub
+
+Pull request 403: `package / linux` and `package / windows` passed.
+
+- Linux: the `.deb` installed, its desktop entry was valid, the installed application passed `package:test` with the AppArmor restriction on, did not start without the profile, and was removed completely.
+- Windows: a silent installation into a chosen folder for the current user, Start menu and desktop shortcuts, `package:test` on the installed application, an installation over it that kept a setting and left a removed desktop shortcut removed, and removal that kept the user data folder.
+
+A silent installation shows no wizard pages.
+
 ## Not run
 
-- `package.yml`, `release.yml` and the changed `ci.yml` have never run. Installing, the AppArmor profile, everything on Windows and the draft release are unproven.
+- `release.yml` has never run: the draft release is unproven.
 - The wizard's pages, the shortcut box, the uninstaller's text and the SmartScreen warning: no test drives them. They need a person on Windows.
 - `.deb` installation through a graphical package installer.
 
@@ -67,4 +76,5 @@ The codec packages use forks under `cornerstonejs/` for CharLS, OpenJPEG, OpenJP
 
 ## Found on the way
 
+- `analysis.spec.ts` waited for the clock to show "0 s", which a slow runner misses (`desktop (windows, 1)` on pull request 403). It now reads the seconds and compares them with the time passed; the same for "1 s" in another test.
 - The list of licences is every production dependency, which is more than Vite builds in.

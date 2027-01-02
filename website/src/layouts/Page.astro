@@ -1,0 +1,54 @@
+---
+import ThemeProvider from '@astrojs/starlight/components/ThemeProvider.astro'
+import Footer from '../components/Footer.astro'
+import Header from '../components/Header.astro'
+import { url } from '../lib/url'
+import '../styles/tokens.css'
+import '../styles/site.css'
+
+interface Props {
+  title: string
+  description: string
+}
+const { title, description } = Astro.props
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <!-- The documentation's own, so that both keep one choice of theme. -->
+    <ThemeProvider />
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <Header />
+    <main id="content" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: 1rem;
+    top: -5rem;
+    z-index: 2;
+    padding: 0.5rem 1rem;
+    background: var(--surface);
+  }
+
+  .skip:focus {
+    top: 0.5rem;
+  }
+
+  main:focus {
+    outline: none;
+  }
+</style>

@@ -1,0 +1,21 @@
+<button type="button" class="plain" id="theme" hidden>
+  <span class="to-dark">Dark theme</span><span class="to-light">Light theme</span>
+</button>
+
+<script>
+  // The key of the documentation, so that a choice holds on every page.
+  const button = document.querySelector<HTMLButtonElement>('#theme')!
+  button.hidden = false
+  button.addEventListener('click', () => {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('starlight-theme', theme)
+  })
+</script>
+
+<style>
+  :global(:root[data-theme='light']) .to-light,
+  :global(:root[data-theme='dark']) .to-dark {
+    display: none;
+  }
+</style>
