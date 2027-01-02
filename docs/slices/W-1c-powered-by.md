@@ -31,4 +31,4 @@ Linux, 2027-01-02.
 - Lint, typecheck and unit tests (434 passed, 1 skipped) passed, and the checks of `tools/ci`.
 - The whole end-to-end suite and Windows: left to CI.
 
-Code review: Pending.
+Code review: read in full on 2027-01-02, pictures looked at. No fault found.

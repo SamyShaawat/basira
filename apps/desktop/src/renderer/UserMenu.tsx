@@ -17,7 +17,6 @@ export type Account = {
 type Props = Account & { open: Open; setOpen: (open: Open) => void }
 
 export function UserMenu({ state, start, signOut, open, setOpen }: Props) {
-  if (state.state === 'off') return null
   if (state.state !== 'signed-in')
     return (
       <button type="button" className="button sign-in" onClick={start}>

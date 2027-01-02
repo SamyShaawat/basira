@@ -24,10 +24,25 @@ import {
   topSignIn,
   userButton,
 } from './identity'
-import { item, ready } from './locators'
+import { open, series } from './drawing'
+import { item, menu, ready } from './locators'
 import { serve } from './servers'
 
 const card = (page: Page) => page.getByRole('region', { name: 'Institute studies' })
+const closeButton = (page: Page) => signInDialog(page).getByRole('button', { name: 'Close', exact: true })
+const NOT_SET_UP =
+  'Sign-in is for institutes that run their own Basira servers. None is set up on this computer. ' +
+  'Everything in Basira works without signing in.'
+
+/** The controls of the top bar that end beyond its padding: the window clips them. */
+const spilled = (page: Page) =>
+  page.locator('.topbar').evaluate((bar) => {
+    const edge = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight)
+    return [...bar.querySelectorAll('button, .study')]
+      .filter((control) => control.getBoundingClientRect().right > edge + 0.1)
+      .map((control) => control.textContent)
+  })
+const fits = (page: Page) => expect.poll(() => spilled(page)).toEqual([])
 
 test('signs in with PKCE and a fresh password, and shows the name and role', async ({ app, page, idp }) => {
   await expect(card(page)).toContainText("Sign in to search the institute's studies.")
@@ -109,16 +124,69 @@ for (const [missing, env] of [
 ] as const)
   test.describe(`without ${missing}`, () => {
     test.use({ env })
-    test('has no sign-in on the page, and main refuses one', async ({ app, page, idp }) => {
+    test('has the button, says that no server is set up, and sends nothing', async ({ app, page, idp }) => {
       await ready(page)
       await expect(card(page)).toHaveCount(0)
-      await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0)
+      await topSignIn(page).click()
+      await expect(signInDialog(page)).toContainText(NOT_SET_UP)
+      await expect(closeButton(page)).toBeFocused()
+      // Close and ×, and no picture of a warning.
+      await expect(signInDialog(page).getByRole('button')).toHaveCount(2)
+      await expect(signInDialog(page).locator('svg')).toHaveCount(0)
       expect(await page.evaluate(() => window.basira.signInState())).toEqual({ state: 'off' })
       expect(await page.evaluate(() => window.basira.signIn())).toBe('refused')
       expect(await opened(app)).toEqual([])
       expect(idp.calls).toEqual([])
     })
   })
+
+test.describe('without servers', () => {
+  test.use({ env: {} })
+
+  test('opens and closes by keyboard and pointer, and gives the focus back', async ({ page }) => {
+    await ready(page)
+    const ways = [
+      () => page.keyboard.press('Escape'),
+      () => page.keyboard.press('Enter'),
+      () => signInDialog(page).getByRole('button', { name: 'Close dialog' }).click(),
+    ]
+    await topSignIn(page).focus()
+    for (const [i, closeIt] of ways.entries()) {
+      await page.keyboard.press(i % 2 ? 'Space' : 'Enter')
+      await expect(closeButton(page)).toBeFocused()
+      await closeIt()
+      await expect(signInDialog(page)).toHaveCount(0)
+      await expect(topSignIn(page)).toBeFocused()
+    }
+  })
+
+  for (const [width, height, zoom] of SIZES)
+    for (const theme of ['Light', 'Dark'])
+      test(`reads well at ${width}x${height}, zoom ${zoom}, ${theme}`, async ({ app, page }) => {
+        await resize(app, page, width, height, zoom)
+        if (theme === 'Dark') await page.locator('.topbar').getByRole('button', { name: 'Dark mode' }).click()
+        await fits(page)
+        expect(await page.evaluate(lowContrast)).toEqual([])
+        await topSignIn(page).click()
+        await expect(signInDialog(page)).toBeInViewport({ ratio: 1 })
+        expect(await page.evaluate(lowContrast)).toEqual([])
+      })
+})
+
+// The page's first guess is that there is no server: a click before main's state must not act on it.
+test('takes the state anew when "Sign in" is pressed before it has arrived', async ({ app, page }) => {
+  await ready(page)
+  await app.evaluate(({ ipcMain }) => {
+    let asked = 0
+    ipcMain.removeHandler('sign-in:state')
+    ipcMain.handle('sign-in:state', () =>
+      asked++ ? { state: 'signed-out' } : new Promise(() => {}),
+    )
+  })
+  await page.reload()
+  await topSignIn(page).click()
+  await expect(signInDialog(page)).toContainText('Your browser has opened.')
+})
 
 /** An answer that waits until the test lets it go. */
 function gate() {
@@ -560,6 +628,7 @@ for (const [width, height, zoom] of SIZES)
       if (theme === 'Dark') await page.locator('.topbar').getByRole('button', { name: 'Dark mode' }).click()
       const readable = async () => expect(await page.evaluate(lowContrast)).toEqual([])
       await expect(card(page)).toBeVisible()
+      await fits(page)
       await readable()
       idp.faults.me = { status: 401 }
       await topSignIn(page).click()
@@ -577,4 +646,32 @@ for (const [width, height, zoom] of SIZES)
       await userButton(page).click()
       await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 })
       await readable()
+    })
+
+for (const [width, height, zoom] of SIZES)
+  for (const theme of ['Light', 'Dark'])
+    test(`keeps the longest name in the top bar at ${width}x${height}, zoom ${zoom}, ${theme}`, async ({
+      app,
+      page,
+      idp,
+      data,
+    }) => {
+      const name = 'n'.repeat(200)
+      idp.faults.me = { body: { name } }
+      const user = page.locator('.topbar .user')
+      await resize(app, page, width, height, zoom)
+      if (theme === 'Dark') await page.locator('.topbar').getByRole('button', { name: 'Dark mode' }).click()
+      await open(app, page, data, { a: series(1, {}) })
+      await fits(page)
+      await attempt(app, page)
+      await expect(user).toBeFocused()
+      await fits(page)
+      await user.click()
+      await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('.who')).toContainText(name)
+      await page.keyboard.press('Escape')
+      await menu(page, 'File', 'Close study')
+      await expect(card(page)).toBeVisible()
+      await fits(page)
+      await expect(user).toHaveAccessibleName(name)
     })

@@ -1,9 +1,12 @@
-// The wait for the browser, and the ways sign-in can fail.
+// The wait for the browser, the ways sign-in can fail, and that no server is set up.
 import { Dialog, Warning } from './Dialog'
 import { LockScreen } from './LockScreen'
 import type { Phase, useSignIn } from './useSignIn'
 
-const failures: Record<Exclude<Phase, 'waiting'>, string> = {
+const texts: Record<Phase, string> = {
+  waiting: 'Your browser has opened. Sign in there, then come back to Basira.',
+  'not-set-up':
+    'Sign-in is for institutes that run their own Basira servers. None is set up on this computer. Everything in Basira works without signing in.',
   cancelled: 'Sign-in was cancelled in the browser.',
   timeout: 'No answer came from the browser in time.',
   unreachable: 'The sign-in service cannot be reached.',
@@ -27,6 +30,8 @@ const button = (label: string, onClick: () => void) => (
 
 function SignInDialog({ phase, onClose, onRetry, onReopen }: Props) {
   const waiting = phase === 'waiting'
+  // Without a server nothing failed and there is nothing to try again.
+  const off = phase === 'not-set-up'
   return (
     <Dialog
       title="Sign in"
@@ -34,18 +39,15 @@ function SignInDialog({ phase, onClose, onRetry, onReopen }: Props) {
       focus={waiting ? '.dialog-actions button:last-child' : undefined}
       actions={
         <>
-          {waiting ? button('Open the browser again', onReopen) : button('Try again', onRetry)}
+          {waiting && button('Open the browser again', onReopen)}
+          {!waiting && !off && button('Try again', onRetry)}
           {button(waiting ? 'Cancel' : 'Close', onClose)}
         </>
       }
     >
       <div className="dialog-body">
-        {!waiting && <Warning />}
-        <p className="dialog-text">
-          {waiting
-            ? 'Your browser has opened. Sign in there, then come back to Basira.'
-            : failures[phase]}
-        </p>
+        {!waiting && !off && <Warning />}
+        <p className="dialog-text">{texts[phase]}</p>
       </div>
     </Dialog>
   )

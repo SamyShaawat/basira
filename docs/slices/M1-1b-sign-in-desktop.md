@@ -13,7 +13,7 @@ Out:
 
 ## Behaviour
 
-- Sign-in shows only when `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` are both set. Otherwise the application is as before, and main sends nothing for it.
+- Sign-in shows only when `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` are both set. Otherwise the application is as before, and main sends nothing for it. Changed by #402 ([W-1d](W-1d-sign-in-visible.md)): the "Sign in" button now shows also then, and says that no server is set up.
 - Main reads the issuer's discovery document. The issuer must equal the configured one, PKCE S256 must be offered, and the authorization, token, end-session and revocation addresses must be on the issuer's origin.
 - The request has scope `openid`, PKCE, state, nonce and `prompt=login`, because PCs are shared.
 - Main listens on `127.0.0.1` for one `GET /callback` with the right `Host`, for at most five minutes. Its page is a fixed text. A wrong state, or a wrong `iss`, ends the attempt.
@@ -24,6 +24,8 @@ Out:
 - Sign-out and the lock first remove what is on the PC (tokens, name, roles, Open recent). Then main renews the access token if it has run out, calls `POST /session/end`, ends the session at the identity provider with the refresh token, and revokes that token. A failure is not shown.
 - The lock is main's: 15 minutes without an input event of the window, checked every second and again at each input, so that sleep does not extend it.
 - At the lock the page is hidden and inert. Menus, shortcuts and file drop are off. An open window is closed as by Cancel or ×, so the question about unsaved work is answered with Cancel. A window that arrives during the lock opens after it. An analysis, a summary and the reading of files go on.
+
+- In a narrow top bar the study's title gives way first, then the user's name, which ends in an ellipsis; the arrow stays. The menu shows the full name and role.
 
 ## Contracts
 
@@ -54,6 +56,7 @@ Against a fake identity provider and institute server (`apps/desktop/e2e/identit
 - `e2e/sign-in.spec.ts`: the request and PKCE; nothing sent before "Sign in"; not configured; no token, code or name in page, storage, profile files or output; each discovery, token, ID token, `/me` and callback fault; the listener; timeout; no browser; Cancel at each step; two attempts; reload; the focus on the user button also when the answer comes while the dialog is still open; the session lock; words, focus and keys; sizes and themes.
 - `e2e/lock.spec.ts`: sign-out and its calls, with the servers failing or silent; the lock at 15 and not 14 minutes, reset by key, pointer, wheel and click, after sleep; what is hidden and off; the ways on; reload; menus, Settings, tour, tooltip and the unsaved question.
 - `e2e/lock-work.spec.ts`: an analysis, a summary and a reading of files behind the lock.
+- `e2e/sign-in.spec.ts`, top bar: with a name of 200 characters, at every window size and both themes, start page and open study, no control ends beyond the bar's padding. Signed out, the same check with "Sign in".
 - `e2e/ipc.spec.ts`: the six sign-in channels are in the table of every channel: refused from another origin and with one argument more; the event `sign-in:changed` is listed as sent to the page.
 - `test/network-rules.test.ts`: only `callback.ts` may import `node:http`.
 - `deploy/test-stack/signin.py`: on Keycloak, logout by refresh token and revocation; then the refresh token and the identity provider's user info are refused.
@@ -115,3 +118,16 @@ With the fix:
 - Whole end-to-end suite on a hidden screen, two shards at once: 684 passed, 1 skipped (it needs the real encryption of Windows), none failed.
 - `sign-in`, `lock`, `lock-work`, `ipc`, `isolation` and `unsaved` specs with `--repeat-each=5`: 755 passed, none failed.
 - Not run here: Windows and the Keycloak test stack (`deploy/test-stack`), which run in CI only. No real identity provider was used.
+
+### The top bar in CI
+
+The first CI run of the pull request failed on one test, Ubuntu shard 2: at 1024 by 700 and zoom 1.5 the user menu was not fully in the window (0.999 of it). The test was right. The user button could not shrink, so the bar ran past the window: by 25 pixels beyond its padding with "Dr. Sample User" on this PC (11 of them outside the window), and by 89 with a name of 200 characters. It passed here only because the test's click scrolls the clipped page. Now the user button shrinks (`style.css`).
+
+Measured after the fix at every size, theme, start page and open study: nothing ends beyond the padding, also with letter spacing 3 % wider, as a guard against wider fonts. The narrowest user button is then 91 pixels. The bar at 1440 by 900 is the same picture as before, byte for byte.
+
+The new test, with the old style: 2 of 6 failed (1024 by 700, zoom 1.5, both themes). With the fix:
+
+- Lint, type check and build: passed. Unit tests: 434 passed, 1 skipped.
+- The specs of sign-in, lock, every window size and the top bar (16 files): 354 passed.
+- `sign-in`, `lock` and `lock-work` with `--repeat-each=3`: 318 passed.
+- The whole suite was not run again here: CI runs it.
