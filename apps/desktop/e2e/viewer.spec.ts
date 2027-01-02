@@ -569,6 +569,64 @@ test('asks for nothing again once the study is closed', async ({ app, page, data
   expect(ids).toHaveLength(1)
 })
 
+test('opens more studies than a browser allows WebGL contexts, with one of its own', async ({
+  app,
+  page,
+  data,
+}) => {
+  await write(data, { s: namedSeries(1, 'S', plain) })
+  await expect(page.getByRole('menuitem', { name: 'File' })).toBeVisible()
+  const warnings: string[] = []
+  page.on('console', (m) => /WebGL context/i.test(m.text()) && warnings.push(m.text()))
+  // Each context is held here, so that none is freed by chance.
+  await page.evaluate(() => {
+    const contexts = new Set<WebGL2RenderingContext>()
+    Object.assign(window, { contexts })
+    for (const { prototype } of [HTMLCanvasElement, OffscreenCanvas]) {
+      const get = prototype.getContext as (...args: unknown[]) => unknown
+      Object.assign(prototype, {
+        getContext(this: unknown, ...args: unknown[]) {
+          const made = get.apply(this, args)
+          if (made && String(args[0]).startsWith('webgl')) contexts.add(made as WebGL2RenderingContext)
+          return made
+        },
+      })
+    }
+  })
+  // A browser allows 16.
+  for (let n = 0; n < 17; n++) {
+    await openFolder(app, page, data)
+    await expect(windowText(page)).toHaveText(/^W /)
+    await page.keyboard.press('Control+w')
+    await expect(page.getByText('No study open')).toBeVisible()
+  }
+  await openFolder(app, page, data)
+  await expectImage(app, page, plainGrey)
+  expect(warnings).toEqual([])
+  // The viewer's one, and one that the drawing library makes once to try a texture format.
+  const live = await page.evaluate(() => {
+    const { contexts } = window as unknown as { contexts: Set<WebGL2RenderingContext> }
+    return [...contexts].filter((context) => !context.isContextLost()).length
+  })
+  expect(live).toBe(2)
+})
+
+test('opens a second study without a GPU', async ({ userData, data }) => {
+  const app = await launch(userData, {}, ['--disable-gpu', '--disable-software-rasterizer'])
+  try {
+    const page = await app.firstWindow()
+    await write(data, { s: namedSeries(1, 'S', plain) })
+    await openFolder(app, page, data)
+    await expectImage(app, page, plainGrey)
+    await page.keyboard.press('Control+w')
+    await expect(page.getByText('No study open')).toBeVisible()
+    await openFolder(app, page, data)
+    await expectImage(app, page, plainGrey)
+  } finally {
+    await app.close()
+  }
+})
+
 test('drops the images when the study is closed or replaced', async ({ app, page, data }) => {
   const files = { a: namedSeries(1, 'One', plain), b: namedSeries(2, 'Two', plain) }
   await write(join(data, 'first'), files)

@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - The website now shows a new release by itself: the run for a release starts the deployment on `dev`, which GitHub Pages does not drop (#406).
+- The viewer uses one drawing context instead of seven, and keeps it from study to study. After a few studies the browser no longer runs out of contexts, and a further study opens a little faster (#414).
 
 ## [0.1.0] - 2027-01-02
 
