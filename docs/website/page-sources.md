@@ -10,9 +10,9 @@ In the tables, UG is [user-guide.md](../guide/user-guide.md), DG is [development
 |---|---|
 | What is Basira? | README, "What it does" |
 | System requirements | New. DG "Requirements" covers only building from source |
-| Download | New. No release exists |
-| Windows installation | New; DG "Packaging". The installer exists, no release yet |
-| Linux installation | New; DG "Packaging". The package exists, no release yet |
+| Download | New. The website offers the installers of the latest release |
+| Windows installation | New; DG "Packaging". The installer is published with each release |
+| Linux installation | New; DG "Packaging". The package is published with each release |
 | First launch | UG "Guided tour" and "Help" |
 | Quick start | README "Quick start" (from source only); the part with the sample study is new |
 | Updating | New; ADR 0026. A newer installer run over the old one; no automatic updates |
@@ -111,7 +111,7 @@ The error messages and the way on from each are rows of the feature matrix.
 |---|---|
 | Roadmap | [roadmap.md](../planning/roadmap.md), reworded: no internal plan numbers or third-party comparison |
 | Changelog | [CHANGELOG.md](../../CHANGELOG.md), after a review of its wording |
-| Releases | New. No release exists |
+| Releases | New. The repository's Releases page |
 | License | [LICENSE](../../LICENSE) |
 | Acknowledgments | New |
 
@@ -156,5 +156,5 @@ Read from the code. The application's name is `Basira` (`productName` in `apps/d
 | Exported summaries | User, in the save window; suggested name `imaging_summary` and the format's ending | Not known (the window's first folder is the system's) | Not known |
 | DICOM studies | User; read where they are, not copied or changed | Where they are | Where they are |
 | Program files | User, in the Windows wizard; the system on Linux | The chosen folder; by default `%LOCALAPPDATA%\Programs\Basira` (not seen) | `/opt/Basira` |
-| Installer download | User or browser; no release exists | Not known | Not known |
+| Installer download | User or browser | Not known | Not known |
 | Launcher entry (only when run from source with `pnpm dev`) | Application | None | `~/.local/share/applications/`, see DG "Linux launcher files" |

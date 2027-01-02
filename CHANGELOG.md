@@ -47,6 +47,7 @@ Installers: a Windows wizard for the current user and a `.deb` package, both 64-
 
 ### Changed
 
+- "About and terms" no longer marks its five texts as a draft: the owner approved them on 2027-01-02 (#401).
 - The user guide lists every setting with its default and limits, and says when patient details leave this computer (#398).
 - The README is a product page with an animation and new pictures made from the application by `pnpm --filter desktop capture`. The roadmap moved to `docs/planning/roadmap.md`, and the layout table to the development guide.
 - The tooltips are drawn by the application, as in the original: the same dark box on Windows and Linux (light in the dark theme), also on keyboard focus.
@@ -75,10 +76,11 @@ Installers: a Windows wizard for the current user and a `.deb` package, both 64-
 
 ### Added
 
-- Installers: a Windows wizard (for the current user, with a choice of folder and desktop shortcut) and a `.deb` package. Both are unsigned, and no release is published yet. Removing Basira keeps its settings and saved keys. The version is 0.1.0 (ADR 0026, ADR 0027).
-- A website project in `website/`: home page with the application window and a slider through the sample chest CT, Demo and Download pages that say that no video and no release exist yet, three documentation pages with search, light and dark themes and a "Powered by" footer. It is published at <https://samyshaawat.github.io/basira/> from `dev`.
+- "Powered by" with the logo of Smart Scientific Solutions (3S), at the end of the start page and in Help > "About and terms" > About, and at the top of the README. The logo opens the company's LinkedIn page in your browser (#400).
+- Installers: a Windows wizard (for the current user, with a choice of folder and desktop shortcut) and a `.deb` package. Both are unsigned. Removing Basira keeps its settings and saved keys. The version is 0.1.0 (ADR 0026, ADR 0027).
+- A website project in `website/`: home page with the application window and a slider through the sample chest CT, Demo and Download pages (they say so while there is no video or no release), three documentation pages with search, light and dark themes and a "Powered by" footer. It is published at <https://samyshaawat.github.io/basira/> from `dev`.
 - Documents for the website: a list of every feature with how each was checked, by video chapter, and the sources of each page with the places where Basira keeps things.
-- Sign-in with the institute's identity through the system browser, sign-out, and a lock after 15 minutes without input. It shows only where `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` are both set. Local studies and samples need no sign-in, and the lock keeps them. Tokens are held in memory only; sign-out and the lock empty Open recent and end the session at both servers. Nothing is ended at the servers when the application closes (#35).
+- Sign-in with the institute's identity through the system browser, sign-out, and a lock after 15 minutes without input. It works where `BASIRA_ORCHESTRATOR_URL` and `BASIRA_IDENTITY_PROVIDER_URL` are both set; elsewhere the "Sign in" button says that no server is set up, and nothing is sent. Local studies and samples need no sign-in, and the lock keeps them. Tokens are held in memory only; sign-out and the lock empty Open recent and end the session at both servers. Nothing is ended at the servers when the application closes (#35).
 - A licence: all rights reserved. Basira is not open source.
 - The Custom provider takes an https address of any server and, optionally, an API key, with Test key and Remove key as for the other providers.
 - "Enable AI auto-measurements (approximate)" in Settings works: with it on, the model is first asked what is visible and how large, and that answer goes with the usual request. The sizes are the model's own estimates, not measurements, and the observation says so (#338).

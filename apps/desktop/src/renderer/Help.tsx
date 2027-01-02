@@ -4,6 +4,7 @@ import { arrowed } from './arrowed'
 import { Dialog } from './Dialog'
 import './help.css'
 import { NOTICE } from './notice'
+import { PoweredBy } from './PoweredBy'
 
 export type HelpPage = 'new' | 'about'
 
@@ -129,11 +130,11 @@ export function Help({ page, onClose }: { page: HelpPage; onClose: () => void })
             tabIndex={0}
             hidden={at !== tab}
           >
-            <p className="draft">Draft text, not yet approved by the owner</p>
             <h3>{title}</h3>
             {paragraphs.map((text) => (
               <p key={text}>{text}</p>
             ))}
+            {title === 'About' && <PoweredBy />}
           </div>
         ))}
       </div>

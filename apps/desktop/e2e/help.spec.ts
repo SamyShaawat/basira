@@ -3,12 +3,12 @@ import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { appDir, choose, expect, lowContrast, NOTICE, test, resize, SIZES } from './app'
+import { company, onWhite, opensByKeys, saysWhereToGo, showsAndOpens } from './company'
 import { area, open, playback, slices, tool } from './drawing'
 
 const { version } = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8')) as {
   version: string
 }
-const DRAFT = 'Draft text, not yet approved by the owner'
 const TABS = ['Terms', 'Disclaimer', 'Privacy', 'Report an issue', 'About']
 
 const help = (page: Page) => page.getByRole('menuitem', { name: 'Help' })
@@ -23,14 +23,15 @@ async function choice(page: Page, name: string) {
   await page.getByRole('menuitem', { name, exact: true }).click()
 }
 
-/** Shown, selected, focused and alone, with its draft line first. */
+/** Shown, selected, focused and alone, and not marked as a draft. */
 async function on(page: Page, name: string) {
   await expect(tab(page, name)).toBeFocused()
   await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true')
   await expect(about(page).locator('[role=tab][tabindex="0"]')).toHaveText(name)
   await expect(panel(page)).toHaveCount(1)
   await expect(panel(page)).toHaveAccessibleName(name)
-  await expect(panel(page).locator('p').first()).toHaveText(DRAFT)
+  // The owner approved the five texts (#401).
+  await expect(panel(page)).not.toContainText(/draft|not yet approved/i)
 }
 
 const WORDS: Record<string, string[]> = {
@@ -90,7 +91,7 @@ test("What's new lists what works, with the notice, and Close, Esc and x close i
   await expect(dialog).toHaveCount(0)
 })
 
-test('About and terms has five tabs of our own words, each with the draft line and the notice', async ({
+test('About and terms has five tabs of our own words, each with the notice', async ({
   app,
   page,
 }) => {
@@ -103,7 +104,7 @@ test('About and terms has five tabs of our own words, each with the draft line a
     for (const words of WORDS[name]!) await expect(panel(page)).toContainText(words)
     await expect(about(page).getByText(NOTICE)).toBeVisible()
   }
-  // Nothing to agree to, and no link that could open a browser.
+  // Nothing to agree to, and no link or address in the text.
   await expect(about(page)).not.toContainText(/I agree/i)
   await expect(about(page).locator('a, [role=link]')).toHaveCount(0)
   await expect(about(page)).not.toContainText(/https?:|www\.|@/)
@@ -205,6 +206,36 @@ test('with a study open, the keys of the viewer and the menus do nothing behind 
   await expect(tool(page, 'Measure')).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('About says who it is powered by under the version, and the logo opens their page', async ({
+  app,
+  page,
+  data,
+}) => {
+  await open(app, page, data, slices(3))
+  // Gone from the page with a study open.
+  await expect(company(page)).toHaveCount(0)
+  await choice(page, 'About and terms')
+  await expect(company(page)).toHaveCount(0)
+  await tab(page, 'About').click()
+  await expect(panel(page)).toContainText(`Version ${version}Powered by`)
+  await showsAndOpens(app, page, about(page))
+  await opensByKeys(app, page, about(page), async () => {
+    await tab(page, 'About').focus()
+    await page.keyboard.press('Tab')
+    await expect(panel(page)).toBeFocused()
+    await page.keyboard.press('Tab')
+  })
+  await page.keyboard.press('Tab')
+  await expect(about(page).getByRole('button', { name: 'Close', exact: true })).toBeFocused()
+  expect(app.windows()).toHaveLength(1)
+})
+
+test('About says where to go when the browser cannot be opened for the logo', async ({ app, page }) => {
+  await choice(page, 'About and terms')
+  await tab(page, 'About').click()
+  await saysWhereToGo(app, about(page))
+})
+
 /** The dialog and its buttons are inside the window, and nothing is wider than its box. */
 const fits = (page: Page) =>
   page.evaluate(() => {
@@ -268,6 +299,7 @@ test('stay readable and fit in both themes, also in a low window and zoomed', as
         await toEnd(page, '.about [role=tabpanel]:not([hidden])')
         // Close does not move from tab to tab.
         expect((await about(page).getByRole('button', { name: 'Close', exact: true }).boundingBox())!.y).toBe(top)
+        if (name === 'About') await onWhite(about(page), at)
       }
       await page.keyboard.press('Escape')
     }

@@ -79,7 +79,7 @@
   {
     "id": "sign-in",
     "title": "Institute sign-in",
-    "description": "Sign in through the system browser, where an institute has set it up.",
+    "description": "Sign in through the system browser, for institutes that run Basira's servers.",
     "guide": null,
     "video": null
   },

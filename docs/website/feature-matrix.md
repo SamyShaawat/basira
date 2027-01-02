@@ -15,7 +15,7 @@ Labels in quotes are the ones in the application. "Guide page" names a page of [
 
 No feature is "simulated" or "disabled" as a whole. The sample study is synthetic data shown by the real application.
 
-**Why AI features are experimental.** No answer of any model, local or cloud, has been checked for medical correctness. Basira shows what the model wrote, marks it as unverified, and is not a medical device. This covers analysis, approximate sizes, chat, summaries and every connection to a provider. The draft texts of "About and terms" are experimental because the owner has not approved them.
+**Why AI features are experimental.** No answer of any model, local or cloud, has been checked for medical correctness. Basira shows what the model wrote, marks it as unverified, and is not a medical device. This covers analysis, approximate sizes, chat, summaries and every connection to a provider.
 
 "Checked by" names the end-to-end test of `apps/desktop/e2e` that asserts the result (Playwright runs the real application, mostly on Linux, with fake AI servers), or says that it was seen in the application by hand-written script, or why it was not checked. For installing and removing it names a step of `.github/workflows/package.yml`, which runs on Windows Server and Ubuntu runners. Nothing here was checked for the videos on Windows 11 yet.
 
@@ -24,7 +24,7 @@ No feature is "simulated" or "disabled" as a whole. The sample study is syntheti
 | Chapter | Video | Rows |
 |---|---|---|
 | [`install`](#install) | Download and install | 6 |
-| [`first-start`](#first-start) | First start and help | 36 |
+| [`first-start`](#first-start) | First start and help | 38 |
 | [`studies`](#studies) | Opening and browsing studies | 26 |
 | [`viewer`](#viewer) | Viewing images | 21 |
 | [`measurements`](#measurements) | Measurements | 13 |
@@ -34,7 +34,7 @@ No feature is "simulated" or "disabled" as a whole. The sample study is syntheti
 | [`chat`](#chat) | Study chat | 7 |
 | [`summary-export`](#summary-export) | Summaries and exports | 23 |
 | [`settings`](#settings) | Settings | 15 |
-| [`sign-in`](#sign-in) | Institute sign-in (only with an institute server) | 9 |
+| [`sign-in`](#sign-in) | Institute sign-in | 10 |
 | [`privacy`](#privacy) | Privacy and safety | 7 |
 | [`update-remove`](#update-remove) | Update and remove | 3 |
 
@@ -44,12 +44,12 @@ No feature is "simulated" or "disabled" as a whole. The sample study is syntheti
 
 | ID | Feature | Where | State | Steps to show it | Data | Expected result | Guide page | Chapter | Checked by |
 |---|---|---|---|---|---|---|---|---|---|
-| INS-01 | Download the Windows installer | Releases page | planned | Open the releases page, download the installer | None: no release exists | A file is downloaded | Download | install | not checked: no release exists |
+| INS-01 | Download the Windows installer | Download page, Releases page | working | Open the download page, download the installer | Release 0.1.0 | A file is downloaded | Download | install | `website/tests/data.spec.ts` shows the download page with sample release data; a download of the published file: not checked |
 | INS-02 | Windows security warning for an unsigned installer | Windows | experimental | Run the downloaded installer | Installer | Windows may ask before it runs; the guide says how to check the file | Windows security warnings | install | not seen yet. That the installer is unsigned: `package.yml`, job `windows`, step "Installer metadata" |
 | INS-03 | Installer wizard: terms, folder, shortcut, progress, finish | Installer | experimental | Run the installer and go through each page | Installer | Basira is installed and can start from the last page | Windows installation | install | not seen yet: the workflow installs silently, which shows no page |
 | INS-04 | Choose the installation folder | Installer | working | Change the folder on the wizard page | Installer | Files go to the chosen folder | Windows installation | install | `package.yml`, job `windows`, step "Install into a chosen folder" (folder given with `/D`); the wizard page: not seen yet |
 | INS-05 | Start menu and desktop shortcuts | Installer | working | Tick or clear the desktop shortcut box, finish | Installer | Start menu entry, and a desktop shortcut unless cleared | Windows installation | install | `package.yml`, job `windows`, steps "Install into a chosen folder" (both made) and "Install again over it" (a removed desktop shortcut stays removed); the box in the wizard: not seen yet |
-| INS-06 | Linux package | Releases page | working | Open the package and install it | The package built by the workflow | Basira starts | Linux installation | install | `package.yml`, job `linux`, steps "Install" and "The installed application, with the AppArmor restriction on"; a graphical package installer: not seen yet. No release exists |
+| INS-06 | Linux package | Releases page | working | Open the package and install it | The package built by the workflow | Basira starts | Linux installation | install | `package.yml`, job `linux`, steps "Install" and "The installed application, with the AppArmor restriction on"; a graphical package installer: not seen yet |
 
 Running Basira from the source code is a page for developers ("Building from source"), not a feature, and is in no video.
 
@@ -87,14 +87,16 @@ Running Basira from the source code is a page for developers ("Building from sou
 | FIRST-26 | Tour: "Back", "Skip tour", arrows, Esc | Tour | working | Use the keys and buttons | Sample study | Steps move; Esc ends the tour; nothing else reacts | Guided tour | first-start | `tour.spec.ts` "keeps the keyboard to itself: Esc skips, the arrows go back and on, the rest is inert"; `tour.spec.ts` "starts from the Tour button, the menu, F1 and the start page, and gives the focus back" |
 | FIRST-27 | Tour starts from button, menu, F1 and start page | Tour | working | Start it each way | None | The tour opens; focus returns after it | Guided tour | first-start | `tour.spec.ts` "starts from the Tour button, the menu, F1 and the start page, and gives the focus back" |
 | FIRST-28 | "What's new" | Help > "What's new" | working | Choose the entry | None | "What's new in Basira": what works, and the notice | Changelog | first-start | `help.spec.ts` "What's new lists what works, with the notice, and Close, Esc and x close it" |
-| FIRST-29 | "About and terms": Terms tab | Help | experimental | Choose the entry | None | Text marked "Draft text, not yet approved by the owner" | Non-diagnostic disclaimer | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the draft line and the notice" |
-| FIRST-30 | "About and terms": Disclaimer tab | Help | experimental | Click "Disclaimer" | None | Draft disclaimer text and the notice | Non-diagnostic disclaimer | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the draft line and the notice" |
-| FIRST-31 | "About and terms": Privacy tab | Help | experimental | Click "Privacy" | None | Draft privacy text | Data handling | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the draft line and the notice" |
-| FIRST-32 | "About and terms": Report an issue tab | Help | partial | Click "Report an issue" | None | Draft text; no contact address is given | Security reporting | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the draft line and the notice" |
-| FIRST-33 | "About and terms": About tab with version | Help | working | Click "About" | None | "Version" and its number | Releases | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the draft line and the notice" |
+| FIRST-29 | "About and terms": Terms tab | Help | working | Choose the entry | None | The terms and the notice | Non-diagnostic disclaimer | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the notice" |
+| FIRST-30 | "About and terms": Disclaimer tab | Help | working | Click "Disclaimer" | None | The disclaimer and the notice | Non-diagnostic disclaimer | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the notice" |
+| FIRST-31 | "About and terms": Privacy tab | Help | working | Click "Privacy" | None | The privacy text | Data handling | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the notice" |
+| FIRST-32 | "About and terms": Report an issue tab | Help | partial | Click "Report an issue" | None | The text; no contact address is given | Security reporting | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the notice" |
+| FIRST-33 | "About and terms": About tab with version | Help | working | Click "About" | None | "Version" and its number | Releases | first-start | `help.spec.ts` "About and terms has five tabs of our own words, each with the notice" |
 | FIRST-34 | Keyboard shortcuts list | Help, Ctrl+/ or start page | working | Open it | None | A list of keys that work; Esc, "Close" or × ("Close dialog") closes it | Keyboard shortcuts | first-start | `shell.spec.ts` "the shortcuts list names the keys that work, and no others"; `shell.spec.ts` "Keyboard shortcuts opens in three ways, closes in three, and gives the focus back" |
 | FIRST-35 | Exit | File > "Exit", Ctrl+Q | working | Choose "Exit" | None | The application closes | Application overview | first-start | `shell.spec.ts` "File > Exit closes the app" |
 | FIRST-36 | Tooltips | All buttons | working | Rest the pointer half a second or Tab to a button | None | A box says what it does and its key | Application overview | first-start | `tooltips.spec.ts` "says on each control what it does and by which key, in both themes and while playing"; `tooltips.spec.ts` "comes when the pointer has rested half a second, and stays while it is on it or the box"; `tooltips.spec.ts` "comes at once on keyboard focus, and not after a click" |
+| FIRST-37 | "Powered by" and the 3S logo on the start page | Start page, at its end | working | Look below the cards, click the logo | None | The company's LinkedIn page opens in the browser; if it cannot, the address is shown | What is Basira? | first-start | `shell.spec.ts` "the start page ends with who it is powered by, and only the logo opens their page"; `shell.spec.ts` "says where to go when the browser cannot be opened for the logo" |
+| FIRST-38 | "Powered by" and the 3S logo in About | Help > "About and terms" > "About" | working | Open the tab, click the logo | None | The same page opens | What is Basira? | first-start | `help.spec.ts` "About says who it is powered by under the version, and the logo opens their page" |
 
 ## studies
 
@@ -339,11 +341,11 @@ Settings described in other chapters, also shown in this video:
 
 ## sign-in
 
-**Institute sign-in (only with an institute server).** Recorded: no. Time: none yet.
+**Institute sign-in.** Recorded: no. Time: none yet.
 
 | ID | Feature | Where | State | Steps to show it | Data | Expected result | Guide page | Chapter | Checked by |
 |---|---|---|---|---|---|---|---|---|---|
-| SIGN-01 | "Sign in" button | Top bar, card "Institute studies" | working | Set both server addresses, start | Test server only | The button shows; without both it does not | Application overview | sign-in | `sign-in.spec.ts` "follows the wireframe: words, focus, keys and where the focus returns"; `sign-in.spec.ts` "has no sign-in on the page, and main refuses one" |
+| SIGN-01 | "Sign in" button | Top bar, card "Institute studies" | working | Start with and without both server addresses | Test server for the card | The button always shows; the card only with both addresses | Application overview | sign-in | `sign-in.spec.ts` "follows the wireframe: words, focus, keys and where the focus returns"; `sign-in.spec.ts` "has the button, says that no server is set up, and sends nothing" |
 | SIGN-02 | Sign in through the browser | "Sign in" window | working | Click "Sign in", finish in the browser | Test account | Name and role show in the top bar | Application overview | sign-in | `sign-in.spec.ts` "signs in with PKCE and a fresh password, and shows the name and role" |
 | SIGN-03 | Open the browser again, or cancel | "Sign in" window | working | Use the two buttons | Test server | The same request opens again; "Cancel" stops | Application overview | sign-in | `sign-in.spec.ts` "opens the same request again, and says when no browser opens"; `sign-in.spec.ts` "ignores the browser once the wait was cancelled" |
 | SIGN-04 | Sign-in refused or no answer | "Sign in" window | working | Wait 5 minutes in the browser step | Test server | The reason, "Try again", "Close" | Application startup | sign-in | `sign-in.spec.ts` "stops waiting after five minutes"; `sign-in.spec.ts` "follows the wireframe: words, focus, keys and where the focus returns" |
@@ -352,8 +354,9 @@ Settings described in other chapters, also shown in this video:
 | SIGN-07 | Work on without signing in | Lock window | working | Choose it | Local study open | The local study shows again | Data handling | sign-in | `lock.spec.ts` "keeps the local study for the way on without signing in" |
 | SIGN-08 | Wrong server address at start | Start of the app | working | Set a server address that holds a user name and password | Bad variable | The app stops before a window and names the setting | Application startup | sign-in | `server.spec.ts` "in ${name} stops the app before any window" |
 | SIGN-09 | Search the institute's studies | Card "Institute studies" | planned | Sign in, look at the card | Signed in | "Study search is not built yet." | Roadmap | sign-in | `sign-in.spec.ts` "signs in with PKCE and a fresh password, and shows the name and role" |
+| SIGN-10 | "Sign in" without an institute server | "Sign in" window | working | Click "Sign in" with no server set up | None | The window says that none is set up; nothing is sent | Application overview | sign-in | `sign-in.spec.ts` "has the button, says that no server is set up, and sends nothing" |
 
-Recording this chapter needs the test servers. Without an institute server nothing of it shows.
+Recording this chapter needs the test servers, except SIGN-01 and SIGN-10, which show without them.
 
 ## privacy
 
