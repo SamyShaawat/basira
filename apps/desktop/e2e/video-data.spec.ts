@@ -66,7 +66,7 @@ async function mark(page: Page, key: 'm' | 'r', from: number[], to: number[]) {
 }
 
 base('every data set of the videos opens as its scenes say', async ({ app, page, data }) => {
-  base.setTimeout(300_000) // Some 35,000 files are written and read.
+  base.setTimeout(420_000) // Some 35,000 files are written and read, slowly on Windows.
   const out = join(data, 'sets')
   execFileSync('node', [join(TOOLS, 'make_data.ts'), out], { stdio: 'pipe' })
   expect(readdirSync(out).filter((name) => !name.endsWith('.txt')).sort()).toEqual(Object.values(NAMES).sort())
@@ -157,20 +157,20 @@ base('every data set of the videos opens as its scenes say', async ({ app, page,
   await synthetic('to-delete')
   expect(readdirSync(folder('no-writing'))).toEqual([])
 
-  const times: Record<string, number> = {}
   let from = Date.now()
   await open('large')
   await expect(page.getByText(/files read/)).toBeVisible()
-  await synthetic('large')
-  times['large'] = Date.now() - from
+  // Its own wait: 15,000 small files take Windows (and its virus scanner) more than the usual 15 s.
+  await expect(ui.studyTitle(page)).toHaveText(`${NAMES['large']} (synthetic)`, { timeout: 60_000 })
+  // Printed for the checklist of the recording: the reading must be long enough to click "Cancel".
+  console.log(`large study opened in ${Date.now() - from} ms`)
   await open('very-large')
   await synthetic('very-large')
   from = Date.now()
   await page.keyboard.press('ArrowDown')
   await expect(page.getByText('Loading image...')).toBeVisible()
   await expect(page.getByText('Loading image...')).toBeHidden({ timeout: 60_000 })
-  times['very-large'] = Date.now() - from
-  console.log('milliseconds', times)
+  console.log(`very large image shown after ${Date.now() - from} ms`)
 })
 
 base('the stand-in model server answers as its model IDs say', async ({ app, page, data }) => {
