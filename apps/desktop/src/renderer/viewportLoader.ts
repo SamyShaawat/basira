@@ -6,7 +6,9 @@ export const loadViewport = () => {
   // DIAG: the candidate fix, switched on by the test.
   if (!viewport && (window as { diagFix?: boolean }).diagFix) {
     Object.defineProperty(document, 'cookie', { configurable: true, get: () => '', set: () => {} })
-    Object.defineProperty(window, 'sessionStorage', { configurable: true, value: undefined })
+    // An object and not `undefined`, which made each start about 60 ms slower.
+    const none = { getItem: () => null, setItem: () => {} }
+    Object.defineProperty(window, 'sessionStorage', { configurable: true, value: none })
   }
   return (viewport ??= import('./viewport'))
 }
